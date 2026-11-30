@@ -1,0 +1,45 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The signing key lives only in the repository secrets (see docs/RELEASING.md).
+      - name: Restore signing key
+        if: ${{ env.KEYSTORE_B64 != '' }}
+        env: { KEYSTORE_B64: '${{ secrets.LAYBY_KEYSTORE_B64 }}' }
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/layby.jks" && echo "LAYBY_KEYSTORE=$RUNNER_TEMP/layby.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          LAYBY_KEYSTORE_PASSWORD: ${{ secrets.LAYBY_KEYSTORE_PASSWORD }}
+          LAYBY_KEY_ALIAS: ${{ secrets.LAYBY_KEY_ALIAS }}
+          LAYBY_KEY_PASSWORD: ${{ secrets.LAYBY_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew && ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "Layby-${GITHUB_REF_NAME//\//-}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with: { name: Layby-apk, path: 'Layby-*.apk' }
+
+      # Tagging a version (e.g. v1.0.0) publishes it on the Releases page.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: 'Layby-*.apk'
+          generate_release_notes: true

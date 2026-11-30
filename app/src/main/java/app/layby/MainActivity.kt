@@ -1,0 +1,143 @@
+package app.layby
+
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.Display
+import android.view.Gravity
+import android.view.WindowManager
+import androidx.activity.addCallback
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+
+/** Phone screen: sign in to each service, send pages to the car, manage the list. */
+class MainActivity : AppCompatActivity() {
+    private lateinit var list: LinearLayout
+    private lateinit var ui: PhoneUi
+    private var carUi: CarUi? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CrashLog.install(this)
+        if (isOnCarDisplay()) { showCarScreen(); return }
+        title = "Layby"
+        window.decorView.post { CrashLog.showIfAny(this) }
+        // Allow the "source about to expire" alerts, and start the background checks.
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        app.layby.tv.TvHealthWorker.schedule(this)
+        ui = PhoneUi(this)
+        list = ui.page()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
+        if (carUi == null) render()
+    }
+
+    /** Android Auto opens us on its own display; the phone screen is the default display. */
+    private fun isOnCarDisplay(): Boolean {
+        @Suppress("DEPRECATION")
+        val d: Display? = if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+        return d != null && d.displayId != Display.DEFAULT_DISPLAY
+    }
+
+    private fun showCarScreen() {
+        supportActionBar?.hide()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val ui = CarUi(this, withToolbar = true)
+        carUi = ui
+        CarController.activityUi = ui
+        setContentView(ui)
+        onBackPressedDispatcher.addCallback(this) { if (!ui.handleBack()) finish() }
+    }
+
+    override fun onDestroy() {
+        carUi?.let { ui ->
+            if (CarController.activityUi === ui) CarController.activityUi = null
+            ui.web.destroy()
+        }
+        super.onDestroy()
+    }
+
+    private fun render() {
+        list.removeAllViews()
+        val u = ui
+        list.addView(u.title("Layby", "Sign in once here: the car uses the same sign-ins."))
+
+        // Live TV
+        list.addView(u.section("Live TV"))
+        val tvCard = u.card()
+        val channels = app.layby.tv.TvRepo.channels.size
+        u.addRow(tvCard, u.row(u.icon(bg = PhoneUi.ACCENT, res = R.drawable.ic_tv), "Watch Live TV",
+            if (channels > 0) "$channels channels · guide, favourites, recordings" else "Your playlists, with automatic backups",
+            { startActivity(Intent(this, app.layby.tv.PhoneLiveTvActivity::class.java)) }, u.chevron()))
+        u.addRow(tvCard, u.row(u.icon(emoji = "🗂"), "Sources & folders", "Playlists, backup order, expiry, folders",
+            { startActivity(Intent(this, app.layby.tv.PhoneTvActivity::class.java)) }, u.chevron()))
+        list.addView(tvCard)
+
+        // Streaming services
+        list.addView(u.section("Streaming services"))
+        val svc = u.card()
+        Sites.load(this).forEach { s ->
+            u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.baseHost(s.url), null,
+                u.pill("Sign in", PhoneUi.BLUE) { openOnPhone(s) },
+                u.pill("On car", PhoneUi.ACCENT, filled = true) {
+                    val ok = CarController.openFromPhone(s.url, s.desktop)
+                    toast(if (ok) "Opened on the car screen" else "Open Layby on the car screen first")
+                }))
+        }
+        u.addRow(svc, u.row(u.icon(emoji = "✏️"), "Edit streaming services", "Add, remove or reorder",
+            { startActivity(Intent(this, ServicesActivity::class.java)) }, u.chevron()))
+        list.addView(svc)
+
+        // Extras
+        list.addView(u.section("Extras"))
+        val ex = u.card()
+        u.addRow(ex, u.row(u.icon(emoji = "🌄", bg = 0xFF1F4E79.toInt()), "Screensaver", "Aerial videos, day or night by the clock",
+            { startActivity(Intent(this, ScreensaverActivity::class.java)) },
+            u.pill("Videos", PhoneUi.BLUE) { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }))
+        u.addRow(ex, u.row(u.icon(emoji = "📱", bg = 0xFF00439C.toInt()),
+            if (Mirror.isRunning) "Stop showing the phone on the car" else "Phone screen on the car",
+            "Use the car display as a monitor for any phone app, e.g. game streaming with a Bluetooth controller (parked only)",
+            {
+                if (Mirror.isRunning) { Mirror.stop(); toast("Stopped showing the phone on the car screen"); render() }
+                else Mirror.start(this)
+            }, u.chevron()))
+        list.addView(ex)
+
+        // Car screen
+        list.addView(u.section("Car screen"))
+        val car = u.card()
+        val pct = (Prefs.carScale(this) * 100).toInt()
+        u.addRow(car, u.row(u.icon(emoji = "🔍"), "Size: $pct%", "Applies the next time you connect to the car", null,
+            u.pill("−", PhoneUi.BLUE) { changeScale(-0.1f) }, u.pill("+", PhoneUi.BLUE) { changeScale(0.1f) }))
+        u.addRow(car, u.row(u.icon(emoji = "🧹"), "Clear “Continue watching”", null, {
+            WatchStore.all(this).forEach { WatchStore.remove(this, it.platform) }; toast("Cleared")
+        }))
+        list.addView(car)
+        list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
+    }
+
+    private fun openOnPhone(s: Site) {
+        startActivity(
+            Intent(this, PhoneWebActivity::class.java)
+                .putExtra("url", s.url).putExtra("desktop", s.desktop).putExtra("name", s.name)
+        )
+    }
+
+    private fun changeScale(delta: Float) {
+        Prefs.setCarScale(this, Prefs.carScale(this) + delta)
+        render()
+    }
+
+    private fun text(t: String, size: Float) = TextView(this).apply { text = t; textSize = size; setPadding(0, dp(4), 0, dp(4)) }
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}

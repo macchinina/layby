@@ -1,0 +1,67 @@
+package app.layby
+
+import org.json.JSONObject
+
+/** JavaScript snippets injected into the web pages. */
+object Js {
+
+    /** Skips/hides YouTube ads (best effort — YouTube changes often). */
+
+
+    /**
+     * Every 15 s, if a real programme (not an ad, longer than a minute) is playing,
+     * reports title, artwork and position to the app for the "Continue watching" row.
+     */
+    const val WATCH_TRACKER = """
+(function(){ if(window.__chW) return; window.__chW=1;
+ setInterval(function(){ try{
+   if(document.querySelector('.ad-showing')) return;
+   var vs=document.querySelectorAll('video'), v=null;
+   for(var i=0;i<vs.length;i++){ var x=vs[i]; if(!x.paused && x.currentTime>20 && (x.duration>60 || !isFinite(x.duration))){ v=x; break; } }
+   if(!v) return;
+   var m=navigator.mediaSession && navigator.mediaSession.metadata;
+   var t=(m && m.title) || document.title || '';
+   var s=(m && (m.album || m.artist)) || '';
+   var art=(m && m.artwork && m.artwork.length) ? m.artwork[m.artwork.length-1].src : '';
+   var og=document.querySelector('meta[property="og:image"]');
+   var ogt=document.querySelector('meta[property="og:title"]');
+   CarHubBridge.watching(location.href, t, s || (ogt ? ogt.content : ''), art || (og ? og.content : ''),
+     Math.floor(v.currentTime), isFinite(v.duration) ? Math.floor(v.duration) : 0);
+ }catch(e){} },15000);
+})();"""
+
+    /** Makes the biggest video fill the screen; run again to undo. */
+    const val FILL_VIDEO = """
+(function(){ var s=document.getElementById('__chFill');
+ if(s){ s.remove(); return 'off'; }
+ var vs=Array.prototype.slice.call(document.querySelectorAll('video'));
+ if(!vs.length) return 'none';
+ vs.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
+ vs[0].setAttribute('data-chfill','1');
+ s=document.createElement('style'); s.id='__chFill';
+ s.textContent='video[data-chfill]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}html,body{overflow:hidden!important}';
+ document.documentElement.appendChild(s); return 'on';
+})()"""
+
+    const val PAUSE_ALL = """
+(function(){ document.querySelectorAll('video,audio').forEach(function(x){ try{ x.pause(); }catch(e){} }); })()"""
+
+    const val PLAY_PAUSE = """
+(function(){ var v=Array.prototype.slice.call(document.querySelectorAll('video,audio'));
+ var p=v.filter(function(x){return !x.paused;})[0];
+ if(p) p.pause(); else if(v[0]) v[0].play();
+})()"""
+
+    /** Puts text into the field you last tapped on the page and presses Enter. Returns true if there was one. */
+    fun typeInto(text: String): String = """
+(function(t){ var e=document.activeElement;
+ if(!e || !(e.tagName=='INPUT' || e.tagName=='TEXTAREA' || e.isContentEditable)) return false;
+ if(e.isContentEditable){ e.textContent=t; }
+ else { var proto = e.tagName=='TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto,'value').set.call(e,t); }
+ e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true}));
+ ['keydown','keypress','keyup'].forEach(function(k){ e.dispatchEvent(new KeyboardEvent(k,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})); });
+ if(e.form){ try{ if(e.form.requestSubmit) e.form.requestSubmit(); else e.form.submit(); }catch(x){} }
+ return true;
+})(${JSONObject.quote(text)})"""
+}

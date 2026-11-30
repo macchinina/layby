@@ -1,0 +1,18 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Never commit signing keys
+*.jks
+*.keystore
+
+# Signing key folder (never upload)
+signing-key-KEEP-PRIVATE/
+.kotlin/
+# Built apps and archives are published as GitHub releases, not committed
+*.apk
+*.aab
+*.zip
+*.tgz

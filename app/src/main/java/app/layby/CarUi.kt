@@ -1,0 +1,516 @@
+package app.layby
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextClock
+import android.widget.TextView
+import java.net.URLEncoder
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** Everything drawn on the car screen: home (match card, continue watching, apps), the browser, and the driving cover. */
+@SuppressLint("ViewConstructor")
+class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayout(ctx) {
+
+    val web = WebView(ctx)
+    private val tv = app.layby.tv.TvView(ctx) { url, desk -> open(url, desk) }.apply { visibility = GONE }
+    private val home = ScrollView(ctx)
+    private val homeContent = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+    private val fullscreen = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
+    private val nowPlaying = TextView(ctx)
+    private val spotifyCard = buildSpotifyCard() // must be created before the cover that contains it
+    private val cover = buildDrivingCover()
+    private val banner = TextView(ctx)
+    /**
+     * Thin bar above web pages. Android Auto always draws its own round button at the top right (the
+     * template requires one); the bar keeps it from covering the page's own buttons, like YouTube's search.
+     */
+    private val webBar = LinearLayout(ctx)
+    private val webBarTitle = TextView(ctx)
+    private val saver = ScreensaverView(ctx) { showHome() }.apply { visibility = GONE }
+    private val mirror = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
+    private val mirrorHint = TextView(ctx)
+
+    private var fsCallback: WebChromeClient.CustomViewCallback? = null
+    private var desktop = false
+    private var lastWidth = 0
+
+    init {
+        setBackgroundColor(BG)
+        WebSetup.configure(web, ctx.applicationContext)
+        web.webViewClient = CarHubWebClient()
+        web.webChromeClient = CarHubChromeClient(::showFullscreen, ::hideFullscreen)
+        web.setBackgroundColor(Color.BLACK)
+        home.setBackgroundColor(BG)
+        home.addView(homeContent, FrameLayout.LayoutParams(MATCH, WRAP))
+
+        banner.apply {
+            text = "Speed not available — watch only when parked"
+            setTextColor(Color.WHITE); textSize = 12f
+            setBackgroundColor(0xCC8A6D00.toInt()); setPadding(dp(10), dp(4), dp(10), dp(4))
+            visibility = GONE
+        }
+
+        // Content sits to the right of the sidebar, which is always visible.
+        fun content() = FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = dp(SIDEBAR_DP) }
+        addView(web, content().apply { topMargin = dp(WEB_BAR_DP) })
+        webBar.apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(BG)
+            setPadding(dp(16), 0, dp(16), 0)
+            addView(webBarTitle.apply { setTextColor(0xFFB8B8C8.toInt()); textSize = 15f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END },
+                LinearLayout.LayoutParams(0, WRAP, 1f))
+            // Space on the right is left empty on purpose: that's where Android Auto's button sits.
+            addView(View(ctx), LinearLayout.LayoutParams(dp(90), 1))
+        }
+        addView(webBar, FrameLayout.LayoutParams(MATCH, dp(WEB_BAR_DP)).apply { leftMargin = dp(SIDEBAR_DP) })
+        addView(home, content())
+        addView(tv, content())
+        addView(fullscreen, content())
+        buildMirror()
+        addView(mirror, content())
+        addView(saver, content()) // tap anywhere to leave
+        addView(buildSidebar(), FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
+        addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
+        addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        WatchStore.onChange = { if (home.visibility == VISIBLE) rebuildHome() }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w != lastWidth) { lastWidth = w; post { rebuildHome() } }
+    }
+
+    // ---------- navigation ----------
+
+    fun open(url: String, desktopMode: Boolean) {
+        hideFullscreen()
+        hideMirror()
+        tv.leave(); tv.visibility = GONE
+        desktop = desktopMode
+        webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
+        WebSetup.setDesktop(web, desktopMode)
+        web.loadUrl(url)
+        showWeb()
+    }
+
+    fun open(site: Site) = open(site.url, site.desktop)
+
+    /** Live TV section. Pauses any web video so the two don't play at once. */
+    fun showTv() {
+        hideFullscreen()
+        hideMirror()
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        home.visibility = GONE
+        tv.visibility = VISIBLE
+        tv.render()
+    }
+
+    fun showHome() {
+        hideFullscreen()
+        hideMirror()
+        hideSaver()
+        tv.leave() // no Live TV running unseen behind the home screen
+        tv.visibility = GONE
+        rebuildHome()
+        home.visibility = VISIBLE // the page keeps playing underneath
+    }
+
+    private fun showWeb() {
+        home.visibility = GONE
+        web.visibility = VISIBLE
+    }
+
+    fun back() {
+        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE) { showHome(); return }
+        if (tv.visibility == VISIBLE) { if (!tv.back()) showHome(); return }
+        when {
+            fullscreen.visibility == VISIBLE -> { fsCallback?.onCustomViewHidden(); hideFullscreen() }
+            home.visibility == VISIBLE -> if (web.url != null) showWeb()
+            web.canGoBack() -> web.goBack()
+            else -> showHome()
+        }
+    }
+
+    /** Back from the car's controls. Returns false when there's nothing to go back to (so the app can close). */
+    fun handleBack(): Boolean {
+        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || tv.visibility == VISIBLE) { back(); return true }
+        if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE && web.url == null) return false
+        if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE) return false
+        back()
+        return true
+    }
+
+    /** Icon sidebar on the left, like Android Auto's own: Home, Back, Keyboard, Fill screen, Reload. */
+    private fun buildSidebar(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setBackgroundColor(0xFF0A0A10.toInt())
+        setPadding(0, dp(10), 0, dp(10))
+        fun icon(res: Int, onClick: () -> Unit) = ImageView(context).apply {
+            setImageResource(res)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(0xFF1C1C26.toInt(), dp(16).toFloat())
+            setOnClickListener { onClick() }
+        }
+        fun add(v: View) = addView(v, LinearLayout.LayoutParams(dp(56), dp(56)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        add(icon(R.drawable.ic_home) { showHome() })
+        add(icon(R.drawable.ic_tv) { showTv() })
+        add(icon(R.drawable.ic_back) { back() })
+        add(icon(R.drawable.ic_keyboard) { CarController.openKeyboard?.invoke() })
+        add(icon(R.drawable.ic_fill) { toggleFill() })
+        add(icon(R.drawable.ic_reload) { if (home.visibility != VISIBLE) web.reload() })
+    }
+
+    fun toggleFill() {
+        if (home.visibility != VISIBLE) web.evaluateJavascript(Js.FILL_VIDEO, null)
+    }
+
+    fun typeText(text: String) {
+        if (tv.visibility == VISIBLE) { tv.search(text.trim()); return }
+        if (home.visibility == VISIBLE || web.url == null) { openTyped(text); return }
+        web.evaluateJavascript(Js.typeInto(text)) { r -> if (r != "true") openTyped(text) }
+    }
+
+    private fun openTyped(text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        val q = URLEncoder.encode(t, "UTF-8")
+        when {
+            t.startsWith("http://") || t.startsWith("https://") -> open(t, desktop)
+            !t.contains(' ') && t.contains('.') -> open("https://$t", desktop)
+            (web.url ?: "").contains("youtube.") -> open("https://m.youtube.com/results?search_query=$q", false)
+            else -> open("https://www.google.com/search?q=$q", desktop)
+        }
+    }
+
+    private fun showFullscreen(view: View, cb: WebChromeClient.CustomViewCallback) {
+        fullscreen.removeAllViews()
+        fullscreen.addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
+        fullscreen.visibility = VISIBLE
+        fsCallback = cb
+    }
+
+    private fun hideFullscreen() {
+        fullscreen.removeAllViews()
+        fullscreen.visibility = GONE
+        fsCallback = null
+    }
+
+    // ---------- driving ----------
+
+    fun setDriving(driving: Boolean) {
+        spotifyCard.visibility = if (Spotify.isInstalled(context)) VISIBLE else GONE
+        nowPlaying.text = web.title?.takeIf { web.url != null } ?: ""
+        cover.visibility = if (driving) VISIBLE else GONE
+    }
+
+    private var bannerShown = false
+
+    /** Shows the "speed not available" note once for 8 seconds, instead of covering the page. */
+    fun setSpeedUnknown(unknown: Boolean) {
+        if (!unknown) { banner.visibility = GONE; return }
+        if (bannerShown) return
+        bannerShown = true
+        banner.visibility = VISIBLE
+        postDelayed({ banner.visibility = GONE }, 8000)
+    }
+
+    /**
+     * Shown while the car is moving.
+     * Top half: keep listening to what's playing here (clock, title, Play/Pause).
+     * Bottom half: switch to Spotify instead.
+     */
+    private fun buildDrivingCover(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(Color.BLACK)
+        isClickable = true // swallow taps so the page underneath can't be used
+        visibility = GONE
+
+        // --- top half: continue the stream ---
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(TextClock(context).apply {
+                format24Hour = "HH:mm"; format12Hour = "HH:mm"
+                textSize = 48f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            })
+            addView(nowPlaying.apply {
+                textSize = 18f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(24), dp(2), dp(24), dp(2))
+            })
+            addView(TextView(context).apply {
+                text = "Picture hidden while driving — sound keeps playing"
+                textSize = 12f; setTextColor(0xFF888888.toInt()); gravity = Gravity.CENTER
+            })
+            addView(Button(context).apply {
+                text = "▶❚❚  Keep listening · Play / Pause"; textSize = 18f; isAllCaps = false
+                setTextColor(Color.WHITE)
+                background = rounded(0xFF2A2A3A.toInt(), dp(14).toFloat())
+                setPadding(dp(28), dp(12), dp(28), dp(12))
+                setOnClickListener { if (tv.visibility == VISIBLE && tv.isPlaying) tv.playPause() else web.evaluateJavascript(Js.PLAY_PAUSE, null) }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
+        }, LinearLayout.LayoutParams(MATCH, 0, 1f))
+
+        // --- bottom half: open Spotify instead ---
+        addView(spotifyCard, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { setMargins(dp(16), dp(8), dp(16), dp(16)) })
+    }
+
+    private fun buildSpotifyCard(): View =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = rounded(0xFF1DB954.toInt(), dp(18).toFloat())
+            addView(TextView(context).apply {
+                text = "♫  Switch to Spotify"
+                textSize = 28f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.BLACK); gravity = Gravity.CENTER
+            })
+            addView(TextView(context).apply {
+                text = "Pauses this and plays your Spotify on the car screen"
+                textSize = 14f; setTextColor(0xFF0B3D1E.toInt()); gravity = Gravity.CENTER
+                setPadding(dp(16), dp(4), dp(16), 0)
+            })
+            setOnClickListener { CarController.switchToSpotify() }
+        }
+
+    /** Pauses every video/audio on the page. */
+    fun pauseAll() { web.evaluateJavascript(Js.PAUSE_ALL, null); tv.leave() }
+
+    /** Close any Live TV stream (the car screen is going away). */
+    fun leaveTv() = tv.leave()
+
+    // ---------- home screen ----------
+
+    fun rebuildHome() {
+        val c = context
+        homeContent.removeAllViews()
+        homeContent.setPadding(dp(16), dp(12), dp(16), dp(16))
+
+        // Header
+        homeContent.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Layby", 22f, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
+        })
+
+        // Continue watching
+        val watched = WatchStore.all(c)
+        if (watched.isNotEmpty()) {
+            homeContent.addView(sectionTitle("Continue watching"))
+            val row = LinearLayout(c)
+            watched.forEach { row.addView(posterTile(it)) }
+            homeContent.addView(HorizontalScrollView(c).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(row)
+            })
+        }
+
+        // Apps
+        homeContent.addView(sectionTitle("Apps"))
+        val sites = Sites.load(c)
+        val cols = (width / dp(170)).coerceIn(2, 6)
+        val tiles: List<View> = listOf(liveTvTile(), mirrorTile(), saverTile()) + sites.map { appTile(it) }
+        tiles.chunked(cols).forEach { chunk ->
+            val r = LinearLayout(c)
+            chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
+            repeat(cols - chunk.size) { r.addView(View(c), LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
+            homeContent.addView(r)
+        }
+    }
+
+    private fun posterTile(e: WatchEntry): View {
+        val c = context
+        val site = Sites.load(c).firstOrNull { it.name == e.platform }
+        val w = dp(120); val h = dp(178)
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(w, WRAP).apply { rightMargin = dp(12) }
+
+            val frame = FrameLayout(c).apply { background = rounded(0xFF2A2A3A.toInt(), dp(10).toFloat()); clipToOutline = true }
+            // Title shown behind the poster in case there's no image.
+            frame.addView(label(e.title, 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }, FrameLayout.LayoutParams(MATCH, MATCH))
+            frame.addView(ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                Images.load(e.poster, this)
+            }, FrameLayout.LayoutParams(MATCH, MATCH))
+            // Progress bar
+            if (e.progress > 0.02f) {
+                frame.addView(View(c).apply { setBackgroundColor(0xFFE94560.toInt()) },
+                    FrameLayout.LayoutParams((w * e.progress.coerceAtMost(1f)).toInt(), dp(4), Gravity.BOTTOM or Gravity.START))
+            }
+            // Platform icon, bottom-right
+            if (site != null) {
+                frame.addView(siteIcon(site, 28), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(6), dp(10)) })
+            }
+            addView(frame, LinearLayout.LayoutParams(w, h))
+
+            addView(label(e.title, 13f).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
+            setOnClickListener { open(e.resumeUrl, site?.desktop ?: true) }
+        }
+    }
+
+    private fun liveTvTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFFE94560.toInt(), dp(14).toFloat())
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_tv) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        addView(label("Live TV", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        setOnClickListener { showTv() }
+    }
+
+    private fun saverTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1F4E79.toInt(), 0xFF6A3D7C.toInt())).apply { cornerRadius = dp(14).toFloat() }
+        addView(label("🌄", 30f).apply { gravity = Gravity.CENTER })
+        addView(label("Screensaver", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        setOnClickListener { showSaver() }
+    }
+
+    /** Aerial videos, day or night by the clock. Tap anywhere to come back. */
+    fun showSaver() {
+        hideFullscreen()
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        tv.leave()
+        saver.visibility = VISIBLE
+        saver.start()
+    }
+
+    private fun hideSaver() {
+        if (saver.visibility != VISIBLE) return
+        saver.stop()
+        saver.visibility = GONE
+    }
+
+    /** Phone screen: shows the phone's screen here, so the car display works as the monitor. */
+    private fun mirrorTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFF00439C.toInt(), dp(14).toFloat())
+        setPadding(dp(6), dp(8), dp(6), dp(6))
+        addView(label("📱", 30f).apply { gravity = Gravity.CENTER })
+        addView(label("Phone screen", 13f, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+        })
+        setOnClickListener { showMirror() }
+    }
+
+    private fun buildMirror() {
+        val tex = android.view.TextureView(context)
+        tex.surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+            var s: android.view.Surface? = null
+            override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                s = android.view.Surface(st); Mirror.setSurface(s, w, h, resources.displayMetrics.densityDpi)
+            }
+            override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                Mirror.setSurface(s, w, h, resources.displayMetrics.densityDpi)
+            }
+            override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean {
+                Mirror.setSurface(null, 0, 0, 0); s?.release(); s = null; return true
+            }
+            override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+        }
+        mirror.addView(tex, FrameLayout.LayoutParams(MATCH, MATCH))
+        mirrorHint.apply {
+            setTextColor(Color.WHITE); textSize = 18f; gravity = Gravity.CENTER
+            setPadding(dp(40), 0, dp(40), 0); setBackgroundColor(0xEE0B0F1A.toInt())
+        }
+        mirror.addView(mirrorHint, FrameLayout.LayoutParams(MATCH, MATCH))
+        Mirror.listener = { on -> updateMirrorHint() }
+    }
+
+    private fun updateMirrorHint() {
+        if (Mirror.isRunning) { mirrorHint.visibility = GONE; return }
+        mirrorHint.visibility = VISIBLE
+        mirrorHint.text = "Look at your phone: tap \"Start\" to share the screen (one app or the entire screen).\n\n" +
+            "Then open the app you want on the phone, for example a game-streaming app with a Bluetooth controller.\n\n" +
+            "Nothing on the phone? Open Layby on the phone and tap \"Phone screen on the car\"."
+    }
+
+    fun showMirror() {
+        hideFullscreen()
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        tv.leave(); tv.visibility = GONE
+        home.visibility = GONE
+        mirror.visibility = VISIBLE
+        updateMirrorHint()
+        if (!Mirror.isRunning) Mirror.start(context.applicationContext)
+    }
+
+    private fun hideMirror() {
+        if (mirror.visibility != VISIBLE) return
+        mirror.visibility = GONE
+        Mirror.stop()
+    }
+
+    private fun appTile(s: Site): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFF1C1C26.toInt(), dp(14).toFloat())
+        setPadding(dp(6), dp(8), dp(6), dp(6))
+        addView(siteIcon(s, 44), LinearLayout.LayoutParams(dp(44), dp(44)))
+        addView(label(s.name, 13f, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+        })
+        setOnClickListener { open(s) }
+    }
+
+    /**
+     * The service's own icon, fetched from its website the way a browser shows a bookmark icon.
+     * Shows the coloured initials until (or if) the icon loads.
+     */
+    private fun siteIcon(s: Site, sizeDp: Int): View = FrameLayout(context).apply {
+        background = rounded(s.color, dp(10).toFloat())
+        clipToOutline = true
+        addView(TextView(context).apply {
+            text = s.badge; textSize = (sizeDp / 4).toFloat(); gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+        }, FrameLayout.LayoutParams(MATCH, MATCH))
+        addView(ImageView(context).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            Images.load(Sites.iconUrl(s), this)
+        }, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
+
+    // ---------- helpers ----------
+
+    private fun sectionTitle(t: String) = label(t, 15f, bold = true, color = 0xFFAAAAAA.toInt()).apply {
+        setPadding(dp(2), dp(16), 0, dp(8))
+    }
+
+    private fun label(t: String, size: Float, bold: Boolean = false, color: Int = Color.WHITE) = TextView(context).apply {
+        text = t; textSize = size; setTextColor(color)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun rounded(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val BG = 0xFF101018.toInt()
+        private const val SIDEBAR_DP = 76
+        private const val WEB_BAR_DP = 52
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+    }
+}

@@ -1,0 +1,101 @@
+<p align="center"><img src="docs/logo.svg" width="140" alt="Layby logo: a little drive-in movie screen behind a striped kerb"></p>
+
+<h1 align="center">Layby</h1>
+<p align="center"><b>Your web players, live TV and a screensaver on the Android Auto screen, for when you're parked.</b></p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>Download the latest APK</b></a> ·
+  <a href="docs/INSTALL.md">Install guide</a> ·
+  <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
+</p>
+
+---
+
+> 🧪 **An experiment, built with Claude.** Layby was designed and written together with
+> [Claude](https://claude.ai), Anthropic's AI assistant. I'm just trying it out and sharing it in case it's
+> useful to someone else. Expect rough edges, and feel free to open an issue.
+
+Layby turns your car's Android Auto display into a big screen for the moments you're stopped: waiting
+for someone, charging, or taking a break. You sign in to your services once on the phone, and the car
+screen uses the same sign-ins.
+
+> **Parked use only.** Layby hides the picture as soon as the car moves (the sound keeps playing).
+> There is no setting to turn this off, by design.
+
+## Features
+
+- **Your services as tiles.** Search a list of popular web players by country, or add any website.
+  Each tile opens the service's own website, like a browser bookmark.
+- **Per-service settings.** Tap a service to switch between its computer and phone website, or
+  reset its sign-in without touching the others.
+- **Continue watching.** The last thing you watched on each service, one tap to resume.
+- **Live TV player (bring your own playlist).** M3U links and Xtream logins, with:
+  - automatic backups: if a channel fails on one playlist, the same channel on the next one takes over;
+  - TV guide (XMLTV), channel logos, countries, groups, favourites and folders;
+  - quality choice when a channel comes in several versions;
+  - audio and subtitle selection, Chromecast, "open in another player app";
+  - recording now or later, saved to the phone's *Movies › Layby Recordings* folder;
+  - alerts when a playlist is about to expire or stops working.
+  
+  **Layby contains no channels or playlists.** You must have the rights to anything you load.
+- **Phone screen on the car.** Shows your phone's screen on the car display, for example to play a
+  game-streaming app with a Bluetooth controller (parked only).
+- **Screensaver.** Slow aerial videos that follow the time of day. Switch any of them off, or add
+  your own videos from the phone or a web link.
+- **Driving mode.** When the car moves, the picture is replaced by big *Play/Pause* controls and a
+  shortcut to Spotify, if installed.
+- **Phone app** to sign in, manage services and playlists, and watch Live TV on the phone itself.
+
+## Requirements
+
+- An Android phone with Android 8 or newer and Android Auto.
+- A car or head unit with Android Auto.
+- **A way to install apps that Android Auto will show** (see below). Layby isn't on the Play Store:
+  Google currently doesn't allow video and web apps on Android Auto in phones' Play Store listings.
+
+## Install
+
+1. Download the latest `Layby-vX.Y.Z.apk` from the [**Releases**](../../releases) page.
+2. Install it with a tool that installs apps the way the Play Store does, so Android Auto shows them.
+   Common choices are **AA Enabler** or **UnknownAuto**. Android Auto's own "Unknown sources"
+   option is not enough for this kind of app.
+3. In Android Auto, turn on developer mode (*Settings → Android Auto → tap Version 10 times*), then
+   in the ⋮ menu → *Developer settings* turn on **Unknown sources**.
+4. Android Auto → **Customise launcher** → tick **Layby**.
+5. Open **Layby on the phone**: pick your services and sign in to each one once.
+
+Updates: install the new APK over the old one, **without uninstalling**. Your sign-ins and settings stay.
+
+More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Good to know
+
+- **Picture quality.** Some services (for example those using Widevine DRM) limit apps like Layby to
+  standard definition, and a few refuse to play inside apps at all. That's the service's choice.
+- **A service stops after a few seconds or says the session expired?** In *Your services*, tap it,
+  press **Reset sign-in**, sign in again, and if needed untick *Use the computer version*.
+- **Google can change Android Auto at any time.** An update may stop third-party apps like this from
+  appearing until a new way is found.
+- **Recordings** work only for streams without copy protection. Layby never tries to get around DRM.
+
+## Building from source
+
+Open the folder in Android Studio, or run `./gradlew assembleRelease` (JDK 17).
+Every push builds an APK on GitHub Actions; tagging `vX.Y.Z` publishes a release.
+See [docs/RELEASING.md](docs/RELEASING.md).
+
+## Support the project
+
+Layby is free and open source. If you find it useful, you can [buy me a coffee](https://ko-fi.com/macchinina)
+☕. It's entirely optional: the app is the same for everyone.
+
+## Legal
+
+- Layby is released under the [MIT License](LICENSE) and provided **"as is", without warranty of any
+  kind**. You use it at your own risk and are responsible for following the law and your car maker's
+  guidance. Never watch video while driving.
+- Layby is not affiliated with, endorsed by or sponsored by Google, Android Auto, or any streaming
+  service. Names of services are used only to identify their websites; all trademarks belong to their
+  owners.
+- Layby does not provide, host, link to or recommend any TV channels or playlists.
+- Third-party components and media: see [NOTICE.md](NOTICE.md).
