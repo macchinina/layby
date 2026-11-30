@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
+        AdBlock.init(this)
         if (isOnCarDisplay()) { showCarScreen(); return }
         title = "Layby"
         window.decorView.post { CrashLog.showIfAny(this) }
@@ -110,6 +111,23 @@ class MainActivity : AppCompatActivity() {
                 if (Mirror.isRunning) { Mirror.stop(); toast("Stopped showing the phone on the car screen"); render() }
                 else Mirror.start(this)
             }, u.chevron()))
+        val nApps = PhoneApps.chosen(this).size
+        u.addRow(ex, u.row(u.icon(emoji = "🧩", bg = 0xFF2E7D32.toInt()), "Phone apps on the car",
+            if (nApps == 0) "Add any app from your phone as a tile on the car screen" else "$nApps app${if (nApps == 1) "" else "s"} on the car screen",
+            { startActivity(Intent(this, PhoneAppsActivity::class.java)) }, u.chevron()))
+        u.addRow(ex, u.row(u.icon(emoji = "🛡️", bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
+            if (AdBlock.enabled) "On · uses a public list of ad and tracking sites" else "Off · some sites may look different when on",
+            null,
+            u.pill(if (AdBlock.enabled) "On" else "Off", if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
+                val on = !AdBlock.enabled
+                if (on) toast("Downloading the block list…")
+                AdBlock.setEnabled(this, on) { ok ->
+                    if (on && !ok) toast("Couldn't download the block list. Check the connection and try again.")
+                    else if (on) toast("Ad blocking on (${AdBlock.count()} sites)")
+                    render()
+                }
+                render()
+            }))
         list.addView(ex)
 
         // Car screen

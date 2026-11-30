@@ -38,6 +38,9 @@ screen uses the same sign-ins.
   - alerts when a playlist is about to expire or stops working.
   
   **Layby contains no channels or playlists.** You must have the rights to anything you load.
+- **Your phone apps on the car.** Add any app from your phone as a tile: tapping it opens the app and
+  shows the phone screen on the car display (parked only).
+- **Optional ad and tracker blocking** for the websites shown in Layby (off by default).
 - **Phone screen on the car.** Shows your phone's screen on the car display, for example to play a
   game-streaming app with a Bluetooth controller (parked only).
 - **Screensaver.** Slow aerial videos that follow the time of day. Switch any of them off, or add
@@ -76,6 +79,9 @@ More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).
   press **Reset sign-in**, sign in again, and if needed untick *Use the computer version*.
 - **Google can change Android Auto at any time.** An update may stop third-party apps like this from
   appearing until a new way is found.
+- **Blocking ads everywhere on the phone.** Besides Layby's own switch, you can set Android's Private DNS
+  (*Settings → Connections → More connection settings → Private DNS*) to an ad-blocking service such as
+  `dns.adguard-dns.com`. It then applies to all apps, Layby included.
 - **Recordings** work only for streams without copy protection. Layby never tries to get around DRM.
 
 ## Building from source

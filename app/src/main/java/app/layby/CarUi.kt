@@ -328,7 +328,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         homeContent.addView(sectionTitle("Apps"))
         val sites = Sites.load(c)
         val cols = (width / dp(170)).coerceIn(2, 6)
-        val tiles: List<View> = listOf(liveTvTile(), mirrorTile(), saverTile()) + sites.map { appTile(it) }
+        val tiles: List<View> = listOf(liveTvTile(), mirrorTile(), saverTile()) + sites.map { appTile(it) } +
+            PhoneApps.chosenApps(context).map { phoneAppTile(it) }
         tiles.chunked(cols).forEach { chunk ->
             val r = LinearLayout(c)
             chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
@@ -446,14 +447,28 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             "Nothing on the phone? Open Layby on the phone and tap \"Phone screen on the car\"."
     }
 
-    fun showMirror() {
+    /** A phone app the user put on the car screen: opens it on the phone and shows the phone screen here. */
+    private fun phoneAppTile(a: PhoneApps.App): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFF1C1C26.toInt(), dp(14).toFloat())
+        setPadding(dp(6), dp(8), dp(6), dp(6))
+        addView(ImageView(context).apply { setImageDrawable(a.icon) }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        addView(label(a.label, 13f, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+        })
+        setOnClickListener { showMirror(a.pkg) }
+    }
+
+    fun showMirror(openApp: String? = null) {
         hideFullscreen()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
         mirror.visibility = VISIBLE
         updateMirrorHint()
-        if (!Mirror.isRunning) Mirror.start(context.applicationContext)
+        if (!Mirror.isRunning) Mirror.start(context.applicationContext, openApp)
+        else if (openApp != null) PhoneApps.launch(context.applicationContext, openApp)
     }
 
     private fun hideMirror() {

@@ -21,6 +21,11 @@
     <!-- So the app can see whether Spotify is installed (Android 11+ package visibility) -->
     <queries>
         <package android:name="com.spotify.music" />
+        <!-- To list the phone's apps for "Phone apps on the car" -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
@@ -113,6 +118,11 @@
 
         <activity
             android:name=".ServicesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".PhoneAppsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

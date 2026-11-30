@@ -73,6 +73,11 @@ object WebSetup {
 }
 
 class CarHubWebClient : WebViewClient() {
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+        if (!request.isForMainFrame && AdBlock.blocks(request.url.host)) return AdBlock.emptyResponse()
+        return null
+    }
+
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         // Stay inside the app: block "open in the Netflix app", intent:// and store links.
         val scheme = request.url.scheme ?: return true

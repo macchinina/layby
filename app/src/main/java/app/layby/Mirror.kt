@@ -42,8 +42,8 @@ object Mirror {
     internal var serviceStop: (() -> Unit)? = null
 
     /** Opens the phone-side step: Android asks permission to share the screen. */
-    fun start(c: Context): Boolean = try {
-        c.startActivity(Intent(c, MirrorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    fun start(c: Context, openApp: String? = null): Boolean = try {
+        c.startActivity(Intent(c, MirrorActivity::class.java).putExtra("open", openApp).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
     } catch (e: Exception) { false }
 
     /** The car screen gives us where to draw. Null when it goes away. */
@@ -111,8 +111,11 @@ class MirrorActivity : Activity() {
         if (resultCode == RESULT_OK && data != null) {
             val i = Intent(this, MirrorService::class.java).putExtra("code", resultCode).putExtra("data", data)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-            Toast.makeText(this, "Your phone screen is now on the car display. Open the app you want.", Toast.LENGTH_LONG).show()
-            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val app = intent.getStringExtra("open")
+            if (app == null || !PhoneApps.launch(this, app)) {
+                Toast.makeText(this, "Your phone screen is now on the car display. Open the app you want.", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         } else {
             Toast.makeText(this, "Screen sharing not allowed", Toast.LENGTH_SHORT).show()
         }
