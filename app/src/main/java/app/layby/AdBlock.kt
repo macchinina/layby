@@ -18,6 +18,8 @@ object AdBlock {
 
     @Volatile private var domains: Set<String> = emptySet()
     @Volatile var enabled = false; private set
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val lock = Any()
 
     fun count() = domains.size
 
@@ -27,7 +29,8 @@ object AdBlock {
     fun init(c: Context) {
         val app = c.applicationContext
         enabled = Prefs.sp(app).getBoolean(KEY, false)
-        if (!enabled) return
+        // Once per app start (the phone screen and the car both call this; two downloads at once would clash).
+        if (!enabled || started.getAndSet(true)) return
         Net.io.execute {
             loadSaved(app)
             val f = file(app)
@@ -47,15 +50,15 @@ object AdBlock {
         }
     }
 
-    private fun loadSaved(c: Context) {
+    private fun loadSaved(c: Context) = synchronized(lock) {
         val f = file(c)
-        if (!f.exists()) return
+        if (!f.exists()) return@synchronized
         val s = HashSet<String>(100_000)
         f.forEachLine { line -> parse(line)?.let { s += it } }
         domains = s
     }
 
-    private fun download(c: Context) {
+    private fun download(c: Context) = synchronized(lock) {
         val conn = URL(LIST_URL).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000; conn.readTimeout = 30_000
         val tmp = File(c.filesDir, "adblock-hosts.tmp")
@@ -65,7 +68,7 @@ object AdBlock {
         }
         conn.disconnect()
         if (s.size < 1000) throw java.io.IOException("list too small")
-        tmp.renameTo(file(c))
+        if (!tmp.renameTo(file(c))) throw java.io.IOException("couldn't save the list")
         domains = s
     }
 

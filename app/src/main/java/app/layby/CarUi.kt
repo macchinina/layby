@@ -436,7 +436,19 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             setPadding(dp(40), 0, dp(40), 0); setBackgroundColor(0xEE0B0F1A.toInt())
         }
         mirror.addView(mirrorHint, FrameLayout.LayoutParams(MATCH, MATCH))
-        Mirror.listener = { on -> updateMirrorHint() }
+        // The hint follows mirroring through mirrorListener, registered while this screen is attached.
+    }
+
+    private val mirrorListener: (Boolean) -> Unit = { updateMirrorHint() }
+
+    override fun onDetachedFromWindow() {
+        Mirror.listeners.remove(mirrorListener)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
     }
 
     private fun updateMirrorHint() {
@@ -468,7 +480,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         mirror.visibility = VISIBLE
         updateMirrorHint()
         if (!Mirror.isRunning) Mirror.start(context.applicationContext, openApp)
-        else if (openApp != null) PhoneApps.launch(context.applicationContext, openApp)
+        else if (openApp != null && !PhoneApps.launch(context.applicationContext, openApp))
+            android.widget.Toast.makeText(context, "Open ${PhoneApps.info(context, openApp)?.label ?: "the app"} on your phone", android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun hideMirror() {

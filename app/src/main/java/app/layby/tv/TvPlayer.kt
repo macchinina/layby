@@ -264,6 +264,7 @@ class TvPlayer(
     fun resume() {
         if (!parked) return
         parked = false; inUseRetries = 0; reasons.clear()
+        index = 0 // start again from the best source, also after "nothing works" was shown
         start()
     }
 

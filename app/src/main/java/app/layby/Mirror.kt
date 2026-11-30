@@ -33,8 +33,8 @@ object Mirror {
     private var surface: Surface? = null
     private var w = 1280; private var h = 720; private var dpi = 160
 
-    /** Told when mirroring starts or stops (the car screen shows a hint while waiting). */
-    var listener: ((Boolean) -> Unit)? = null
+    /** Told when mirroring starts or stops (each car screen shows a hint while waiting). */
+    val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
 
     val isRunning get() = projection != null
 
@@ -58,10 +58,13 @@ object Mirror {
     internal fun started(p: MediaProjection) {
         projection = p
         p.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() = stopped()
+            // Only for this session: a late "stopped" from an earlier session must not end the new one.
+            override fun onStop() {
+                synchronized(this@Mirror) { if (projection === p) stopped() }
+            }
         }, Net.main)
         attach()
-        Net.main.post { listener?.invoke(true) }
+        Net.main.post { listeners.forEach { it(true) } }
     }
 
     @Synchronized
@@ -91,7 +94,7 @@ object Mirror {
         display = null
         projection = null
         val s = serviceStop; serviceStop = null
-        Net.main.post { s?.invoke(); listener?.invoke(false) }
+        Net.main.post { s?.invoke(); listeners.forEach { it(false) } }
     }
 }
 
@@ -128,6 +131,9 @@ class MirrorService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
+        // "Stop" from the notification: end straight away (re-announcing a screen-sharing service with no
+        // sharing permission is refused on newer Android).
+        if (i?.action == "stop") { Mirror.stop(); stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("mirror", "Car screen mirroring", NotificationManager.IMPORTANCE_LOW))
         val stop = android.app.PendingIntent.getService(this, 2, Intent(this, MirrorService::class.java).setAction("stop"), android.app.PendingIntent.FLAG_IMMUTABLE)
@@ -140,11 +146,12 @@ class MirrorService : Service() {
             .build()
         ServiceCompat.startForeground(this, 4343, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
 
-        if (i?.action == "stop") { Mirror.stop(); stopSelf(); return START_NOT_STICKY }
         val code = i?.getIntExtra("code", 0) ?: 0
         @Suppress("DEPRECATION")
         val data: Intent? = i?.getParcelableExtra("data")
         if (data == null) { stopSelf(); return START_NOT_STICKY }
+        // Starting again while sharing: end the old session without letting it stop this service.
+        Mirror.serviceStop = null
         Mirror.stop()
         val p = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)
         if (p == null) { stopSelf(); return START_NOT_STICKY }

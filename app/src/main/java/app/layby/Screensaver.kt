@@ -123,6 +123,8 @@ class ScreensaverView(ctx: Context, private val onExit: () -> Unit) : FrameLayou
     fun stop() {
         running = false
         removeCallbacks(next)
+        gen++ // pending retries from before are dropped
+        controls.visibility = GONE
         slots.forEach { it.player.stop(); it.view.alpha = 0f }
     }
 
@@ -144,14 +146,26 @@ class ScreensaverView(ctx: Context, private val onExit: () -> Unit) : FrameLayou
         playNextTry(slot)
     }
 
+    /** Clips in a row that wouldn't play (no internet, or a file of yours that was moved): pause before trying more. */
+    private var failedClips = 0
+    private var gen = 0
+
     private fun playNextTry(slot: Int) {
-        val url = tries[slot]?.removeFirstOrNull() ?: run { if (running) load(slot, nextClip()); return }
+        if (!running) return
+        val url = tries[slot]?.removeFirstOrNull() ?: run {
+            failedClips++
+            val g = gen
+            if (failedClips >= 4) { failedClips = 0; postDelayed({ if (running && g == gen) load(slot, nextClip()) }, 20_000) }
+            else load(slot, nextClip())
+            return
+        }
         slots[slot].player.apply { setMediaItem(MediaItem.fromUri(url)); prepare(); playWhenReady = true }
     }
 
-    private fun retry(slot: Int) { if (running) post { playNextTry(slot) } }
+    private fun retry(slot: Int) { val g = gen; if (running) post { if (g == gen) playNextTry(slot) } }
 
     private fun crossfadeTo(i: Int) {
+        failedClips = 0
         val old = front
         front = i
         caption.text = names[i].orEmpty()
