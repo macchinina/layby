@@ -133,5 +133,18 @@
         <activity
             android:name=".PhoneWebActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
+        <activity android:name=".TeamsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".TilesActivity" android:exported="false" />
+
+        <!-- Follows what Spotify is playing, for the lyrics screen (needs "notification access") -->
+        <service
+            android:name=".NowPlayingService"
+            android:exported="true"
+            android:label="Layby · Spotify lyrics"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

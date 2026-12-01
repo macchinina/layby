@@ -38,6 +38,16 @@ screen uses the same sign-ins.
   - alerts when a playlist is about to expire or stops working.
   
   **Layby contains no channels or playlists.** You must have the rights to anything you load.
+- **Spotify lyrics on the car.** The Spotify tile follows what Spotify is playing and shows the song's
+  lyrics in time with the music, from the open [LRCLIB](https://lrclib.net) database (where available), with
+  play/pause and skip. A button also shows Spotify's own app, with its own lyrics view, on the car screen.
+  Needs "notification access" (one switch in Layby's phone app).
+- **Books read aloud.** Free public-domain audiobooks from [LibriVox](https://librivox.org), with the
+  book's text and pictures from [Project Gutenberg](https://www.gutenberg.org) following along chapter by
+  chapter. Filter by language, genre and length, search by title or author, resume where you stopped.
+- **My teams.** Pick teams or whole competitions (football leagues, Formula 1 or your F1 team, NBA, NFL,
+  NHL, MLB): the home screen shows each one's next game or session.
+- **Your order.** Put the car screen's tiles in the order you like and hide the ones you don't use.
 - **Your phone apps on the car.** Add any app from your phone as a tile: tapping it opens the app and
   shows the phone screen on the car display (parked only).
 - **Optional ad and tracker blocking** for the websites shown in Layby (off by default).
@@ -68,6 +78,13 @@ screen uses the same sign-ins.
 5. Open **Layby on the phone**: pick your services and sign in to each one once.
 
 Updates: install the new APK over the old one, **without uninstalling**. Your sign-ins and settings stay.
+
+**Layby installed but not showing in Android Auto?** Android Auto remembers apps it rejected:
+1. Uninstall Layby.
+2. *Settings → Apps → Android Auto → Storage → Clear cache*.
+3. Reinstall with AA Enabler or UnknownAuto; if it still doesn't appear, try **KingInstaller**
+   (its Shizuku mode works on more phones).
+4. Open Layby on the phone once, then check *Customise launcher*. Install every update the same way.
 
 More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).
 

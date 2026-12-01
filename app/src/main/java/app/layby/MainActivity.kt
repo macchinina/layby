@@ -98,9 +98,26 @@ class MainActivity : AppCompatActivity() {
             { startActivity(Intent(this, ServicesActivity::class.java)) }, u.chevron()))
         list.addView(svc)
 
+        // Sport
+        list.addView(u.section("Sport"))
+        val sp = u.card()
+        val follows = Follows.all(this)
+        u.addRow(sp, u.row(u.icon(emoji = "🏟"), "My teams",
+            if (follows.isEmpty()) "Pick teams or competitions (football, F1, NBA…) to see their next game on the car" else follows.joinToString(" · ") { it.name },
+            { startActivity(Intent(this, TeamsActivity::class.java)) }, u.chevron()))
+        list.addView(sp)
+
         // Extras
         list.addView(u.section("Extras"))
         val ex = u.card()
+        val lyricsOn = NowPlaying.hasAccess(this)
+        u.addRow(ex, u.row(u.icon(emoji = "🎤", bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
+            if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
+            else "Tap to allow “notification access”, so Layby can follow what Spotify plays",
+            { if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access") },
+            u.pill(if (lyricsOn) "On" else "Off", if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
+                if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access")
+            }))
         u.addRow(ex, u.row(u.icon(emoji = "🌄", bg = 0xFF1F4E79.toInt()), "Screensaver", "Aerial videos, day or night by the clock",
             { startActivity(Intent(this, ScreensaverActivity::class.java)) },
             u.pill("Videos", PhoneUi.BLUE) { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }))
@@ -136,6 +153,8 @@ class MainActivity : AppCompatActivity() {
         val pct = (Prefs.carScale(this) * 100).toInt()
         u.addRow(car, u.row(u.icon(emoji = "🔍"), "Size: $pct%", "Applies the next time you connect to the car", null,
             u.pill("−", PhoneUi.BLUE) { changeScale(-0.1f) }, u.pill("+", PhoneUi.BLUE) { changeScale(0.1f) }))
+        u.addRow(car, u.row(u.icon(emoji = "🔀"), "Car screen tiles", "Put the tiles in your order, hide the ones you don't use",
+            { startActivity(Intent(this, TilesActivity::class.java)) }, u.chevron()))
         u.addRow(car, u.row(u.icon(emoji = "🧹"), "Clear “Continue watching”", null, {
             WatchStore.all(this).forEach { WatchStore.remove(this, it.platform) }; toast("Cleared")
         }))

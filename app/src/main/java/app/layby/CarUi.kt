@@ -47,6 +47,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val saver = ScreensaverView(ctx) { showHome() }.apply { visibility = GONE }
     private val mirror = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
     private val mirrorHint = TextView(ctx)
+    private val lyrics = LyricsView(ctx).apply { visibility = GONE; onOpenSpotifyApp = { showMirror(NowPlaying.SPOTIFY) } }
+    private val books = BooksView(ctx).apply { visibility = GONE }
+    private val expanded = HashSet<String>()
 
     private var fsCallback: WebChromeClient.CustomViewCallback? = null
     private var desktop = false
@@ -87,6 +90,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         buildMirror()
         addView(mirror, content())
         addView(saver, content()) // tap anywhere to leave
+        addView(lyrics, content())
+        addView(books, content())
         addView(buildSidebar(), FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -104,6 +109,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun open(url: String, desktopMode: Boolean) {
         hideFullscreen()
         hideMirror()
+        hideLyrics()
+        hideBooks(pause = true)
         tv.leave(); tv.visibility = GONE
         desktop = desktopMode
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
@@ -118,6 +125,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun showTv() {
         hideFullscreen()
         hideMirror()
+        hideLyrics()
+        hideBooks(pause = true)
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         home.visibility = GONE
         tv.visibility = VISIBLE
@@ -128,6 +137,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideFullscreen()
         hideMirror()
         hideSaver()
+        hideLyrics()
+        hideBooks(pause = false) // the reading carries on, like a radio
         tv.leave() // no Live TV running unseen behind the home screen
         tv.visibility = GONE
         rebuildHome()
@@ -140,7 +151,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun back() {
-        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE) { showHome(); return }
+        if (books.visibility == VISIBLE) { if (!books.back()) showHome(); return }
+        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE) { showHome(); return }
         if (tv.visibility == VISIBLE) { if (!tv.back()) showHome(); return }
         when {
             fullscreen.visibility == VISIBLE -> { fsCallback?.onCustomViewHidden(); hideFullscreen() }
@@ -152,7 +164,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Back from the car's controls. Returns false when there's nothing to go back to (so the app can close). */
     fun handleBack(): Boolean {
-        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || tv.visibility == VISIBLE) { back(); return true }
+        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE || books.visibility == VISIBLE || tv.visibility == VISIBLE) { back(); return true }
         if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE && web.url == null) return false
         if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE) return false
         back()
@@ -186,6 +198,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun typeText(text: String) {
+        if (books.visibility == VISIBLE) { books.search(text); return }
         if (tv.visibility == VISIBLE) { tv.search(text.trim()); return }
         if (home.visibility == VISIBLE || web.url == null) { openTyped(text); return }
         web.evaluateJavascript(Js.typeInto(text)) { r -> if (r != "true") openTyped(text) }
@@ -267,7 +280,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 setTextColor(Color.WHITE)
                 background = rounded(0xFF2A2A3A.toInt(), dp(14).toFloat())
                 setPadding(dp(28), dp(12), dp(28), dp(12))
-                setOnClickListener { if (tv.visibility == VISIBLE && tv.isPlaying) tv.playPause() else web.evaluateJavascript(Js.PLAY_PAUSE, null) }
+                setOnClickListener {
+                    when {
+                        tv.visibility == VISIBLE && tv.isPlaying -> tv.playPause()
+                        books.isPlaying || books.visibility == VISIBLE -> books.playPause()
+                        else -> web.evaluateJavascript(Js.PLAY_PAUSE, null)
+                    }
+                }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
         }, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
@@ -293,7 +312,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
 
     /** Pauses every video/audio on the page. */
-    fun pauseAll() { web.evaluateJavascript(Js.PAUSE_ALL, null); tv.leave() }
+    fun pauseAll() { web.evaluateJavascript(Js.PAUSE_ALL, null); tv.leave(); books.pause() }
 
     /** Close any Live TV stream (the car screen is going away). */
     fun leaveTv() = tv.leave()
@@ -312,6 +331,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
         })
 
+        // Next game of each followed team or competition (chosen on the phone: My teams)
+        Follows.all(c).forEach { f ->
+            val card = if (f.isF1) F1Schedule.next(c) { if (home.visibility == VISIBLE) rebuildHome() }?.let { f1Card(it, f) }
+                else Fixtures.next(c, f) { if (home.visibility == VISIBLE) rebuildHome() }?.let { matchCard(it, f) }
+            if (card != null) homeContent.addView(card, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+        }
+
         // Continue watching
         val watched = WatchStore.all(c)
         if (watched.isNotEmpty()) {
@@ -328,8 +354,20 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         homeContent.addView(sectionTitle("Apps"))
         val sites = Sites.load(c)
         val cols = (width / dp(170)).coerceIn(2, 6)
-        val tiles: List<View> = listOf(liveTvTile(), mirrorTile(), saverTile()) + sites.map { appTile(it) } +
-            PhoneApps.chosenApps(context).map { phoneAppTile(it) }
+        // In the order chosen on the phone (Car screen tiles); hidden built-in tiles are left out.
+        val apps = PhoneApps.chosenApps(context).associateBy { it.pkg }
+        val tiles: List<View> = Tiles.visible(c).mapNotNull { t ->
+            when {
+                t.key == "b:tv" -> liveTvTile()
+                t.key == "b:spotify" -> spotifyTile()
+                t.key == "b:books" -> booksTile()
+                t.key == "b:remoteplay" -> mirrorTile()
+                t.key == "b:saver" -> saverTile()
+                t.key.startsWith("s:") -> sites.firstOrNull { it.url == t.key.removePrefix("s:") }?.let { appTile(it) }
+                t.key.startsWith("a:") -> apps[t.key.removePrefix("a:")]?.let { phoneAppTile(it) }
+                else -> null
+            }
+        }
         tiles.chunked(cols).forEach { chunk ->
             val r = LinearLayout(c)
             chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
@@ -387,9 +425,116 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         setOnClickListener { showSaver() }
     }
 
+    // ---------- sport ----------
+
+    private fun matchCard(m: Match, f: Follow): View {
+        val local = m.kickoff.atZone(ZoneId.systemDefault())
+        val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()).format(local)
+        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local)
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(f.color, dp(14).toFloat())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            val who = if (f.teamId == null) f.name.uppercase() else "NEXT ${f.name.uppercase()} GAME"
+            addView(label(if (m.isLive()) "● LIVE NOW · ${f.name.uppercase()} · ${m.competition}" else "$who · ${m.competition}", 12f, color = 0xCCFFFFFF.toInt()))
+            addView(label(m.title, 22f, bold = true))
+            addView(label("$day · $time", 15f, color = 0xEEFFFFFF.toInt()))
+        }
+    }
+
+    /** Formula 1 weekend: next session up front; tap to see every session. */
+    private fun f1Card(w: F1Weekend, f: Follow): View {
+        val cur = w.current() ?: return View(context)
+        val zone = ZoneId.systemDefault()
+        val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+        val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        fun whenText(s: F1Session) = s.start.atZone(zone).let { "${dayFmt.format(it)} · ${timeFmt.format(it)}" }
+        val live = cur.isLive()
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(f.color, dp(14).toFloat())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            val head = if (f.name == "Formula 1") "FORMULA 1" else "FORMULA 1 · ${f.name.uppercase()}"
+            addView(label(if (live) "● LIVE NOW · $head · ${w.race}" else "$head · ${w.race}", 12f, color = 0xCCFFFFFF.toInt()))
+            addView(label(if (live) "${cur.name} on now" else "Next: ${cur.name}", 22f, bold = true))
+            addView(label(whenText(cur) + (if (w.circuit.isNotBlank()) "  —  ${w.circuit}" else ""), 15f, color = 0xEEFFFFFF.toInt()))
+            if (f.key in expanded) {
+                w.sessions.forEach { s ->
+                    val mark = when { s.isLive() -> "●  "; s.isOver() -> "✓  "; else -> "    " }
+                    addView(label("$mark${whenText(s)}   ${s.name}", 15f, bold = s == cur,
+                        color = if (s.isOver()) 0x88FFFFFF.toInt() else Color.WHITE).apply { setPadding(0, dp(3), 0, 0) })
+                }
+            } else addView(label("Tap for every session", 12f, color = 0xCCFFFFFF.toInt()))
+            setOnClickListener { if (!expanded.remove(f.key)) expanded += f.key; rebuildHome() }
+        }
+    }
+
+    // ---------- Spotify lyrics & books ----------
+
+    /** Spotify with karaoke lyrics: Spotify plays, this screen follows the song. */
+    private fun spotifyTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFF1DB954.toInt(), dp(14).toFloat())
+        addView(label("♫", 30f, bold = true, color = Color.BLACK).apply { gravity = Gravity.CENTER })
+        addView(label("Spotify · Lyrics", 13f, bold = true, color = Color.BLACK).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+        })
+        setOnClickListener { showLyrics() }
+    }
+
+    fun showLyrics() {
+        hideFullscreen()
+        hideMirror()
+        hideSaver()
+        hideBooks(pause = true)
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        tv.leave(); tv.visibility = GONE
+        home.visibility = GONE
+        lyrics.visibility = VISIBLE
+        lyrics.start()
+    }
+
+    private fun hideLyrics() {
+        if (lyrics.visibility != VISIBLE) return
+        lyrics.stop()
+        lyrics.visibility = GONE
+    }
+
+    /** Free audiobooks with the book's text and pictures. */
+    private fun booksTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = rounded(0xFF8A5A2B.toInt(), dp(14).toFloat())
+        addView(label("📚", 30f).apply { gravity = Gravity.CENTER })
+        addView(label("Books", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        setOnClickListener { showBooks() }
+    }
+
+    fun showBooks() {
+        hideFullscreen()
+        hideMirror()
+        hideSaver()
+        hideLyrics()
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        tv.leave(); tv.visibility = GONE
+        home.visibility = GONE
+        books.visibility = VISIBLE
+        books.start()
+    }
+
+    private fun hideBooks(pause: Boolean) {
+        if (pause) books.pause()
+        if (books.visibility != VISIBLE) return
+        books.stop()
+        books.visibility = GONE
+    }
+
     /** Aerial videos, day or night by the clock. Tap anywhere to come back. */
     fun showSaver() {
         hideFullscreen()
+        hideLyrics()
+        hideBooks(pause = false) // the screensaver is silent; the reading can go on
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave()
         saver.visibility = VISIBLE
@@ -443,6 +588,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     override fun onDetachedFromWindow() {
         Mirror.listeners.remove(mirrorListener)
+        books.pause()
         super.onDetachedFromWindow()
     }
 
@@ -474,6 +620,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun showMirror(openApp: String? = null) {
         hideFullscreen()
+        hideLyrics()
+        hideBooks(pause = true)
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
