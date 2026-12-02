@@ -55,6 +55,16 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         override fun onSessionSuspended(s: CastSession, reason: Int) {}
     }
 
+    /** The ← in the top bar and Back at the top of Live TV: Layby's main screen. */
+    override fun onSupportNavigateUp(): Boolean { goHome(); return true }
+
+    private fun goHome() {
+        if (!isTaskRoot) { finish(); return } // opened from the main screen: just go back to it
+        startActivity(Intent(this, app.layby.MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app.layby.CrashLog.install(this)
@@ -80,7 +90,9 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         addContentView(routeButton, ViewGroup.LayoutParams(1, 1))
         routeButton.alpha = 0f
 
-        onBackPressedDispatcher.addCallback(this) { if (!tv.back()) finish() }
+        // Back: inside Live TV first; at its top, to Layby's main screen rather than closing the app.
+        onBackPressedDispatcher.addCallback(this) { if (!tv.back()) goHome() }
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
         TvHealthWorker.schedule(this)
         tv.post { app.layby.CrashLog.showIfAny(this) }
         if (intent?.getStringExtra("page") == "recordings") tv.post { tv.openPage("recordings") }

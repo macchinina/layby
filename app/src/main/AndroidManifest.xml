@@ -69,6 +69,7 @@
         <activity
             android:name=".tv.PhoneLiveTvActivity"
             android:exported="true"
+            android:taskAffinity="app.layby.livetv"
             android:label="Layby TV"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
