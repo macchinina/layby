@@ -66,6 +66,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private val actions = LinearLayout(ctx)
     private val modeBtn = TextView(ctx)
     private var actionKey = ""
+    private var lastActiveId = -1L
 
     // Right: lyrics (full, or a strip while browsing) and the browse panel
     private val lyricsFrame = FrameLayout(ctx)
@@ -92,7 +93,13 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = songChanged()
-        override fun onPlaybackStateChanged(state: PlaybackState?) { updateButton(); updateActions(); if (browsing && tab == TAB_QUEUE) renderPanel() }
+        override fun onPlaybackStateChanged(state: PlaybackState?) {
+            updateButton(); updateActions()
+            // Spotify sends these often; redraw the queue only when the current song in it changes,
+            // otherwise the list would jump back to the top while you scroll it.
+            val id = state?.activeQueueItemId ?: -1L
+            if (id != lastActiveId) { lastActiveId = id; if (browsing && tab == TAB_QUEUE) renderPanel() }
+        }
         override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) { if (browsing && tab == TAB_QUEUE) renderPanel() }
         override fun onQueueTitleChanged(t: CharSequence?) = updatePlayingFrom()
         override fun onSessionDestroyed() { attach(null) }
@@ -127,7 +134,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             }, LinearLayout.LayoutParams(dp(240), WRAP))
             addView(progressBox.apply {
                 background = rounded(0x33FFFFFF, 2)
-                addView(progress.apply { background = rounded(0xFF1DB954.toInt(), 2) }, LayoutParams(0, MATCH))
+                addView(progress.apply { background = rounded(0xFF1DB954.toInt(), 2); pivotX = 0f; scaleX = 0f }, LayoutParams(MATCH, MATCH))
             }, LinearLayout.LayoutParams(dp(210), dp(4)).apply { topMargin = dp(10) })
             addView(times.apply { textSize = 11f; setTextColor(0xFF9A9A9A.toInt()); gravity = Gravity.CENTER })
             addView(LinearLayout(ctx).apply {
@@ -534,8 +541,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         val c = controller ?: return
         val pos = positionMs()
         val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-        if (dur > 0 && progressBox.width > 0)
-            progress.layoutParams = progress.layoutParams.apply { width = (progressBox.width * (pos.toFloat() / dur)).toInt().coerceIn(0, progressBox.width) }
+        progress.scaleX = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
         times.text = if (dur > 0) "${mmss(pos)} / ${mmss(dur)}" else ""
         val synced = lyrics?.synced ?: return
         if (synced.isEmpty()) return
@@ -608,6 +614,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun playPause() {
+        if (videoOn) closeVideo()
         val c = controller ?: run { Spotify.play(context); return }
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }

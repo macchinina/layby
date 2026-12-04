@@ -29,7 +29,13 @@ import androidx.media3.exoplayer.ExoPlayer
 @SuppressLint("ViewConstructor", "SetJavaScriptEnabled")
 class BooksView(ctx: Context) : FrameLayout(ctx) {
 
-    private val player: ExoPlayer = ExoPlayer.Builder(ctx).build()
+    // Created when a book is opened, released when the car screen closes (so players don't pile up).
+    private var playerOrNull: ExoPlayer? = null
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) = updateButton()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { update(); save() }
+    }
+    private val player: ExoPlayer get() = playerOrNull ?: ExoPlayer.Builder(context).build().also { it.addListener(playerListener); playerOrNull = it }
     private var book: Books.Book? = null
     private var follow = true
 
@@ -64,10 +70,6 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         addView(shelf, LayoutParams(MATCH, MATCH))
         buildReader()
         addView(reader, LayoutParams(MATCH, MATCH))
-        player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) = updateButton()
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { update(); save() }
-        })
     }
 
     // ---------- lifecycle (from the home screen) ----------
@@ -80,11 +82,18 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     /** Leaving the screen: the reading keeps going, like a radio, until something else plays. */
     fun stop() { removeCallbacks(tick); save() }
 
-    fun pause() { if (player.isPlaying) player.pause(); save() }
-    val isPlaying get() = player.isPlaying
-    fun playPause() { if (player.isPlaying) player.pause() else if (book != null) player.play() }
+    fun pause() { if (playerOrNull?.isPlaying == true) playerOrNull?.pause(); save() }
+    val isPlaying get() = playerOrNull?.isPlaying == true
+    fun playPause() { if (isPlaying) player.pause() else if (book != null) player.play() }
 
-    fun release() { save(); removeCallbacks(tick); player.release(); page.destroy() }
+    /** The car screen is closing: remember where we are and free the player. Opening the book again resumes there. */
+    fun release() {
+        save(); removeCallbacks(tick)
+        playerOrNull?.release(); playerOrNull = null
+        book = null
+        reader.visibility = GONE; shelf.visibility = VISIBLE
+        page.loadUrl("about:blank")
+    }
 
     /** Back: from a book to the shelf, from search results to the shelf. Returns false when nothing to go back to. */
     fun back(): Boolean {
@@ -367,11 +376,12 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         followBtn.background = rounded(if (follow) 0xFF8A5A2B.toInt() else 0x33FFFFFF, 999)
     }
 
-    private fun updateButton() { playBtn.setImageResource(if (player.isPlaying) R.drawable.ms_pause else R.drawable.ms_play) }
+    private fun updateButton() { playBtn.setImageResource(if (isPlaying) R.drawable.ms_pause else R.drawable.ms_play) }
 
     private fun save() {
         val b = book ?: return
-        Books.saveProgress(context, b, player.currentMediaItemIndex, player.currentPosition)
+        val p = playerOrNull ?: return
+        Books.saveProgress(context, b, p.currentMediaItemIndex, p.currentPosition)
     }
 
     // ---------- helpers ----------

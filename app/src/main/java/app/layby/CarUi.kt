@@ -204,11 +204,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Where a car swipe should start on the current screen, or null for "where the last tap was". */
     fun scrollTarget(lastX: Float, lastY: Float): android.graphics.PointF? {
         if (lyrics.visibility == VISIBLE) return lyrics.scrollTarget()
-        // Home and Books: always the middle of the screen. Elsewhere (web pages, Live TV): where you last
-        // tapped, unless that was the sidebar, whose buttons don't scroll.
+        // Books: the middle (the book's page). Elsewhere (home, web pages, Live TV): where you last tapped, so
+        // rows that scroll sideways still work, unless that was the sidebar, whose buttons don't scroll.
         val centre = android.graphics.PointF((dp(SIDEBAR_DP) + width) / 2f, height / 2f)
         if (fullscreen.visibility == VISIBLE) return null
-        if (home.visibility == VISIBLE || books.visibility == VISIBLE) return centre
+        if (books.visibility == VISIBLE) return centre
         return if (lastX < dp(SIDEBAR_DP)) centre else null
     }
 
@@ -620,7 +620,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     override fun onDetachedFromWindow() {
         Mirror.listeners.remove(mirrorListener)
-        books.pause()
+        // The car screen is closing: free the audiobook player and stop following Spotify.
+        books.release()
+        lyrics.stop()
         super.onDetachedFromWindow()
     }
 
