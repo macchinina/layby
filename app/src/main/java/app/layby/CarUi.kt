@@ -198,6 +198,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (home.visibility != VISIBLE) web.evaluateJavascript(Js.FILL_VIDEO, null)
     }
 
+    /** Where a car swipe should start on the current screen, or null for "where the last tap was". */
+    fun scrollTarget(): android.graphics.PointF? =
+        if (lyrics.visibility == VISIBLE) lyrics.scrollTarget() else null
+
     fun typeText(text: String) {
         if (books.visibility == VISIBLE) { books.search(text); return }
         if (lyrics.visibility == VISIBLE) { lyrics.search(text); return }

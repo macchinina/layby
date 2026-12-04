@@ -162,7 +162,9 @@ object CarController {
         if (!dragging) {
             dragging = true
             dragDown = SystemClock.uptimeMillis()
-            dragX = anchorX; dragY = anchorY; dragMoved = 0f
+            // Some screens say where a swipe should go (e.g. the Spotify song list), whatever was tapped last.
+            val t = ui?.scrollTarget()
+            dragX = t?.x ?: anchorX; dragY = t?.y ?: anchorY; dragMoved = 0f
             send(MotionEvent.ACTION_DOWN, dragX, dragY, dragDown)
         }
         dragX -= distanceX

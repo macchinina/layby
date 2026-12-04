@@ -101,7 +101,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
         val left = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+            gravity = Gravity.CENTER // centred on the screen, not stuck to the top
             setPadding(dp(20), dp(14), dp(10), dp(10))
             addView(art.apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -203,6 +203,19 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         attach(null)
         try { browser?.disconnect() } catch (_: Exception) {}
         browser = null; browserState = 0; path.clear()
+    }
+
+    /**
+     * Where a swipe on the car screen should land: the song list while the panel is open, otherwise the lyrics.
+     * Android Auto only says "scrolled by so much", not where, so without this the swipe would start at the
+     * last button tapped (often on the left) and the list wouldn't move.
+     */
+    fun scrollTarget(): android.graphics.PointF? {
+        val v: View = if (browsing && panel.visibility == VISIBLE) listScroll else scroll
+        if (v.width == 0 || v.visibility != VISIBLE) return null
+        val loc = IntArray(2)
+        v.getLocationInWindow(loc)
+        return android.graphics.PointF(loc[0] + v.width / 2f, loc[1] + v.height / 2f)
     }
 
     /** Back on this screen: up in the library, then close the panel. Returns false when there's nothing to go back to. */
