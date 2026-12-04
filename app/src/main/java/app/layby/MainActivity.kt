@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
         if (carUi == null) render()
+        if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
     }
 
     /** Android Auto opens us on its own display; the phone screen is the default display. */
@@ -71,6 +72,26 @@ class MainActivity : AppCompatActivity() {
         list.removeAllViews()
         val u = ui
         list.addView(u.title("Layby", "Sign in once here: the car uses the same sign-ins."))
+
+        // A new version is out
+        Updates.available(this)?.let { up ->
+            val card = u.card()
+            u.addRow(card, u.row(u.icon(res = R.drawable.ms_update, bg = PhoneUi.GREEN), "Layby ${up.version} is out",
+                "You have ${Updates.current(this)}." + (if (up.notes.isNotBlank()) "\n" + up.notes else ""), null))
+            u.addRow(card, LinearLayout(this).apply {
+                gravity = Gravity.END
+                setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(10))
+                addView(u.pill("Later", PhoneUi.MUTED) { Updates.dismiss(this@MainActivity); render() },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
+                addView(u.pill("What's new", PhoneUi.BLUE) { openLink(Updates.PAGE) },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
+                addView(u.pill("Download", PhoneUi.GREEN, filled = true) {
+                    toast("Install it the same way as before (AA Enabler, UnknownAuto or KingInstaller) so Android Auto keeps showing Layby")
+                    openLink(up.apkUrl)
+                })
+            })
+            list.addView(card, u.lp(4))
+        }
 
         // Live TV
         list.addView(u.section("Live TV"))
@@ -166,6 +187,10 @@ class MainActivity : AppCompatActivity() {
         }))
         list.addView(car)
         list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
+    }
+
+    private fun openLink(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (e: Exception) { toast("Open $url in your browser") }
     }
 
     private fun openOnPhone(s: Site) {

@@ -351,6 +351,18 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
         })
 
+        // A new version is out: a short note (installing happens on the phone, not while driving)
+        Updates.check(c) { if (home.visibility == VISIBLE) rebuildHome() }
+        Updates.available(c)?.let { up ->
+            homeContent.addView(LinearLayout(c).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                background = rounded(0xCC1E6B3A.toInt(), dp(12).toFloat())
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                addView(ImageView(c).apply { setImageResource(app.layby.R.drawable.ms_update) }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(10) })
+                addView(label("Layby ${up.version} is out · open Layby on your phone to update", 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
+            }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+        }
+
         // Next game of each followed team or competition (chosen on the phone: My teams)
         Follows.all(c).forEach { f ->
             val card = if (f.isF1) F1Schedule.next(c) { if (home.visibility == VISIBLE) rebuildHome() }?.let { f1Card(it, f) }

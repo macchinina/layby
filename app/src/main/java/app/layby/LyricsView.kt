@@ -40,6 +40,11 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     /** Opens Spotify's own app on the car screen (screen sharing), with its own lyrics view. */
     var onOpenSpotifyApp: (() -> Unit)? = null
 
+    // The song's video, played where the lyrics are (Spotify is paused meanwhile).
+    private var video: android.webkit.WebView? = null
+    private var videoOn = false
+    private val videoBtn = TextView(ctx)
+
     private var controller: MediaController? = null
     private var lyrics: Lyrics.Result? = null
     private var songKey = ""
@@ -139,6 +144,11 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
                 background = rounded(0x33FFFFFF, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
                 setOnClickListener { if (browsing) closeBrowse() else openBrowse(tab) }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
+            addView(videoBtn.apply {
+                textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD)
+                background = rounded(0x55E62117, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { if (videoOn) closeVideo() else openVideo() }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
             addView(TextView(ctx).apply {
                 text = "Spotify's own app  ›"; textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
                 setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -183,6 +193,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             addView(right, LinearLayout.LayoutParams(0, MATCH, 1f))
         }, LayoutParams(MATCH, MATCH))
         updateMode()
+        updateVideoButton()
     }
 
     // ---------- lifecycle ----------
@@ -197,6 +208,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     fun stop() {
+        closeVideo()
         running = false
         removeCallbacks(tick)
         NowPlaying.removeSessionsListener(context, sessions)
@@ -220,6 +232,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     /** Back on this screen: up in the library, then close the panel. Returns false when there's nothing to go back to. */
     fun back(): Boolean {
+        if (videoOn) { closeVideo(); return true }
         if (browsing && tab == TAB_LIBRARY && path.size > 1) { path.removeAt(path.size - 1); loadLibrary(); return true }
         if (browsing) { closeBrowse(); return true }
         return false
@@ -534,6 +547,64 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         val v = lineViews.getOrNull(i) ?: return
         v.setTextColor(Color.WHITE); v.textSize = if (browsing) 24f else 28f
         v.post { scroll.smoothScrollTo(0, (v.top - scroll.height / 2 + v.height / 2).coerceAtLeast(0)) }
+    }
+
+    // ---------- the song's video ----------
+
+    private fun updateVideoButton() {
+        if (videoOn) withIcon(videoBtn, R.drawable.ms_lyrics, "Back to lyrics") else withIcon(videoBtn, R.drawable.ms_video, "Watch the video")
+    }
+
+    /**
+     * Finds the song's video on YouTube ("artist song official video", first result) and plays it in the lyrics
+     * area. Spotify is paused; it carries on from the same point when you go back and press play.
+     */
+    private fun openVideo() {
+        val m = controller?.metadata ?: return
+        val t = m.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+        if (t.isBlank()) return
+        val a = m.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        // "- Remastered 2011", "(feat. …)" and the like are rarely in YouTube titles.
+        val clean = t.replace(Regex("\\s+[-–]\\s+.*(remaster|version|edit|live|mono|stereo).*", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*[(\\[](feat|with|ft)\\.?[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "").trim()
+        val q = java.net.URLEncoder.encode("$a $clean official video".trim(), "UTF-8")
+        if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) controller?.transportControls?.pause()
+        if (browsing) closeBrowse()
+        val w = video ?: android.webkit.WebView(context).also { v ->
+            WebSetup.configure(v, context.applicationContext)
+            WebSetup.setDesktop(v, false)
+            v.setBackgroundColor(Color.BLACK)
+            v.webViewClient = CarHubWebClient()
+            v.webChromeClient = android.webkit.WebChromeClient()
+            lyricsFrame.addView(v, LayoutParams(MATCH, MATCH))
+            video = v
+        }
+        videoOn = true
+        scroll.visibility = GONE; messageBox.visibility = GONE; w.visibility = VISIBLE
+        updateVideoButton()
+        w.loadUrl("about:blank")
+        Net.io.execute {
+            // First video of the search; if that fails, the search page itself (tap the video there).
+            val id = try {
+                Regex("\"videoId\":\"([\\w-]{11})\"").find(Net.getText("https://www.youtube.com/results?search_query=$q"))?.groupValues?.get(1)
+            } catch (e: Exception) { null }
+            Net.main.post {
+                if (!videoOn) return@post
+                w.loadUrl(if (id != null) "https://m.youtube.com/watch?v=$id" else "https://m.youtube.com/results?search_query=$q")
+                // Make the video fill the area once the player has loaded.
+                if (id != null) listOf(3000L, 6000L).forEach { d -> w.postDelayed({ if (videoOn) w.evaluateJavascript(Js.FILL_VIDEO, null) }, d) }
+            }
+        }
+    }
+
+    private fun closeVideo() {
+        if (!videoOn) return
+        videoOn = false
+        video?.apply { loadUrl("about:blank"); visibility = GONE }
+        updateVideoButton()
+        // Lyrics (or the message) back where they were.
+        if (lyrics?.found == true) { scroll.visibility = VISIBLE; current = -1 } else messageBox.visibility = VISIBLE
+        post { update() }
     }
 
     private fun playPause() {
