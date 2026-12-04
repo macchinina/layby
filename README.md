@@ -35,6 +35,10 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 | ![Live TV with favourites and the guide](docs/screenshots/05-live-tv.png) | ![While driving: picture hidden, sound keeps playing](docs/screenshots/06-while-driving.png) |
 | **Live TV:** your playlists, favourites, guide | **While driving:** picture hidden, sound keeps playing |
 
+**On the phone:** sign in once, pick your services, teams and extras; the car uses the same settings.
+
+<img src="docs/screenshots/07-phone-app.png" alt="Layby's phone app: Live TV, streaming services, My teams, extras and car screen settings" width="360">
+
 ## Features
 
 - **Your services as tiles.** Search a list of popular web players by country, or add any website.
