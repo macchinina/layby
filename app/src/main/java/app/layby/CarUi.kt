@@ -199,8 +199,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     /** Where a car swipe should start on the current screen, or null for "where the last tap was". */
-    fun scrollTarget(): android.graphics.PointF? =
-        if (lyrics.visibility == VISIBLE) lyrics.scrollTarget() else null
+    fun scrollTarget(lastX: Float, lastY: Float): android.graphics.PointF? {
+        if (lyrics.visibility == VISIBLE) return lyrics.scrollTarget()
+        // Home and Books: always the middle of the screen. Elsewhere (web pages, Live TV): where you last
+        // tapped, unless that was the sidebar, whose buttons don't scroll.
+        val centre = android.graphics.PointF((dp(SIDEBAR_DP) + width) / 2f, height / 2f)
+        if (fullscreen.visibility == VISIBLE) return null
+        if (home.visibility == VISIBLE || books.visibility == VISIBLE) return centre
+        return if (lastX < dp(SIDEBAR_DP)) centre else null
+    }
 
     fun typeText(text: String) {
         if (books.visibility == VISIBLE) { books.search(text); return }
