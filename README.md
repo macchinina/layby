@@ -22,6 +22,19 @@ screen uses the same sign-ins.
 > **Parked use only.** Layby hides the picture as soon as the car moves (the sound keeps playing).
 > There is no setting to turn this off, by design.
 
+## Screenshots
+
+What Layby looks like on an Android Auto screen (example content: the song, channels and teams are made up; the book is public domain).
+
+| | |
+|---|---|
+| ![Home screen with your teams, tiles and the moving background](docs/screenshots/01-home.png) | ![Spotify with lyrics in time with the song](docs/screenshots/02-spotify-lyrics.png) |
+| **Home:** next games, your tiles in your order, calm moving background | **Spotify:** lyrics in time with the song, Spotify's own buttons, the song's video |
+| ![Spotify up next, library and search](docs/screenshots/03-spotify-up-next.png) | ![A free audiobook with its text following along](docs/screenshots/04-books.png) |
+| **Up next · Library · Search** without leaving the lyrics | **Books:** free classics read aloud, the text follows along |
+| ![Live TV with favourites and the guide](docs/screenshots/05-live-tv.png) | ![While driving: picture hidden, sound keeps playing](docs/screenshots/06-while-driving.png) |
+| **Live TV:** your playlists, favourites, guide | **While driving:** picture hidden, sound keeps playing |
+
 ## Features
 
 - **Your services as tiles.** Search a list of popular web players by country, or add any website.
