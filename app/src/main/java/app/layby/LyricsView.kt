@@ -217,19 +217,6 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         val t = q.trim(); if (t.isEmpty()) return
         searchText = t; searchResults = null
         openBrowse(TAB_SEARCH)
-        val b = browser
-        if (browserState == 2 && b != null) {
-            try {
-                b.search(t, Bundle(), object : MediaBrowser.SearchCallback() {
-                    override fun onSearchResult(query: String, extras: Bundle?, items: MutableList<MediaBrowser.MediaItem>) {
-                        if (query != searchText) return
-                        if (items.isEmpty()) playSearch(query) else { searchResults = items; if (tab == TAB_SEARCH) renderPanel() }
-                    }
-                    override fun onError(query: String, extras: Bundle?) { if (query == searchText) playSearch(query) }
-                })
-                return
-            } catch (_: Exception) {}
-        }
         playSearch(t)
     }
 
