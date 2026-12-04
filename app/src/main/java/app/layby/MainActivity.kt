@@ -153,6 +153,12 @@ class MainActivity : AppCompatActivity() {
         val pct = (Prefs.carScale(this) * 100).toInt()
         u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_zoom), "Size: $pct%", "Applies the next time you connect to the car", null,
             u.pill("−", PhoneUi.BLUE) { changeScale(-0.1f) }, u.pill("+", PhoneUi.BLUE) { changeScale(0.1f) }))
+        val moving = AmbientView.isOn(this)
+        u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_landscape, bg = 0xFF2A2F6B.toInt()), "Moving background",
+            "Soft waves of light behind the car's home screen", null,
+            u.pill(if (moving) "On" else "Off", if (moving) PhoneUi.GREEN else PhoneUi.MUTED, filled = moving) {
+                AmbientView.setOn(this, !moving); render()
+            }))
         u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_order), "Car screen tiles", "Put the tiles in your order, hide the ones you don't use",
             { startActivity(Intent(this, TilesActivity::class.java)) }, u.chevron()))
         u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_clear), "Clear “Continue watching”", null, {

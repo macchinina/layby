@@ -32,6 +32,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     val web = WebView(ctx)
     private val tv = app.layby.tv.TvView(ctx) { url, desk -> open(url, desk) }.apply { visibility = GONE }
     private val home = ScrollView(ctx)
+    /** Calm moving background behind the home screen (switch on the phone: Car screen → Moving background). */
+    private val ambient = AmbientView(ctx) { home.visibility == VISIBLE && cover.visibility != VISIBLE && AmbientView.isOn(context) }
     private val homeContent = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     private val fullscreen = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
     private val nowPlaying = TextView(ctx)
@@ -84,6 +86,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(View(ctx), LinearLayout.LayoutParams(dp(90), 1))
         }
         addView(webBar, FrameLayout.LayoutParams(MATCH, dp(WEB_BAR_DP)).apply { leftMargin = dp(SIDEBAR_DP) })
+        addView(ambient, content())
         addView(home, content())
         addView(tv, content())
         addView(fullscreen, content())
@@ -334,6 +337,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun rebuildHome() {
         val c = context
+        // See-through home screen when the moving background is on.
+        val moving = AmbientView.isOn(c)
+        ambient.visibility = if (moving) VISIBLE else GONE
+        home.setBackgroundColor(if (moving) Color.TRANSPARENT else BG)
         homeContent.removeAllViews()
         homeContent.setPadding(dp(16), dp(12), dp(16), dp(16))
 
