@@ -112,6 +112,10 @@ See [docs/RELEASING.md](docs/RELEASING.md).
 Layby is free and open source. If you find it useful, you can [buy me a coffee](https://ko-fi.com/macchinina)
 ☕. It's entirely optional: the app is the same for everyone.
 
+## Credits
+
+Icons: [Material Symbols](https://fonts.google.com/icons) by Google, Apache License 2.0.
+
 ## Legal
 
 - Layby is released under the [MIT License](LICENSE) and provided **"as is", without warranty of any

@@ -47,7 +47,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     private val author = TextView(ctx)
     private val chapter = TextView(ctx)
     private val time = TextView(ctx)
-    private val playBtn = TextView(ctx)
+    private val playBtn = ImageView(ctx)
     private val followBtn = TextView(ctx)
     private val page = WebView(ctx)
     private val pageNote = TextView(ctx)
@@ -117,7 +117,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         val c = context
         shelfContent.removeAllViews()
         shelfContent.setPadding(dp(20), dp(14), dp(20), dp(20))
-        shelfContent.addView(label("📚  Books · read aloud", 22f, bold = true))
+        shelfContent.addView(label("", 22f, bold = true).also { withIcon(it, R.drawable.ms_book, "Books · read aloud", 26) })
         shelfContent.addView(label("Free classics read by volunteers (LibriVox), with the book's text and pictures (Project Gutenberg). " +
             "Search by title or author with the keyboard button on the left.", 13f, color = 0xFFB8AE9C.toInt()).apply { setPadding(0, dp(4), 0, dp(6)) })
         filterBar()
@@ -254,17 +254,17 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
             addView(time.apply { textSize = 12f; setTextColor(0xFF9A9A9A.toInt()); gravity = Gravity.CENTER })
             addView(LinearLayout(c).apply {
                 gravity = Gravity.CENTER
-                addView(btn("⏮") { if (player.currentMediaItemIndex > 0) player.seekTo(player.currentMediaItemIndex - 1, 0) else player.seekTo(0) })
-                addView(btn("−30") { player.seekTo((player.currentPosition - 30_000).coerceAtLeast(0)) })
+                addView(btn(R.drawable.ms_prev) { if (player.currentMediaItemIndex > 0) player.seekTo(player.currentMediaItemIndex - 1, 0) else player.seekTo(0) })
+                addView(btn(R.drawable.ms_replay30) { player.seekTo((player.currentPosition - 30_000).coerceAtLeast(0)) })
                 addView(playBtn.also { style(it, true); it.setOnClickListener { playPause() } }, LinearLayout.LayoutParams(dp(60), dp(60)).apply { setMargins(dp(4), 0, dp(4), 0) })
-                addView(btn("+30") { player.seekTo(player.currentPosition + 30_000) })
-                addView(btn("⏭") { if (player.hasNextMediaItem()) player.seekToNextMediaItem() })
+                addView(btn(R.drawable.ms_forward30) { player.seekTo(player.currentPosition + 30_000) })
+                addView(btn(R.drawable.ms_next) { if (player.hasNextMediaItem()) player.seekToNextMediaItem() })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
             addView(LinearLayout(c).apply {
                 gravity = Gravity.CENTER
                 addView(followBtn.apply { textSize = 13f; setTextColor(Color.WHITE); setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { follow = !follow; updateFollow(); scrollPage(force = true) } })
                 addView(TextView(c).apply {
-                    text = "Chapters"; textSize = 13f; setTextColor(Color.WHITE); setPadding(dp(14), dp(8), dp(14), dp(8))
+                    textSize = 13f; setTextColor(Color.WHITE); setPadding(dp(14), dp(8), dp(14), dp(8)); withIcon(this, R.drawable.ms_list, "Chapters", 16)
                     background = rounded(0x33FFFFFF, 999); setOnClickListener { showChapters() }
                 }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
@@ -363,11 +363,11 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun updateFollow() {
-        followBtn.text = if (follow) "📖 Following" else "📖 Follow off"
+        withIcon(followBtn, R.drawable.ms_follow, if (follow) "Following" else "Follow off", 16)
         followBtn.background = rounded(if (follow) 0xFF8A5A2B.toInt() else 0x33FFFFFF, 999)
     }
 
-    private fun updateButton() { playBtn.text = if (player.isPlaying) "❚❚" else "▶" }
+    private fun updateButton() { playBtn.setImageResource(if (player.isPlaying) R.drawable.ms_pause else R.drawable.ms_play) }
 
     private fun save() {
         val b = book ?: return
@@ -384,16 +384,26 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         text = t; textSize = size; setTextColor(color); if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
-    private fun btn(t: String, onClick: () -> Unit) = TextView(context).apply {
-        text = t; style(this, false); setOnClickListener { onClick() }
+    private fun btn(res: Int, onClick: () -> Unit) = ImageView(context).apply {
+        setImageResource(res); style(this, false); setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { setMargins(dp(2), 0, dp(2), 0) }
     }
 
-    private fun style(v: TextView, big: Boolean) {
-        v.textSize = if (big) 24f else 14f; v.gravity = Gravity.CENTER
-        v.setTextColor(if (big) Color.BLACK else Color.WHITE)
+    private fun style(v: ImageView, big: Boolean) {
+        v.scaleType = ImageView.ScaleType.FIT_CENTER
+        val pad = dp(if (big) 14 else 11); v.setPadding(pad, pad, pad, pad)
+        v.setColorFilter(if (big) Color.BLACK else Color.WHITE)
         v.background = rounded(if (big) 0xFFFFC46B.toInt() else 0x33FFFFFF, 999)
     }
+
+    /** A Material Symbols icon on the left of a text button. */
+    private fun withIcon(v: TextView, res: Int, text: String, sizeDp: Int = 18) {
+        v.text = text
+        val d = context.getDrawable(res)?.mutate()?.apply { setTint(v.currentTextColor); setBounds(0, 0, dp(sizeDp), dp(sizeDp)) }
+        v.setCompoundDrawablesRelative(d, null, null, null)
+        v.compoundDrawablePadding = dp(8)
+    }
+
 
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

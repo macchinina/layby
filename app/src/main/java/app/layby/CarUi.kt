@@ -426,7 +426,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1F4E79.toInt(), 0xFF6A3D7C.toInt())).apply { cornerRadius = dp(14).toFloat() }
-        addView(label("🌄", 30f).apply { gravity = Gravity.CENTER })
+        addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_landscape) }, LinearLayout.LayoutParams(dp(40), dp(40)))
         addView(label("Screensaver", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showSaver() }
     }
@@ -512,7 +512,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         background = rounded(0xFF8A5A2B.toInt(), dp(14).toFloat())
-        addView(label("📚", 30f).apply { gravity = Gravity.CENTER })
+        addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_book) }, LinearLayout.LayoutParams(dp(40), dp(40)))
         addView(label("Books", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showBooks() }
     }
@@ -559,7 +559,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFF00439C.toInt(), dp(14).toFloat())
         setPadding(dp(6), dp(8), dp(6), dp(6))
-        addView(label("📱", 30f).apply { gravity = Gravity.CENTER })
+        addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_screen) }, LinearLayout.LayoutParams(dp(40), dp(40)))
         addView(label("Phone screen", 13f, bold = true).apply {
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
         })

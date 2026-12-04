@@ -70,7 +70,7 @@ class ServicesActivity : AppCompatActivity() {
                 u.pill("↓", PhoneUi.BLUE) { move(i, 1) }.apply { alpha = if (i < mine.size - 1) 1f else 0.3f },
                 u.pill("✕", PhoneUi.RED) { confirmRemove(i, s) }))
         }
-        if (mine.isEmpty() && q.isEmpty()) u.addRow(card, u.row(u.icon(emoji = "＋"), "Nothing here yet", "Add services from the list below"))
+        if (mine.isEmpty() && q.isEmpty()) u.addRow(card, u.row(u.icon(res = app.layby.R.drawable.ms_add), "Nothing here yet", "Add services from the list below"))
         if (card.childCount > 0) { col.addView(u.section("Your services")); col.addView(card) }
         if (mine.isNotEmpty() && q.isEmpty()) col.addView(u.note("Tap a service for its settings: computer or phone version, and Reset sign-in."))
 
@@ -92,8 +92,8 @@ class ServicesActivity : AppCompatActivity() {
 
         col.addView(u.section("Something else"))
         val other = u.card()
-        u.addRow(other, u.row(u.icon(emoji = "🌐"), "Add any website", "Any web player or site you use", { addOwn(query) }, u.chevron()))
-        u.addRow(other, u.row(u.icon(emoji = "🧹"), "Clear my list", null, {
+        u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_web), "Add any website", "Any web player or site you use", { addOwn(query) }, u.chevron()))
+        u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_clear), "Clear my list", null, {
             AlertDialog.Builder(this).setTitle("Remove all services?")
                 .setMessage("Your sign-ins stay; only the tiles are removed.")
                 .setPositiveButton("Remove all") { _, _ -> Sites.save(this, emptyList()); render() }

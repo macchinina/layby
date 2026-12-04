@@ -116,7 +116,7 @@ class PhoneTvActivity : AppCompatActivity() {
         list.addView(u.section("Folders"))
         val folders = u.card()
         val favs = TvRepo.favourites(this)
-        u.addRow(folders, u.row(u.icon(emoji = "♥", bg = 0xFF3A1A22.toInt()), "Favourites", "${favs.size} channels", null,
+        u.addRow(folders, u.row(u.icon(res = app.layby.R.drawable.ms_favorite, bg = 0xFF3A1A22.toInt()), "Favourites", "${favs.size} channels", null,
             u.pill("Edit", P.BLUE) { pickChannels("Favourites", TvRepo.favourites(this)) { keys ->
                 val cur = TvRepo.favourites(this)
                 (cur - keys.toSet()).forEach { TvRepo.toggleFavourite(this, it) }
@@ -124,11 +124,11 @@ class PhoneTvActivity : AppCompatActivity() {
                 render()
             } }))
         TvRepo.folders(this).forEach { (name, keys) ->
-            u.addRow(folders, u.row(u.icon(emoji = "📁"), name, "${keys.size} channels", null,
+            u.addRow(folders, u.row(u.icon(res = app.layby.R.drawable.ms_folder), name, "${keys.size} channels", null,
                 u.pill("Edit", P.BLUE) { pickChannels(name, keys) { picked -> saveFolder(name, picked) } },
                 u.pill("Delete", P.RED) { val f = TvRepo.folders(this@PhoneTvActivity); f.remove(name); TvRepo.saveFolders(this@PhoneTvActivity, f); render() }))
         }
-        u.addRow(folders, u.row(u.icon(emoji = "＋"), "New folder", "e.g. Football, Kids, News", {
+        u.addRow(folders, u.row(u.icon(res = app.layby.R.drawable.ms_add), "New folder", "e.g. Football, Kids, News", {
             val input = EditText(this).apply { hint = "Folder name (e.g. Football)" }
             AlertDialog.Builder(this).setTitle("New folder").setView(input)
                 .setPositiveButton("Next") { _, _ ->

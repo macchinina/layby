@@ -60,7 +60,7 @@ class PhoneAppsActivity : AppCompatActivity() {
         mine.forEach { a ->
             u.addRow(c1, u.row(icon(a), a.label, null, null, u.pill("Remove", PhoneUi.RED) { PhoneApps.remove(this, a.pkg); render() }))
         }
-        if (mine.isEmpty()) u.addRow(c1, u.row(u.icon(emoji = "＋"), "No apps yet", "Add some from the list below"))
+        if (mine.isEmpty()) u.addRow(c1, u.row(u.icon(res = app.layby.R.drawable.ms_add), "No apps yet", "Add some from the list below"))
         col.addView(c1)
 
         col.addView(u.section("Your apps"))

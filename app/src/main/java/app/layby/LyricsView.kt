@@ -54,7 +54,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private val title = TextView(ctx)
     private val artist = TextView(ctx)
     private val playingFrom = TextView(ctx)
-    private val playBtn = TextView(ctx)
+    private val playBtn = ImageView(ctx)
     private val progress = View(ctx)
     private val progressBox = FrameLayout(ctx)
     private val times = TextView(ctx)
@@ -127,10 +127,10 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             addView(times.apply { textSize = 11f; setTextColor(0xFF9A9A9A.toInt()); gravity = Gravity.CENTER })
             addView(LinearLayout(ctx).apply {
                 gravity = Gravity.CENTER
-                addView(button("⏮") { controller?.transportControls?.skipToPrevious() })
+                addView(button(R.drawable.ms_prev) { controller?.transportControls?.skipToPrevious() })
                 addView(playBtn.also { styleButton(it, big = true); it.setOnClickListener { playPause() } },
                     LinearLayout.LayoutParams(dp(62), dp(62)).apply { setMargins(dp(10), 0, dp(10), 0) })
-                addView(button("⏭") { controller?.transportControls?.skipToNext() })
+                addView(button(R.drawable.ms_next) { controller?.transportControls?.skipToNext() })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
             // Spotify's own extra buttons (shuffle, repeat, like…), as Spotify offers them
             addView(actions.apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
@@ -270,7 +270,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         }
         (panel.layoutParams as? LinearLayout.LayoutParams)?.let { it.weight = if (browsing) 1f else 0f; panel.layoutParams = it }
         panel.visibility = if (browsing) VISIBLE else GONE
-        modeBtn.text = if (browsing) "♪  Lyrics full screen" else "☰  Up next · Library · Search"
+        if (browsing) withIcon(modeBtn, R.drawable.ms_lyrics, "Lyrics full screen") else withIcon(modeBtn, R.drawable.ms_queue, "Up next · Library · Search")
         current = -1; post { update() }
     }
 
@@ -542,7 +542,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun updateButton() {
-        playBtn.text = if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) "❚❚" else "▶"
+        playBtn.setImageResource(if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) R.drawable.ms_pause else R.drawable.ms_play)
     }
 
     // ---------- helpers ----------
@@ -568,7 +568,8 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
                     text = sub; textSize = 13f; setTextColor(0xFFB3B3B3.toInt()); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                 })
             }, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(TextView(context).apply { text = if (playable) "▶" else "›"; textSize = 16f; setTextColor(0xFFB3B3B3.toInt()) })
+            addView(ImageView(context).apply { setImageResource(if (playable) R.drawable.ms_play else R.drawable.ic_back); if (!playable) rotation = 180f; setColorFilter(0xFFB3B3B3.toInt()) },
+                LinearLayout.LayoutParams(dp(22), dp(22)))
             setOnClickListener { onClick() }
         }
 
@@ -584,16 +585,26 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         setOnClickListener { onClick() }
     }
 
-    private fun button(t: String, onClick: () -> Unit) = TextView(context).apply {
-        text = t; styleButton(this, big = false); setOnClickListener { onClick() }
+    private fun button(res: Int, onClick: () -> Unit) = ImageView(context).apply {
+        setImageResource(res); styleButton(this, big = false); setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
     }
 
-    private fun styleButton(v: TextView, big: Boolean) {
-        v.textSize = if (big) 24f else 18f; v.gravity = Gravity.CENTER
-        v.setTextColor(if (big) Color.BLACK else Color.WHITE)
+    private fun styleButton(v: ImageView, big: Boolean) {
+        v.scaleType = ImageView.ScaleType.FIT_CENTER
+        val pad = dp(if (big) 15 else 12); v.setPadding(pad, pad, pad, pad)
+        v.setColorFilter(if (big) Color.BLACK else Color.WHITE)
         v.background = rounded(if (big) 0xFF1DB954.toInt() else 0x33FFFFFF, 999)
     }
+
+    /** A Material Symbols icon on the left of a text button. */
+    private fun withIcon(v: TextView, res: Int, text: String, sizeDp: Int = 18) {
+        v.text = text
+        val d = context.getDrawable(res)?.mutate()?.apply { setTint(v.currentTextColor); setBounds(0, 0, dp(sizeDp), dp(sizeDp)) }
+        v.setCompoundDrawablesRelative(d, null, null, null)
+        v.compoundDrawablePadding = dp(8)
+    }
+
 
     private fun rounded(color: Int, radiusDp: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

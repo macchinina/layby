@@ -38,7 +38,7 @@ class TilesActivity : AppCompatActivity() {
             if (t.builtIn) pills += u.pill(if (off) "Hidden" else "Shown", if (off) PhoneUi.MUTED else PhoneUi.GREEN, filled = !off) {
                 Tiles.setHidden(this, t.key, !off); render()
             }
-            u.addRow(c, u.row(u.icon(emoji = emoji(t)), t.label, kind(t), null, *pills.toTypedArray()).apply { alpha = if (off) 0.55f else 1f })
+            u.addRow(c, u.row(u.icon(res = emoji(t)), t.label, kind(t), null, *pills.toTypedArray()).apply { alpha = if (off) 0.55f else 1f })
         }
         col.addView(c)
         col.addView(u.space(12))
@@ -53,7 +53,7 @@ class TilesActivity : AppCompatActivity() {
     }
 
     private fun emoji(t: Tiles.Tile) = when (t.key) {
-        "b:tv" -> "📺"; "b:spotify" -> "🎤"; "b:books" -> "📚"; "b:remoteplay" -> "📱"; "b:saver" -> "🌄"
-        else -> if (t.key.startsWith("s:")) "▶" else "📱"
+        "b:tv" -> app.layby.R.drawable.ic_tv; "b:spotify" -> app.layby.R.drawable.ms_lyrics; "b:books" -> app.layby.R.drawable.ms_book; "b:remoteplay" -> app.layby.R.drawable.ms_screen; "b:saver" -> app.layby.R.drawable.ms_landscape
+        else -> if (t.key.startsWith("s:")) app.layby.R.drawable.ms_play else app.layby.R.drawable.ms_screen
     }
 }

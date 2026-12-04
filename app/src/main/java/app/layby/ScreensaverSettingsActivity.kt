@@ -37,7 +37,7 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
         val u = ui
 
         val top = u.card()
-        u.addRow(top, u.row(u.icon(emoji = "▶", bg = 0xFF1F4E79.toInt()), "Play the screensaver", "Day, sunset or night videos by the clock",
+        u.addRow(top, u.row(u.icon(res = app.layby.R.drawable.ms_play, bg = 0xFF1F4E79.toInt()), "Play the screensaver", "Day, sunset or night videos by the clock",
             { startActivity(Intent(this, ScreensaverActivity::class.java)) }, u.chevron()))
         col.addView(top)
 
@@ -53,9 +53,9 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
                 toggle(listOf(m.clip().id), on),
                 u.pill("✕", PhoneUi.RED) { confirmRemove(m) }).apply { alpha = if (on) 1f else 0.55f })
         }
-        u.addRow(mc, u.row(u.icon(emoji = "＋"), "Add videos from this phone", "Pick video files, e.g. your own drone or travel clips",
+        u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_add), "Add videos from this phone", "Pick video files, e.g. your own drone or travel clips",
             { pickFiles.launch(arrayOf("video/*")) }, u.chevron()))
-        u.addRow(mc, u.row(u.icon(emoji = "🔗"), "Add a video link", "A direct link to an .mp4 or .m3u8 video", { addLink() }, u.chevron()))
+        u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_link), "Add a video link", "A direct link to an .mp4 or .m3u8 video", { addLink() }, u.chevron()))
         col.addView(mc)
         col.addView(u.note("Tap one of your videos to change when it plays. Files stay on your phone; if you delete or move one, it's skipped."))
 

@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
         u.addRow(tvCard, u.row(u.icon(bg = PhoneUi.ACCENT, res = R.drawable.ic_tv), "Watch Live TV",
             if (channels > 0) "$channels channels · guide, favourites, recordings" else "Your playlists, with automatic backups",
             { startActivity(Intent(this, app.layby.tv.PhoneLiveTvActivity::class.java)) }, u.chevron()))
-        u.addRow(tvCard, u.row(u.icon(emoji = "🗂"), "Sources & folders", "Playlists, backup order, expiry, folders",
+        u.addRow(tvCard, u.row(u.icon(res = app.layby.R.drawable.ms_folder), "Sources & folders", "Playlists, backup order, expiry, folders",
             { startActivity(Intent(this, app.layby.tv.PhoneTvActivity::class.java)) }, u.chevron()))
         list.addView(tvCard)
 
@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
                     toast(if (ok) "Opened on the car screen" else "Open Layby on the car screen first")
                 }))
         }
-        u.addRow(svc, u.row(u.icon(emoji = "✏️"), "Edit streaming services", "Add, remove or reorder",
+        u.addRow(svc, u.row(u.icon(res = app.layby.R.drawable.ms_edit), "Edit streaming services", "Add, remove or reorder",
             { startActivity(Intent(this, ServicesActivity::class.java)) }, u.chevron()))
         list.addView(svc)
 
@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section("Sport"))
         val sp = u.card()
         val follows = Follows.all(this)
-        u.addRow(sp, u.row(u.icon(emoji = "🏟"), "My teams",
+        u.addRow(sp, u.row(u.icon(res = app.layby.R.drawable.ms_stadium), "My teams",
             if (follows.isEmpty()) "Pick teams or competitions (football, F1, NBA…) to see their next game on the car" else follows.joinToString(" · ") { it.name },
             { startActivity(Intent(this, TeamsActivity::class.java)) }, u.chevron()))
         list.addView(sp)
@@ -111,17 +111,17 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section("Extras"))
         val ex = u.card()
         val lyricsOn = NowPlaying.hasAccess(this)
-        u.addRow(ex, u.row(u.icon(emoji = "🎤", bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
             if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
             else "Tap to allow “notification access”, so Layby can follow what Spotify plays",
             { if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access") },
             u.pill(if (lyricsOn) "On" else "Off", if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
                 if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access")
             }))
-        u.addRow(ex, u.row(u.icon(emoji = "🌄", bg = 0xFF1F4E79.toInt()), "Screensaver", "Aerial videos, day or night by the clock",
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_landscape, bg = 0xFF1F4E79.toInt()), "Screensaver", "Aerial videos, day or night by the clock",
             { startActivity(Intent(this, ScreensaverActivity::class.java)) },
             u.pill("Videos", PhoneUi.BLUE) { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }))
-        u.addRow(ex, u.row(u.icon(emoji = "📱", bg = 0xFF00439C.toInt()),
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_screen, bg = 0xFF00439C.toInt()),
             if (Mirror.isRunning) "Stop showing the phone on the car" else "Phone screen on the car",
             "Use the car display as a monitor for any phone app, e.g. game streaming with a Bluetooth controller (parked only)",
             {
@@ -129,10 +129,10 @@ class MainActivity : AppCompatActivity() {
                 else Mirror.start(this)
             }, u.chevron()))
         val nApps = PhoneApps.chosen(this).size
-        u.addRow(ex, u.row(u.icon(emoji = "🧩", bg = 0xFF2E7D32.toInt()), "Phone apps on the car",
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_apps, bg = 0xFF2E7D32.toInt()), "Phone apps on the car",
             if (nApps == 0) "Add any app from your phone as a tile on the car screen" else "$nApps app${if (nApps == 1) "" else "s"} on the car screen",
             { startActivity(Intent(this, PhoneAppsActivity::class.java)) }, u.chevron()))
-        u.addRow(ex, u.row(u.icon(emoji = "🛡️", bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
             if (AdBlock.enabled) "On · uses a public list of ad and tracking sites" else "Off · some sites may look different when on",
             null,
             u.pill(if (AdBlock.enabled) "On" else "Off", if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
@@ -151,11 +151,11 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section("Car screen"))
         val car = u.card()
         val pct = (Prefs.carScale(this) * 100).toInt()
-        u.addRow(car, u.row(u.icon(emoji = "🔍"), "Size: $pct%", "Applies the next time you connect to the car", null,
+        u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_zoom), "Size: $pct%", "Applies the next time you connect to the car", null,
             u.pill("−", PhoneUi.BLUE) { changeScale(-0.1f) }, u.pill("+", PhoneUi.BLUE) { changeScale(0.1f) }))
-        u.addRow(car, u.row(u.icon(emoji = "🔀"), "Car screen tiles", "Put the tiles in your order, hide the ones you don't use",
+        u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_order), "Car screen tiles", "Put the tiles in your order, hide the ones you don't use",
             { startActivity(Intent(this, TilesActivity::class.java)) }, u.chevron()))
-        u.addRow(car, u.row(u.icon(emoji = "🧹"), "Clear “Continue watching”", null, {
+        u.addRow(car, u.row(u.icon(res = app.layby.R.drawable.ms_clear), "Clear “Continue watching”", null, {
             WatchStore.all(this).forEach { WatchStore.remove(this, it.platform) }; toast("Cleared")
         }))
         list.addView(car)

@@ -41,19 +41,19 @@ class TeamsActivity : AppCompatActivity() {
         col.addView(u.section("On the car's home screen"))
         val c = u.card()
         mine.forEachIndexed { i, f ->
-            u.addRow(c, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(emoji = if (f.isF1) "🏎" else "🏟", bg = f.color),
+            u.addRow(c, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = if (f.isF1) app.layby.R.drawable.ms_f1 else app.layby.R.drawable.ms_stadium, bg = f.color),
                 f.name, if (f.teamId == null && !f.isF1) "${f.leagueName} · every game" else f.leagueName, null,
                 u.pill("↑", PhoneUi.BLUE) { Follows.move(this, f.key, -1); render() }.apply { alpha = if (i > 0) 1f else 0.3f },
                 u.pill("✕", PhoneUi.RED) { Follows.remove(this, f.key); render() }))
         }
-        if (mine.isEmpty()) u.addRow(c, u.row(u.icon(emoji = "＋"), "Nothing followed", "Pick a sport below"))
+        if (mine.isEmpty()) u.addRow(c, u.row(u.icon(res = app.layby.R.drawable.ms_add), "Nothing followed", "Pick a sport below"))
         col.addView(c)
         col.addView(u.note("Each one shows its next game (or the next Formula 1 session) on the car's home screen, with the start time."))
 
         Follows.LEAGUES.groupBy { it.group }.forEach { (group, leagues) ->
             col.addView(u.section("Add · $group"))
             val gc = u.card()
-            leagues.forEach { lg -> u.addRow(gc, u.row(u.icon(emoji = emoji(lg)), lg.name, null, { league = lg; teams = null; query = ""; render(); load(lg) }, u.chevron())) }
+            leagues.forEach { lg -> u.addRow(gc, u.row(u.icon(res = emoji(lg)), lg.name, null, { league = lg; teams = null; query = ""; render(); load(lg) }, u.chevron())) }
             col.addView(gc)
         }
         col.addView(u.space(24))
@@ -65,7 +65,7 @@ class TeamsActivity : AppCompatActivity() {
         val mine = Follows.all(this).map { it.key }.toSet()
         fun addRow(card: LinearLayout, f: Follow, sub: String?) {
             val on = f.key in mine
-            u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(emoji = emoji(l), bg = f.color), f.name, sub, null,
+            u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = emoji(l), bg = f.color), f.name, sub, null,
                 if (on) u.pill("Added", PhoneUi.GREEN) {} else u.pill("Add", PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
         }
 
@@ -113,7 +113,7 @@ class TeamsActivity : AppCompatActivity() {
             t.isEmpty() -> u.addRow(card, u.row(null, "Couldn't load the teams", "Check the connection and try again"))
             else -> t.filter { query.isEmpty() || it.name.lowercase().contains(query) }.forEach { f ->
                 val on = f.key in mine
-                u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(emoji = emoji(l), bg = f.color), f.name, null, null,
+                u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = emoji(l), bg = f.color), f.name, null, null,
                     if (on) u.pill("Added", PhoneUi.GREEN) {} else u.pill("Add", PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
             }
         }
@@ -131,6 +131,6 @@ class TeamsActivity : AppCompatActivity() {
     }
 
     private fun emoji(l: League) = when (l.sport) {
-        "soccer" -> "⚽"; "f1" -> "🏎"; "basketball" -> "🏀"; "football" -> "🏈"; "hockey" -> "🏒"; "baseball" -> "⚾"; else -> "🏟"
+        "soccer" -> app.layby.R.drawable.ms_soccer; "f1" -> app.layby.R.drawable.ms_f1; "basketball" -> app.layby.R.drawable.ms_basketball; "football" -> app.layby.R.drawable.ms_football; "hockey" -> app.layby.R.drawable.ms_hockey; "baseball" -> app.layby.R.drawable.ms_baseball; else -> app.layby.R.drawable.ms_stadium
     }
 }
