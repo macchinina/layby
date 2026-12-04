@@ -152,6 +152,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun back() {
         if (books.visibility == VISIBLE) { if (!books.back()) showHome(); return }
+        if (lyrics.visibility == VISIBLE) { if (!lyrics.back()) showHome(); return }
         if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE) { showHome(); return }
         if (tv.visibility == VISIBLE) { if (!tv.back()) showHome(); return }
         when {
@@ -199,6 +200,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun typeText(text: String) {
         if (books.visibility == VISIBLE) { books.search(text); return }
+        if (lyrics.visibility == VISIBLE) { lyrics.search(text); return }
         if (tv.visibility == VISIBLE) { tv.search(text.trim()); return }
         if (home.visibility == VISIBLE || web.url == null) { openTyped(text); return }
         web.evaluateJavascript(Js.typeInto(text)) { r -> if (r != "true") openTyped(text) }

@@ -1,29 +1,38 @@
 package app.layby
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadata
+import android.media.browse.MediaBrowser
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Spotify on the car screen with karaoke lyrics: album art, song and controls on the left, the lyrics on
- * the right scrolling with the song and the line being sung highlighted. Tap a line to jump there.
- * Spotify keeps playing the music; this screen follows it. Hidden while driving like everything else.
+ * Spotify on the car screen, like Spotify's own player: album art, song, "Playing from" (playlist or album),
+ * Spotify's own buttons (shuffle, repeat, like…), and the lyrics in time with the song.
+ * "Up next & library" shrinks the lyrics to a strip at the top and opens a panel below with the queue,
+ * your Spotify library and search (the car keyboard button), without leaving the screen.
+ * Spotify keeps playing the music; this screen follows and controls it. Hidden while driving like everything else.
  */
 @SuppressLint("ViewConstructor")
 class LyricsView(ctx: Context) : FrameLayout(ctx) {
@@ -37,18 +46,40 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private var lineViews: List<TextView> = emptyList()
     private var current = -1
     private var running = false
+    private var browsing = false
+    private var tab = TAB_QUEUE
 
+    // Left: now playing
     private val art = ImageView(ctx)
     private val title = TextView(ctx)
     private val artist = TextView(ctx)
+    private val playingFrom = TextView(ctx)
     private val playBtn = TextView(ctx)
     private val progress = View(ctx)
     private val progressBox = FrameLayout(ctx)
+    private val times = TextView(ctx)
+    private val actions = LinearLayout(ctx)
+    private val modeBtn = TextView(ctx)
+    private var actionKey = ""
+
+    // Right: lyrics (full, or a strip while browsing) and the browse panel
+    private val lyricsFrame = FrameLayout(ctx)
     private val scroll = ScrollView(ctx)
     private val lines = LinearLayout(ctx)
     private val message = TextView(ctx)
     private val messageBtn = TextView(ctx)
     private val messageBox = LinearLayout(ctx)
+    private val panel = LinearLayout(ctx)
+    private val tabs = LinearLayout(ctx)
+    private val listScroll = ScrollView(ctx)
+    private val list = LinearLayout(ctx)
+
+    // Spotify library (if Spotify lets us browse it)
+    private var browser: MediaBrowser? = null
+    private var browserState = 0 // 0 not tried, 1 connecting, 2 connected, 3 refused
+    private val path = ArrayList<Pair<String, String>>() // (mediaId, title)
+    private var searchText = ""
+    private var searchResults: List<MediaBrowser.MediaItem>? = null
 
     private val tick = object : Runnable {
         override fun run() { if (!running) return; update(); postDelayed(this, 150) }
@@ -56,7 +87,9 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = songChanged()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = updateButton()
+        override fun onPlaybackStateChanged(state: PlaybackState?) { updateButton(); updateActions(); if (browsing && tab == TAB_QUEUE) renderPanel() }
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) { if (browsing && tab == TAB_QUEUE) renderPanel() }
+        override fun onQueueTitleChanged(t: CharSequence?) = updatePlayingFrom()
         override fun onSessionDestroyed() { attach(null) }
     }
 
@@ -66,63 +99,90 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E2A1A.toInt(), 0xFF0B0B12.toInt()))
         isClickable = true
 
-        // Left: art, song, controls
         val left = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(20), dp(12), dp(16))
+            setPadding(dp(20), dp(14), dp(10), dp(10))
             addView(art.apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                background = rounded(0xFF1DB954.toInt(), 14); clipToOutline = true
-            }, LinearLayout.LayoutParams(dp(170), dp(170)))
+                background = rounded(0xFF1DB954.toInt(), 12); clipToOutline = true
+            }, LinearLayout.LayoutParams(dp(132), dp(132)))
             addView(title.apply {
-                textSize = 20f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(12), 0, 0)
-            }, LinearLayout.LayoutParams(dp(220), WRAP))
+                textSize = 18f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(8), 0, 0)
+            }, LinearLayout.LayoutParams(dp(240), WRAP))
             addView(artist.apply {
-                textSize = 15f; setTextColor(0xFFB3B3B3.toInt()); gravity = Gravity.CENTER
+                textSize = 14f; setTextColor(0xFFB3B3B3.toInt()); gravity = Gravity.CENTER
                 maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(dp(220), WRAP))
+            }, LinearLayout.LayoutParams(dp(240), WRAP))
+            addView(playingFrom.apply {
+                textSize = 12f; setTextColor(0xFF1ED760.toInt()); gravity = Gravity.CENTER
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
+                setOnClickListener { openBrowse(TAB_QUEUE) } // "back to the playlist": what's playing next in it
+            }, LinearLayout.LayoutParams(dp(240), WRAP))
             addView(progressBox.apply {
                 background = rounded(0x33FFFFFF, 2)
                 addView(progress.apply { background = rounded(0xFF1DB954.toInt(), 2) }, LayoutParams(0, MATCH))
-            }, LinearLayout.LayoutParams(dp(200), dp(4)).apply { topMargin = dp(12) })
+            }, LinearLayout.LayoutParams(dp(210), dp(4)).apply { topMargin = dp(10) })
+            addView(times.apply { textSize = 11f; setTextColor(0xFF9A9A9A.toInt()); gravity = Gravity.CENTER })
             addView(LinearLayout(ctx).apply {
                 gravity = Gravity.CENTER
                 addView(button("⏮") { controller?.transportControls?.skipToPrevious() })
                 addView(playBtn.also { styleButton(it, big = true); it.setOnClickListener { playPause() } },
-                    LinearLayout.LayoutParams(dp(68), dp(68)).apply { setMargins(dp(10), 0, dp(10), 0) })
+                    LinearLayout.LayoutParams(dp(62), dp(62)).apply { setMargins(dp(10), 0, dp(10), 0) })
                 addView(button("⏭") { controller?.transportControls?.skipToNext() })
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(14) })
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
+            // Spotify's own extra buttons (shuffle, repeat, like…), as Spotify offers them
+            addView(actions.apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
+            addView(modeBtn.apply {
+                textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD)
+                background = rounded(0x33FFFFFF, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { if (browsing) closeBrowse() else openBrowse(tab) }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
             addView(TextView(ctx).apply {
-                text = "Spotify's own lyrics  ›"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-                background = rounded(0x33FFFFFF, 999); setPadding(dp(16), dp(9), dp(16), dp(9))
+                text = "Spotify's own app  ›"; textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
+                setPadding(dp(12), dp(6), dp(12), dp(6))
                 setOnClickListener { onOpenSpotifyApp?.invoke() }
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(14) })
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(4) })
         }
 
-        // Right: lyrics
+        // Lyrics
         lines.orientation = LinearLayout.VERTICAL
-        scroll.apply {
-            isVerticalScrollBarEnabled = false
-            addView(lines, LayoutParams(MATCH, WRAP))
-        }
-        val right = FrameLayout(ctx).apply {
+        scroll.apply { isVerticalScrollBarEnabled = false; addView(lines, LayoutParams(MATCH, WRAP)) }
+        lyricsFrame.apply {
             addView(scroll, LayoutParams(MATCH, MATCH))
             addView(messageBox.apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = GONE
-                addView(message.apply { textSize = 20f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER; setPadding(dp(20), 0, dp(20), 0) })
+                addView(message.apply { textSize = 18f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER; setPadding(dp(20), 0, dp(20), 0) })
                 addView(messageBtn.apply {
-                    textSize = 18f; setTextColor(Color.BLACK); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
-                    background = rounded(0xFF1DB954.toInt(), 999); setPadding(dp(26), dp(12), dp(26), dp(12)); visibility = GONE
-                }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(16) })
+                    textSize = 17f; setTextColor(Color.BLACK); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+                    background = rounded(0xFF1DB954.toInt(), 999); setPadding(dp(24), dp(10), dp(24), dp(10)); visibility = GONE
+                }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(14) })
             }, LayoutParams(MATCH, MATCH))
+        }
+
+        // Browse panel: tabs + list
+        panel.apply {
+            orientation = LinearLayout.VERTICAL; visibility = GONE
+            background = rounded(0x22000000, 14)
+            addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(tabs) },
+                LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(8), dp(10), dp(4)) })
+            list.orientation = LinearLayout.VERTICAL
+            listScroll.addView(list, LayoutParams(MATCH, WRAP))
+            addView(listScroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        }
+
+        val right = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(lyricsFrame, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(panel, LinearLayout.LayoutParams(MATCH, 0, 0f).apply { setMargins(dp(8), dp(4), dp(12), dp(10)) })
         }
 
         addView(LinearLayout(ctx).apply {
             addView(left, LinearLayout.LayoutParams(dp(270), MATCH))
             addView(right, LinearLayout.LayoutParams(0, MATCH, 1f))
         }, LayoutParams(MATCH, MATCH))
+        updateMode()
     }
 
     // ---------- lifecycle ----------
@@ -141,6 +201,45 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         removeCallbacks(tick)
         NowPlaying.removeSessionsListener(context, sessions)
         attach(null)
+        try { browser?.disconnect() } catch (_: Exception) {}
+        browser = null; browserState = 0; path.clear()
+    }
+
+    /** Back on this screen: up in the library, then close the panel. Returns false when there's nothing to go back to. */
+    fun back(): Boolean {
+        if (browsing && tab == TAB_LIBRARY && path.size > 1) { path.removeAt(path.size - 1); loadLibrary(); return true }
+        if (browsing) { closeBrowse(); return true }
+        return false
+    }
+
+    /** Typed with the car keyboard: search Spotify. */
+    fun search(q: String) {
+        val t = q.trim(); if (t.isEmpty()) return
+        searchText = t; searchResults = null
+        openBrowse(TAB_SEARCH)
+        val b = browser
+        if (browserState == 2 && b != null) {
+            try {
+                b.search(t, Bundle(), object : MediaBrowser.SearchCallback() {
+                    override fun onSearchResult(query: String, extras: Bundle?, items: MutableList<MediaBrowser.MediaItem>) {
+                        if (query != searchText) return
+                        if (items.isEmpty()) playSearch(query) else { searchResults = items; if (tab == TAB_SEARCH) renderPanel() }
+                    }
+                    override fun onError(query: String, extras: Bundle?) { if (query == searchText) playSearch(query) }
+                })
+                return
+            } catch (_: Exception) {}
+        }
+        playSearch(t)
+    }
+
+    /** Asks Spotify to play the best match, as the Google Assistant does. */
+    private fun playSearch(q: String) {
+        val c = controller
+        if (c == null) { Spotify.play(context); postDelayed({ controller?.transportControls?.playFromSearch(q, Bundle()) }, 1500) }
+        else c.transportControls.playFromSearch(q, Bundle())
+        searchResults = emptyList()
+        if (tab == TAB_SEARCH) renderPanel()
     }
 
     private fun attach(c: MediaController?) {
@@ -148,8 +247,146 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         controller?.unregisterCallback(callback)
         controller = c
         c?.registerCallback(callback, Net.main)
-        songKey = ""
+        songKey = ""; actionKey = ""
         songChanged()
+        updateActions()
+    }
+
+    // ---------- browse mode ----------
+
+    private fun openBrowse(t: Int) {
+        browsing = true; tab = t
+        if (t == TAB_LIBRARY && browserState == 0) connectLibrary()
+        updateMode(); renderPanel()
+    }
+
+    private fun closeBrowse() { browsing = false; updateMode() }
+
+    /** Lyrics fill the right side; while browsing they shrink to a strip and the panel opens below. */
+    private fun updateMode() {
+        (lyricsFrame.layoutParams as? LinearLayout.LayoutParams)?.let {
+            if (browsing) { it.height = dp(130); it.weight = 0f } else { it.height = 0; it.weight = 1f }
+            lyricsFrame.layoutParams = it
+        }
+        (panel.layoutParams as? LinearLayout.LayoutParams)?.let { it.weight = if (browsing) 1f else 0f; panel.layoutParams = it }
+        panel.visibility = if (browsing) VISIBLE else GONE
+        modeBtn.text = if (browsing) "♪  Lyrics full screen" else "☰  Up next · Library · Search"
+        current = -1; post { update() }
+    }
+
+    private fun renderPanel() {
+        if (!browsing) return
+        tabs.removeAllViews()
+        listOf(TAB_QUEUE to "Up next", TAB_LIBRARY to "Your library", TAB_SEARCH to "Search").forEach { (id, label) ->
+            tabs.addView(chip(label, id == tab) { tab = id; if (id == TAB_LIBRARY && browserState == 0) connectLibrary(); renderPanel() },
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(8) })
+        }
+        list.removeAllViews()
+        when (tab) {
+            TAB_QUEUE -> renderQueue()
+            TAB_LIBRARY -> renderLibrary(null)
+            TAB_SEARCH -> renderSearch()
+        }
+    }
+
+    private fun renderQueue() {
+        val c = controller
+        val q = c?.queue
+        val title = c?.queueTitle?.toString()
+        if (!title.isNullOrBlank()) list.addView(note("Playing from  $title"))
+        if (q.isNullOrEmpty()) { list.addView(note("Spotify isn't sharing what's up next right now. Try Your library or Search.")); return }
+        val active = c.playbackState?.activeQueueItemId ?: -1
+        val start = q.indexOfFirst { it.queueId == active }.coerceAtLeast(0)
+        q.drop(start).take(80).forEach { item ->
+            val d = item.description
+            list.addView(row(d.title?.toString().orEmpty(), d.subtitle?.toString(), d.iconBitmap, d.iconUri?.toString(), item.queueId == active, playable = true) {
+                c.transportControls.skipToQueueItem(item.queueId)
+            })
+        }
+    }
+
+    private fun renderSearch() {
+        if (searchText.isEmpty()) { list.addView(note("Tap the keyboard button on the left and type a song, artist, album or playlist.")); return }
+        val r = searchResults
+        when {
+            r == null -> list.addView(note("Searching “$searchText”…"))
+            r.isEmpty() -> list.addView(note("Asked Spotify to play “$searchText”."))
+            else -> { list.addView(note("Results for “$searchText”")); r.forEach { addItem(it) } }
+        }
+    }
+
+    // ---------- Spotify library ----------
+
+    private fun connectLibrary() {
+        val comp = context.packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(NowPlaying.SPOTIFY), 0)
+            .firstOrNull()?.serviceInfo?.let { ComponentName(it.packageName, it.name) }
+        if (comp == null) { browserState = 3; return }
+        browserState = 1
+        browser = MediaBrowser(context, comp, object : MediaBrowser.ConnectionCallback() {
+            override fun onConnected() {
+                browserState = 2
+                val b = browser ?: return
+                path.clear(); path += b.root to "Your library"
+                loadLibrary()
+            }
+            override fun onConnectionFailed() { browserState = 3; if (tab == TAB_LIBRARY) renderPanel() }
+            override fun onConnectionSuspended() { browserState = 0 }
+        }, Bundle().apply { putBoolean("android.service.media.extra.RECENT", false) })
+        try { browser?.connect() } catch (e: Exception) { browserState = 3 }
+    }
+
+    private var libraryItems: List<MediaBrowser.MediaItem>? = null
+
+    private fun loadLibrary() {
+        val b = browser ?: return
+        val id = path.lastOrNull()?.first ?: return
+        libraryItems = null
+        if (tab == TAB_LIBRARY) renderPanel()
+        try {
+            b.subscribe(id, object : MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) {
+                    if (path.lastOrNull()?.first != parentId) return
+                    libraryItems = children
+                    if (tab == TAB_LIBRARY) renderPanel()
+                    try { b.unsubscribe(parentId) } catch (_: Exception) {}
+                }
+                override fun onError(parentId: String) { libraryItems = emptyList(); if (tab == TAB_LIBRARY) renderPanel() }
+            })
+        } catch (e: Exception) { libraryItems = emptyList() }
+    }
+
+    private fun renderLibrary(@Suppress("UNUSED_PARAMETER") x: Unit?) {
+        when (browserState) {
+            0, 1 -> { list.addView(note("Opening your Spotify library…")); return }
+            3 -> {
+                list.addView(note("Spotify doesn't let other apps open your library. Use Up next or Search here, or Spotify's own app:"))
+                list.addView(chip("Open Spotify's own app  ›", true) { onOpenSpotifyApp?.invoke() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(14), dp(6), 0, dp(10)) })
+                return
+            }
+        }
+        if (path.size > 1) list.addView(row("‹  " + path.dropLast(1).last().second, null, null, null, false, playable = false) { path.removeAt(path.size - 1); loadLibrary() })
+        list.addView(note(path.lastOrNull()?.second ?: "Your library"))
+        val items = libraryItems
+        when {
+            items == null -> list.addView(note("Loading…"))
+            items.isEmpty() -> list.addView(note("Nothing here."))
+            else -> items.forEach { addItem(it) }
+        }
+    }
+
+    /** A library or search item: folders open inside the panel, songs and playlists start playing. */
+    private fun addItem(it: MediaBrowser.MediaItem) {
+        val d = it.description
+        list.addView(row(d.title?.toString().orEmpty(), d.subtitle?.toString(), d.iconBitmap, d.iconUri?.toString(), false, playable = it.isPlayable) {
+            when {
+                it.isBrowsable && !it.isPlayable -> { path += (it.mediaId ?: return@row) to (d.title?.toString() ?: ""); tab = TAB_LIBRARY; loadLibrary() }
+                it.mediaId != null -> {
+                    val c = controller ?: browser?.let { b -> MediaController(context, b.sessionToken) }
+                    c?.transportControls?.playFromMediaId(it.mediaId, Bundle())
+                    if (it.isBrowsable) { path += it.mediaId!! to (d.title?.toString() ?: ""); tab = TAB_LIBRARY; loadLibrary() }
+                }
+            }
+        })
     }
 
     // ---------- song & lyrics ----------
@@ -176,6 +413,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         songKey = key
         lyrics = null; lineViews = emptyList(); current = -1; lines.removeAllViews()
         showInfo("Looking for the lyrics…", null) {}
+        if (browsing && tab == TAB_QUEUE) renderPanel()
         Net.io.execute {
             val r = try { Lyrics.find(a, t, al, dur) } catch (e: Exception) { null }
             Net.main.post { if (songKey == key) showLyrics(r) }
@@ -184,7 +422,8 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     private fun setSong(m: MediaMetadata?) {
         title.text = m?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Spotify"
-        artist.text = m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+        val album = m?.getString(MediaMetadata.METADATA_KEY_ALBUM)
+        artist.text = listOfNotNull(m?.getString(MediaMetadata.METADATA_KEY_ARTIST), album?.takeIf { it.isNotBlank() }).joinToString(" · ")
         val bmp: Bitmap? = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         if (bmp != null) art.setImageBitmap(bmp)
         else {
@@ -192,7 +431,14 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             val uri = m?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI) ?: m?.getString(MediaMetadata.METADATA_KEY_ART_URI)
             if (uri != null && uri.startsWith("http")) Images.load(uri, art)
         }
+        updatePlayingFrom()
         updateButton()
+    }
+
+    private fun updatePlayingFrom() {
+        val q = controller?.queueTitle?.toString()
+        playingFrom.text = if (q.isNullOrBlank()) "" else "Playing from  $q  ›"
+        playingFrom.visibility = if (q.isNullOrBlank()) GONE else VISIBLE
     }
 
     private fun showLyrics(r: Lyrics.Result?) {
@@ -201,11 +447,11 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         when {
             r == null -> { showInfo("Couldn't reach the lyrics service. Check the phone's connection.", null) {}; return }
             r.instrumental -> { showInfo("♪  Instrumental", null) {}; return }
-            !r.found -> { showInfo("No lyrics found for this song.", null) {}; return }
+            !r.found -> { showInfo("No lyrics found for this song.", "Spotify's own lyrics  ›") { onOpenSpotifyApp?.invoke() }; return }
         }
         messageBox.visibility = GONE
         scroll.visibility = VISIBLE
-        lines.setPadding(dp(16), dp(140), dp(28), dp(220))
+        lines.setPadding(dp(16), dp(120), dp(28), dp(200))
         if (r!!.synced.isNotEmpty()) {
             lineViews = r.synced.map { l ->
                 lineView(l.text.ifBlank { "♪" }).apply { setOnClickListener { controller?.transportControls?.seekTo(l.timeMs) } }
@@ -221,10 +467,10 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun lineView(t: String, small: Boolean = false) = TextView(context).apply {
-        text = t; textSize = if (small) 14f else 24f
+        text = t; textSize = if (small) 14f else 22f
         setTextColor(if (small) 0xFF9A9A9A.toInt() else 0x66FFFFFF)
         setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(7), 0, dp(7))
+        setPadding(0, dp(6), 0, dp(6))
     }
 
     private fun showInfo(text: String, button: String?, onClick: () -> Unit) {
@@ -234,6 +480,28 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         messageBtn.visibility = if (button != null) VISIBLE else GONE
         messageBtn.text = button.orEmpty()
         messageBtn.setOnClickListener { onClick() }
+    }
+
+    // ---------- Spotify's own buttons (shuffle, repeat, like…) ----------
+
+    private fun updateActions() {
+        val st = controller?.playbackState
+        val acts = st?.customActions.orEmpty()
+        val key = acts.joinToString("|") { "${it.action}:${it.icon}:${it.name}" }
+        if (key == actionKey) return
+        actionKey = key
+        actions.removeAllViews()
+        val res = try { context.packageManager.getResourcesForApplication(controller?.packageName ?: return) } catch (e: Exception) { null }
+        acts.take(5).forEach { a ->
+            val icon: Drawable? = try { res?.getDrawable(a.icon, null)?.mutate()?.apply { setTint(Color.WHITE) } } catch (e: Exception) { null }
+            val v: View = if (icon != null) ImageView(context).apply {
+                setImageDrawable(icon); scaleType = ImageView.ScaleType.CENTER_INSIDE; setPadding(dp(11), dp(11), dp(11), dp(11))
+                contentDescription = a.name
+            } else TextView(context).apply { text = a.name; textSize = 11f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
+            v.background = rounded(0x33FFFFFF, 999)
+            v.setOnClickListener { controller?.transportControls?.sendCustomAction(a, null) }
+            actions.addView(v, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(4), 0, dp(4), 0) })
+        }
     }
 
     // ---------- timing ----------
@@ -247,21 +515,24 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         return p.coerceAtLeast(0)
     }
 
+    private fun mmss(ms: Long) = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
+
     private fun update() {
         val c = controller ?: return
         val pos = positionMs()
         val dur = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         if (dur > 0 && progressBox.width > 0)
             progress.layoutParams = progress.layoutParams.apply { width = (progressBox.width * (pos.toFloat() / dur)).toInt().coerceIn(0, progressBox.width) }
+        times.text = if (dur > 0) "${mmss(pos)} / ${mmss(dur)}" else ""
         val synced = lyrics?.synced ?: return
         if (synced.isEmpty()) return
         // A little early, so the highlight lands as the line starts rather than after.
         val i = synced.indexOfLast { it.timeMs <= pos + 250 }
         if (i == current) return
-        lineViews.getOrNull(current)?.apply { setTextColor(0x66FFFFFF); textSize = 24f }
+        lineViews.getOrNull(current)?.apply { setTextColor(0x66FFFFFF); textSize = 22f }
         current = i
         val v = lineViews.getOrNull(i) ?: return
-        v.setTextColor(Color.WHITE); v.textSize = 30f
+        v.setTextColor(Color.WHITE); v.textSize = if (browsing) 24f else 28f
         v.post { scroll.smoothScrollTo(0, (v.top - scroll.height / 2 + v.height / 2).coerceAtLeast(0)) }
     }
 
@@ -276,13 +547,50 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     // ---------- helpers ----------
 
+    private fun row(t: String, sub: String?, bmp: Bitmap?, iconUri: String?, active: Boolean, playable: Boolean, onClick: () -> Unit) =
+        LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            if (active) background = rounded(0x331DB954, 10)
+            if (bmp != null || iconUri != null) addView(ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(0x22FFFFFF, 6); clipToOutline = true
+                if (bmp != null) setImageBitmap(bmp)
+                else if (iconUri!!.startsWith("http")) Images.load(iconUri, this)
+                else try { setImageURI(android.net.Uri.parse(iconUri)) } catch (_: Exception) {}
+            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(context).apply {
+                    text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(if (active) 0xFF1ED760.toInt() else Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                })
+                if (!sub.isNullOrBlank()) addView(TextView(context).apply {
+                    text = sub; textSize = 13f; setTextColor(0xFFB3B3B3.toInt()); maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                })
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(TextView(context).apply { text = if (playable) "▶" else "›"; textSize = 16f; setTextColor(0xFFB3B3B3.toInt()) })
+            setOnClickListener { onClick() }
+        }
+
+    private fun note(t: String) = TextView(context).apply {
+        text = t; textSize = 14f; setTextColor(0xFFB3B3B3.toInt()); setPadding(dp(14), dp(8), dp(14), dp(6))
+    }
+
+    private fun chip(t: String, on: Boolean, onClick: () -> Unit) = TextView(context).apply {
+        text = t; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+        setTextColor(if (on) Color.BLACK else Color.WHITE)
+        background = rounded(if (on) 0xFF1DB954.toInt() else 0x33FFFFFF, 999)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        setOnClickListener { onClick() }
+    }
+
     private fun button(t: String, onClick: () -> Unit) = TextView(context).apply {
         text = t; styleButton(this, big = false); setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+        layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
     }
 
     private fun styleButton(v: TextView, big: Boolean) {
-        v.textSize = if (big) 26f else 20f; v.gravity = Gravity.CENTER
+        v.textSize = if (big) 24f else 18f; v.gravity = Gravity.CENTER
         v.setTextColor(if (big) Color.BLACK else Color.WHITE)
         v.background = rounded(if (big) 0xFF1DB954.toInt() else 0x33FFFFFF, 999)
     }
@@ -293,5 +601,8 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     companion object {
         private const val MATCH = LayoutParams.MATCH_PARENT
         private const val WRAP = LayoutParams.WRAP_CONTENT
+        private const val TAB_QUEUE = 0
+        private const val TAB_LIBRARY = 1
+        private const val TAB_SEARCH = 2
     }
 }
