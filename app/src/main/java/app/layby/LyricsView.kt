@@ -290,9 +290,9 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun renderQueue() {
-        val c = controller
-        val q = c?.queue
-        val title = c?.queueTitle?.toString()
+        val c = controller ?: run { list.addView(note("Nothing is playing on Spotify.")); return }
+        val q = c.queue
+        val title = c.queueTitle?.toString()
         if (!title.isNullOrBlank()) list.addView(note("Playing from  $title"))
         if (q.isNullOrEmpty()) { list.addView(note("Spotify isn't sharing what's up next right now. Try Your library or Search.")); return }
         val active = c.playbackState?.activeQueueItemId ?: -1
