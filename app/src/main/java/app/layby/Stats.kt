@@ -8,6 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.UUID
+import app.layby.tv.TvRepo
 
 /**
  * Anonymous usage statistics (on by default, one switch to turn off; see docs/PRIVACY.md).
@@ -81,7 +82,7 @@ object Stats {
         prefs(app).edit().putString("day", today).apply()
         track(app, "daily_active", mapOf(
             "services" to Sites.load(app).size,
-            "tv_channels" to app.layby.tv.TvRepo.channels.size,
+            "tv_channels" to TvRepo.channels.size,
             "teams" to Follows.all(app).size,
             "phone_apps" to PhoneApps.chosen(app).size,
             "beta" to Updates.beta(app),
