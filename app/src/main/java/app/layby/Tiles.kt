@@ -15,7 +15,7 @@ object Tiles {
 
     private val BUILT_IN = listOf(
         "b:tv" to "Live TV", "b:spotify" to "Spotify · Lyrics", "b:books" to "Books",
-        "b:remoteplay" to "Phone screen", "b:saver" to "Screensaver",
+        "b:remoteplay" to "Phone screen", "b:saver" to "Screensaver", "b:videos" to "Phone videos",
     )
 
     /** Every tile that could be on the car, in your order. */

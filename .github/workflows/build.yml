@@ -49,3 +49,5 @@ jobs:
         with:
           files: 'Layby-*.apk'
           generate_release_notes: true
+          # Test versions (v2.0.0-beta1 …) go out as pre-releases: only people with "Beta versions" on get them.
+          prerelease: ${{ contains(github.ref_name, '-') }}

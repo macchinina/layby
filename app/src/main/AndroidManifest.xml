@@ -17,6 +17,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- "Phone videos" on the car: read the videos saved on the phone -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <!-- So the app can see whether Spotify is installed (Android 11+ package visibility) -->
     <queries>
@@ -136,6 +140,22 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
         <activity android:name=".TeamsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TilesActivity" android:exported="false" />
+        <activity android:name=".HelpActivity" android:exported="false" />
+
+        <!-- Share › Layby from any app: opens the link on the car screen -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="Layby · on the car"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
 
         <!-- Follows what Spotify is playing, for the lyrics screen (needs "notification access") -->
         <service

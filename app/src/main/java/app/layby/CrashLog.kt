@@ -34,11 +34,17 @@ object CrashLog {
         } catch (x: Exception) { }
     }
 
+    /** The last crash we know about (shown or not), for "Report a problem". */
+    fun last(c: Context): String? = listOf("last_crash.txt", "last_crash_seen.txt").map { File(c.filesDir, it) }
+        .firstOrNull { it.exists() }?.let { try { it.readText().lines().getOrNull(2)?.let { l -> it.readText().lines().first() + " · " + l } } catch (e: Exception) { null } }
+
     /** If the last run crashed, show what happened. */
     fun showIfAny(a: Activity) {
         val f = File(a.filesDir, "last_crash.txt")
         if (!f.exists()) return
         val text = try { f.readText() } catch (e: Exception) { return }
+        // Keep a copy for "Report a problem", then don't show it again.
+        try { f.copyTo(File(a.filesDir, "last_crash_seen.txt"), overwrite = true) } catch (e: Exception) {}
         f.delete()
         val tv = TextView(a).apply { setText(text.take(6000)); textSize = 11f; setTextIsSelectable(true); setPadding(40, 20, 40, 20) }
         AlertDialog.Builder(a)

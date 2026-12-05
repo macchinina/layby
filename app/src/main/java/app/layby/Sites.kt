@@ -74,6 +74,7 @@ object Sites {
             s("Crunchyroll", "https://www.crunchyroll.com"), s("MUBI", "https://mubi.com"),
             s("Pluto TV", "https://pluto.tv"), s("Twitch", "https://www.twitch.tv"),
             s("Stremio", "https://web.stremio.com"), s("Rakuten TV", "https://www.rakuten.tv"),
+            s("Plex", "https://app.plex.tv/desktop"),
         )),
         Group("US", "United States", listOf(
             s("Hulu", "https://www.hulu.com"), s("Peacock", "https://www.peacocktv.com"),

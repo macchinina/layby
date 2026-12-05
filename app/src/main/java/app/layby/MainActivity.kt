@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         carUi = ui
         CarController.activityUi = ui
         setContentView(ui)
+        CarMedia.start(this)
         onBackPressedDispatcher.addCallback(this) { if (!ui.handleBack()) finish() }
     }
 
@@ -149,6 +150,14 @@ class MainActivity : AppCompatActivity() {
                 if (Mirror.isRunning) { Mirror.stop(); toast("Stopped showing the phone on the car screen"); render() }
                 else Mirror.start(this)
             }, u.chevron()))
+        val vidsOn = VideosView.hasAccess(this)
+        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_video, bg = 0xFF00695C.toInt()), "Phone videos on the car",
+            if (vidsOn) "On · the Phone videos tile plays the videos saved on this phone"
+            else "Tap Allow so the Phone videos tile can show the videos saved on this phone",
+            null,
+            u.pill(if (vidsOn) "On" else "Allow", if (vidsOn) PhoneUi.GREEN else PhoneUi.BLUE, filled = vidsOn) {
+                if (!vidsOn) requestPermissions(arrayOf(VideosView.PERMISSION), 8)
+            }))
         val nApps = PhoneApps.chosen(this).size
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_apps, bg = 0xFF2E7D32.toInt()), "Phone apps on the car",
             if (nApps == 0) "Add any app from your phone as a tile on the car screen" else "$nApps app${if (nApps == 1) "" else "s"} on the car screen",
@@ -186,6 +195,14 @@ class MainActivity : AppCompatActivity() {
             WatchStore.all(this).forEach { WatchStore.remove(this, it.platform) }; toast("Cleared")
         }))
         list.addView(car)
+        // Help
+        list.addView(u.section("Help"))
+        val help = u.card()
+        u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_link, bg = PhoneUi.ACCENT), "Send links to the car",
+            "In YouTube, a browser or any app, tap Share › Layby: the video opens on the car screen", null))
+        u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_shield), "Help & settings",
+            "Set up Android Auto, report a problem, beta versions, backup", { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
+        list.addView(help)
         list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
     }
 

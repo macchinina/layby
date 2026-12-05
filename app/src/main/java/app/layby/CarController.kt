@@ -43,6 +43,9 @@ object CarController {
     private var driving = false
     private var speedUnknown = true
 
+    /** A link shared from the phone ("Share › Layby") while Layby wasn't on the car yet. */
+    var pendingLink: Pair<String, Boolean>? = null
+
     /** Set while the car-screen activity (parked app) is open. */
     var activityUi: CarUi? = null
 
@@ -76,6 +79,7 @@ object CarController {
         w = container.width; h = container.height; dpi = newDpi
         anchorX = w / 2f; anchorY = h / 2f
         applyDriving()
+        CarMedia.start(context) // steering-wheel buttons for what plays on the car screen
     }
 
     fun detachSurface() {
@@ -83,6 +87,7 @@ object CarController {
     }
 
     fun release() {
+        CarMedia.stop()
         try { ui?.leaveTv() } catch (_: Exception) {}
         finishDrag()
         try { presentation?.dismiss() } catch (_: Exception) {}

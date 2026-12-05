@@ -10,12 +10,23 @@ import org.json.JSONObject
  */
 object Updates {
     private const val API = "https://api.github.com/repos/macchinina/layby/releases/latest"
+    /** Every release, test versions ("pre-releases") included, newest first. */
+    private const val API_ALL = "https://api.github.com/repos/macchinina/layby/releases?per_page=10"
     const val PAGE = "https://github.com/macchinina/layby/releases/latest"
+    const val ALL_PAGE = "https://github.com/macchinina/layby/releases"
     private const val EVERY_MS = 6 * 60 * 60 * 1000L
 
     class Release(val version: String, val apkUrl: String, val notes: String)
 
     private fun prefs(c: Context) = c.getSharedPreferences("updates", Context.MODE_PRIVATE)
+
+    /** Beta versions: also offer test versions before everyone gets them. Off by default. */
+    fun beta(c: Context): Boolean = prefs(c).getBoolean("beta", false)
+
+    fun setBeta(c: Context, on: Boolean) {
+        // Forget what we saw, so the next check looks again straight away with the new setting.
+        prefs(c).edit().putBoolean("beta", on).remove("version").remove("dismissed").putLong("checked", 0).apply()
+    }
 
     fun current(c: Context): String = try {
         c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
@@ -44,7 +55,10 @@ object Updates {
         p.edit().putLong("checked", now).apply()
         Net.io.execute {
             try {
-                val o = JSONObject(Net.getText(API))
+                // Beta: the newest release of all, test versions included. Otherwise only finished versions.
+                val o = if (beta(app)) org.json.JSONArray(Net.getText(API_ALL)).let { a ->
+                    (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { !it.optBoolean("draft") } ?: return@execute
+                } else JSONObject(Net.getText(API))
                 val v = o.optString("tag_name").removePrefix("v").ifBlank { return@execute }
                 val assets = o.optJSONArray("assets")
                 var apk = PAGE
@@ -63,14 +77,23 @@ object Updates {
         }
     }
 
-    /** Compares versions like 1.10.2 and 1.9.0 number by number. */
+    /**
+     * Compares versions like 1.10.2 and 1.9.0 number by number. A test version comes before the finished one:
+     * 2.0.0-beta1 < 2.0.0-beta2 < 2.0.0, and 2.0.0-beta1 > 1.5.6.
+     */
     fun newer(a: String, b: String): Boolean {
-        val x = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
-        val y = b.split('.', '-').map { it.toIntOrNull() ?: 0 }
+        fun nums(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        fun beta(v: String): Int? = if ('-' !in v) null else Regex("\\d+").find(v.substringAfter('-'))?.value?.toIntOrNull() ?: 0
+        val x = nums(a); val y = nums(b)
         for (i in 0 until maxOf(x.size, y.size)) {
             val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
             if (d != 0) return d > 0
         }
-        return false
+        val ba = beta(a); val bb = beta(b)
+        return when {
+            ba == null -> bb != null      // finished version beats a test version of the same number
+            bb == null -> false
+            else -> ba > bb
+        }
     }
 }

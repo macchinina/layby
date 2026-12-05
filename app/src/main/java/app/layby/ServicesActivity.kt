@@ -92,7 +92,7 @@ class ServicesActivity : AppCompatActivity() {
 
         col.addView(u.section("Something else"))
         val other = u.card()
-        u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_web), "Add any website", "Any web player or site you use", { addOwn(query) }, u.chevron()))
+        u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_web), "Add any website", "Any web player or site you use, e.g. your Jellyfin or Emby server", { addOwn(query) }, u.chevron()))
         u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_clear), "Clear my list", null, {
             AlertDialog.Builder(this).setTitle("Remove all services?")
                 .setMessage("Your sign-ins stay; only the tiles are removed.")

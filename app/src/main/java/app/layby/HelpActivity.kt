@@ -1,0 +1,211 @@
+package app.layby
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/**
+ * Help & settings: setting Layby up for Android Auto (with a check of how it was installed), reporting a
+ * problem with the details we need, beta versions, and backing up / restoring your settings.
+ */
+class HelpActivity : AppCompatActivity() {
+    private lateinit var ui: PhoneUi
+    private lateinit var page: android.widget.LinearLayout
+
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) toast(if (Backup.export(this, uri)) "Settings saved" else "Couldn't save the backup")
+    }
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) confirmRestore(uri)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = "Help & settings"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        ui = PhoneUi(this)
+        page = ui.page()
+        render()
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    private fun render() {
+        page.removeAllViews()
+        val u = ui
+
+        // ---- Setting up ----
+        page.addView(u.section("Set up Layby for Android Auto"))
+        val inst = Diagnostics.installer(this)
+        val okInstall = Diagnostics.installerLooksOk(inst)
+        val check = u.card()
+        u.addRow(check, u.row(u.icon(res = R.drawable.ms_shield, bg = if (okInstall) PhoneUi.GREEN else PhoneUi.RED),
+            if (okInstall) "Installed the right way" else "Android Auto may hide Layby",
+            if (okInstall) "Installed by ${Diagnostics.installerName(inst)}. Android Auto should list Layby."
+            else "Installed by ${Diagnostics.installerName(inst)}. Android Auto only lists apps that look like they came from Google Play: reinstall with one of the apps in step 1."))
+        page.addView(check)
+        val steps = u.card()
+        listOf(
+            "1. Install with the right app" to "Use AA Enabler, UnknownAuto or KingInstaller to install the Layby APK. Installing it by tapping the file isn't enough: Android Auto hides it.",
+            "2. Turn on unknown sources" to "Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on.",
+            "3. Still not on the car?" to "Uninstall Layby, clear Android Auto's storage (Settings › Apps › Android Auto › Storage › Clear cache), then install again with step 1.",
+            "\"Android could not parse this APK\"" to "The file was incomplete or the wrong one. Download it again, wait until it's finished (about 8 MB), and pick it from Downloads.",
+            "Sound but no picture?" to "Layby draws with Android Auto's own screen, so it works on Android 15 and 16. If the screen stays black, open Layby on the phone once, then reconnect the car.",
+            "Picture hidden while driving" to "That's on purpose: the picture only shows when the car is parked. Sound and the steering-wheel buttons keep working.",
+        ).forEach { (t, d) -> u.addRow(steps, u.row(null, t, d)) }
+        page.addView(steps)
+
+        // ---- Problems ----
+        page.addView(u.section("Something not working?"))
+        val rep = u.card()
+        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), "Report a problem",
+            "Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot.",
+            { openLink(Diagnostics.reportUrl(this)) }, u.chevron()))
+        page.addView(rep)
+
+        // ---- Updates ----
+        page.addView(u.section("Updates"))
+        val up = u.card()
+        val beta = Updates.beta(this)
+        u.addRow(up, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), "Beta versions",
+            if (beta) "On · you get test versions first. They can have bugs: report them with the button above."
+            else "Off · you only get finished versions", null,
+            u.pill(if (beta) "On" else "Off", if (beta) PhoneUi.GREEN else PhoneUi.MUTED, filled = beta) {
+                Updates.setBeta(this, !beta)
+                Updates.check(this, force = true) { toast("Layby ${it.version} is available") }
+                render()
+            }))
+        u.addRow(up, u.row(u.icon(res = R.drawable.ms_order), "All versions", "Release notes and downloads on GitHub",
+            { openLink(Updates.ALL_PAGE) }, u.chevron()))
+        page.addView(up)
+
+        // ---- Backup ----
+        page.addView(u.section("Backup"))
+        val bk = u.card()
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), "Back up my settings",
+            "Services, tiles, teams, TV sources and the rest, in one file. Sign-ins aren't included.",
+            { saveBackup.launch("Layby-settings.zip") }, u.chevron()))
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), "Restore settings", "From a backup file. Layby restarts afterwards.",
+            { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
+        page.addView(bk)
+        page.addView(u.note("Layby ${Updates.current(this)} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"))
+    }
+
+    private fun confirmRestore(uri: Uri) {
+        AlertDialog.Builder(this).setTitle("Restore these settings?")
+            .setMessage("Your current settings are replaced by the ones in the file. Sign-ins stay as they are.")
+            .setPositiveButton("Restore") { _, _ ->
+                if (Backup.import(this, uri)) {
+                    toast("Restored. Layby is restarting…")
+                    Backup.restart(this)
+                } else toast("That file isn't a Layby backup")
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun openLink(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { toast("Open $url in your browser") }
+    }
+
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+}
+
+/** Details for "Report a problem" and the install check. */
+object Diagnostics {
+    private const val NEW_ISSUE = "https://github.com/macchinina/layby/issues/new"
+
+    fun installer(c: Context): String? = try {
+        if (Build.VERSION.SDK_INT >= 30) c.packageManager.getInstallSourceInfo(c.packageName).installingPackageName
+        else @Suppress("DEPRECATION") c.packageManager.getInstallerPackageName(c.packageName)
+    } catch (e: Exception) { null }
+
+    /** Android Auto lists sideloaded apps only when they look installed by Google Play (what AA Enabler & co. do). */
+    fun installerLooksOk(pkg: String?) = pkg == "com.android.vending" || pkg == "com.google.android.feedback"
+
+    fun installerName(pkg: String?) = when (pkg) {
+        null -> "an unknown app"
+        "com.android.vending" -> "Google Play (as Android Auto expects)"
+        "com.google.android.packageinstaller", "com.android.packageinstaller" -> "Android's file installer"
+        else -> pkg
+    }
+
+    private fun versionOf(c: Context, pkg: String) = try { c.packageManager.getPackageInfo(pkg, 0).versionName ?: "?" } catch (e: Exception) { "not installed" }
+
+    fun webViewVersion(): String = try {
+        if (Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.versionName ?: "?" else "?"
+    } catch (e: Exception) { "?" }
+
+    fun text(c: Context): String = buildString {
+        appendLine("- Layby: ${Updates.current(c)}${if (Updates.beta(c)) " (beta versions on)" else ""}")
+        appendLine("- Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendLine("- Android Auto: ${versionOf(c, "com.google.android.projection.gearhead")}")
+        appendLine("- Browser engine (WebView): ${webViewVersion()}")
+        appendLine("- Installed by: ${installerName(installer(c))}")
+        appendLine("- Services: ${Sites.load(c).joinToString { it.name + if (it.desktop) " (computer)" else " (phone)" }.ifBlank { "none" }}")
+        CrashLog.last(c)?.let { appendLine("- Last crash: ${it.lines().firstOrNull()?.take(200)}") }
+    }
+
+    fun reportUrl(c: Context): String {
+        val body = "**What happened?**\n\n\n**What did you expect?**\n\n\n**Screenshots** (drag them here)\n\n\n**Details** (filled in by Layby)\n" + text(c)
+        return Uri.parse(NEW_ISSUE).buildUpon()
+            .appendQueryParameter("title", "")
+            .appendQueryParameter("body", body)
+            .build().toString()
+    }
+}
+
+/** Backup of every setting file as one zip. Sign-ins (cookies) live elsewhere and stay out. */
+object Backup {
+    private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
+
+    fun export(c: Context, uri: Uri): Boolean = try {
+        c.contentResolver.openOutputStream(uri)!!.use { out ->
+            ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(ZipEntry("layby-backup.txt")); zip.write("Layby ${Updates.current(c)}".toByteArray()); zip.closeEntry()
+                dir(c).listFiles { f -> f.name.endsWith(".xml") && f.name != "updates.xml" }?.forEach { f ->
+                    zip.putNextEntry(ZipEntry("prefs/" + f.name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+                }
+            }
+        }
+        true
+    } catch (e: Exception) { false }
+
+    fun import(c: Context, uri: Uri): Boolean = try {
+        val files = HashMap<String, ByteArray>()
+        var marked = false
+        c.contentResolver.openInputStream(uri)!!.use { inp ->
+            ZipInputStream(inp).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    if (e.name == "layby-backup.txt") marked = true
+                    val name = e.name.removePrefix("prefs/")
+                    // Only plain setting files: no folders, no "../" tricks.
+                    if (e.name.startsWith("prefs/") && name.endsWith(".xml") && '/' !in name && !name.startsWith(".")) files[name] = zip.readBytes()
+                }
+            }
+        }
+        if (!marked || files.isEmpty()) false else {
+            dir(c).mkdirs()
+            files.forEach { (n, b) -> File(dir(c), n).writeBytes(b) }
+            true
+        }
+    } catch (e: Exception) { false }
+
+    /** Settings are kept in memory while Layby runs: start it again so it reads the restored files. */
+    fun restart(c: Context) {
+        // Ask Android to open Layby's home screen, then end this process: Android starts a fresh one for it.
+        val i = c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        c.startActivity(i)
+        Runtime.getRuntime().exit(0)
+    }
+}

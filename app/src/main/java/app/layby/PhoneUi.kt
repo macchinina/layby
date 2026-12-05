@@ -95,7 +95,7 @@ class PhoneUi(private val a: Activity) {
         addView(LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             addView(text(title, 16f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            if (!sub.isNullOrBlank()) addView(text(sub, 13f, MUTED).apply { maxLines = 3; setPadding(0, dp(2), 0, 0) })
+            if (!sub.isNullOrBlank()) addView(text(sub, 13f, MUTED).apply { maxLines = 6; setPadding(0, dp(2), 0, 0) })
         }, LinearLayout.LayoutParams(0, WRAP, 1f))
         right.forEach { addView(it, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) }) }
         if (onClick != null) { isClickable = true; setOnClickListener { onClick() } }

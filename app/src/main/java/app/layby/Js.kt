@@ -52,6 +52,18 @@ object Js {
  if(p) p.pause(); else if(v[0]) v[0].play();
 })()"""
 
+    const val PLAY = """
+(function(){ var v=document.querySelector('video')||document.querySelector('audio'); if(v&&v.paused){ try{ v.play(); }catch(e){} } })()"""
+
+    /** True while a video or sound on the page is playing (for the car's media buttons). */
+    const val IS_PLAYING = """
+(function(){ return Array.prototype.slice.call(document.querySelectorAll('video,audio')).some(function(x){ return !x.paused && !x.ended && x.readyState>2; }); })()"""
+
+    /** Jumps forward (or back, with a negative number) in the video that's playing. */
+    fun seekBy(seconds: Int): String = """
+(function(n){ var v=Array.prototype.slice.call(document.querySelectorAll('video,audio')).filter(function(x){return !x.paused;})[0]||document.querySelector('video');
+ if(v){ try{ v.currentTime=Math.max(0,v.currentTime+n); }catch(e){} } })($seconds)"""
+
     /** Puts text into the field you last tapped on the page and presses Enter. Returns true if there was one. */
     fun typeInto(text: String): String = """
 (function(t){ var e=document.activeElement;
