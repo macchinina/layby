@@ -112,7 +112,25 @@ class CarHubWebClient : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         // Stay inside the app: block "open in the Netflix app", intent:// and store links.
         val scheme = request.url.scheme ?: return true
-        return scheme != "http" && scheme != "https"
+        if (scheme != "http" && scheme != "https") return true
+        if (!request.isForMainFrame) return false
+        // "Get our app" pages (Play Store, App Store) instead of the video: stay on the service's page.
+        val host = request.url.host.orEmpty()
+        val path = request.url.path.orEmpty()
+        if ((host == "play.google.com" && path.startsWith("/store")) || host == "apps.apple.com" || host == "itunes.apple.com") {
+            android.widget.Toast.makeText(view.context, "This service wants its own app here. Layby stays on the website.", android.widget.Toast.LENGTH_SHORT).show()
+            return true
+        }
+        // Every new page, not only the first one, goes without the in-app-browser header (see WebSetup.load).
+        // Redirects carry the headers of the page that started them; only plain links and GET forms are redone.
+        if (!request.isRedirect && request.method.equals("GET", ignoreCase = true)) {
+            val headers = HashMap<String, String>(request.requestHeaders)
+            headers["X-Requested-With"] = ""
+            view.url?.let { headers["Referer"] = it }
+            view.loadUrl(request.url.toString(), headers)
+            return true
+        }
+        return false
     }
 
     override fun onPageFinished(view: WebView, url: String?) {
