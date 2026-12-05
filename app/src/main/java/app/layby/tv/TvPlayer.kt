@@ -140,9 +140,16 @@ class TvPlayer(
         val item = MediaItem.Builder().setUri(url).apply {
             if (url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
         }.build()
-        player.setMediaItem(item)
-        player.prepare()
-        player.playWhenReady = true
+        // A late retry (network change, "account in use") can arrive after the player was closed: skip it
+        // instead of crashing Layby (seen on Live TV in 2.1.1).
+        if (released) return
+        try {
+            player.setMediaItem(item)
+            player.prepare()
+            player.playWhenReady = true
+        } catch (e: IllegalStateException) {
+            android.util.Log.w("Layby", "TvPlayer.start skipped", e)
+        }
     }
 
     private fun failover(reason: String) {
@@ -274,7 +281,10 @@ class TvPlayer(
         TvRepo.playingSource = null; subtitles.setCues(emptyList()); channel = null; parked = false
     }
 
+    private var released = false
+
     fun release() {
+        released = true
         stop()
         try { cm?.unregisterNetworkCallback(netCallback) } catch (_: Exception) {}
         player.release()
