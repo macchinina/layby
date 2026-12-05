@@ -20,6 +20,20 @@ class VpnActivity : AppCompatActivity() {
     private lateinit var user: EditText
     private lateinit var pass: EditText
     private var result: TextView? = null
+    private var region = ""
+    private var regionName = ""
+    private var wgConf = ""
+
+    private val pickFile = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = try { contentResolver.openInputStream(uri)!!.use { it.bufferedReader().readText().take(20000) } } catch (e: Exception) { "" }
+        Net.io.execute {
+            val msg = try { WgTunnel.check(text); null } catch (e: Exception) { e.message }
+            runOnUiThread {
+                if (msg != null) toast(msg) else { wgConf = text; result = null; render() }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +43,7 @@ class VpnActivity : AppCompatActivity() {
         page = ui.page()
         val cfg = Vpn.load(this)
         providerId = cfg.providerId; on = cfg.on
+        region = cfg.region; regionName = cfg.regionName; wgConf = cfg.wgConf
         server = field(cfg.server, "Server address"); port = field(cfg.port.toString(), "Port", InputType.TYPE_CLASS_NUMBER)
         user = field(cfg.user, "Username"); pass = field(cfg.pass, "Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         render()
@@ -44,7 +59,19 @@ class VpnActivity : AppCompatActivity() {
     }
 
     private fun current() = Vpn.Config(on, providerId, server.text.toString().trim(), port.text.toString().toIntOrNull() ?: 0,
-        user.text.toString().trim(), pass.text.toString())
+        user.text.toString().trim(), pass.text.toString(), region, regionName, wgConf)
+
+    private fun chooseRegion() {
+        toast("Loading PIA locations…")
+        Net.io.execute {
+            val list = try { WgTunnel.piaRegions() } catch (e: Exception) { runOnUiThread { toast(e.message ?: "Couldn't load the locations") }; return@execute }
+            runOnUiThread {
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle("PIA location")
+                    .setItems(list.map { it.second }.toTypedArray()) { _, i -> region = list[i].first; regionName = list[i].second; result = null; render() }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        }
+    }
 
     private fun detach(v: View) { (v.parent as? android.view.ViewGroup)?.removeView(v) }
 
@@ -61,7 +88,7 @@ class VpnActivity : AppCompatActivity() {
             Vpn.summary(this), null,
             u.pill(if (on) "On" else "Off", if (on) PhoneUi.GREEN else PhoneUi.MUTED, filled = on) {
                 on = !on
-                if (on && !current().complete) { on = false; toast("Choose a provider and enter the server first") }
+                if (on && !current().complete) { on = false; toast("Fill in the details first") }
                 else { Vpn.save(this, current()); render() }
             }))
         page.addView(sw)
@@ -83,39 +110,60 @@ class VpnActivity : AppCompatActivity() {
         }
         page.addView(pc)
 
-        // Server
-        page.addView(u.section("Server"))
-        val sc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
-        if (p.servers.isNotEmpty()) {
-            val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            p.servers.forEach { (label, host) ->
-                val sel = server.text.toString() == host
-                chips.addView(u.pill(label, PhoneUi.BLUE, filled = sel) { server.setText(host); render() },
-                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = u.dp(6) })
+        when (p.kind) {
+            Vpn.Kind.WG_PIA -> {
+                page.addView(u.section("Location"))
+                val rc = u.card()
+                u.addRow(rc, u.row(null, regionName.ifBlank { "Choose a location" }, "Where websites will think you are", { chooseRegion() }, u.chevron()))
+                page.addView(rc)
             }
-            sc.addView(chips)
-            sc.addView(u.text("Or type another server of ${p.name}:", 13f, PhoneUi.MUTED).apply { setPadding(0, u.dp(4), 0, u.dp(6)) })
+            Vpn.Kind.WG_FILE -> {
+                page.addView(u.section("WireGuard file"))
+                val fc = u.card()
+                u.addRow(fc, u.row(u.icon(res = R.drawable.ms_folder), if (wgConf.isBlank()) "Choose a WireGuard file (.conf)" else "Server: ${WgTunnel.describe(wgConf)}",
+                    if (wgConf.isBlank()) "Download it from your VPN provider's website, then pick it here" else "Tap to choose another file",
+                    { pickFile.launch(arrayOf("*/*")) }, u.chevron()))
+                page.addView(fc)
+            }
+            else -> {
+        // Server
+                page.addView(u.section("Server"))
+                val sc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
+                if (p.servers.isNotEmpty()) {
+                    val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    p.servers.forEach { (label, host) ->
+                        val sel = server.text.toString() == host
+                        chips.addView(u.pill(label, PhoneUi.BLUE, filled = sel) { server.setText(host); render() },
+                            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = u.dp(6) })
+                    }
+                    sc.addView(chips)
+                    sc.addView(u.text("Or type another server of ${p.name.substringBefore(" · ")}:", 13f, PhoneUi.MUTED).apply { setPadding(0, u.dp(4), 0, u.dp(6)) })
+                }
+                detach(server); detach(port)
+                sc.addView(server)
+                sc.addView(u.space(8)); sc.addView(port)
+                page.addView(sc)
+            }
         }
-        detach(server); detach(port)
-        sc.addView(server)
-        sc.addView(u.space(8)); sc.addView(port)
-        page.addView(sc)
 
         // Login
+        if (p.kind != Vpn.Kind.WG_FILE) {
         page.addView(u.section("Login"))
         val lc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
         user.hint = p.userHint
         detach(user); detach(pass)
         lc.addView(user); lc.addView(u.space(8)); lc.addView(pass)
         page.addView(lc)
-        page.addView(u.note("Your login is stored encrypted on this phone only, is never in the settings backup, and is sent only to the server above."))
+        }
+        page.addView(u.note(if (p.kind == Vpn.Kind.WG_PIA) "Your login is stored encrypted on this phone only, is never in the settings backup, and is sent only to PIA."
+            else "Your login and WireGuard file are stored encrypted on this phone only and are never in the settings backup."))
 
         // Test + save
         page.addView(u.space(12))
         page.addView(u.bigButton("Test connection", PhoneUi.BLUE) { test() })
         page.addView(u.space(8))
         page.addView(u.bigButton(if (on) "Save" else "Save and turn on") {
-            if (!current().complete) { toast("Enter the server first"); return@bigButton }
+            if (!current().complete) { toast("Fill in the details first"); return@bigButton }
             on = true; Vpn.save(this, current())
             toast(Vpn.problem ?: "VPN for Layby is on")
             render()

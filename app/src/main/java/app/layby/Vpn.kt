@@ -27,22 +27,27 @@ import javax.crypto.spec.GCMParameterSpec
  * pages simply don't load: nothing goes out over the normal connection by mistake.
  */
 object Vpn {
-    enum class Kind { SOCKS5, HTTP }
+    enum class Kind { WG_PIA, WG_FILE, SOCKS5, HTTP }
 
     /** A provider preset: what to ask for and where to find it. */
     class Provider(val id: String, val name: String, val kind: Kind, val port: Int, val servers: List<Pair<String, String>>,
                    val userHint: String, val help: String)
 
     val PROVIDERS = listOf(
-        Provider("nordvpn", "NordVPN", Kind.SOCKS5, 1080,
+        Provider("pia_wg", "Private Internet Access · WireGuard", Kind.WG_PIA, 0, emptyList(),
+            "PIA username (starts with p)",
+            "Recommended. Your normal PIA login and a location of your choice: Layby signs in and sets up a WireGuard connection by itself."),
+        Provider("wg_file", "WireGuard file · any provider", Kind.WG_FILE, 0, emptyList(), "",
+            "Proton VPN, Mullvad, Surfshark, Windscribe, IVPN and others let you download a WireGuard file (.conf) from your account. Pick it here."),
+        Provider("nordvpn", "NordVPN · SOCKS5 (not encrypted)", Kind.SOCKS5, 1080,
             listOf("Stockholm, Sweden" to "stockholm.se.socks.nordhold.net", "San Francisco, USA" to "san-francisco.us.socks.nordhold.net"),
             "Service username",
             "Use your NordVPN service credentials, not your email login: Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Server names are listed in NordVPN's help pages (search \"NordVPN SOCKS5 servers\")."),
-        Provider("pia", "Private Internet Access", Kind.SOCKS5, 1080,
+        Provider("pia", "Private Internet Access · SOCKS5 (Netherlands only)", Kind.SOCKS5, 1080,
             listOf("Netherlands" to "proxy-nl.privateinternetaccess.com"),
             "SOCKS username (starts with x)",
             "Use PIA's separate SOCKS5 login, not your p-username: sign in at privateinternetaccess.com › Downloads › VPN Settings › SOCKS › Generate."),
-        Provider("surfshark", "Surfshark", Kind.SOCKS5, 1080, emptyList(),
+        Provider("surfshark", "Surfshark · SOCKS5 (not encrypted)", Kind.SOCKS5, 1080, emptyList(),
             "Service username",
             "Use Surfshark's manual-setup credentials: surfshark.com › VPN › Manual setup › Credentials. Copy a SOCKS5 server address from Surfshark's help pages."),
         Provider("socks5", "Other · SOCKS5 proxy", Kind.SOCKS5, 1080, emptyList(), "Username (if any)",
@@ -53,9 +58,14 @@ object Vpn {
 
     fun provider(id: String?) = PROVIDERS.firstOrNull { it.id == id }
 
-    data class Config(val on: Boolean, val providerId: String, val server: String, val port: Int, val user: String, val pass: String) {
+    data class Config(val on: Boolean, val providerId: String, val server: String, val port: Int, val user: String, val pass: String,
+                      val region: String = "", val regionName: String = "", val wgConf: String = "") {
         val kind get() = provider(providerId)?.kind ?: Kind.SOCKS5
-        val complete get() = server.isNotBlank() && port in 1..65535
+        val complete get() = when (kind) {
+            Kind.WG_PIA -> user.isNotBlank() && pass.isNotBlank() && region.isNotBlank()
+            Kind.WG_FILE -> wgConf.isNotBlank()
+            else -> server.isNotBlank() && port in 1..65535
+        }
     }
 
     private const val PREFS = "vpn" // left out of the settings backup (see Backup.keep)
@@ -70,24 +80,33 @@ object Vpn {
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return Config(
             on = p.getBoolean("on", false),
-            providerId = p.getString("provider", "nordvpn")!!,
+            providerId = p.getString("provider", "pia_wg")!!,
             server = p.getString("server", "")!!,
             port = p.getInt("port", 1080),
             user = Secret.decrypt(p.getString("user", null)) ?: "",
             pass = Secret.decrypt(p.getString("pass", null)) ?: "",
+            region = p.getString("region", "")!!, regionName = p.getString("regionName", "")!!,
+            wgConf = Secret.decrypt(p.getString("wg", null)) ?: "",
         )
     }
 
     fun save(c: Context, cfg: Config) {
+        appContext = c.applicationContext
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("on", cfg.on).putString("provider", cfg.providerId).putString("server", cfg.server.trim())
             .putInt("port", cfg.port).putString("user", Secret.encrypt(cfg.user)).putString("pass", Secret.encrypt(cfg.pass))
+            .putString("region", cfg.region).putString("regionName", cfg.regionName).putString("wg", Secret.encrypt(cfg.wgConf))
             .apply()
         apply(c, cfg)
     }
 
     /** Called when Layby starts (phone app and car). */
-    fun init(c: Context) { if (active == null) apply(c.applicationContext, load(c)) }
+    fun init(c: Context) {
+        appContext = c.applicationContext
+        if (active == null && !starting) apply(c.applicationContext, load(c))
+    }
+
+    @Volatile var appContext: Context? = null
 
     val webSupported: Boolean get() = WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)
 
@@ -96,27 +115,57 @@ object Vpn {
         stop()
         if (!cfg.on || !cfg.complete) return
         if (!webSupported) { problem = "This phone's Android System WebView is too old for VPN for Layby. Update it from Google Play."; return }
+        val gen = ++generation
+        if (cfg.kind == Kind.WG_PIA || cfg.kind == Kind.WG_FILE) {
+            // Until the tunnel is up, point everything at a closed port: pages wait rather than leak.
+            route(1)
+            starting = true
+            Net.io.execute {
+                try {
+                    val t = WgTunnel.start(c, cfg)
+                    synchronized(this) {
+                        if (gen != generation) { t.stop(); return@execute }
+                        wg = t
+                        startRelay(Config(true, "socks5", "127.0.0.1", t.port, "", ""), cfg)
+                    }
+                } catch (e: Exception) {
+                    synchronized(this) { if (gen == generation) problem = e.message ?: "Couldn't start WireGuard" }
+                } finally { starting = false }
+            }
+        } else startRelay(cfg, cfg)
+    }
+
+    @Volatile private var generation = 0
+    @Volatile var starting = false
+        private set
+    private var wg: WgTunnel? = null
+
+    private fun startRelay(upstream: Config, cfg: Config) {
         try {
-            val lp = LocalProxy(cfg).also { it.start() }
+            val lp = LocalProxy(upstream).also { it.start() }
             local = lp
-            val addr = "127.0.0.1:${lp.port}"
-            ProxyController.getInstance().setProxyOverride(
-                ProxyConfig.Builder().addProxyRule(addr).build(), { it.run() }, {})
-            // Layby's own downloads (Live TV, playlists, guide, logos, updates) go the same way.
-            for (s in listOf("http", "https")) { System.setProperty("$s.proxyHost", "127.0.0.1"); System.setProperty("$s.proxyPort", lp.port.toString()) }
-            System.setProperty("http.nonProxyHosts", "localhost|127.*|[::1]")
+            route(lp.port)
             active = cfg
         } catch (e: Exception) {
             problem = "Couldn't start: ${e.message}"
-            stop()
         }
+    }
+
+    /** Points Layby's web views and downloads at 127.0.0.1:[port]. */
+    private fun route(port: Int) {
+        ProxyController.getInstance().setProxyOverride(
+            ProxyConfig.Builder().addProxyRule("127.0.0.1:$port").build(), { it.run() }, {})
+        for (s in listOf("http", "https")) { System.setProperty("$s.proxyHost", "127.0.0.1"); System.setProperty("$s.proxyPort", port.toString()) }
+        System.setProperty("http.nonProxyHosts", "localhost|127.*|[::1]")
     }
 
     @Synchronized
     private fun stop() {
         problem = null
         active = null
+        generation++
         local?.stop(); local = null
+        wg?.stop(); wg = null
         for (s in listOf("http", "https")) { System.clearProperty("$s.proxyHost"); System.clearProperty("$s.proxyPort") }
         try { if (webSupported) ProxyController.getInstance().clearProxyOverride({ it.run() }, {}) } catch (_: Exception) {}
     }
@@ -126,10 +175,15 @@ object Vpn {
 
     /** Tries [cfg] without saving it: asks ipinfo.io through the provider which address it sees. Call off the main thread. */
     fun test(cfg: Config): TestResult {
-        if (!cfg.complete) return TestResult(false, "Enter a server first")
-        val lp = LocalProxy(cfg)
+        if (!cfg.complete) return TestResult(false, "Fill in the details first")
+        var tunnel: WgTunnel? = null
+        var lp: LocalProxy? = null
         return try {
-            lp.start()
+            val up = if (cfg.kind == Kind.WG_PIA || cfg.kind == Kind.WG_FILE) {
+                tunnel = WgTunnel.start(appContext!!, cfg)
+                Config(true, "socks5", "127.0.0.1", tunnel.port, "", "")
+            } else cfg
+            lp = LocalProxy(up).also { it.start() }
             val conn = URL("https://ipinfo.io/json").openConnection(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", lp.port))) as java.net.HttpURLConnection
             conn.connectTimeout = 12000; conn.readTimeout = 12000
             conn.setRequestProperty("User-Agent", "Layby")
@@ -140,15 +194,18 @@ object Vpn {
             TestResult(true, "Connected · websites now see ${j.optString("ip")}${if (place.isNotBlank()) " ($place)" else ""}" +
                 (j.optString("org").takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
         } catch (e: Exception) {
-            TestResult(false, lp.lastError ?: (e.message ?: "Couldn't connect"))
-        } finally { lp.stop() }
+            TestResult(false, lp?.lastError ?: (e.message ?: "Couldn't connect"))
+        } finally { lp?.stop(); tunnel?.stop() }
     }
 
     fun summary(c: Context): String {
         val cfg = load(c)
-        if (!cfg.on) return "Off · send only Layby's traffic through your VPN provider (NordVPN, PIA, Surfshark…)"
+        if (!cfg.on) return "Off · send only Layby's traffic through your VPN (WireGuard: PIA, Proton, Mullvad…)"
         problem?.let { return "Problem · $it" }
-        val name = provider(cfg.providerId)?.name ?: "Proxy"
+        if (starting) return "Connecting…"
+        if (cfg.kind == Kind.WG_PIA) return "On · PIA WireGuard · ${cfg.regionName.ifBlank { cfg.region }}"
+        if (cfg.kind == Kind.WG_FILE) return "On · WireGuard · ${WgTunnel.describe(cfg.wgConf)}"
+        val name = provider(cfg.providerId)?.name?.substringBefore(" · ") ?: "Proxy"
         val place = provider(cfg.providerId)?.servers?.firstOrNull { it.second == cfg.server }?.first ?: cfg.server
         return "On · $name · $place"
     }
@@ -180,4 +237,40 @@ private object Secret {
             String(c.doFinal(data))
         }
     } catch (e: Exception) { null }
+}
+
+/** A WireGuard tunnel running inside Layby (Go library in wg/), reachable as a SOCKS5 proxy on 127.0.0.1:[port]. */
+class WgTunnel private constructor(val port: Int) {
+    fun stop() { try { app.layby.wg.laybywg.Laybywg.stop(port.toLong()) } catch (_: Throwable) {} }
+
+    companion object {
+        /** Builds the config (signing in to PIA if needed) and starts the tunnel. Slow: call off the main thread. */
+        fun start(c: Context, cfg: Vpn.Config): WgTunnel {
+            val conf = when (cfg.kind) {
+                Vpn.Kind.WG_PIA -> goCall { app.layby.wg.laybywg.Laybywg.piaConfig(cfg.user, cfg.pass, cfg.region) }
+                else -> cfg.wgConf
+            }
+            val f = java.io.File(c.noBackupFilesDir, "wg-${System.nanoTime()}.conf")
+            try {
+                f.writeText(conf)
+                return WgTunnel(goCall { app.layby.wg.laybywg.Laybywg.start(f.absolutePath) }.toInt())
+            } finally { f.delete() } // holds a private key: only on disk for the moment it takes to read it
+        }
+
+        /** PIA locations as (id, "Name") pairs. Slow. */
+        fun piaRegions(): List<Pair<String, String>> {
+            val arr = org.json.JSONArray(goCall { app.layby.wg.laybywg.Laybywg.piaRegions() })
+            return (0 until arr.length()).map { arr.getJSONObject(it).let { o -> o.getString("id") to o.getString("name") } }
+        }
+
+        /** "host:port" of a WireGuard file, or throws with a readable reason. */
+        fun check(conf: String): String = goCall { app.layby.wg.laybywg.Laybywg.describe(conf) }
+
+        fun describe(conf: String): String = try { check(conf).substringBefore(':') } catch (e: Exception) { "file" }
+
+        /** Go errors arrive as exceptions whose message is already in plain words; keep only that. */
+        private fun <T> goCall(f: () -> T): T = try { f() } catch (e: Exception) {
+            throw java.io.IOException((e.message ?: "WireGuard error").replaceFirstChar { it.uppercase() })
+        }
+    }
 }
