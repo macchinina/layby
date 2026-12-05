@@ -58,6 +58,14 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     private var listening = false
     private val imperial = Locale.getDefault().country in setOf("US", "GB", "LR", "MM")
 
+    // ---------- drive view ----------
+    /**
+     * While the car moves: a calm instrument panel. No start-up sweep, blinking, sweeping lights or surprise,
+     * fewer redraws, and the useful numbers (speed, heading, odometer, fuel/battery, range, trip, drive time).
+     */
+    private var driving = false
+    fun setDriving(on: Boolean) { if (on != driving) { driving = on; if (on) eggAt = 0L; invalidate() } }
+
     // ---------- animation ----------
     private var bootAt = 0L
     private var shownSpeed = 0f
@@ -159,7 +167,7 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     // ---------- touch: the easter egg ----------
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.action == MotionEvent.ACTION_UP) {
+        if (ev.action == MotionEvent.ACTION_UP && !driving) {
             val now = SystemClock.uptimeMillis()
             taps.addLast(now); while (taps.isNotEmpty() && now - taps.first() > 1200) taps.removeFirst()
             if (taps.size >= 3) { taps.clear(); eggAt = now }
@@ -174,9 +182,9 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0 || h <= 0) return
         val now = SystemClock.uptimeMillis()
-        val boot = ((now - bootAt) / 1800f).coerceIn(0f, 1f)          // 0..1 start-up
+        val boot = if (driving) 1f else ((now - bootAt) / 1800f).coerceIn(0f, 1f) // 0..1 start-up
         val sweep = if (boot < 1f) sin(boot * PI).toFloat() else 0f    // gauges swing up and back
-        val egg = if (eggAt != 0L && now - eggAt < 4500) (now - eggAt) / 4500f else -1f
+        val egg = if (!driving && eggAt != 0L && now - eggAt < 4500) (now - eggAt) / 4500f else -1f
 
         drawGrid(c, w, h, now)
 
@@ -198,10 +206,11 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         val rowsTop = h * 0.63f
         drawReadouts(c, w, rowsTop, h, boot)
         drawClocks(c, w, rowsTop, h, boot)
-        drawScanner(c, w, h, now)
+        if (!driving) drawScanner(c, w, h, now) else label(c, "DRIVE VIEW · eyes on the road", w / 2f, h * 0.97f, h * 0.03f, 0xFF5A7080.toInt())
         if (egg >= 0f) drawEgg(c, w, h, egg)
 
-        if (listening) postInvalidateDelayed(33) // about 30 frames a second is plenty
+        // About 30 frames a second when parked; a calm 4 while driving (the car sends its speed about once a second).
+        if (listening) postInvalidateDelayed(if (driving) 250 else 33)
     }
 
     private fun neon(color: Int, stroke: Float, blur: Float = stroke * 1.6f): Paint {
@@ -226,7 +235,7 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     private fun drawGrid(c: Canvas, w: Float, h: Float, now: Long) {
         val step = h / 12f
         val l = line(0x1A2EF2FF, 1f)
-        var x = (now / 40 % step.toLong()).toFloat()
+        var x = if (driving) 0f else (now / 40 % step.toLong()).toFloat()
         while (x < w) { c.drawLine(x, 0f, x, h, l); x += step }
         var y = 0f
         while (y < h) { c.drawLine(0f, y, w, y, l); y += step }
@@ -317,7 +326,7 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         val n = names.size
         names.forEachIndexed { i, nm ->
             val x = w * 0.04f + i * w * 0.045f
-            val on = boot > i / n.toFloat() && (i != 4 || (now / 500) % 2 == 0L)
+            val on = boot > i / n.toFloat() && (driving || i != 4 || (now / 500) % 2 == 0L)
             p.reset(); p.isAntiAlias = true; p.style = Paint.Style.FILL
             p.color = if (on) (if (i % 3 == 0) GREEN else if (i % 3 == 1) CYAN else AMBER) else 0xFF1A2230.toInt()
             if (on) p.setShadowLayer(s * 0.6f, 0f, 0f, p.color)
@@ -329,7 +338,16 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     }
 
     private fun drawReadouts(c: Canvas, w: Float, y0: Float, h: Float, boot: Float) {
-        val items = listOf(
+        val km = !imperial
+        fun dist(m: Float) = if (km) "%,.0f km".format(m / 1000f) else "%,.0f mi".format(m / 1609.34f)
+        val car = listOfNotNull(
+            CarController.odometerMeters?.let { "ODO" to dist(it) },
+            CarController.energyPercent?.let { "FUEL" to "${it.toInt()} %" },
+            CarController.rangeMeters?.let { "RANGE" to dist(it) },
+        )
+        val trip = "TRIP" to (if (imperial) "%.1f mi".format(tripMeters / 1609.34) else "%.1f km".format(tripMeters / 1000.0))
+        val alt = "ALT" to (if (altitude.isNaN()) "—" else "${altitude.toInt()} m")
+        val sensors = listOf(
             "ALT" to (if (altitude.isNaN()) "—" else "${altitude.toInt()} m"),
             "PRESS" to (if (pressure.isNaN()) "—" else "${pressure.toInt()} hPa"),
             "ROT" to "${rotRate.toInt()} °/s",
@@ -338,8 +356,10 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
             "BATT" to (if (battery < 0) "—" else "$battery %"),
             "TRIP" to (if (imperial) "%.1f mi".format(tripMeters / 1609.34) else "%.1f km".format(tripMeters / 1000.0)),
         )
+        // Driving: only what's useful at a glance. Parked: everything, up to 8.
+        val items = if (driving) car + listOf(trip, alt) else (car + sensors).take(8)
         val colW = w * 0.46f / 2f
-        val rowH = (h * 0.92f - y0) / 4f
+        val rowH = (h * 0.92f - y0) / ((items.size + 1) / 2).coerceAtLeast(1)
         items.forEachIndexed { i, (k, v) ->
             if (boot < (i + 1) / (items.size + 1f)) return@forEachIndexed
             val x = w * 0.04f + (i % 2) * colW; val y = y0 + (i / 2) * rowH + rowH * 0.7f
@@ -352,8 +372,10 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     private fun drawClocks(c: Canvas, w: Float, y0: Float, h: Float, boot: Float) {
         val fmt = SimpleDateFormat("MMM dd yyyy  HH:mm", Locale.ENGLISH)
         val dest = Calendar.getInstance().apply { add(Calendar.YEAR, 1); set(Calendar.MONTH, 0); set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }
+        val mins = (System.currentTimeMillis() - departed) / 60000
         val rows = listOf(
-            Triple("DESTINATION", fmt.format(dest.time).uppercase(), RED),
+            if (driving) Triple("DRIVE TIME", "%d:%02d".format(mins / 60, mins % 60), RED)
+            else Triple("DESTINATION", fmt.format(dest.time).uppercase(), RED),
             Triple("PRESENT", fmt.format(System.currentTimeMillis()).uppercase(), GREEN),
             Triple("DEPARTED", fmt.format(departed).uppercase(), AMBER),
         )

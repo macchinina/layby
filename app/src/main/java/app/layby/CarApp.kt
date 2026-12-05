@@ -13,6 +13,8 @@ import androidx.car.app.SurfaceContainer
 import androidx.car.app.hardware.CarHardwareManager
 import androidx.car.app.hardware.common.CarValue
 import androidx.car.app.hardware.common.OnCarDataAvailableListener
+import androidx.car.app.hardware.info.EnergyLevel
+import androidx.car.app.hardware.info.Mileage
 import androidx.car.app.hardware.info.Speed
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
@@ -38,6 +40,8 @@ class CarHubSession : Session() {
 class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
 
     private var speedListener: OnCarDataAvailableListener<Speed>? = null
+    private var mileageListener: OnCarDataAvailableListener<Mileage>? = null
+    private var energyListener: OnCarDataAvailableListener<EnergyLevel>? = null
 
     init {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
@@ -85,15 +89,19 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
     // ---------- speed (to hide the picture while moving) ----------
     private fun startSpeedWithPermission() {
         val perm = "com.google.android.gms.permission.CAR_SPEED"
-        if (ContextCompat.checkSelfPermission(carContext, perm) == PackageManager.PERMISSION_GRANTED) {
-            startSpeed()
+        // For Spaceship mode's drive view: the car's odometer, and its fuel or battery level and range.
+        val extra = listOf("com.google.android.gms.permission.CAR_MILEAGE", "com.google.android.gms.permission.CAR_FUEL")
+        fun has(p: String) = ContextCompat.checkSelfPermission(carContext, p) == PackageManager.PERMISSION_GRANTED
+        if (has(perm) && extra.all(::has)) {
+            startSpeed(); startCarInfo()
         } else {
             try {
-                carContext.requestPermissions(listOf(perm)) { granted, _ ->
-                    if (granted.contains(perm)) startSpeed() else CarController.setSpeed(null)
+                carContext.requestPermissions(listOf(perm) + extra) { granted, _ ->
+                    if (granted.contains(perm) || has(perm)) startSpeed() else CarController.setSpeed(null)
+                    startCarInfo()
                 }
             } catch (e: Exception) {
-                CarController.setSpeed(null)
+                if (has(perm)) startSpeed() else CarController.setSpeed(null)
             }
         }
     }
@@ -113,7 +121,33 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
         }
     }
 
+    /** Odometer and energy (fuel or battery) where the car shares them; silently nothing otherwise. */
+    private fun startCarInfo() {
+        val info = try { carContext.getCarService(CarHardwareManager::class.java).carInfo } catch (e: Exception) { return }
+        val ex = ContextCompat.getMainExecutor(carContext)
+        try {
+            val m = OnCarDataAvailableListener<Mileage> { d ->
+                d.odometerMeters.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value?.let { CarController.odometerMeters = it }
+            }
+            info.addMileageListener(ex, m); mileageListener = m
+        } catch (_: Exception) {}
+        try {
+            val e = OnCarDataAvailableListener<EnergyLevel> { d ->
+                (d.fuelPercent.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value
+                    ?: d.batteryPercent.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value)?.let { CarController.energyPercent = it }
+                d.rangeRemainingMeters.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value?.let { CarController.rangeMeters = it }
+            }
+            info.addEnergyLevelListener(ex, e); energyListener = e
+        } catch (_: Exception) {}
+    }
+
     private fun stopSpeed() {
+        try {
+            val info = carContext.getCarService(CarHardwareManager::class.java).carInfo
+            mileageListener?.let { info.removeMileageListener(it) }
+            energyListener?.let { info.removeEnergyLevelListener(it) }
+        } catch (_: Exception) {}
+        mileageListener = null; energyListener = null
         val l = speedListener ?: return
         try { carContext.getCarService(CarHardwareManager::class.java).carInfo.removeSpeedListener(l) } catch (_: Exception) {}
         speedListener = null

@@ -280,10 +280,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     // ---------- driving ----------
 
+    private var isDriving = false
+
     fun setDriving(driving: Boolean) {
+        isDriving = driving
         spotifyCard.visibility = if (Spotify.isInstalled(context)) VISIBLE else GONE
         nowPlaying.text = web.title?.takeIf { web.url != null } ?: ""
-        cover.visibility = if (driving) VISIBLE else GONE
+        // Spaceship mode turns into a calm drive view (speed, heading, odometer, fuel…) instead of being covered.
+        ship.setDriving(driving)
+        cover.visibility = if (driving && ship.visibility != VISIBLE) VISIBLE else GONE
     }
 
     private var bannerShown = false
@@ -331,6 +336,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 setPadding(dp(28), dp(12), dp(28), dp(12))
                 setOnClickListener { mediaPlayPause(null) }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
+            addView(Button(context).apply {
+                text = "Drive view · speed, heading, odometer"; textSize = 15f; isAllCaps = false
+                setTextColor(Color.WHITE)
+                background = rounded(0xFF26304A.toInt(), dp(14).toFloat())
+                setPadding(dp(22), dp(8), dp(22), dp(8))
+                setOnClickListener { showShip(); setDriving(isDriving) }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
         }, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
         // --- bottom half: open Spotify instead ---
@@ -650,6 +662,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (ship.visibility != VISIBLE) return
         ship.setActive(false)
         ship.visibility = GONE
+        if (isDriving) cover.visibility = VISIBLE // leaving the drive view while moving: back to the cover
     }
 
     fun showVideos() {
