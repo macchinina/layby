@@ -187,14 +187,15 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         shownSpeed += (max(target, sweep * unitMax) - shownSpeed) * 0.18f
 
         // Layout: speed dial left, horizon centre, G-force right, clocks and readouts below.
-        val top = h * 0.11f
-        val dialR = min(w * 0.15f, h * 0.30f)
-        val cy = top + dialR + h * 0.03f
+        // Bands: header 0–10 %, gauges to ~60 %, readouts and clocks 63–92 %, scanner at the bottom.
+        val top = h * 0.10f
+        val dialR = min(w * 0.13f, h * 0.20f)
+        val cy = top + h * 0.04f + dialR
         drawSpeed(c, w * 0.18f, cy, dialR, shownSpeed, unitMax, egg)
         drawHorizon(c, w * 0.5f, cy, dialR * 0.92f, sweep)
         drawGForce(c, w * 0.82f, cy, dialR * 0.92f, sweep)
         drawStatus(c, w, top, now, boot)
-        val rowsTop = cy + dialR + h * 0.05f
+        val rowsTop = h * 0.63f
         drawReadouts(c, w, rowsTop, h, boot)
         drawClocks(c, w, rowsTop, h, boot)
         drawScanner(c, w, h, now)
@@ -338,7 +339,7 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
             "TRIP" to (if (imperial) "%.1f mi".format(tripMeters / 1609.34) else "%.1f km".format(tripMeters / 1000.0)),
         )
         val colW = w * 0.46f / 2f
-        val rowH = (h - y0 - h * 0.12f) / 4f
+        val rowH = (h * 0.92f - y0) / 4f
         items.forEachIndexed { i, (k, v) ->
             if (boot < (i + 1) / (items.size + 1f)) return@forEachIndexed
             val x = w * 0.04f + (i % 2) * colW; val y = y0 + (i / 2) * rowH + rowH * 0.7f
@@ -357,7 +358,7 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
             Triple("DEPARTED", fmt.format(departed).uppercase(), AMBER),
         )
         val x0 = w * 0.52f; val bw = w * 0.44f
-        val rowH = (h - y0 - h * 0.12f) / 3f
+        val rowH = (h * 0.92f - y0) / 3f
         rows.forEachIndexed { i, (name, value, col) ->
             if (boot < 0.4f + i * 0.2f) return@forEachIndexed
             val y = y0 + i * rowH
