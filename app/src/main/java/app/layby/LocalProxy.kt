@@ -115,7 +115,7 @@ class LocalProxy(private val cfg: Vpn.Config) {
         try {
             s.connect(InetSocketAddress(cfg.server, cfg.port), 12000)
             s.soTimeout = 15000
-            when (cfg.kind) { Vpn.Kind.SOCKS5 -> socks5(s, host, port); Vpn.Kind.HTTP -> httpConnect(s, host, port) }
+            if (cfg.kind == Vpn.Kind.HTTP) httpConnect(s, host, port) else socks5(s, host, port)
             return s
         } catch (e: java.net.UnknownHostException) {
             s.close(); throw IOException("Can't find the server ${cfg.server}: check its name")
