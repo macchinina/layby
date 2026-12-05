@@ -43,6 +43,27 @@ object Js {
  document.documentElement.appendChild(s); return 'on';
 })()"""
 
+    /**
+     * The song's video on the Spotify screen: the video fills its area, centred, over the rest of the page.
+     * Safe to run again and again (it never undoes itself, unlike FILL_VIDEO): it follows YouTube swapping
+     * the video element, opens the first result on a search page, and makes a tap on the video play/pause.
+     * Returns "playing", "paused", "results" or "none".
+     */
+    const val VIDEO_MODE = """
+(function(){
+ if(location.pathname.indexOf('/results')==0){ var a=document.querySelector('a[href*="/watch?v="]'); if(a&&!window.__lbGo){ window.__lbGo=1; location.href=a.href; } return 'results'; }
+ var vs=Array.prototype.slice.call(document.querySelectorAll('video')); if(!vs.length) return 'none';
+ vs.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
+ var v=document.querySelector('video[data-chfill]')||vs[0];
+ if(!v.hasAttribute('data-chfill')) v.setAttribute('data-chfill','1');
+ if(!document.getElementById('__chFill')){ var s=document.createElement('style'); s.id='__chFill';
+  s.textContent='video[data-chfill]{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}html,body{overflow:hidden!important;background:#000!important}';
+  document.documentElement.appendChild(s); }
+ if(!v.__lbTap){ v.__lbTap=1; v.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(v.paused) v.play(); else v.pause(); },true); }
+ if(v.paused && !v.__lbAuto){ v.__lbAuto=1; try{ v.play(); }catch(e){} }
+ return v.paused?'paused':'playing';
+})()"""
+
     const val PAUSE_ALL = """
 (function(){ document.querySelectorAll('video,audio').forEach(function(x){ try{ x.pause(); }catch(e){} }); })()"""
 

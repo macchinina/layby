@@ -367,7 +367,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Next / previous: 30 s forward or 10 s back in a video; the next or previous chapter in an audiobook. */
     fun mediaSkip(forward: Boolean) {
         when {
-            lyrics.visibility == VISIBLE -> {}
+            lyrics.visibility == VISIBLE -> lyrics.skipVideo(forward) // the song video, if it's up
             videos.visibility == VISIBLE || videos.isPlaying -> videos.seekBy(if (forward) 30_000 else -10_000)
             books.isPlaying || books.visibility == VISIBLE -> books.skip(forward)
             tv.visibility == VISIBLE -> {}
@@ -378,6 +378,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Whether something of Layby's is playing, and its title, for the car's media buttons. */
     fun mediaStatus(cb: (Boolean, String) -> Unit) {
         when {
+            lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(true, "Song video")
             lyrics.visibility == VISIBLE -> cb(false, "") // Spotify has its own buttons
             videos.isPlaying -> cb(true, videos.title)
             tv.visibility == VISIBLE && tv.isPlaying -> cb(true, "Live TV")

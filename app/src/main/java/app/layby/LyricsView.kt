@@ -139,10 +139,10 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             addView(times.apply { textSize = 11f; setTextColor(0xFF9A9A9A.toInt()); gravity = Gravity.CENTER })
             addView(LinearLayout(ctx).apply {
                 gravity = Gravity.CENTER
-                addView(button(R.drawable.ms_prev) { controller?.transportControls?.skipToPrevious() })
+                addView(button(R.drawable.ms_prev) { if (videoOn) videoSeek(-10) else controller?.transportControls?.skipToPrevious() })
                 addView(playBtn.also { styleButton(it, big = true); it.setOnClickListener { playPause() } },
                     LinearLayout.LayoutParams(dp(62), dp(62)).apply { setMargins(dp(10), 0, dp(10), 0) })
-                addView(button(R.drawable.ms_next) { controller?.transportControls?.skipToNext() })
+                addView(button(R.drawable.ms_next) { if (videoOn) videoSeek(30) else controller?.transportControls?.skipToNext() })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
             // Spotify's own extra buttons (shuffle, repeat, like…), as Spotify offers them
             addView(actions.apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
@@ -607,14 +607,37 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
                 if (!videoOn) return@post
                 // Without the in-app-browser header, like the main screen: YouTube asked to sign in again otherwise.
                 WebSetup.load(w, if (id != null) "https://m.youtube.com/watch?v=$id" else "https://m.youtube.com/results?search_query=$q")
-                // Make the video fill the area once the player has loaded.
-                if (id != null) listOf(3000L, 6000L).forEach { d -> w.postDelayed({ if (videoOn) w.evaluateJavascript(Js.FILL_VIDEO, null) }, d) }
+                // Keep the video filling its area, centred (YouTube rebuilds its page as it loads).
+                w.removeCallbacks(videoTick); w.postDelayed(videoTick, 1500)
             }
         }
     }
 
+    /** Every second while the video is up: keep it filling the area and show its play/pause state. */
+    private val videoTick = object : Runnable {
+        override fun run() {
+            val w = video ?: return
+            if (!videoOn) return
+            w.evaluateJavascript(Js.VIDEO_MODE) { r ->
+                videoPlaying = r == "\"playing\""
+                if (videoOn) playBtn.setImageResource(if (videoPlaying) R.drawable.ms_pause else R.drawable.ms_play)
+            }
+            w.postDelayed(this, 1000)
+        }
+    }
+    private var videoPlaying = false
+
+    private fun videoSeek(seconds: Int) { video?.evaluateJavascript(Js.seekBy(seconds), null) }
+
+    /** Car buttons: 30 s forward or 10 s back in the song video (nothing when it isn't up). */
+    fun skipVideo(forward: Boolean) { if (videoOn) videoSeek(if (forward) 30 else -10) }
+
+    val isVideoOn: Boolean get() = videoOn
+    val videoIsPlaying: Boolean get() = videoOn && videoPlaying
+
     private fun closeVideo() {
         if (!videoOn) return
+        video?.removeCallbacks(videoTick)
         videoOn = false
         video?.apply { loadUrl("about:blank"); visibility = GONE }
         updateVideoButton()
@@ -624,12 +647,14 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     fun playPause() {
-        if (videoOn) closeVideo()
+        // While the video is up, Play/Pause (and the car's buttons) control the video; "Back to lyrics" returns to Spotify.
+        if (videoOn) { video?.evaluateJavascript(Js.PLAY_PAUSE, null); videoPlaying = !videoPlaying; playBtn.setImageResource(if (videoPlaying) R.drawable.ms_pause else R.drawable.ms_play); return }
         val c = controller ?: run { Spotify.play(context); return }
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
 
     private fun updateButton() {
+        if (videoOn) return // shows the video's state meanwhile
         playBtn.setImageResource(if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) R.drawable.ms_pause else R.drawable.ms_play)
     }
 
