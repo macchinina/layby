@@ -19,6 +19,7 @@ import java.util.zip.ZipOutputStream
  * problem with the details we need, beta versions, and backing up / restoring your settings.
  */
 class HelpActivity : AppCompatActivity() {
+    private companion object { const val KOFI = "https://ko-fi.com/macchinina" }
     private lateinit var ui: PhoneUi
     private lateinit var page: android.widget.LinearLayout
 
@@ -98,6 +99,15 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), "Restore settings", "From a backup file. Layby restarts afterwards.",
             { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
         page.addView(bk)
+        // ---- About ----
+        page.addView(u.section("About"))
+        val about = u.card()
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_favorite, bg = 0xFFFF5E5B.toInt()), "Free, with no tracking",
+            "Layby is free, with no ads of its own, no tracking and no usage data collected. It only connects to the services you open " +
+            "(plus GitHub to check for updates, and the free lyrics, books and sports sources when you use them). " +
+            "If you'd like to say thanks, you can buy me a coffee.",
+            { openLink(KOFI) }, u.pill("Buy me a coffee", PhoneUi.ACCENT, filled = true) { openLink(KOFI) }))
+        page.addView(about)
         page.addView(u.note("Layby ${Updates.current(this)} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"))
     }
 
