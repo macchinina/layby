@@ -34,26 +34,26 @@ object Vpn {
                    val userHint: String, val help: String)
 
     val PROVIDERS = listOf(
-        Provider("pia_wg", "Private Internet Access · WireGuard", Kind.WG_PIA, 0, emptyList(),
-            "PIA username (starts with p)",
-            "Recommended. Your normal PIA login and a location of your choice: Layby signs in and sets up a WireGuard connection by itself."),
-        Provider("wg_file", "WireGuard file · any provider", Kind.WG_FILE, 0, emptyList(), "",
-            "Proton VPN, Mullvad, Surfshark, Windscribe, IVPN and others let you download a WireGuard file (.conf) from your account. Pick it here."),
-        Provider("nordvpn", "NordVPN · SOCKS5 (not encrypted)", Kind.SOCKS5, 1080,
+        Provider("pia_wg", tr("Private Internet Access · WireGuard"), Kind.WG_PIA, 0, emptyList(),
+            tr("PIA username (starts with p)"),
+            tr("Recommended. Your normal PIA login and a location of your choice: Layby signs in and sets up a WireGuard connection by itself.")),
+        Provider("wg_file", tr("WireGuard file · any provider"), Kind.WG_FILE, 0, emptyList(), "",
+            tr("Proton VPN, Mullvad, Surfshark, Windscribe, IVPN and others let you download a WireGuard file (.conf) from your account. Pick it here.")),
+        Provider("nordvpn", tr("NordVPN · SOCKS5 (not encrypted)"), Kind.SOCKS5, 1080,
             listOf("Stockholm, Sweden" to "stockholm.se.socks.nordhold.net", "San Francisco, USA" to "san-francisco.us.socks.nordhold.net"),
-            "Service username",
-            "Use your NordVPN service credentials, not your email login: Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Server names are listed in NordVPN's help pages (search \"NordVPN SOCKS5 servers\")."),
-        Provider("pia", "Private Internet Access · SOCKS5 (Netherlands only)", Kind.SOCKS5, 1080,
+            tr("Service username"),
+            tr("Use your NordVPN service credentials, not your email login: Nord Account › NordVPN › Set up NordVPN manually › Service credentials. Server names are listed in NordVPN's help pages (search \"NordVPN SOCKS5 servers\").")),
+        Provider("pia", tr("Private Internet Access · SOCKS5 (Netherlands only)"), Kind.SOCKS5, 1080,
             listOf("Netherlands" to "proxy-nl.privateinternetaccess.com"),
-            "SOCKS username (starts with x)",
-            "Use PIA's separate SOCKS5 login, not your p-username: sign in at privateinternetaccess.com › Downloads › VPN Settings › SOCKS › Generate."),
-        Provider("surfshark", "Surfshark · SOCKS5 (not encrypted)", Kind.SOCKS5, 1080, emptyList(),
-            "Service username",
-            "Use Surfshark's manual-setup credentials: surfshark.com › VPN › Manual setup › Credentials. Copy a SOCKS5 server address from Surfshark's help pages."),
-        Provider("socks5", "Other · SOCKS5 proxy", Kind.SOCKS5, 1080, emptyList(), "Username (if any)",
-            "Any SOCKS5 proxy with a username and password, from your VPN provider or elsewhere."),
-        Provider("http", "Other · HTTP proxy", Kind.HTTP, 8080, emptyList(), "Username (if any)",
-            "Any HTTP proxy (with CONNECT support), with or without a login."),
+            tr("SOCKS username (starts with x)"),
+            tr("Use PIA's separate SOCKS5 login, not your p-username: sign in at privateinternetaccess.com › Downloads › VPN Settings › SOCKS › Generate.")),
+        Provider("surfshark", tr("Surfshark · SOCKS5 (not encrypted)"), Kind.SOCKS5, 1080, emptyList(),
+            tr("Service username"),
+            tr("Use Surfshark's manual-setup credentials: surfshark.com › VPN › Manual setup › Credentials. Copy a SOCKS5 server address from Surfshark's help pages.")),
+        Provider("socks5", tr("Other · SOCKS5 proxy"), Kind.SOCKS5, 1080, emptyList(), tr("Username (if any)"),
+            tr("Any SOCKS5 proxy with a username and password, from your VPN provider or elsewhere.")),
+        Provider("http", tr("Other · HTTP proxy"), Kind.HTTP, 8080, emptyList(), tr("Username (if any)"),
+            tr("Any HTTP proxy (with CONNECT support), with or without a login.")),
     )
 
     fun provider(id: String?) = PROVIDERS.firstOrNull { it.id == id }
@@ -114,7 +114,7 @@ object Vpn {
     fun apply(c: Context, cfg: Config) {
         stop()
         if (!cfg.on || !cfg.complete) return
-        if (!webSupported) { problem = "This phone's Android System WebView is too old for VPN for Layby. Update it from Google Play."; return }
+        if (!webSupported) { problem = tr("This phone's Android System WebView is too old for VPN for Layby. Update it from Google Play."); return }
         val gen = ++generation
         if (cfg.kind == Kind.WG_PIA || cfg.kind == Kind.WG_FILE) {
             // Until the tunnel is up, point everything at a closed port: pages wait rather than leak.
@@ -129,7 +129,7 @@ object Vpn {
                         startRelay(Config(true, "socks5", "127.0.0.1", t.port, "", ""), cfg)
                     }
                 } catch (e: Exception) {
-                    synchronized(this) { if (gen == generation) problem = e.message ?: "Couldn't start WireGuard" }
+                    synchronized(this) { if (gen == generation) problem = e.message ?: tr("Couldn't start WireGuard") }
                 } finally { starting = false }
             }
         } else startRelay(cfg, cfg)
@@ -147,7 +147,7 @@ object Vpn {
             route(lp.port)
             active = cfg
         } catch (e: Exception) {
-            problem = "Couldn't start: ${e.message}"
+            problem = tr("Couldn't start: %1\$s", e.message)
         }
     }
 
@@ -175,7 +175,7 @@ object Vpn {
 
     /** Tries [cfg] without saving it: asks ipinfo.io through the provider which address it sees. Call off the main thread. */
     fun test(cfg: Config): TestResult {
-        if (!cfg.complete) return TestResult(false, "Fill in the details first")
+        if (!cfg.complete) return TestResult(false, tr("Fill in the details first"))
         var tunnel: WgTunnel? = null
         var lp: LocalProxy? = null
         return try {
@@ -188,23 +188,23 @@ object Vpn {
             conn.connectTimeout = 12000; conn.readTimeout = 12000
             conn.setRequestProperty("User-Agent", "Layby")
             val code = conn.responseCode
-            if (code !in 200..299) return TestResult(false, (lp.lastError ?: "The server answered $code"))
+            if (code !in 200..299) return TestResult(false, (lp.lastError ?: tr("The server answered %1\$s", code)))
             val j = JSONObject(conn.inputStream.bufferedReader().readText())
             val place = listOf(j.optString("city"), j.optString("country")).filter { it.isNotBlank() }.joinToString(", ")
-            TestResult(true, "Connected · websites now see ${j.optString("ip")}${if (place.isNotBlank()) " ($place)" else ""}" +
+            TestResult(true, tr("Connected · websites now see %1\$s%2\$s", j.optString("ip"), if (place.isNotBlank()) " ($place)" else "") +
                 (j.optString("org").takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
         } catch (e: Exception) {
-            TestResult(false, lp?.lastError ?: (e.message ?: "Couldn't connect"))
+            TestResult(false, lp?.lastError ?: (e.message ?: tr("Couldn't connect")))
         } finally { lp?.stop(); tunnel?.stop() }
     }
 
     fun summary(c: Context): String {
         val cfg = load(c)
-        if (!cfg.on) return "Off · send only Layby's traffic through your VPN (WireGuard: PIA, Proton, Mullvad…)"
-        problem?.let { return "Problem · $it" }
+        if (!cfg.on) return tr("Off · send only Layby's traffic through your VPN (WireGuard: PIA, Proton, Mullvad…)")
+        problem?.let { return tr("Problem · %1\$s", it) }
         if (starting) return "Connecting…"
-        if (cfg.kind == Kind.WG_PIA) return "On · PIA WireGuard · ${cfg.regionName.ifBlank { cfg.region }}"
-        if (cfg.kind == Kind.WG_FILE) return "On · WireGuard · ${WgTunnel.describe(cfg.wgConf)}"
+        if (cfg.kind == Kind.WG_PIA) return tr("On · PIA WireGuard · %1\$s", cfg.regionName.ifBlank { cfg.region })
+        if (cfg.kind == Kind.WG_FILE) return tr("On · WireGuard · %1\$s", WgTunnel.describe(cfg.wgConf))
         val name = provider(cfg.providerId)?.name?.substringBefore(" · ") ?: "Proxy"
         val place = provider(cfg.providerId)?.servers?.firstOrNull { it.second == cfg.server }?.first ?: cfg.server
         return "On · $name · $place"
@@ -270,7 +270,7 @@ class WgTunnel private constructor(val port: Int) {
 
         /** Go errors arrive as exceptions whose message is already in plain words; keep only that. */
         private fun <T> goCall(f: () -> T): T = try { f() } catch (e: Exception) {
-            throw java.io.IOException((e.message ?: "WireGuard error").replaceFirstChar { it.uppercase() })
+            throw java.io.IOException((e.message ?: tr("WireGuard error")).replaceFirstChar { it.uppercase() })
         }
     }
 }

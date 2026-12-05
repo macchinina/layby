@@ -195,8 +195,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val byKey = chans.associateBy { it.key }
         val recents = TvRepo.recents(c).mapNotNull { byKey[it] }
         val favs = TvRepo.favourites(c).mapNotNull { byKey[it] }
-        if (recents.isNotEmpty()) homeCol.addView(row("Continue watching", recents) { openPage("recent") })
-        if (favs.isNotEmpty()) homeCol.addView(row("Favourites", favs) { openPage("fav") })
+        if (recents.isNotEmpty()) homeCol.addView(row(tr("Continue watching"), recents) { openPage("recent") })
+        if (favs.isNotEmpty()) homeCol.addView(row(tr("Favourites"), favs) { openPage("fav") })
         TvRepo.folders(c).forEach { (name, keys) ->
             val list = keys.mapNotNull { byKey[it] }
             if (list.isNotEmpty()) homeCol.addView(row(name, list) { openPage("folder:$name") })
@@ -209,7 +209,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         if (recs.isNotEmpty()) {
             homeCol.addView(sectionTitle("Recordings"))
             homeCol.addView(listRow("⏺", "Recordings", listOfNotNull(
-                if (busy > 0) "$busy recording now" else null, if (planned > 0) "$planned planned" else null, if (saved > 0) "$saved saved" else null,
+                if (busy > 0) tr("%1\$s recording now", busy) else null, if (planned > 0) "$planned planned" else null, if (saved > 0) "$saved saved" else null,
             ).joinToString(" · ")) { openPage("recordings") })
         }
 
@@ -232,11 +232,11 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private fun emptyState(noSources: Boolean): View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(24), dp(28), dp(24), dp(24))
-        addView(text(if (noSources) "Add your playlists to start" else if (TvRepo.loading) "Loading your channels…" else "No channels found", 24f, bold = true))
+        addView(text(if (noSources) tr("Add your playlists to start") else if (TvRepo.loading) tr("Loading your channels…") else tr("No channels found"), 24f, bold = true))
         addView(text(
-            if (noSources) "On your phone, open Layby → Sources & folders, and add a playlist you have the rights to (M3U link or Xtream login). If one stops working, the next takes over by itself."
-            else if (TvRepo.loading) "Downloading channels, logos and the TV guide. The first time can take a minute."
-            else "Check your sources on the phone: ${TvRepo.lastError}",
+            if (noSources) tr("On your phone, open Layby → Sources & folders, and add a playlist you have the rights to (M3U link or Xtream login). If one stops working, the next takes over by itself.")
+            else if (TvRepo.loading) tr("Downloading channels, logos and the TV guide. The first time can take a minute.")
+            else tr("Check your sources on the phone: %1\$s", TvRepo.lastError),
             15f, color = MUTED).apply { setPadding(0, dp(10), 0, dp(20)) })
     }
 
@@ -246,7 +246,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(sectionTitle(title), LinearLayout.LayoutParams(0, WRAP, 1f))
-            if (list.size > 4) addView(text("See all", 13f, bold = true, color = MUTED).apply {
+            if (list.size > 4) addView(text(tr("See all"), 13f, bold = true, color = MUTED).apply {
                 setPadding(dp(12), dp(18), dp(20), dp(8)); setOnClickListener { seeAll() }
             })
         })
@@ -287,7 +287,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             p.startsWith("country:") -> p.removePrefix("country:").let { code -> "${Countries.flag(code)}  ${Countries.name(code)}" to TvRepo.channels.filter { it.country == code } }
             p.startsWith("folder:") -> p.removePrefix("folder:").let { n -> n to TvRepo.folders(c)[n].orEmpty().mapNotNull { TvRepo.find(it) } }
             p == "fav" -> "Favourites" to TvRepo.favourites(c).mapNotNull { TvRepo.find(it) }
-            p == "recent" -> "Continue watching" to TvRepo.recents(c).mapNotNull { TvRepo.find(it) }
+            p == "recent" -> tr("Continue watching") to TvRepo.recents(c).mapNotNull { TvRepo.find(it) }
             p.startsWith("search:") -> p.removePrefix("search:").let { q -> "“$q”" to TvRepo.search(q) }
             else -> "Channels" to emptyList()
         }
@@ -355,7 +355,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             name.text = ch.name
             name.setTextColor(if (current) ACCENT else TEXT)
             val now = Epg.now(ch)
-            sub.text = now?.let { "${it.title} · until ${hm(it.stop)}" } ?: ch.group
+            sub.text = now?.let { tr("%1\$s · until %2\$s", it.title, hm(it.stop)) } ?: ch.group
             bar.visibility = if (now != null) VISIBLE else GONE
             if (now != null) fill.layoutParams = FrameLayout.LayoutParams((dp(120) * now.progress()).toInt(), MATCH)
             heart.visibility = if (TvRepo.isFavourite(context, ch.key)) VISIBLE else GONE
@@ -418,22 +418,22 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private fun renderRecordings() {
         val c = context
         chipsScroll.visibility = GONE
-        headerTitle.text = "Recordings"
+        headerTitle.text = tr("Recordings")
         val recs = TvRecorder.sorted(c)
-        headerCount.text = "Free: ${TvRecorder.fmtGb(TvRecorder.freeGb())}"
-        val df = SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault())
+        headerCount.text = tr("Free: %1\$s", TvRecorder.fmtGb(TvRecorder.freeGb()))
+        val df = SimpleDateFormat(tr("EEE d MMM, HH:mm"), Locale.getDefault())
         pageList.adapter = object : BaseAdapter() {
             override fun getCount() = maxOf(1, recs.size)
             override fun getItem(p: Int) = recs.getOrNull(p)
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convert: View?, parent: ViewGroup?): View {
-                val r = recs.getOrNull(p) ?: return text("Nothing recorded yet. While watching, tap ⏺ to record what's on now or later.", 15f, color = MUTED).apply { setPadding(dp(20), dp(20), dp(20), dp(20)) }
+                val r = recs.getOrNull(p) ?: return text(tr("Nothing recorded yet. While watching, tap ⏺ to record what's on now or later."), 15f, color = MUTED).apply { setPadding(dp(20), dp(20), dp(20), dp(20)) }
                 val (icon, state) = when (r.status) {
-                    TvRecorder.RECORDING -> "🔴" to "Recording now · ${TvRecorder.fmtBytes(r.bytes)} so far · until ${hm(r.end + TvRecorder.LATE_MS)}"
-                    TvRecorder.SCHEDULED -> "⏰" to "Planned · ${df.format(Date(r.start))}–${hm(r.end)}"
-                    TvRecorder.DONE -> "🎬" to "Saved · ${TvRecorder.fmtBytes(r.bytes)}${if (r.message.isNotBlank()) " · ${r.message}" else ""}"
+                    TvRecorder.RECORDING -> "🔴" to tr("Recording now · %1\$s so far · until %2\$s", TvRecorder.fmtBytes(r.bytes), hm(r.end + TvRecorder.LATE_MS))
+                    TvRecorder.SCHEDULED -> "⏰" to tr("Planned · %1\$s–%2\$s", df.format(Date(r.start)), hm(r.end))
+                    TvRecorder.DONE -> "🎬" to tr("Saved · %1\$s%2\$s", TvRecorder.fmtBytes(r.bytes), if (r.message.isNotBlank()) " · ${r.message}" else "")
                     TvRecorder.CANCELLED -> "⏹" to "Cancelled"
-                    else -> "⚠️" to "Failed · ${r.message}"
+                    else -> "⚠️" to tr("Failed · %1\$s", r.message)
                 }
                 return listRow(icon, "${r.title.ifBlank { r.channelName }} · ${r.channelName}", "${if (r.status == TvRecorder.SCHEDULED) "" else df.format(Date(r.start)) + " · "}$state") {
                     recordingActions(r)
@@ -446,11 +446,11 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val c = context
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (r.status == TvRecorder.DONE && onOpenRecording != null) items += "Play" to { onOpenRecording?.invoke(r) }
-        if (r.status == TvRecorder.RECORDING) items += "Stop recording now" to { TvRecorder.cancel(c, r.id) }
-        if (r.status == TvRecorder.SCHEDULED) items += "Cancel this recording" to { TvRecorder.cancel(c, r.id); render() }
-        if (r.status != TvRecorder.RECORDING && r.status != TvRecorder.SCHEDULED) items += "Remove from this list (the file stays)" to { TvRecorder.remove(c, r.id); render() }
-        TvRepo.find(r.channelKey)?.let { ch -> items += "Watch ${ch.name} live" to { play(ch, listOf(ch)) } }
-        showSheet(r.title.ifBlank { r.channelName }, if (r.status == TvRecorder.DONE) "Saved on the phone in Movies › ${TvRecorder.FOLDER}" else "", items)
+        if (r.status == TvRecorder.RECORDING) items += tr("Stop recording now") to { TvRecorder.cancel(c, r.id) }
+        if (r.status == TvRecorder.SCHEDULED) items += tr("Cancel this recording") to { TvRecorder.cancel(c, r.id); render() }
+        if (r.status != TvRecorder.RECORDING && r.status != TvRecorder.SCHEDULED) items += tr("Remove from this list (the file stays)") to { TvRecorder.remove(c, r.id); render() }
+        TvRepo.find(r.channelKey)?.let { ch -> items += tr("Watch %1\$s live", ch.name) to { play(ch, listOf(ch)) } }
+        showSheet(r.title.ifBlank { r.channelName }, if (r.status == TvRecorder.DONE) tr("Saved on the phone in Movies › %1\$s", TvRecorder.FOLDER) else "", items)
     }
 
     /** Record now / later sheet, with size estimates for this channel's quality. */
@@ -465,16 +465,16 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             items += label to {
                 TvRecorder.schedule(c.applicationContext, ch, title, start, end)
                 if (!TvRecorder.canExact(c) && start - TvRecorder.EARLY_MS > now + 60_000) onNeedExactAlarms?.invoke()
-                showStatus(if (start <= now) "Recording ${title.ifBlank { ch.name }}" else "Planned: ${title.ifBlank { ch.name }} at ${hm(start)}")
+                showStatus(if (start <= now) "Recording ${title.ifBlank { ch.name }}" else tr("Planned: %1\$s at %2\$s", title.ifBlank { ch.name }, hm(start)))
                 refreshPanel()
             }
         }
-        Epg.now(ch)?.let { p -> add("Record now: ${p.title} (until ${hm(p.stop)}) · ${size(p.stop - now)}", p.title, now, p.stop) }
-        for (m in listOf(30, 60, 120)) add("Record the next ${if (m < 60) "$m min" else "${m / 60} h"} · ${size(m * 60_000L)}", Epg.now(ch)?.title ?: ch.name, now, now + m * 60_000L)
+        Epg.now(ch)?.let { p -> add(tr("Record now: %1\$s (until %2\$s) · %3\$s", p.title, hm(p.stop), size(p.stop - now)), p.title, now, p.stop) }
+        for (m in listOf(30, 60, 120)) add(tr("Record the next %1\$s · %2\$s", if (m < 60) "$m min" else "${m / 60} h", size(m * 60_000L)), Epg.now(ch)?.title ?: ch.name, now, now + m * 60_000L)
         Epg.upcoming(ch, 8).forEach { p -> add("${dayHm(p.start)}  ${p.title} · ${size(p.stop - p.start)}", p.title, p.start, p.stop) }
         showSheet("Record ${ch.name}",
-            "This channel: about ${String.format(Locale.US, "%.1f", mbps)} Mbit/s ≈ ${TvRecorder.fmtGb(TvRecorder.gb(mbps, 3_600_000))} per hour. " +
-                "Free on the phone: ${TvRecorder.fmtGb(TvRecorder.freeGb())}. Saved in Movies › ${TvRecorder.FOLDER}.", items)
+            tr("This channel: about %1\$s Mbit/s ≈ %2\$s per hour. ", String.format(Locale.US, "%.1f", mbps), TvRecorder.fmtGb(TvRecorder.gb(mbps, 3_600_000))) +
+                tr("Free on the phone: %1\$s. Saved in Movies › %2\$s.", TvRecorder.fmtGb(TvRecorder.freeGb()), TvRecorder.FOLDER), items)
     }
 
     // ---------- sheet (choices that work in the car too) ----------
@@ -494,7 +494,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
                     setOnClickListener { sheet.visibility = GONE; action() }
                 })
             }
-            addView(text("Close", 15f, bold = true, color = MUTED).apply { gravity = Gravity.CENTER; setPadding(dp(14), dp(14), dp(14), dp(6)); setOnClickListener { sheet.visibility = GONE } })
+            addView(text(tr("Close"), 15f, bold = true, color = MUTED).apply { gravity = Gravity.CENTER; setPadding(dp(14), dp(14), dp(14), dp(6)); setOnClickListener { sheet.visibility = GONE } })
         }
         val card = ScrollView(c).apply { background = rounded(0xFF1E2029.toInt(), dp(20).toFloat()); addView(col) }
         val maxW = minOf(width - dp(24), dp(520))
@@ -603,16 +603,16 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val qs = ch.qualities()
         val items = ArrayList<Pair<String, () -> Unit>>()
         val pref = TvRepo.preferredQuality(c, ch.key)
-        items += ((if (pref == null) "✓ " else "") + "Automatic (best that works)") to { TvRepo.setPreferredQuality(c, ch.key, null); p.play(ch); updateInfo() }
+        items += ((if (pref == null) "✓ " else "") + tr("Automatic (best that works)")) to { TvRepo.setPreferredQuality(c, ch.key, null); p.play(ch); updateInfo() }
         var sel = -1
         qs.forEach { q ->
             val letters = ch.variants.filter { it.quality == q }.map { TvSources.letter(c, it.sourceId) }.distinct().sorted()
             if (q == now) sel = items.size
-            items += "${q.ifBlank { "Standard" }} · playlist${if (letters.size > 1) "s" else ""} ${letters.joinToString(", ")}" to {
+            items += tr("%1\$s · playlist%2\$s %3\$s", q.ifBlank { "Standard" }, if (letters.size > 1) "s" else "", letters.joinToString(", ")) to {
                 TvRepo.setPreferredQuality(c, ch.key, q); p.play(ch); updateInfo(); showStatus("Quality: ${q.ifBlank { "Standard" }}")
             }
         }
-        showSheet("Quality · ${ch.name}", "Playing now: ${now.ifBlank { "Standard" }}. Your choice is remembered for this channel; if it stops working, another version takes over.", items, sel)
+        showSheet(tr("Quality · %1\$s", ch.name), "Playing now: ${now.ifBlank { "Standard" }}. Your choice is remembered for this channel; if it stops working, another version takes over.", items, sel)
     }
 
     private fun tracksSheet() {
@@ -624,11 +624,11 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         audio.forEach { o -> if (o.selected && audio.size > 1) sel = items.size; items += "🔊  ${o.label}" to { p.choose(o); showStatus("Audio: ${o.label}") } }
         subs.forEach { o -> items += "💬  ${o.label}" to { p.choose(o); showStatus("Subtitles: ${o.label}") } }
         val note = when {
-            audio.size <= 1 && subs.size <= 1 -> "This channel sends one soundtrack and no subtitles."
-            subs.size <= 1 -> "This channel has no subtitles."
+            audio.size <= 1 && subs.size <= 1 -> tr("This channel sends one soundtrack and no subtitles.")
+            subs.size <= 1 -> tr("This channel has no subtitles.")
             else -> ""
         }
-        showSheet("Audio & subtitles", note, items, sel)
+        showSheet(tr("Audio & subtitles"), note, items, sel)
     }
 
     private fun play(ch: Channel, list: List<Channel>) = guard("play") { _play(ch, list) }
@@ -721,7 +721,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         panelHead.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(btns) })
         val later = Epg.upcoming(ch, 4)
         if (later.isNotEmpty()) {
-            panelHead.addView(text("Coming up · tap to record", 14f, bold = true).apply { setPadding(dp(16), dp(16), dp(16), dp(4)) })
+            panelHead.addView(text(tr("Coming up · tap to record"), 14f, bold = true).apply { setPadding(dp(16), dp(16), dp(16), dp(4)) })
             later.forEach { p ->
                 panelHead.addView(LinearLayout(c).apply {
                     gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(7), dp(16), dp(7))
@@ -732,7 +732,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
                 })
             }
         }
-        if (playList.size > 1) panelHead.addView(text("More channels", 14f, bold = true).apply { setPadding(dp(16), dp(18), dp(16), dp(4)) })
+        if (playList.size > 1) panelHead.addView(text(tr("More channels"), 14f, bold = true).apply { setPadding(dp(16), dp(18), dp(16), dp(4)) })
         val others = if (playList.size > 1) playList else emptyList()
         zapList.adapter = ChannelAdapter(others, { player?.channel?.key }) { pick -> player?.play(pick); updateInfo() }
     }
@@ -763,7 +763,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         fullTitle.text = ch.name + if (TvRepo.isFavourite(context, ch.key)) "  ♥" else ""
         fullSub.text = listOfNotNull(
             now?.let { "${it.title} · ${hm(it.start)}–${hm(it.stop)}" },
-            next?.let { "Next: ${it.title} at ${hm(it.start)}" },
+            next?.let { tr("Next: %1\$s at %2\$s", it.title, hm(it.start)) },
         ).joinToString("\n").ifBlank { ch.group }
         controls(fullButtons, 52, full = true)
         refreshPanel()
@@ -806,7 +806,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         try { block() } catch (e: Throwable) {
             app.layby.CrashLog.save(context, e, where)
             val mine = e.stackTrace.filter { it.className.startsWith("app.layby") }.take(4).joinToString("\n") { "${it.fileName}:${it.lineNumber} ${it.methodName}" }
-            post { showSheet("Something went wrong ($where)", "$e\n$mine\n\nPlease send a screenshot of this.", emptyList()) }
+            post { showSheet(tr("Something went wrong (%1\$s)", where), tr("%1\$s\n%2\$s\n\nPlease send a screenshot of this.", e, mine), emptyList()) }
         }
     }
 
@@ -816,12 +816,12 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val soon = src.mapIndexedNotNull { i, s ->
             val e = st[s.id]?.expiresAt ?: 0
             val days = if (e > 0) ((e - System.currentTimeMillis()) / 86_400_000L) else -1
-            if (e > 0 && days in 0..7) "Source ${'A' + i} expires in $days days" else null
+            if (e > 0 && days in 0..7) tr("Source %1\$s expires in %2\$s days", 'A' + i, days) else null
         }
-        if (TvRepo.loading) return "Updating channels and guide…"
+        if (TvRepo.loading) return tr("Updating channels and guide…")
         if (soon.isNotEmpty()) return soon.first()
         val bad = src.count { st[it.id]?.ok == false }
-        return if (src.isEmpty()) "No sources yet" else if (bad == 0) "All ${src.size} sources working" else "$bad of ${src.size} sources not working · using backups"
+        return if (src.isEmpty()) tr("No sources yet") else if (bad == 0) tr("All %1\$s sources working", src.size) else tr("%1\$s of %2\$s sources not working · using backups", bad, src.size)
     }
 
     private fun sectionTitle(t: String) = text(t, 17f, bold = true).apply { setPadding(dp(20), dp(22), dp(20), dp(10)) }
@@ -850,7 +850,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     private fun dayHm(t: Long): String {
         val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-        return if (SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(t)) == today) hm(t) else SimpleDateFormat("EEE HH:mm", Locale.getDefault()).format(Date(t))
+        return if (SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(t)) == today) hm(t) else SimpleDateFormat(tr("EEE HH:mm"), Locale.getDefault()).format(Date(t))
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

@@ -124,7 +124,7 @@ object TvRecorder {
         val now = System.currentTimeMillis()
         all(c).forEach { r ->
             if (r.status == SCHEDULED && r.end > now) arm(c, r, maxOf(now + 5000, r.start - EARLY_MS))
-            if (r.status == RECORDING && running[r.id] == null) update(c, r.id) { it.copy(status = FAILED, message = "Stopped when the phone restarted") }
+            if (r.status == RECORDING && running[r.id] == null) update(c, r.id) { it.copy(status = FAILED, message = tr("Stopped when the phone restarted")) }
         }
     }
 
@@ -154,11 +154,11 @@ object TvRecorder {
         val ch = TvRepo.find(r.channelKey) ?: run {
             TvRepo.loadCacheNow(c); TvRepo.find(r.channelKey)
         }
-        if (ch == null) { finish(c, id, FAILED, "Channel not found any more"); return }
+        if (ch == null) { finish(c, id, FAILED, tr("Channel not found any more")); return }
         // Use a different account from the one playing on screen, so both fit in the connection limits.
         val streams = TvRepo.streamsFor(c, ch).sortedBy { it.first == TvRepo.playingSource }
-        if (streams.isEmpty()) { finish(c, id, FAILED, "No source has this channel"); return }
-        val (uri, out) = try { openOutput(c, r) } catch (e: Exception) { finish(c, id, FAILED, "Couldn't create the file: ${e.message}"); return }
+        if (streams.isEmpty()) { finish(c, id, FAILED, tr("No source has this channel")); return }
+        val (uri, out) = try { openOutput(c, r) } catch (e: Exception) { finish(c, id, FAILED, tr("Couldn't create the file: %1\$s", e.message)); return }
         update(c, id) { it.copy(status = RECORDING, uri = uri.toString(), message = "") }
         val endAt = r.end + LATE_MS
         var bytes = 0L
@@ -188,8 +188,8 @@ object TvRecorder {
         } catch (e: Exception) { }
         val stopped = running[id] == false
         when {
-            bytes < 512 * 1024 -> { deleteOutput(c, uri); finish(c, id, FAILED, "No source sent any video", 0) }
-            else -> { publish(c, uri); finish(c, id, DONE, if (stopped) "Stopped early" else if (System.currentTimeMillis() < endAt) "Ended early: the stream stopped" else "", bytes) }
+            bytes < 512 * 1024 -> { deleteOutput(c, uri); finish(c, id, FAILED, tr("No source sent any video"), 0) }
+            else -> { publish(c, uri); finish(c, id, DONE, if (stopped) tr("Stopped early") else if (System.currentTimeMillis() < endAt) tr("Ended early: the stream stopped") else "", bytes) }
         }
     }
 
@@ -210,7 +210,7 @@ object TvRecorder {
             if (code !in 200..299) { h.disconnect(); throw java.io.IOException("HTTP $code") }
             return h
         }
-        throw java.io.IOException("Too many redirects")
+        throw java.io.IOException(tr("Too many redirects"))
     }
 
     /** A plain never-ending stream (.ts): copy it to the file. */
@@ -267,14 +267,14 @@ object TvRecorder {
             while (done.size > 200) done.remove(done.first())
             if (text.contains("#EXT-X-ENDLIST")) break
             idle = if (added == 0) idle + 1 else 0
-            if (idle > 6) throw java.io.IOException("Stream stopped")
+            if (idle > 6) throw java.io.IOException(tr("Stream stopped"))
             text = ""
             Thread.sleep(target * 1000 / 2)
         }
     }
 
     private fun fileName(r: Recording): String {
-        val d = SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.getDefault()).format(Date(r.start))
+        val d = SimpleDateFormat(tr("yyyy-MM-dd HH.mm"), Locale.getDefault()).format(Date(r.start))
         val t = (if (r.title.isNotBlank() && r.title != r.channelName) "${r.channelName} - ${r.title}" else r.channelName)
             .replace(Regex("[\\\\/:*?\"<>|]"), " ").take(90).trim()
         return "$t - $d.ts"
@@ -289,8 +289,8 @@ object TvRecorder {
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = c.contentResolver.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v)
-                ?: throw java.io.IOException("storage refused")
-            return uri to (c.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("storage refused")).buffered(256 * 1024)
+                ?: throw java.io.IOException(tr("storage refused"))
+            return uri to (c.contentResolver.openOutputStream(uri) ?: throw java.io.IOException(tr("storage refused"))).buffered(256 * 1024)
         }
         val dir = File(c.getExternalFilesDir(Environment.DIRECTORY_MOVIES), FOLDER).apply { mkdirs() }
         val f = File(dir, fileName(r))
@@ -315,7 +315,7 @@ class TvRecordReceiver : BroadcastReceiver() {
         val id = i.getStringExtra("id") ?: return
         try { ContextCompat.startForegroundService(c, Intent(c, TvRecordService::class.java).putExtra("id", id)) }
         catch (e: Exception) {
-            TvRecorder.update(c, id) { it.copy(status = TvRecorder.FAILED, message = "Android didn't let the recording start in the background. Allow \"Alarms & reminders\" for Layby.") }
+            TvRecorder.update(c, id) { it.copy(status = TvRecorder.FAILED, message = tr("Android didn't let the recording start in the background. Allow \"Alarms & reminders\" for Layby.")) }
         }
     }
 }
@@ -334,9 +334,9 @@ class TvRecordService : Service() {
             try { TvRecorder.record(applicationContext, id) } finally {
                 active.remove(id)
                 val r = TvRecorder.get(applicationContext, id)
-                if (r?.status == TvRecorder.DONE) TvHealthWorker.notify(applicationContext, "rec-$id", "Recording saved: ${r.title.ifBlank { r.channelName }}",
-                    "${TvRecorder.fmtBytes(r.bytes)} · Movies › ${TvRecorder.FOLDER}")
-                if (r?.status == TvRecorder.FAILED) TvHealthWorker.notify(applicationContext, "rec-$id", "Recording failed: ${r.title.ifBlank { r.channelName }}", r.message)
+                if (r?.status == TvRecorder.DONE) TvHealthWorker.notify(applicationContext, "rec-$id", tr("Recording saved: %1\$s", r.title.ifBlank { r.channelName }),
+                    tr("%1\$s · Movies › %2\$s", TvRecorder.fmtBytes(r.bytes), TvRecorder.FOLDER))
+                if (r?.status == TvRecorder.FAILED) TvHealthWorker.notify(applicationContext, "rec-$id", tr("Recording failed: %1\$s", r.title.ifBlank { r.channelName }), r.message)
                 if (active.isEmpty()) { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf() } else goForeground()
             }
         }.start()
@@ -350,7 +350,7 @@ class TvRecordService : Service() {
         val names = active.mapNotNull { TvRecorder.get(this, it) }.joinToString(", ") { it.title.ifBlank { it.channelName } }
         val n: Notification = NotificationCompat.Builder(this, "tv_rec")
             .setSmallIcon(R.drawable.ic_tv)
-            .setContentTitle(if (active.size > 1) "Recording ${active.size} programmes" else "Recording")
+            .setContentTitle(if (active.size > 1) tr("Recording %1\$s programmes", active.size) else "Recording")
             .setContentText(names.ifBlank { "Starting…" })
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, PhoneLiveTvActivity::class.java).putExtra("page", "recordings"), PendingIntent.FLAG_IMMUTABLE))

@@ -17,7 +17,7 @@ class TeamsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "My teams"
+        title = tr("My teams")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         col = ui.page()
@@ -38,20 +38,20 @@ class TeamsActivity : AppCompatActivity() {
     private fun renderMine() {
         val u = ui
         val mine = Follows.all(this)
-        col.addView(u.section("On the car's home screen"))
+        col.addView(u.section(tr("On the car's home screen")))
         val c = u.card()
         mine.forEachIndexed { i, f ->
             u.addRow(c, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = if (f.isF1) app.layby.R.drawable.ms_f1 else app.layby.R.drawable.ms_stadium, bg = f.color),
-                f.name, if (f.teamId == null && !f.isF1) "${f.leagueName} · every game" else f.leagueName, null,
+                f.name, if (f.teamId == null && !f.isF1) tr("%1\$s · every game", f.leagueName) else f.leagueName, null,
                 u.pill("↑", PhoneUi.BLUE) { Follows.move(this, f.key, -1); render() }.apply { alpha = if (i > 0) 1f else 0.3f },
                 u.pill("✕", PhoneUi.RED) { Follows.remove(this, f.key); render() }))
         }
-        if (mine.isEmpty()) u.addRow(c, u.row(u.icon(res = app.layby.R.drawable.ms_add), "Nothing followed", "Pick a sport below"))
+        if (mine.isEmpty()) u.addRow(c, u.row(u.icon(res = app.layby.R.drawable.ms_add), tr("Nothing followed"), tr("Pick a sport below")))
         col.addView(c)
-        col.addView(u.note("Each one shows its next game (or the next Formula 1 session) on the car's home screen, with the start time."))
+        col.addView(u.note(tr("Each one shows its next game (or the next Formula 1 session) on the car's home screen, with the start time.")))
 
         Follows.LEAGUES.groupBy { it.group }.forEach { (group, leagues) ->
-            col.addView(u.section("Add · $group"))
+            col.addView(u.section(tr("Add · %1\$s", group)))
             val gc = u.card()
             leagues.forEach { lg -> u.addRow(gc, u.row(u.icon(res = emoji(lg)), lg.name, null, { league = lg; teams = null; query = ""; render(); load(lg) }, u.chevron())) }
             col.addView(gc)
@@ -61,29 +61,29 @@ class TeamsActivity : AppCompatActivity() {
 
     private fun renderPick(l: League) {
         val u = ui
-        col.addView(u.title(l.name, "Pick a team, or follow every game"))
+        col.addView(u.title(l.name, tr("Pick a team, or follow every game")))
         val mine = Follows.all(this).map { it.key }.toSet()
         fun addRow(card: LinearLayout, f: Follow, sub: String?) {
             val on = f.key in mine
             u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = emoji(l), bg = f.color), f.name, sub, null,
-                if (on) u.pill("Added", PhoneUi.GREEN) {} else u.pill("Add", PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
+                if (on) u.pill(tr("Added"), PhoneUi.GREEN) {} else u.pill(tr("Add"), PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
         }
 
         val whole = u.card()
         addRow(whole, Follow(l.sport, l.slug, l.name, null, l.name, if (l.sport == "f1") 0xFF5A0A12.toInt() else 0xFF262935.toInt()),
-            if (l.sport == "f1") "Every session of every weekend" else "Every game of the competition")
+            if (l.sport == "f1") tr("Every session of every weekend") else tr("Every game of the competition"))
         col.addView(whole)
 
         if (l.sport == "f1") {
-            col.addView(u.section("Or your team (same timetable, its name and colour)"))
+            col.addView(u.section(tr("Or your team (same timetable, its name and colour)")))
             val tc = u.card()
-            Follows.F1_TEAMS.forEach { (n, color) -> addRow(tc, Follow("f1", "f1", "Formula 1", null, n, Follows.darken(color)), null) }
+            Follows.F1_TEAMS.forEach { (n, color) -> addRow(tc, Follow("f1", "f1", tr("Formula 1"), null, n, Follows.darken(color)), null) }
             col.addView(tc)
             return
         }
 
         col.addView(EditText(this).apply {
-            hint = "Search teams"; setSingleLine(); setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED); textSize = 16f
+            hint = tr("Search teams"); setSingleLine(); setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED); textSize = 16f
             background = u.rounded(PhoneUi.CARD, 14, PhoneUi.LINE)
             setPadding(u.dp(16), u.dp(12), u.dp(16), u.dp(12))
             setText(query); setSelection(query.length)
@@ -109,15 +109,15 @@ class TeamsActivity : AppCompatActivity() {
         val card = u.card()
         val mine = Follows.all(this).map { it.key }.toSet()
         when {
-            t == null -> u.addRow(card, u.row(null, "Loading teams…"))
-            t.isEmpty() -> u.addRow(card, u.row(null, "Couldn't load the teams", "Check the connection and try again"))
+            t == null -> u.addRow(card, u.row(null, tr("Loading teams…")))
+            t.isEmpty() -> u.addRow(card, u.row(null, tr("Couldn't load the teams"), tr("Check the connection and try again")))
             else -> t.filter { query.isEmpty() || it.name.lowercase().contains(query) }.forEach { f ->
                 val on = f.key in mine
                 u.addRow(card, u.row(if (f.logo.isNotBlank()) u.icon(url = f.logo) else u.icon(res = emoji(l), bg = f.color), f.name, null, null,
-                    if (on) u.pill("Added", PhoneUi.GREEN) {} else u.pill("Add", PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
+                    if (on) u.pill(tr("Added"), PhoneUi.GREEN) {} else u.pill(tr("Add"), PhoneUi.ACCENT, filled = true) { Follows.add(this, f); league = null; render() }))
             }
         }
-        box.addView(u.section("Teams"))
+        box.addView(u.section(tr("Teams")))
         box.addView(card)
         box.addView(u.space(24))
     }

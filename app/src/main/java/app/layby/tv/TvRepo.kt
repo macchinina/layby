@@ -138,8 +138,8 @@ object TvRepo {
                 val loginOk = acct?.ok == true
                 TvSources.setStatus(c, s.id, (acct ?: SourceStatus(false, "", 0)).copy(
                     ok = loginOk,
-                    message = if (loginOk) "Account working · channel list didn't refresh (${e.message ?: "error"}), using the saved one"
-                              else "Not reachable: ${e.message ?: "error"}",
+                    message = if (loginOk) tr("Account working · channel list didn't refresh (%1\$s), using the saved one", e.message ?: "error")
+                              else tr("Not reachable: %1\$s", e.message ?: "error"),
                     checkedAt = System.currentTimeMillis(),
                     channels = old?.channels ?: 0, hasEpg = old?.hasEpg ?: false,
                     failures = if (loginOk) 0 else (old?.failures ?: 0) + 1))

@@ -157,7 +157,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
                 setOnClickListener { if (videoOn) closeVideo() else openVideo() }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
             addView(TextView(ctx).apply {
-                text = "Spotify's own app  ›"; textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
+                text = tr("Spotify's own app  ›"); textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 setOnClickListener { onOpenSpotifyApp?.invoke() }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(4) })
@@ -298,7 +298,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         }
         (panel.layoutParams as? LinearLayout.LayoutParams)?.let { it.weight = if (browsing) 1f else 0f; panel.layoutParams = it }
         panel.visibility = if (browsing) VISIBLE else GONE
-        if (browsing) withIcon(modeBtn, R.drawable.ms_lyrics, "Lyrics full screen") else withIcon(modeBtn, R.drawable.ms_queue, "Up next · Library · Search")
+        if (browsing) withIcon(modeBtn, R.drawable.ms_lyrics, tr("Lyrics full screen")) else withIcon(modeBtn, R.drawable.ms_queue, tr("Up next · Library · Search"))
         current = -1; post { update() }
     }
 
@@ -318,11 +318,11 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun renderQueue() {
-        val c = controller ?: run { list.addView(note("Nothing is playing on Spotify.")); return }
+        val c = controller ?: run { list.addView(note(tr("Nothing is playing on Spotify."))); return }
         val q = c.queue
         val title = c.queueTitle?.toString()
-        if (!title.isNullOrBlank()) list.addView(note("Playing from  $title"))
-        if (q.isNullOrEmpty()) { list.addView(note("Spotify isn't sharing what's up next right now. Try Your library or Search.")); return }
+        if (!title.isNullOrBlank()) list.addView(note(tr("Playing from  %1\$s", title)))
+        if (q.isNullOrEmpty()) { list.addView(note(tr("Spotify isn't sharing what's up next right now. Try Your library or Search."))); return }
         val active = c.playbackState?.activeQueueItemId ?: -1
         val start = q.indexOfFirst { it.queueId == active }.coerceAtLeast(0)
         q.drop(start).take(80).forEach { item ->
@@ -334,12 +334,12 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun renderSearch() {
-        if (searchText.isEmpty()) { list.addView(note("Tap the keyboard button on the left and type a song, artist, album or playlist.")); return }
+        if (searchText.isEmpty()) { list.addView(note(tr("Tap the keyboard button on the left and type a song, artist, album or playlist."))); return }
         val r = searchResults
         when {
-            r == null -> list.addView(note("Searching “$searchText”…"))
-            r.isEmpty() -> list.addView(note("Asked Spotify to play “$searchText”."))
-            else -> { list.addView(note("Results for “$searchText”")); r.forEach { addItem(it) } }
+            r == null -> list.addView(note(tr("Searching “%1\$s”…", searchText)))
+            r.isEmpty() -> list.addView(note(tr("Asked Spotify to play “%1\$s”.", searchText)))
+            else -> { list.addView(note(tr("Results for “%1\$s”", searchText))); r.forEach { addItem(it) } }
         }
     }
 
@@ -354,7 +354,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             override fun onConnected() {
                 browserState = 2
                 val b = browser ?: return
-                path.clear(); path += b.root to "Your library"
+                path.clear(); path += b.root to tr("Your library")
                 loadLibrary()
             }
             override fun onConnectionFailed() { browserState = 3; if (tab == TAB_LIBRARY) renderPanel() }
@@ -385,19 +385,19 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     private fun renderLibrary(@Suppress("UNUSED_PARAMETER") x: Unit?) {
         when (browserState) {
-            0, 1 -> { list.addView(note("Opening your Spotify library…")); return }
+            0, 1 -> { list.addView(note(tr("Opening your Spotify library…"))); return }
             3 -> {
-                list.addView(note("Spotify doesn't let other apps open your library. Use Up next or Search here, or Spotify's own app:"))
-                list.addView(chip("Open Spotify's own app  ›", true) { onOpenSpotifyApp?.invoke() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(14), dp(6), 0, dp(10)) })
+                list.addView(note(tr("Spotify doesn't let other apps open your library. Use Up next or Search here, or Spotify's own app:")))
+                list.addView(chip(tr("Open Spotify's own app  ›"), true) { onOpenSpotifyApp?.invoke() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { setMargins(dp(14), dp(6), 0, dp(10)) })
                 return
             }
         }
         if (path.size > 1) list.addView(row("‹  " + path.dropLast(1).last().second, null, null, null, false, playable = false) { path.removeAt(path.size - 1); loadLibrary() })
-        list.addView(note(path.lastOrNull()?.second ?: "Your library"))
+        list.addView(note(path.lastOrNull()?.second ?: tr("Your library")))
         val items = libraryItems
         when {
-            items == null -> list.addView(note("Loading…"))
-            items.isEmpty() -> list.addView(note("Nothing here."))
+            items == null -> list.addView(note(tr("Loading…")))
+            items.isEmpty() -> list.addView(note(tr("Nothing here.")))
             else -> items.forEach { addItem(it) }
         }
     }
@@ -422,12 +422,12 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private fun songChanged() {
         val c = controller
         if (!NowPlaying.hasAccess(context)) {
-            showInfo("To follow Spotify, Layby needs “notification access”.\n\nOn the phone, open Layby → Spotify lyrics and switch it on.",
-                "Open the setting on the phone") { NowPlaying.openAccessSettings(context) }
+            showInfo(tr("To follow Spotify, Layby needs “notification access”.\n\nOn the phone, open Layby → Spotify lyrics and switch it on."),
+                tr("Open the setting on the phone")) { NowPlaying.openAccessSettings(context) }
             setSong(null); return
         }
         if (c == null) {
-            showInfo("Nothing is playing on Spotify.", if (Spotify.isInstalled(context)) "▶  Play Spotify" else null) { Spotify.play(context) }
+            showInfo(tr("Nothing is playing on Spotify."), if (Spotify.isInstalled(context)) tr("▶  Play Spotify") else null) { Spotify.play(context) }
             setSong(null); return
         }
         val m = c.metadata
@@ -440,7 +440,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         if (t.isEmpty() || key == songKey) return
         songKey = key
         lyrics = null; lineViews = emptyList(); current = -1; lines.removeAllViews()
-        showInfo("Looking for the lyrics…", null) {}
+        showInfo(tr("Looking for the lyrics…"), null) {}
         if (browsing && tab == TAB_QUEUE) renderPanel()
         Net.io.execute {
             val r = try { Lyrics.find(a, t, al, dur) } catch (e: Exception) { null }
@@ -465,7 +465,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
 
     private fun updatePlayingFrom() {
         val q = controller?.queueTitle?.toString()
-        playingFrom.text = if (q.isNullOrBlank()) "" else "Playing from  $q  ›"
+        playingFrom.text = if (q.isNullOrBlank()) "" else tr("Playing from  %1\$s  ›", q)
         playingFrom.visibility = if (q.isNullOrBlank()) GONE else VISIBLE
     }
 
@@ -473,9 +473,9 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         lyrics = r
         lines.removeAllViews(); current = -1
         when {
-            r == null -> { showInfo("Couldn't reach the lyrics service. Check the phone's connection.", null) {}; return }
-            r.instrumental -> { showInfo("♪  Instrumental", null) {}; return }
-            !r.found -> { showInfo("No lyrics found for this song.", "Spotify's own lyrics  ›") { onOpenSpotifyApp?.invoke() }; return }
+            r == null -> { showInfo(tr("Couldn't reach the lyrics service. Check the phone's connection."), null) {}; return }
+            r.instrumental -> { showInfo(tr("♪  Instrumental"), null) {}; return }
+            !r.found -> { showInfo(tr("No lyrics found for this song."), tr("Spotify's own lyrics  ›")) { onOpenSpotifyApp?.invoke() }; return }
         }
         messageBox.visibility = GONE
         scroll.visibility = VISIBLE
@@ -486,7 +486,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             }
         } else {
             lineViews = emptyList()
-            lines.addView(lineView("Lyrics without timings for this song:", small = true))
+            lines.addView(lineView(tr("Lyrics without timings for this song:"), small = true))
             r.plain.lines().forEach { lines.addView(lineView(it.ifBlank { " " }).apply { setTextColor(0xFFE0E0E0.toInt()) }) }
         }
         lineViews.forEach { lines.addView(it) }
@@ -566,7 +566,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     // ---------- the song's video ----------
 
     private fun updateVideoButton() {
-        if (videoOn) withIcon(videoBtn, R.drawable.ms_lyrics, "Back to lyrics") else withIcon(videoBtn, R.drawable.ms_video, "Watch the video")
+        if (videoOn) withIcon(videoBtn, R.drawable.ms_lyrics, tr("Back to lyrics")) else withIcon(videoBtn, R.drawable.ms_video, tr("Watch the video"))
     }
 
     /**

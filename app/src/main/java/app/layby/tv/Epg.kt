@@ -17,7 +17,7 @@ object Epg {
     /** normalised display name -> guide channel id, to match channels that have no tvg-id */
     @Volatile var nameToId: Map<String, String> = emptyMap()
 
-    private val FMT = ThreadLocal.withInitial { SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US) }
+    private val FMT = ThreadLocal.withInitial { SimpleDateFormat(tr("yyyyMMddHHmmss Z"), Locale.US) }
     private val FMT_NOZONE = ThreadLocal.withInitial { SimpleDateFormat("yyyyMMddHHmmss", Locale.US) }
 
     fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")

@@ -29,17 +29,17 @@ object Follows {
     private const val KEY = "follows_v1"
 
     val LEAGUES = listOf(
-        League("soccer", "ita.1", "Serie A", "Football"),
-        League("soccer", "ita.2", "Serie B", "Football"),
-        League("soccer", "eng.1", "Premier League", "Football"),
+        League("soccer", "ita.1", tr("Serie A"), "Football"),
+        League("soccer", "ita.2", tr("Serie B"), "Football"),
+        League("soccer", "eng.1", tr("Premier League"), "Football"),
         League("soccer", "esp.1", "LaLiga", "Football"),
         League("soccer", "ger.1", "Bundesliga", "Football"),
-        League("soccer", "fra.1", "Ligue 1", "Football"),
-        League("soccer", "uefa.champions", "Champions League", "Football"),
-        League("f1", "f1", "Formula 1", "Motorsport"),
+        League("soccer", "fra.1", tr("Ligue 1"), "Football"),
+        League("soccer", "uefa.champions", tr("Champions League"), "Football"),
+        League("f1", "f1", tr("Formula 1"), "Motorsport"),
         League("basketball", "nba", "NBA", "Basketball"),
-        League("football", "nfl", "NFL", "American football"),
-        League("hockey", "nhl", "NHL", "Ice hockey"),
+        League("football", "nfl", "NFL", tr("American football")),
+        League("hockey", "nhl", "NHL", tr("Ice hockey")),
         League("baseball", "mlb", "MLB", "Baseball"),
     )
 

@@ -118,19 +118,19 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
 
     private fun render() {
         listBox.removeAllViews()
-        listBox.addView(text("Phone videos", 22f, bold = true))
+        listBox.addView(text(tr("Phone videos"), 22f, bold = true))
         if (!hasAccess(context)) {
-            listBox.addView(text("On the phone, open Layby › Phone videos on the car and tap Allow, so Layby can show the videos saved on your phone.", 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
+            listBox.addView(text(tr("On the phone, open Layby › Phone videos on the car and tap Allow, so Layby can show the videos saved on your phone."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
             return
         }
         Net.io.execute {
             val vids = load(context)
             post {
                 if (vids.isEmpty()) {
-                    listBox.addView(text("No videos saved on this phone yet.", 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
+                    listBox.addView(text(tr("No videos saved on this phone yet."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
                     return@post
                 }
-                listBox.addView(text("${vids.size} videos · newest first", 13f, 0xFF9C9EAD.toInt()).apply { setPadding(0, dp(2), 0, dp(8)) })
+                listBox.addView(text(tr("%1\$s videos · newest first", vids.size), 13f, 0xFF9C9EAD.toInt()).apply { setPadding(0, dp(2), 0, dp(8)) })
                 vids.forEach { listBox.addView(row(it)) }
             }
         }
@@ -154,7 +154,7 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, 0) }
         col.addView(text(v.name, 16f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
         val pos = prefs().getLong("pos_${v.id}", 0L)
-        val sub = duration(v.durationMs) + if (pos > 5000) " · continue from ${duration(pos)}" else ""
+        val sub = duration(v.durationMs) + if (pos > 5000) tr(" · continue from %1\$s", duration(pos)) else ""
         col.addView(text(sub, 13f, 0xFF9C9EAD.toInt()))
         addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         setOnClickListener { play(v) }

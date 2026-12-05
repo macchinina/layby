@@ -70,7 +70,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         home.addView(homeContent, FrameLayout.LayoutParams(MATCH, WRAP))
 
         banner.apply {
-            text = "Speed not available — watch only when parked"
+            text = tr("Speed not available — watch only when parked")
             setTextColor(Color.WHITE); textSize = 12f
             setBackgroundColor(0xCC8A6D00.toInt()); setPadding(dp(10), dp(4), dp(10), dp(4))
             visibility = GONE
@@ -328,18 +328,18 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(24), dp(2), dp(24), dp(2))
             })
             addView(TextView(context).apply {
-                text = "Picture hidden while driving — sound keeps playing"
+                text = tr("Picture hidden while driving — sound keeps playing")
                 textSize = 12f; setTextColor(0xFF888888.toInt()); gravity = Gravity.CENTER
             })
             addView(Button(context).apply {
-                text = "▶❚❚  Keep listening · Play / Pause"; textSize = 18f; isAllCaps = false
+                text = tr("▶❚❚  Keep listening · Play / Pause"); textSize = 18f; isAllCaps = false
                 setTextColor(Color.WHITE)
                 background = rounded(0xFF2A2A3A.toInt(), dp(14).toFloat())
                 setPadding(dp(28), dp(12), dp(28), dp(12))
                 setOnClickListener { mediaPlayPause(null) }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
             addView(Button(context).apply {
-                text = "Drive view · speed, heading, odometer"; textSize = 15f; isAllCaps = false
+                text = tr("Drive view · speed, heading, odometer"); textSize = 15f; isAllCaps = false
                 setTextColor(Color.WHITE)
                 background = rounded(0xFF26304A.toInt(), dp(14).toFloat())
                 setPadding(dp(22), dp(8), dp(22), dp(8))
@@ -357,11 +357,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             gravity = Gravity.CENTER
             background = rounded(0xFF1DB954.toInt(), dp(18).toFloat())
             addView(TextView(context).apply {
-                text = "♫  Switch to Spotify"
+                text = tr("♫  Switch to Spotify")
                 textSize = 28f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.BLACK); gravity = Gravity.CENTER
             })
             addView(TextView(context).apply {
-                text = "Pauses this and plays your Spotify on the car screen"
+                text = tr("Pauses this and plays your Spotify on the car screen")
                 textSize = 14f; setTextColor(0xFF0B3D1E.toInt()); gravity = Gravity.CENTER
                 setPadding(dp(16), dp(4), dp(16), 0)
             })
@@ -398,10 +398,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Whether something of Layby's is playing, and its title, for the car's media buttons. */
     fun mediaStatus(cb: (Boolean, String) -> Unit) {
         when {
-            lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(true, "Song video")
+            lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(true, tr("Song video"))
             lyrics.visibility == VISIBLE -> cb(false, "") // Spotify has its own buttons
             videos.isPlaying -> cb(true, videos.title)
-            tv.visibility == VISIBLE && tv.isPlaying -> cb(true, "Live TV")
+            tv.visibility == VISIBLE && tv.isPlaying -> cb(true, tr("Live TV"))
             books.isPlaying -> cb(true, "Audiobook")
             web.url == null -> cb(false, "")
             else -> web.evaluateJavascript(Js.IS_PLAYING) { r -> cb(r == "true", web.title.orEmpty()) }
@@ -425,7 +425,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         // Header
         homeContent.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(label("Layby", 22f, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(label(tr("Layby"), 22f, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
         })
 
@@ -437,7 +437,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 background = rounded(0xCC1E6B3A.toInt(), dp(12).toFloat())
                 setPadding(dp(14), dp(8), dp(14), dp(8))
                 addView(ImageView(c).apply { setImageResource(app.layby.R.drawable.ms_update) }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(10) })
-                addView(label("Layby ${up.version} is out · open Layby on your phone to update", 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
+                addView(label(tr("Layby %1\$s is out · open Layby on your phone to update", up.version), 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
             }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
         }
 
@@ -451,7 +451,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         // Continue watching
         val watched = WatchStore.all(c)
         if (watched.isNotEmpty()) {
-            homeContent.addView(sectionTitle("Continue watching"))
+            homeContent.addView(sectionTitle(tr("Continue watching")))
             val row = LinearLayout(c)
             watched.forEach { row.addView(posterTile(it)) }
             homeContent.addView(HorizontalScrollView(c).apply {
@@ -524,7 +524,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFFE94560.toInt(), dp(14).toFloat())
         addView(ImageView(context).apply { setImageResource(R.drawable.ic_tv) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Live TV", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Live TV"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showTv() }
     }
 
@@ -533,7 +533,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1F4E79.toInt(), 0xFF6A3D7C.toInt())).apply { cornerRadius = dp(14).toFloat() }
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_landscape) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Screensaver", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Screensaver"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showSaver() }
     }
 
@@ -541,14 +541,14 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     private fun matchCard(m: Match, f: Follow): View {
         val local = m.kickoff.atZone(ZoneId.systemDefault())
-        val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()).format(local)
+        val day = DateTimeFormatter.ofPattern(tr("EEE d MMM"), Locale.getDefault()).format(local)
         val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local)
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(f.color, dp(14).toFloat())
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            val who = if (f.teamId == null) f.name.uppercase() else "NEXT ${f.name.uppercase()} GAME"
-            addView(label(if (m.isLive()) "● LIVE NOW · ${f.name.uppercase()} · ${m.competition}" else "$who · ${m.competition}", 12f, color = 0xCCFFFFFF.toInt()))
+            val who = if (f.teamId == null) f.name.uppercase() else tr("NEXT %1\$s GAME", f.name.uppercase())
+            addView(label(if (m.isLive()) tr("● LIVE NOW · %1\$s · %2\$s", f.name.uppercase(), m.competition) else "$who · ${m.competition}", 12f, color = 0xCCFFFFFF.toInt()))
             addView(label(m.title, 22f, bold = true))
             addView(label("$day · $time", 15f, color = 0xEEFFFFFF.toInt()))
         }
@@ -558,7 +558,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private fun f1Card(w: F1Weekend, f: Follow): View {
         val cur = w.current() ?: return View(context)
         val zone = ZoneId.systemDefault()
-        val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+        val dayFmt = DateTimeFormatter.ofPattern(tr("EEE d MMM"), Locale.getDefault())
         val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         fun whenText(s: F1Session) = s.start.atZone(zone).let { "${dayFmt.format(it)} · ${timeFmt.format(it)}" }
         val live = cur.isLive()
@@ -566,9 +566,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             orientation = LinearLayout.VERTICAL
             background = rounded(f.color, dp(14).toFloat())
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            val head = if (f.name == "Formula 1") "FORMULA 1" else "FORMULA 1 · ${f.name.uppercase()}"
-            addView(label(if (live) "● LIVE NOW · $head · ${w.race}" else "$head · ${w.race}", 12f, color = 0xCCFFFFFF.toInt()))
-            addView(label(if (live) "${cur.name} on now" else "Next: ${cur.name}", 22f, bold = true))
+            val head = if (f.name == "Formula 1") tr("FORMULA 1") else tr("FORMULA 1 · %1\$s", f.name.uppercase())
+            addView(label(if (live) tr("● LIVE NOW · %1\$s · %2\$s", head, w.race) else "$head · ${w.race}", 12f, color = 0xCCFFFFFF.toInt()))
+            addView(label(if (live) tr("%1\$s on now", cur.name) else "Next: ${cur.name}", 22f, bold = true))
             addView(label(whenText(cur) + (if (w.circuit.isNotBlank()) "  —  ${w.circuit}" else ""), 15f, color = 0xEEFFFFFF.toInt()))
             if (f.key in expanded) {
                 w.sessions.forEach { s ->
@@ -576,7 +576,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                     addView(label("$mark${whenText(s)}   ${s.name}", 15f, bold = s == cur,
                         color = if (s.isOver()) 0x88FFFFFF.toInt() else Color.WHITE).apply { setPadding(0, dp(3), 0, 0) })
                 }
-            } else addView(label("Tap for every session", 12f, color = 0xCCFFFFFF.toInt()))
+            } else addView(label(tr("Tap for every session"), 12f, color = 0xCCFFFFFF.toInt()))
             setOnClickListener { if (!expanded.remove(f.key)) expanded += f.key; rebuildHome() }
         }
     }
@@ -589,7 +589,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFF1DB954.toInt(), dp(14).toFloat())
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_lyrics); setColorFilter(Color.BLACK) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Spotify · Lyrics", 13f, bold = true, color = Color.BLACK).apply {
+        addView(label(tr("Spotify · Lyrics"), 13f, bold = true, color = Color.BLACK).apply {
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
         })
         setOnClickListener { showLyrics() }
@@ -623,7 +623,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFF8A5A2B.toInt(), dp(14).toFloat())
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_book) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Books", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Books"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showBooks() }
     }
 
@@ -633,7 +633,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFF00695C.toInt(), dp(14).toFloat())
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_video) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Phone videos", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Phone videos"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showVideos() }
     }
 
@@ -643,7 +643,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0B1E3A.toInt(), 0xFF5A1050.toInt())).apply { cornerRadius = dp(14).toFloat() }
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_rocket) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Spaceship mode", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Spaceship mode"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showShip() }
     }
 
@@ -741,7 +741,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         background = rounded(0xFF00439C.toInt(), dp(14).toFloat())
         setPadding(dp(6), dp(8), dp(6), dp(6))
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_screen) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Phone screen", 13f, bold = true).apply {
+        addView(label(tr("Phone screen"), 13f, bold = true).apply {
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
         })
         setOnClickListener { showMirror() }
@@ -793,9 +793,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private fun updateMirrorHint() {
         if (Mirror.isRunning) { mirrorHint.visibility = GONE; return }
         mirrorHint.visibility = VISIBLE
-        mirrorHint.text = "Look at your phone: tap \"Start\" to share the screen (one app or the entire screen).\n\n" +
-            "Then open the app you want on the phone, for example a game-streaming app with a Bluetooth controller.\n\n" +
-            "Nothing on the phone? Open Layby on the phone and tap \"Phone screen on the car\"."
+        mirrorHint.text = tr("Look at your phone: tap \"Start\" to share the screen (one app or the entire screen).\n\n") +
+            tr("Then open the app you want on the phone, for example a game-streaming app with a Bluetooth controller.\n\n") +
+            tr("Nothing on the phone? Open Layby on the phone and tap \"Phone screen on the car\".")
     }
 
     /** A phone app the user put on the car screen: opens it on the phone and shows the phone screen here. */
@@ -826,7 +826,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         updateMirrorHint()
         if (!Mirror.isRunning) Mirror.start(context.applicationContext, openApp)
         else if (openApp != null && !PhoneApps.launch(context.applicationContext, openApp))
-            android.widget.Toast.makeText(context, "Open ${PhoneApps.info(context, openApp)?.label ?: "the app"} on your phone", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, tr("Open %1\$s on your phone", PhoneApps.info(context, openApp)?.label ?: "the app"), android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun hideMirror() {

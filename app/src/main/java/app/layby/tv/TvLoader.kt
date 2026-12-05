@@ -14,7 +14,7 @@ object TvLoader {
         for (t in tries) {
             try { return if (t.type == "xtream") loadXtream(t) else loadM3u(t) } catch (e: Exception) { if (first == null) first = e }
         }
-        throw first ?: java.io.IOException("not reachable")
+        throw first ?: java.io.IOException(tr("not reachable"))
     }
 
     /** Same channel list, but with this account's login in each link (accounts on the same server share stream IDs). */
@@ -125,7 +125,7 @@ object TvLoader {
                 // Some servers block the API list but still give the playlist file.
                 val m3u = try {
                     loadM3u(s.copy(type = "m3u", url = "${x.base}/get.php?$auth&type=m3u_plus&output=$ext", epgUrl = epg))
-                } catch (e3: Exception) { throw java.io.IOException("channel list: ${e2.message ?: "error"}") }
+                } catch (e3: Exception) { throw java.io.IOException(tr("channel list: %1\$s", e2.message ?: "error")) }
                 return Result(m3u.channels, epg)
             }
         }

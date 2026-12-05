@@ -49,9 +49,9 @@ object TvSources {
         save(c, all(c).map { if (it.id in ids) it.copy(filterMode = mode, filterKeys = if (mode == "all") emptyList() else keys) else it })
 
     fun filterLabel(s: SourceCfg): String = when (s.filterMode) {
-        "countries" -> "Loads only: " + s.filterKeys.joinToString(", ") { "${Countries.flag(it)} ${Countries.name(it)}" }
-        "channels" -> "Loads only ${s.filterKeys.size} chosen channel${if (s.filterKeys.size == 1) "" else "s"}"
-        else -> "Loads all channels"
+        "countries" -> tr("Loads only: ") + s.filterKeys.joinToString(", ") { "${Countries.flag(it)} ${Countries.name(it)}" }
+        "channels" -> tr("Loads only %1\$s chosen channel%2\$s", s.filterKeys.size, if (s.filterKeys.size == 1) "" else "s")
+        else -> tr("Loads all channels")
     }
 
     fun move(c: Context, id: String, delta: Int) {
@@ -124,7 +124,7 @@ object TvSources {
     /** Called by the player when a stream from this source failed. */
     fun reportFailure(c: Context, id: String) {
         val old = status(c)[id] ?: SourceStatus(false, "", 0)
-        setStatus(c, id, old.copy(ok = false, message = "Stream failed", checkedAt = System.currentTimeMillis(), failures = old.failures + 1))
+        setStatus(c, id, old.copy(ok = false, message = tr("Stream failed"), checkedAt = System.currentTimeMillis(), failures = old.failures + 1))
     }
 
     // ---------- Xtream details (also for M3U links that are really Xtream "get.php" links) ----------
@@ -148,16 +148,16 @@ object TvSources {
         for ((i, base) in (listOf(x.base) + s.mirrors).distinct().withIndex()) {
             try {
                 val st = checkAt(base, x)
-                return if (i == 0 || !st.ok) st else st.copy(message = "Working via backup ${Uri.parse(base).host}")
+                return if (i == 0 || !st.ok) st else st.copy(message = tr("Working via backup %1\$s", Uri.parse(base).host))
             } catch (e: Exception) { if (first == null) first = e }
         }
-        throw first ?: java.io.IOException("not reachable")
+        throw first ?: java.io.IOException(tr("not reachable"))
     }
 
     /** Log in on one server address with this account. Throws if the server can't be reached. */
     fun checkAt(base: String, x: Xtream): SourceStatus {
         val info = JSONObject(TvNet.text("$base/player_api.php?username=${enc(x.user)}&password=${enc(x.pass)}", 20_000))
-        val ui = info.optJSONObject("user_info") ?: return SourceStatus(false, "Login refused", System.currentTimeMillis())
+        val ui = info.optJSONObject("user_info") ?: return SourceStatus(false, tr("Login refused"), System.currentTimeMillis())
         val active = ui.optString("status").equals("Active", true) && ui.optInt("auth", 1) == 1
         val exp = ui.optString("exp_date").toLongOrNull()?.times(1000) ?: 0L
         return SourceStatus(

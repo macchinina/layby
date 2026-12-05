@@ -52,7 +52,7 @@ class TvPlayer(
     private var index = 0
     var channel: Channel? = null; private set
 
-    private val stallCheck = Runnable { if (player.playbackState == Player.STATE_BUFFERING) failover("the stream stalled") }
+    private val stallCheck = Runnable { if (player.playbackState == Player.STATE_BUFFERING) failover(tr("the stream stalled")) }
 
     /** Why each source failed this round, for a clear message when none works. */
     private val reasons = LinkedHashMap<String, String>()
@@ -65,7 +65,7 @@ class TvPlayer(
      * connection at once (many accounts allow only one). Play starts it again.
      */
     var parked = false; private set
-    private val idleStop = Runnable { if (!player.playWhenReady) park("Paused for a while · stream closed to free your connection. Press play to resume…") }
+    private val idleStop = Runnable { if (!player.playWhenReady) park(tr("Paused for a while · stream closed to free your connection. Press play to resume…")) }
 
     /** When the phone changes network (Wi-Fi ↔ mobile data), start the stream again on the new one. */
     private val cm = ctx.getSystemService(ConnectivityManager::class.java)
@@ -76,7 +76,7 @@ class TvPlayer(
                 val before = lastNetwork; lastNetwork = network
                 if (before == null || before == network) return@post
                 if (channel != null && !parked && player.playWhenReady) {
-                    onStatus("Network changed · reconnecting…")
+                    onStatus(tr("Network changed · reconnecting…"))
                     player.stop()
                     Net.main.postDelayed({ if (channel != null && !parked) start() }, 1500)
                 }
@@ -106,13 +106,13 @@ class TvPlayer(
     private fun describe(e: PlaybackException): String {
         var c: Throwable? = e
         while (c != null) {
-            if (c is HttpDataSource.InvalidResponseCodeException) return "the server refused the stream (HTTP ${c.responseCode})"
+            if (c is HttpDataSource.InvalidResponseCodeException) return tr("the server refused the stream (HTTP %1\$s)", c.responseCode)
             c = c.cause
         }
         return when (e.errorCode) {
             PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "couldn't reach the server from this network"
-            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "the server refused the stream"
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> tr("couldn't reach the server from this network")
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> tr("the server refused the stream")
             else -> e.errorCodeName.removePrefix("ERROR_CODE_").lowercase().replace('_', ' ')
         }
     }
@@ -159,7 +159,7 @@ class TvPlayer(
         index++
         if (streams.getOrNull(index)?.first != failed) TvSources.reportFailure(ctx, failed) // all of its servers failed
         if (index < streams.size) {
-            onStatus("${label(index - 1)}: $reason · trying ${label(index)}…")
+            onStatus(tr("%1\$s: %2\$s · trying %3\$s…", label(index - 1), reason, label(index)))
         }
         start()
     }
@@ -172,7 +172,7 @@ class TvPlayer(
     private fun allFailed() {
         val ch = channel ?: return
         val ids = reasons.keys.toList()
-        onStatus("Checking your playlists…")
+        onStatus(tr("Checking your playlists…"))
         Net.io.execute {
             val busy = ids.mapNotNull { id ->
                 val cfg = TvSources.all(ctx).firstOrNull { it.id == id } ?: return@mapNotNull null
@@ -187,14 +187,14 @@ class TvPlayer(
                     Net.main.postDelayed(retryAll, 20_000)
                 } else {
                     val why = reasons.entries.joinToString(" · ") { "${TvSources.letter(ctx, it.key)}: ${it.value}" }
-                    onStatus(if (why.isEmpty()) "No source is working for this channel right now…" else "Not playing · $why…")
+                    onStatus(if (why.isEmpty()) tr("No source is working for this channel right now…") else tr("Not playing · %1\$s…", why))
                 }
             }
         }
     }
 
     private fun host(i: Int) = streams.getOrNull(i)?.second?.let { android.net.Uri.parse(it).host } ?: "?"
-    private fun label(i: Int) = "playlist ${streams.getOrNull(i)?.first?.let { TvSources.letter(ctx, it) } ?: "?"} (${host(i)})"
+    private fun label(i: Int) = tr("playlist %1\$s (%2\$s)", streams.getOrNull(i)?.first?.let { TvSources.letter(ctx, it) } ?: "?", host(i))
 
     /** The link that is playing now (for casting or another player app). */
     fun currentUrl(): String? = streams.getOrNull(index)?.second
@@ -258,7 +258,7 @@ class TvPlayer(
     }
 
     /** Close the stream now but remember the channel (the app was left, or another screen opened). */
-    fun park(msg: String = "Stream closed when you left · press play to resume…") {
+    fun park(msg: String = tr("Stream closed when you left · press play to resume…")) {
         if (channel == null) return
         Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val wasParked = parked
