@@ -20,7 +20,7 @@ class PhoneWebActivity : AppCompatActivity() {
         val root = FrameLayout(this)
         web = WebView(this)
         WebSetup.configure(web, applicationContext)
-        WebSetup.setDesktop(web, intent.getBooleanExtra("desktop", false))
+        WebSetup.setDesktop(web, Sites.desktopFor(intent.getStringExtra("url") ?: "", intent.getBooleanExtra("desktop", false)))
         web.webViewClient = CarHubWebClient()
         web.webChromeClient = CarHubChromeClient(
             onShow = { v, _ -> root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) },

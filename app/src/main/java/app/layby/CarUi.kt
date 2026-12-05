@@ -115,9 +115,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = true)
         tv.leave(); tv.visibility = GONE
-        desktop = desktopMode
+        desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
-        WebSetup.setDesktop(web, desktopMode)
+        WebSetup.setDesktop(web, desktop)
         web.loadUrl(url)
         showWeb()
     }
