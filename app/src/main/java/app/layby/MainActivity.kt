@@ -133,14 +133,6 @@ class MainActivity : AppCompatActivity() {
         // Extras
         list.addView(u.section("Extras"))
         val ex = u.card()
-        val lyricsOn = NowPlaying.hasAccess(this)
-        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
-            if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
-            else "Tap to allow “notification access”, so Layby can follow what Spotify plays",
-            { if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access") },
-            u.pill(if (lyricsOn) "On" else "Off", if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
-                if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access")
-            }))
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_landscape, bg = 0xFF1F4E79.toInt()), "Screensaver", "Aerial videos, day or night by the clock",
             { startActivity(Intent(this, ScreensaverActivity::class.java)) },
             u.pill("Videos", PhoneUi.BLUE) { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }))
@@ -173,19 +165,6 @@ class MainActivity : AppCompatActivity() {
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_apps, bg = 0xFF2E7D32.toInt()), "Phone apps on the car",
             if (nApps == 0) "Add any app from your phone as a tile on the car screen" else "$nApps app${if (nApps == 1) "" else "s"} on the car screen",
             { startActivity(Intent(this, PhoneAppsActivity::class.java)) }, u.chevron()))
-        u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
-            if (AdBlock.enabled) "On · uses a public list of ad and tracking sites" else "Off · some sites may look different when on",
-            null,
-            u.pill(if (AdBlock.enabled) "On" else "Off", if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
-                val on = !AdBlock.enabled
-                if (on) toast("Downloading the block list…")
-                AdBlock.setEnabled(this, on) { ok ->
-                    if (on && !ok) toast("Couldn't download the block list. Check the connection and try again.")
-                    else if (on) toast("Ad blocking on (${AdBlock.count()} sites)")
-                    render()
-                }
-                render()
-            }))
         list.addView(ex)
 
         // Car screen
@@ -221,7 +200,7 @@ class MainActivity : AppCompatActivity() {
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_link, bg = PhoneUi.ACCENT), "Send links to the car",
             "In YouTube, a browser or any app, tap Share › Layby: the video opens on the car screen", null))
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_shield), "Help & settings",
-            "Set up Android Auto, report a problem, beta versions, backup", { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
+            "Block ads, Spotify lyrics, Android Auto setup, report a problem, beta, backup", { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
         list.addView(help)
         list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
     }

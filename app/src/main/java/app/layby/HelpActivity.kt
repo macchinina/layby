@@ -39,11 +39,40 @@ class HelpActivity : AppCompatActivity() {
         render()
     }
 
+    // Back from Android's notification-access screen: show the new On/Off
+    override fun onResume() { super.onResume(); render() }
+
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
     private fun render() {
         page.removeAllViews()
         val u = ui
+
+        // ---- Settings ----
+        page.addView(u.section("Settings"))
+        val st = u.card()
+        val lyricsOn = NowPlaying.hasAccess(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
+            if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
+            else "Tap to allow “notification access”, so Layby can follow what Spotify plays",
+            { if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access") },
+            u.pill(if (lyricsOn) "On" else "Off", if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
+                if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access")
+            }))
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
+            if (AdBlock.enabled) "On · uses a public list of ad and tracking sites" else "Off · some sites may look different when on",
+            null,
+            u.pill(if (AdBlock.enabled) "On" else "Off", if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
+                val on = !AdBlock.enabled
+                if (on) toast("Downloading the block list…")
+                AdBlock.setEnabled(this, on) { ok ->
+                    if (on && !ok) toast("Couldn't download the block list. Check the connection and try again.")
+                    else if (on) toast("Ad blocking on (${AdBlock.count()} sites)")
+                    render()
+                }
+                render()
+            }))
+        page.addView(st)
 
         // ---- Setting up ----
         page.addView(u.section("Set up Layby for Android Auto"))

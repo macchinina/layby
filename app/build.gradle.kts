@@ -12,7 +12,8 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 25
-        versionName = "3.0.0-alpha1"
+        versionCode = 26
+        versionName = "3.0.0-alpha2"
     }
 
     // Release signing: the key is never stored in the repository. GitHub Actions passes it in from
