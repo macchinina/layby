@@ -613,7 +613,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         post { update() }
     }
 
-    private fun playPause() {
+    fun playPause() {
         if (videoOn) closeVideo()
         val c = controller ?: run { Spotify.play(context); return }
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()

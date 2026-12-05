@@ -75,9 +75,6 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
         // Content sits to the right of the sidebar, which is always visible.
         fun content() = FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = dp(SIDEBAR_DP) }
-        // The moving background goes in first, so it sits behind everything, web pages included. (It used to be
-        // added after the web page and covered it: opening any service showed only the background.)
-        addView(ambient, content())
         addView(web, content().apply { topMargin = dp(WEB_BAR_DP) })
         webBar.apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -89,6 +86,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(View(ctx), LinearLayout.LayoutParams(dp(90), 1))
         }
         addView(webBar, FrameLayout.LayoutParams(MATCH, dp(WEB_BAR_DP)).apply { leftMargin = dp(SIDEBAR_DP) })
+        // The moving background sits between the web page and the see-through home screen, and is shown only
+        // together with home: it used to stay up after leaving home and covered every web page.
+        addView(ambient, content())
         addView(home, content())
         addView(tv, content())
         addView(fullscreen, content())
@@ -112,7 +112,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     // ---------- navigation ----------
 
     fun open(url: String, desktopMode: Boolean) {
-        hideFullscreen()
+        exitFullscreen()
         hideMirror()
         hideLyrics()
         hideBooks(pause = true)
@@ -128,18 +128,19 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Live TV section. Pauses any web video so the two don't play at once. */
     fun showTv() {
-        hideFullscreen()
+        exitFullscreen()
         hideMirror()
         hideLyrics()
         hideBooks(pause = true)
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         home.visibility = GONE
+        ambient.visibility = GONE
         tv.visibility = VISIBLE
         tv.render()
     }
 
     fun showHome() {
-        hideFullscreen()
+        exitFullscreen()
         hideMirror()
         hideSaver()
         hideLyrics()
@@ -148,10 +149,27 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.visibility = GONE
         rebuildHome()
         home.visibility = VISIBLE // the page keeps playing underneath
+        syncAmbient()
+    }
+
+    /** The moving background shows only together with the home screen (it would cover web pages otherwise). */
+    private fun syncAmbient() {
+        ambient.visibility = if (home.visibility == VISIBLE && AmbientView.isOn(context)) VISIBLE else GONE
+    }
+
+    /**
+     * Leaves a page's full-screen video and tells the page, so the video is back in its place when you return.
+     * (Only hiding it left the page "stuck" in full screen: coming back showed a black video.)
+     */
+    private fun exitFullscreen() {
+        val cb = fsCallback
+        hideFullscreen()
+        try { cb?.onCustomViewHidden() } catch (_: Exception) {}
     }
 
     private fun showWeb() {
         home.visibility = GONE
+        ambient.visibility = GONE
         web.visibility = VISIBLE
     }
 
@@ -300,6 +318,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 setPadding(dp(28), dp(12), dp(28), dp(12))
                 setOnClickListener {
                     when {
+                        lyrics.visibility == VISIBLE -> lyrics.playPause()
                         tv.visibility == VISIBLE && tv.isPlaying -> tv.playPause()
                         books.isPlaying || books.visibility == VISIBLE -> books.playPause()
                         else -> web.evaluateJavascript(Js.PLAY_PAUSE, null)
@@ -341,7 +360,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         val c = context
         // See-through home screen when the moving background is on.
         val moving = AmbientView.isOn(c)
-        ambient.visibility = if (moving) VISIBLE else GONE
+        syncAmbient()
         home.setBackgroundColor(if (moving) Color.TRANSPARENT else BG)
         homeContent.removeAllViews()
         homeContent.setPadding(dp(16), dp(12), dp(16), dp(16))
@@ -518,13 +537,14 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showLyrics() {
-        hideFullscreen()
+        exitFullscreen()
         hideMirror()
         hideSaver()
         hideBooks(pause = true)
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
+        ambient.visibility = GONE
         lyrics.visibility = VISIBLE
         lyrics.start()
     }
@@ -546,13 +566,14 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showBooks() {
-        hideFullscreen()
+        exitFullscreen()
         hideMirror()
         hideSaver()
         hideLyrics()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
+        ambient.visibility = GONE
         books.visibility = VISIBLE
         books.start()
     }
@@ -566,7 +587,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Aerial videos, day or night by the clock. Tap anywhere to come back. */
     fun showSaver() {
-        hideFullscreen()
+        exitFullscreen()
+        hideMirror() // don't keep sharing the phone's screen unseen underneath
         hideLyrics()
         hideBooks(pause = false) // the screensaver is silent; the reading can go on
         web.evaluateJavascript(Js.PAUSE_ALL, null)
@@ -631,6 +653,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
+        if (lyrics.visibility == VISIBLE) lyrics.start()
     }
 
     private fun updateMirrorHint() {
@@ -655,12 +678,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showMirror(openApp: String? = null) {
-        hideFullscreen()
+        exitFullscreen()
         hideLyrics()
         hideBooks(pause = true)
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
+        ambient.visibility = GONE
         mirror.visibility = VISIBLE
         updateMirrorHint()
         if (!Mirror.isRunning) Mirror.start(context.applicationContext, openApp)
