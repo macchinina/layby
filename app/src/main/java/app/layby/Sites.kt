@@ -47,7 +47,9 @@ object Sites {
      * "403 / Error 54113") but lets normal phone Chrome in. These always open as the phone site, even when
      * they were added before this list existed.
      */
-    private val PHONE_ONLY = setOf("paramountplus.com")
+    // Paramount+ was here, but the real cause of its block was the in-app-browser header (fixed in WebSetup.load),
+    // and its phone site sends "Play" to the Play Store. It plays as the desktop site again.
+    private val PHONE_ONLY = emptySet<String>()
 
     fun desktopFor(url: String, desktop: Boolean) = desktop && Site.baseHost(url) !in PHONE_ONLY
 
@@ -68,7 +70,7 @@ object Sites {
             s("YouTube", "https://m.youtube.com", false), s("Netflix", "https://www.netflix.com"),
             s("Prime Video", "https://www.primevideo.com"), s("Disney+", "https://www.disneyplus.com"),
             s("Apple TV+", "https://tv.apple.com"), s("HBO Max", "https://play.hbomax.com"),
-            s("Paramount+", "https://www.paramountplus.com", false), s("DAZN", "https://www.dazn.com"),
+            s("Paramount+", "https://www.paramountplus.com"), s("DAZN", "https://www.dazn.com"),
             s("Crunchyroll", "https://www.crunchyroll.com"), s("MUBI", "https://mubi.com"),
             s("Pluto TV", "https://pluto.tv"), s("Twitch", "https://www.twitch.tv"),
             s("Stremio", "https://web.stremio.com"), s("Rakuten TV", "https://www.rakuten.tv"),
