@@ -52,6 +52,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val lyrics = LyricsView(ctx).apply { visibility = GONE; onOpenSpotifyApp = { showMirror(NowPlaying.SPOTIFY) } }
     private val books = BooksView(ctx).apply { visibility = GONE }
     private val videos = VideosView(ctx).apply { visibility = GONE }
+    private val ship = SpaceshipView(ctx).apply { visibility = GONE }
     private val expanded = HashSet<String>()
 
     private var fsCallback: WebChromeClient.CustomViewCallback? = null
@@ -100,6 +101,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(lyrics, content())
         addView(books, content())
         addView(videos, content())
+        addView(ship, content())
         addView(buildSidebar(), FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -120,6 +122,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = true)
         hideVideos()
+        hideShip()
         tv.leave(); tv.visibility = GONE
         desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
@@ -137,6 +140,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = true)
         hideVideos()
+        hideShip()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         home.visibility = GONE
         ambient.visibility = GONE
@@ -151,6 +155,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = false) // the reading carries on, like a radio
         hideVideos()
+        hideShip()
         tv.leave() // no Live TV running unseen behind the home screen
         tv.visibility = GONE
         rebuildHome()
@@ -182,6 +187,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun back() {
         if (books.visibility == VISIBLE) { if (!books.back()) showHome(); return }
         if (videos.visibility == VISIBLE) { if (!videos.back()) showHome(); return }
+        if (ship.visibility == VISIBLE) { showHome(); return }
         if (lyrics.visibility == VISIBLE) { if (!lyrics.back()) showHome(); return }
         if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE) { showHome(); return }
         if (tv.visibility == VISIBLE) { if (!tv.back()) showHome(); return }
@@ -195,7 +201,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Back from the car's controls. Returns false when there's nothing to go back to (so the app can close). */
     fun handleBack(): Boolean {
-        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE || books.visibility == VISIBLE || videos.visibility == VISIBLE || tv.visibility == VISIBLE) { back(); return true }
+        if (mirror.visibility == VISIBLE || saver.visibility == VISIBLE || lyrics.visibility == VISIBLE || books.visibility == VISIBLE || videos.visibility == VISIBLE || ship.visibility == VISIBLE || tv.visibility == VISIBLE) { back(); return true }
         if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE && web.url == null) return false
         if (fullscreen.visibility != VISIBLE && home.visibility == VISIBLE) return false
         back()
@@ -452,6 +458,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 t.key == "b:spotify" -> spotifyTile()
                 t.key == "b:books" -> booksTile()
                 t.key == "b:videos" -> videosTile()
+                t.key == "b:spaceship" -> shipTile()
                 t.key == "b:remoteplay" -> mirrorTile()
                 t.key == "b:saver" -> saverTile()
                 t.key.startsWith("s:") -> sites.firstOrNull { it.url == t.key.removePrefix("s:") }?.let { appTile(it) }
@@ -580,6 +587,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideSaver()
         hideBooks(pause = true)
         hideVideos()
+        hideShip()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
@@ -614,8 +622,39 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         setOnClickListener { showVideos() }
     }
 
+    /** Spaceship mode: a just-for-fun cockpit of the phone's sensors and the car's speed. */
+    private fun shipTile(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0B1E3A.toInt(), 0xFF5A1050.toInt())).apply { cornerRadius = dp(14).toFloat() }
+        addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_rocket) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        addView(label("Spaceship mode", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        setOnClickListener { showShip() }
+    }
+
+    fun showShip() {
+        exitFullscreen()
+        hideMirror()
+        hideSaver()
+        hideLyrics()
+        hideBooks(pause = false) // an audiobook or a page's sound can carry on
+        hideVideos()
+        tv.leave(); tv.visibility = GONE
+        home.visibility = GONE
+        ambient.visibility = GONE
+        ship.visibility = VISIBLE
+        ship.setActive(true)
+    }
+
+    private fun hideShip() {
+        if (ship.visibility != VISIBLE) return
+        ship.setActive(false)
+        ship.visibility = GONE
+    }
+
     fun showVideos() {
         exitFullscreen()
+        hideShip()
         hideMirror()
         hideSaver()
         hideLyrics()
@@ -636,6 +675,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun showBooks() {
         exitFullscreen()
+        hideShip()
         hideMirror()
         hideSaver()
         hideLyrics()
@@ -661,6 +701,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = false) // the screensaver is silent; the reading can go on
         hideVideos()
+        hideShip()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave()
         saver.visibility = VISIBLE
@@ -755,6 +796,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideLyrics()
         hideBooks(pause = true)
         hideVideos()
+        hideShip()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE

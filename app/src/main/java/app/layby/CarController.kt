@@ -128,7 +128,12 @@ object CarController {
     // ---------- speed ----------
 
     /** m/s, or null if the car doesn't report speed. */
+    /** The car's last reported speed in m/s (null = the car doesn't say), for Spaceship mode. */
+    var lastSpeed: Float? = null
+        private set
+
     fun setSpeed(metersPerSecond: Float?) {
+        lastSpeed = metersPerSecond
         speedUnknown = metersPerSecond == null
         if (metersPerSecond != null) {
             if (metersPerSecond > 2.0f) driving = true          // above ~7 km/h

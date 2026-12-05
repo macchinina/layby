@@ -206,6 +206,12 @@ class MainActivity : AppCompatActivity() {
         }))
         list.addView(car)
         // Help
+        list.addView(u.section("Just for fun"))
+        val fun_ = u.card()
+        u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_rocket, bg = 0xFF5A1050.toInt()), "Spaceship mode",
+            "A glowing cockpit of speed, G-force, horizon, compass, altitude and more. Also a tile on the car. Tap the speed dial 3 times…",
+            { startActivity(Intent(this, SpaceshipActivity::class.java)) }, u.chevron()))
+        list.addView(fun_)
         list.addView(u.section("Help"))
         val help = u.card()
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_link, bg = PhoneUi.ACCENT), "Send links to the car",

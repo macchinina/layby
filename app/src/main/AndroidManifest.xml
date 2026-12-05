@@ -141,6 +141,7 @@
         <activity android:name=".TeamsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TilesActivity" android:exported="false" />
         <activity android:name=".HelpActivity" android:exported="false" />
+        <activity android:name=".SpaceshipActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
 
         <!-- Share › Layby from any app: opens the link on the car screen -->
         <activity
