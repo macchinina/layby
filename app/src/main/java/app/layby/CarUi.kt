@@ -117,6 +117,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     // ---------- navigation ----------
 
     fun open(url: String, desktopMode: Boolean) {
+        Stats.track(context, "service_open", mapOf("service" to Stats.serviceName(url)))
         exitFullscreen()
         hideMirror()
         hideLyrics()
@@ -135,6 +136,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Live TV section. Pauses any web video so the two don't play at once. */
     fun showTv() {
+        Stats.track(context, "feature_open", mapOf("feature" to "live_tv"))
         exitFullscreen()
         hideMirror()
         hideLyrics()
@@ -594,6 +596,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showLyrics() {
+        Stats.track(context, "feature_open", mapOf("feature" to "spotify"))
         exitFullscreen()
         hideMirror()
         hideSaver()
@@ -645,6 +648,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showShip() {
+        Stats.track(context, "feature_open", mapOf("feature" to "spaceship", "driving" to isDriving))
         exitFullscreen()
         hideMirror()
         hideSaver()
@@ -666,6 +670,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showVideos() {
+        Stats.track(context, "feature_open", mapOf("feature" to "phone_videos"))
         exitFullscreen()
         hideShip()
         hideMirror()
@@ -687,6 +692,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showBooks() {
+        Stats.track(context, "feature_open", mapOf("feature" to "books"))
         exitFullscreen()
         hideShip()
         hideMirror()
@@ -709,6 +715,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Aerial videos, day or night by the clock. Tap anywhere to come back. */
     fun showSaver() {
+        Stats.track(context, "feature_open", mapOf("feature" to "screensaver"))
         exitFullscreen()
         hideMirror() // don't keep sharing the phone's screen unseen underneath
         hideLyrics()
@@ -805,6 +812,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showMirror(openApp: String? = null) {
+        Stats.track(context, "feature_open", mapOf("feature" to "phone_screen"))
         exitFullscreen()
         hideLyrics()
         hideBooks(pause = true)

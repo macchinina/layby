@@ -116,6 +116,9 @@ object Sites {
     )
 
     /** The phone's own country first, then the rest. */
+    /** The built-in service this address belongs to, or null for any other website (for anonymous statistics). */
+    fun catalogName(url: String): String? = ALL_GROUPS.asSequence().flatMap { it.sites.asSequence() }.firstOrNull { it.matches(url) }?.name
+
     fun catalog(c: Context): List<Group> {
         val cc = c.resources.configuration.locales[0].country.uppercase().let { if (it == "UK") "GB" else it }
         val mine = ALL_GROUPS.filter { it.code.isNotEmpty() && (it.code == cc || (cc in listOf("AT", "CH") && it.code == "DE") ||

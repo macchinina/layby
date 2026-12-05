@@ -102,11 +102,20 @@ class HelpActivity : AppCompatActivity() {
         // ---- About ----
         page.addView(u.section("About"))
         val about = u.card()
-        u.addRow(about, u.row(u.icon(res = R.drawable.ms_favorite, bg = 0xFFFF5E5B.toInt()), "Free, with no tracking",
-            "Layby is free, with no ads of its own, no tracking and no usage data collected. It only connects to the services you open " +
-            "(plus GitHub to check for updates, and the free lyrics, books and sports sources when you use them). " +
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_favorite, bg = 0xFFFF5E5B.toInt()), "Free, no ads",
+            "Layby is free, with no ads of its own and no advertising tracking. It sends anonymous usage statistics (which features are used, " +
+            "never what you watch or anything personal) that you can turn off below. " +
             "If you'd like to say thanks, you can buy me a coffee.",
             { openLink(KOFI) }, u.pill("Buy me a coffee", PhoneUi.ACCENT, filled = true) { openLink(KOFI) }))
+        val on = Stats.isOn(this)
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Anonymous usage statistics",
+            if (on) "On · which features and built-in services are used, car sessions, crashes, versions. No web addresses, titles, sign-ins or location."
+            else "Off · nothing is sent", null,
+            u.pill(if (on) "On" else "Off", if (on) PhoneUi.GREEN else PhoneUi.MUTED, filled = on) {
+                Stats.setOn(this, !on); Stats.setNoticeShown(this); render()
+            }))
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_web), "Privacy details", "Exactly what is and isn't collected",
+            { openLink("https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md") }, u.chevron()))
         page.addView(about)
         page.addView(u.note("Layby ${Updates.current(this)} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"))
     }

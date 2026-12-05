@@ -43,6 +43,9 @@ object CrashLog {
         val f = File(a.filesDir, "last_crash.txt")
         if (!f.exists()) return
         val text = try { f.readText() } catch (e: Exception) { return }
+        // Anonymous crash count: only the error's type and the first line of where it happened.
+        Stats.track(a, "crash", mapOf("error" to text.lines().drop(2).firstOrNull()?.substringBefore(':')?.take(120),
+            "at" to text.lines().firstOrNull { it.trim().startsWith("at app.") }?.trim()?.take(160)))
         // Keep a copy for "Report a problem", then don't show it again.
         try { f.copyTo(File(a.filesDir, "last_crash_seen.txt"), overwrite = true) } catch (e: Exception) {}
         f.delete()

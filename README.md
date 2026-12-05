@@ -97,6 +97,13 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **The song's video on the Spotify screen** now fills its area and is controlled by Play/Pause and the car's buttons.
 - **Plex** in the services list; Jellyfin and Emby via "Add any website".
 
+## Privacy
+
+Layby has no ads of its own and no advertising tracking. From 2.1 it sends **anonymous usage statistics**
+(which features and built-in services are used, car session length, crashes, versions), on by default with a
+switch to turn them off. It never sends web addresses, what you watch, sign-ins, what you type or your
+location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Requirements
 
 - An Android phone with Android 8 or newer and Android Auto.

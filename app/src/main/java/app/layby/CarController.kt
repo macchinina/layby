@@ -68,6 +68,8 @@ object CarController {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
             )
             display = created
+            sessionStart = System.currentTimeMillis()
+            Stats.track(context, "car_session_start", mapOf("width" to container.width, "height" to container.height))
             try {
                 val p = CarPresentation(context.applicationContext, created.display)
                 p.show()
@@ -86,7 +88,14 @@ object CarController {
         display?.surface = null
     }
 
+    private var sessionStart = 0L
+
     fun release() {
+        ui?.let { u ->
+            if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
+            sessionStart = 0
+            Stats.flush(u.context)
+        }
         CarMedia.stop()
         try { ui?.leaveTv() } catch (_: Exception) {}
         finishDrag()

@@ -23,6 +23,7 @@ class ShareActivity : Activity() {
             Toast.makeText(this, "No link to send to the car", Toast.LENGTH_SHORT).show()
         } else {
             val (u, desktop) = ShareLinks.forCar(this, url)
+            Stats.track(this, "share_to_car", mapOf("service" to Stats.serviceName(u), "car_connected" to (CarController.ui != null)))
             if (CarController.openFromPhone(u, desktop)) {
                 Toast.makeText(this, "Opened on the car screen", Toast.LENGTH_SHORT).show()
             } else {

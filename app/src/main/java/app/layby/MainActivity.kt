@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
         if (carUi == null) render()
+        if (carUi == null) { showStatsNoticeOnce(); Stats.daily(this); Stats.flush(this) }
         if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
     }
 
@@ -220,6 +221,22 @@ class MainActivity : AppCompatActivity() {
             "Set up Android Auto, report a problem, beta versions, backup", { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
         list.addView(help)
         list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
+    }
+
+    /** Once, after the update that added statistics: say what's collected, with a way to turn it off. */
+    private fun showStatsNoticeOnce() {
+        if (Stats.noticeShown(this) || Sites.isFirstRun(this)) return
+        AlertDialog.Builder(this)
+            .setTitle("Anonymous usage statistics")
+            .setMessage("To see which features are used and fix what breaks, Layby now sends anonymous statistics: " +
+                "which features and built-in services are opened, how long it's used on the car, crashes, and the app, " +
+                "Android and phone version.\n\nNever sent: web addresses, what you watch, playlists, sign-ins, what you type, " +
+                "or your location. You can change this any time in Help & settings.")
+            .setCancelable(false)
+            .setPositiveButton("OK") { _, _ -> Stats.setNoticeShown(this); Stats.daily(this) }
+            .setNegativeButton("Turn off") { _, _ -> Stats.setOn(this, false); Stats.setNoticeShown(this) }
+            .setNeutralButton("Details") { _, _ -> openLink("https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md"); }
+            .show()
     }
 
     private fun openLink(url: String) {
