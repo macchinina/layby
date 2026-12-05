@@ -75,6 +75,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
         // Content sits to the right of the sidebar, which is always visible.
         fun content() = FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = dp(SIDEBAR_DP) }
+        // The moving background goes in first, so it sits behind everything, web pages included. (It used to be
+        // added after the web page and covered it: opening any service showed only the background.)
+        addView(ambient, content())
         addView(web, content().apply { topMargin = dp(WEB_BAR_DP) })
         webBar.apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -86,7 +89,6 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(View(ctx), LinearLayout.LayoutParams(dp(90), 1))
         }
         addView(webBar, FrameLayout.LayoutParams(MATCH, dp(WEB_BAR_DP)).apply { leftMargin = dp(SIDEBAR_DP) })
-        addView(ambient, content())
         addView(home, content())
         addView(tv, content())
         addView(fullscreen, content())
