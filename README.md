@@ -13,6 +13,7 @@
 <p align="center">
   <a href="../../releases/latest">What's new</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
+  <a href="docs/INSTALL.it.md">Guida all'installazione 🇮🇹</a> ·
   <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
 </p>
 <p align="center"><sub>Install it with AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide).</sub></p>
