@@ -156,7 +156,17 @@ class MainActivity : AppCompatActivity() {
             else "Tap Allow so the Phone videos tile can show the videos saved on this phone",
             null,
             u.pill(if (vidsOn) "On" else "Allow", if (vidsOn) PhoneUi.GREEN else PhoneUi.BLUE, filled = vidsOn) {
-                if (!vidsOn) requestPermissions(arrayOf(VideosView.PERMISSION), 8)
+                if (!vidsOn) {
+                    // Asked before and refused: Android won't ask again, so open Layby's settings page instead.
+                    val asked = Prefs.sp(this).getBoolean("asked_videos", false)
+                    if (asked && !shouldShowRequestPermissionRationale(VideosView.PERMISSION)) {
+                        toast("Allow Photos and videos for Layby here")
+                        startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                    } else {
+                        Prefs.sp(this).edit().putBoolean("asked_videos", true).apply()
+                        requestPermissions(arrayOf(VideosView.PERMISSION), 8)
+                    }
+                }
             }))
         val nApps = PhoneApps.chosen(this).size
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_apps, bg = 0xFF2E7D32.toInt()), "Phone apps on the car",

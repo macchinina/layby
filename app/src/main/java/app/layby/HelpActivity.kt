@@ -168,11 +168,15 @@ object Diagnostics {
 object Backup {
     private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
 
+    /** Layby's own settings only: not the update check, nor files Android's browser or Google libraries keep. */
+    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" &&
+        !name.startsWith("WebView") && !name.startsWith("com.google") && !name.startsWith("androidx")
+
     fun export(c: Context, uri: Uri): Boolean = try {
         c.contentResolver.openOutputStream(uri)!!.use { out ->
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry("layby-backup.txt")); zip.write("Layby ${Updates.current(c)}".toByteArray()); zip.closeEntry()
-                dir(c).listFiles { f -> f.name.endsWith(".xml") && f.name != "updates.xml" }?.forEach { f ->
+                dir(c).listFiles { f -> keep(f.name) }?.forEach { f ->
                     zip.putNextEntry(ZipEntry("prefs/" + f.name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
                 }
             }
@@ -190,7 +194,7 @@ object Backup {
                     if (e.name == "layby-backup.txt") marked = true
                     val name = e.name.removePrefix("prefs/")
                     // Only plain setting files: no folders, no "../" tricks.
-                    if (e.name.startsWith("prefs/") && name.endsWith(".xml") && '/' !in name && !name.startsWith(".")) files[name] = zip.readBytes()
+                    if (e.name.startsWith("prefs/") && keep(name) && '/' !in name && !name.startsWith(".")) files[name] = zip.readBytes()
                 }
             }
         }
