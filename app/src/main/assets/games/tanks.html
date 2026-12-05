@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
+// Tank duel vs the computer. Stick to drive (the tank faces where it goes), A to fire. First to 5 wins.
+const ARENA = { w: 160, h: 90 };
+let me, cpu, shells, walls, over, msg, flash = 0;
+function tank(x, y, a, color) { return { x, y, a, color, hits: 0, cool: 0 }; }
+function reset(full) { me = tank(20, 45, 0, '#4dd2ff'); cpu = tank(140, 45, Math.PI, '#ff4d6d'); if (full) { me.score = 0; cpu.score = 0; } else { me.score = me.score; } shells = []; over = false; msg = '';
+  walls = [[70, 15, 20, 12], [70, 63, 20, 12], [35, 38, 8, 14], [117, 38, 8, 14]]; }
+let score = [0, 0];
+reset(true);
+function hitWall(x, y) { if (x < 3 || y < 3 || x > ARENA.w - 3 || y > ARENA.h - 3) return true; return walls.some(([wx, wy, ww, wh]) => x > wx && x < wx + ww && y > wy && y < wy + wh); }
+function moveTank(t, vx, vy, dt) { const sp = 34; const nx = t.x + vx * sp * dt, ny = t.y + vy * sp * dt; if (!hitWall(nx, t.y)) t.x = nx; if (!hitWall(t.x, ny)) t.y = ny; if (Math.hypot(vx, vy) > 0.2) t.a = Math.atan2(vy, vx); }
+function fire(t) { if (t.cool > 0) return; t.cool = 0.6; shells.push({ x: t.x + Math.cos(t.a) * 6, y: t.y + Math.sin(t.a) * 6, vx: Math.cos(t.a) * 80, vy: Math.sin(t.a) * 80, from: t, life: 2.2, bounces: 1 }); beep(t === me ? 300 : 200, 60, 'sawtooth'); if (t === me) L.rumble(40); }
+loop(dt => {
+  if (over) { if (L.tapA()) { score = [0, 0]; reset(true); } }
+  else {
+    moveTank(me, L.x, L.y, dt); if (L.a) fire(me);
+    // computer: keep some distance, turn toward you, fire when roughly aimed and in sight
+    const dx = me.x - cpu.x, dy = me.y - cpu.y, d = Math.hypot(dx, dy), want = Math.atan2(dy, dx);
+    const away = d < 40 ? -1 : 1, wob = Math.sin(performance.now() / 700) * 0.6;
+    moveTank(cpu, Math.cos(want + wob) * away * 0.7, Math.sin(want + wob) * away * 0.7, dt);
+    cpu.a = want + (Math.random() - .5) * 0.25; if (Math.random() < dt * 1.6) fire(cpu);
+    for (const t of [me, cpu]) t.cool -= dt;
+    for (const s of shells) { s.life -= dt; let nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+      if (hitWall(nx, s.y)) { s.vx *= -1; s.bounces--; nx = s.x; } if (hitWall(s.x, ny)) { s.vy *= -1; s.bounces--; ny = s.y; } s.x = nx; s.y = ny;
+      for (const t of [me, cpu]) if (t !== s.from && Math.hypot(t.x - s.x, t.y - s.y) < 5) { s.life = 0; flash = 0.25; beep(90, 250, 'sawtooth', 0.1);
+        if (t === me) { score[1]++; L.rumble(250); } else { score[0]++; L.rumble(80); }
+        if (score[0] >= 5 || score[1] >= 5) { over = true; msg = score[0] >= 5 ? 'You win the duel!' : 'The computer wins'; } else reset(false); } }
+    shells = shells.filter(s => s.life > 0 && s.bounces >= 0);
+  }
+  bg('#0a0f0a', '#141c12');
+  const k = Math.min(W / ARENA.w, H / (ARENA.h + 12)), ox = (W - ARENA.w * k) / 2, oy = (H - ARENA.h * k) / 2 + 5 * k;
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+  ctx.strokeStyle = '#3c5a32'; ctx.lineWidth = 1.5; ctx.strokeRect(1.5, 1.5, ARENA.w - 3, ARENA.h - 3);
+  ctx.fillStyle = '#3c5a32'; walls.forEach(([x, y, w, h]) => ctx.fillRect(x, y, w, h));
+  for (const t of [me, cpu]) { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.fillStyle = t.color; ctx.shadowColor = t.color; ctx.shadowBlur = 6;
+    ctx.fillRect(-5, -4, 10, 8); ctx.fillRect(0, -1, 8, 2); ctx.restore(); }
+  ctx.fillStyle = '#fff'; shells.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 1.2, 0, 7); ctx.fill(); });
+  ctx.restore();
+  if (flash > 0) { flash -= dt; ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); }
+  txt('YOU ' + score[0] + '  :  ' + score[1] + ' CPU', W / 2, oy - 2.5 * k, 5 * k, '#cfe3ff');
+  if (over) txt(msg + ' · A to play again', W / 2, H / 2, 8 * k, '#ffd23f');
+});
+</script></body></html>

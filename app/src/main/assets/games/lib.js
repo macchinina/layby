@@ -1,0 +1,56 @@
+// Layby games: shared helpers. The phone is the controller; Layby calls L.input(...) whenever it changes.
+const L = {
+  x: 0, y: 0, a: false, b: false,        // stick or tilt (-1..1), buttons
+  _a: false, _b: false, _dir: '', _dirAt: 0,
+  input(x, y, a, b) { this.x = x; this.y = y; this.a = a; this.b = b; },
+  // true once per press
+  tapA() { const t = this.a && !this._a; this._a = this.a; return t; },
+  tapB() { const t = this.b && !this._b; this._b = this.b; return t; },
+  // D-pad style direction from the stick: 'l','r','u','d' once per push, repeating while held
+  dir(repeatMs = 160) {
+    let d = '';
+    if (Math.abs(this.x) > 0.5 || Math.abs(this.y) > 0.5) d = Math.abs(this.x) > Math.abs(this.y) ? (this.x < 0 ? 'l' : 'r') : (this.y < 0 ? 'u' : 'd');
+    const now = performance.now();
+    if (d && (d !== this._dir || now - this._dirAt > repeatMs)) { this._dir = d; this._dirAt = now; return d; }
+    if (!d) this._dir = '';
+    return '';
+  },
+  rumble(ms) { try { LaybyGame.rumble(ms | 0); } catch (e) {} },
+  best(key, v) { // high score kept on the phone
+    try { const k = 'best_' + key, o = +(localStorage.getItem(k) || 0); if (v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v; }
+  },
+};
+
+const C = document.getElementById('c');
+const ctx = C.getContext('2d');
+let W = 0, H = 0;
+function fit() { W = C.width = innerWidth * devicePixelRatio; H = C.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', fit); fit();
+
+let _audio;
+function beep(freq = 440, ms = 80, type = 'square', vol = 0.06) {
+  try {
+    _audio = _audio || new AudioContext();
+    const o = _audio.createOscillator(), g = _audio.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(_audio.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, _audio.currentTime + ms / 1000); o.stop(_audio.currentTime + ms / 1000);
+  } catch (e) {}
+}
+
+function loop(step) {
+  let last = performance.now();
+  function f(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); requestAnimationFrame(f); }
+  requestAnimationFrame(f);
+}
+
+function txt(s, x, y, size, color = '#fff', align = 'center', glow = true) {
+  ctx.font = `bold ${size}px system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.shadowColor = glow ? color : 'transparent'; ctx.shadowBlur = glow ? size * 0.4 : 0;
+  ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.shadowBlur = 0;
+}
+function bg(c1 = '#070a14', c2 = '#121a33') {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+const U = () => Math.min(W, H) / 100; // 1 unit = 1% of the short side

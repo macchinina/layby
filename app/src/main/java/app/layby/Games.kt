@@ -1,0 +1,192 @@
+package app.layby
+
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.view.Gravity
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.app.NotificationCompat
+
+/** A game shown on the car screen and played with the phone as the controller. */
+data class Game(val id: String, val title: String, val blurb: String, val mode: String, val color: Int) {
+    companion object {
+        /** Controller layouts on the phone. */
+        const val DPAD = "dpad"     // D-pad + A/B
+        const val STICK = "stick"   // analogue stick + A/B
+        const val TILT = "tilt"     // hold the phone like a wheel + A/B
+    }
+}
+
+object Games {
+    val ALL = listOf(
+        Game("racer", "Tilt racer", "Steer by turning the phone. A boost, B brake.", Game.TILT, 0xFFE94560.toInt()),
+        Game("tanks", "Tank duel", "Stick to drive, A to fire. First to 5.", Game.STICK, 0xFF3C7A3A.toInt()),
+        Game("fourrow", "Four in a row", "Beat the computer. ◀ ▶ and A.", Game.DPAD, 0xFF1F3FA8.toInt()),
+        Game("snake", "Snake", "The classic. D-pad to turn.", Game.DPAD, 0xFF1D8A4A.toInt()),
+    )
+    fun byId(id: String?) = ALL.firstOrNull { it.id == id }
+}
+
+/**
+ * What the phone's controller is doing right now, and which game is on the car. The phone and the car screen
+ * are the same app on the same phone, so this is shared directly: no pairing, no network.
+ */
+object GameInput {
+    @Volatile var x = 0f; @Volatile var y = 0f
+    @Volatile var a = false; @Volatile var b = false
+    /** The game on the car screen (null = none). The controller follows it. */
+    @Volatile var current: Game? = null
+        private set
+    val listeners = mutableSetOf<() -> Unit>()      // input changed
+    val gameListeners = mutableSetOf<() -> Unit>()  // game started / stopped
+    /** Set by the controller screen: vibrate the phone. */
+    var rumble: ((Int) -> Unit)? = null
+    /** Set by the car screen: start a game chosen on the phone. False if Layby isn't on the car. */
+    var startOnCar: ((Game) -> Boolean)? = null
+
+    fun set(x: Float = this.x, y: Float = this.y, a: Boolean = this.a, b: Boolean = this.b) {
+        this.x = x.coerceIn(-1f, 1f); this.y = y.coerceIn(-1f, 1f); this.a = a; this.b = b
+        listeners.toList().forEach { it() }
+    }
+
+    fun setGame(g: Game?) {
+        current = g; set(0f, 0f, false, false)
+        gameListeners.toList().forEach { it() }
+    }
+}
+
+/** "Your phone is the controller": a notification that opens the controller when a game starts on the car. */
+object GameNotify {
+    private const val CH = "games"
+    fun show(c: Context, g: Game) {
+        val nm = c.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Games controller", NotificationManager.IMPORTANCE_HIGH))
+        val pi = PendingIntent.getActivity(c, 3, Intent(c, ControllerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(c, CH)
+            .setSmallIcon(R.drawable.ms_games)
+            .setContentTitle("${g.title} is on the car screen")
+            .setContentText("Tap to use your phone as the controller")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pi).setAutoCancel(true)
+            .build()
+        try { nm.notify(31, n) } catch (_: SecurityException) {}
+    }
+    fun hide(c: Context) { try { c.getSystemService(NotificationManager::class.java).cancel(31) } catch (_: Exception) {} }
+}
+
+/** Car screen: the list of games, and the game itself (an HTML5 game in a web view, fed by the phone controller). */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+class GamesView(ctx: Context) : FrameLayout(ctx) {
+    private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(14), dp(20), dp(14)) }
+    private var web: WebView? = null
+    private var lastPush = 0L
+    private val push = Runnable { sendInput() }
+    private val inputListener: () -> Unit = {
+        // At most ~60 updates a second to the game; the last value always gets through.
+        val now = System.currentTimeMillis()
+        removeCallbacks(push)
+        if (now - lastPush > 16) post(push) else postDelayed(push, 16)
+    }
+
+    init {
+        setBackgroundColor(0xFF070A14.toInt())
+        addView(android.widget.ScrollView(ctx).apply { addView(list) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        GameInput.startOnCar = { g -> post { play(g) }; true }
+        renderList()
+    }
+
+    val playing: Boolean get() = web?.visibility == VISIBLE
+
+    private fun renderList() {
+        list.removeAllViews()
+        list.addView(TextView(context).apply { text = "Games"; textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+        list.addView(TextView(context).apply {
+            text = "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone)."
+            textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); setPadding(0, dp(4), 0, dp(10))
+        })
+        Games.ALL.chunked(2).forEach { pair ->
+            val row = LinearLayout(context)
+            pair.forEach { g ->
+                row.addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                    background = GradientDrawable().apply { setColor(g.color); cornerRadius = dp(14).toFloat() }
+                    addView(TextView(context).apply { text = g.title; textSize = 18f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+                    addView(TextView(context).apply { text = g.blurb; textSize = 12f; setTextColor(0xDDFFFFFF.toInt()) })
+                    setOnClickListener { play(g) }
+                }, LinearLayout.LayoutParams(0, dp(86), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+            }
+            if (pair.size == 1) row.addView(android.view.View(context), LinearLayout.LayoutParams(0, dp(86), 1f))
+            list.addView(row)
+        }
+    }
+
+    fun play(g: Game) {
+        val w = web ?: WebView(context).also { v ->
+            v.settings.javaScriptEnabled = true
+            v.settings.domStorageEnabled = true
+            v.settings.mediaPlaybackRequiresUserGesture = false
+            v.webViewClient = WebViewClient(); v.webChromeClient = WebChromeClient()
+            v.addJavascriptInterface(Bridge, "LaybyGame")
+            v.setBackgroundColor(Color.BLACK)
+            addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            web = v
+        }
+        w.visibility = VISIBLE
+        w.loadUrl("file:///android_asset/games/${g.id}.html")
+        GameInput.listeners += inputListener
+        GameInput.setGame(g)
+        GameNotify.show(context, g)
+        Stats.track(context, "game_start", mapOf("game" to g.id))
+    }
+
+    /** Back: from a game to the list. False when already on the list. */
+    fun back(): Boolean {
+        if (!playing) return false
+        stopGame(); return true
+    }
+
+    fun stopGame() {
+        web?.apply { loadUrl("about:blank"); visibility = GONE }
+        GameInput.listeners -= inputListener
+        if (GameInput.current != null) GameInput.setGame(null)
+        GameNotify.hide(context)
+    }
+
+    private fun sendInput() {
+        lastPush = System.currentTimeMillis()
+        val w = web ?: return
+        w.evaluateJavascript("window.L&&L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b})", null)
+    }
+
+    override fun onDetachedFromWindow() {
+        stopGame()
+        if (GameInput.startOnCar != null) GameInput.startOnCar = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        GameInput.startOnCar = { g -> post { (parent as? CarUi)?.showGames(); if (visibility == VISIBLE) play(g) }; true }
+    }
+
+    private object Bridge {
+        @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}

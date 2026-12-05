@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
+// Four in a row vs the computer. Stick/D-pad left-right to choose a column, A to drop.
+const COLS = 7, ROWS = 6;
+let board, col = 3, turn, over, msg, cpuAt = 0, drops = [];
+function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); turn = 1; over = false; msg = ''; drops = []; }
+reset();
+function rowFor(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
+function winner(b) {
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = b[r][c]; if (!p) continue;
+    for (const [dr, dc] of dirs) { let k = 1; while (k < 4) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || b[rr][cc] !== p) break; k++; } if (k === 4) return p; } }
+  return b[0].every(v => v) ? 3 : 0;
+}
+function score(b) { // simple heuristic for the computer
+  let s = 0; const lines = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+    const cells = []; for (let k = 0; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) break; cells.push(b[rr][cc]); }
+    if (cells.length < 4) continue; const me = cells.filter(v => v === 2).length, you = cells.filter(v => v === 1).length;
+    if (me && !you) s += [0, 1, 5, 40, 1000][me]; if (you && !me) s -= [0, 1, 6, 60, 1000][you];
+  }
+  for (let r = 0; r < ROWS; r++) if (b[r][3] === 2) s += 3;
+  return s;
+}
+function minimax(b, depth, alpha, beta, maxing) {
+  const w = winner(b); if (w === 2) return 100000 + depth; if (w === 1) return -100000 - depth; if (w === 3) return 0; if (!depth) return score(b);
+  const order = [3, 2, 4, 1, 5, 0, 6];
+  if (maxing) { let v = -1e9; for (const c of order) { const r = rowFor(b, c); if (r < 0) continue; b[r][c] = 2; v = Math.max(v, minimax(b, depth - 1, alpha, beta, false)); b[r][c] = 0; alpha = Math.max(alpha, v); if (alpha >= beta) break; } return v; }
+  let v = 1e9; for (const c of order) { const r = rowFor(b, c); if (r < 0) continue; b[r][c] = 1; v = Math.min(v, minimax(b, depth - 1, alpha, beta, true)); b[r][c] = 0; beta = Math.min(beta, v); if (alpha >= beta) break; } return v;
+}
+function drop(c, p) { const r = rowFor(board, c); if (r < 0) return false; board[r][c] = p; drops.push({ r, c, t: 0 }); beep(p === 1 ? 520 : 330, 70); L.rumble(30);
+  const w = winner(board); if (w) { over = true; msg = w === 1 ? 'You win!' : w === 2 ? 'Computer wins' : 'Draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 200 : 80); } else turn = 3 - p; return true; }
+loop(dt => {
+  const d = L.dir(); if (!over && turn === 1) { if (d === 'l') col = (col + COLS - 1) % COLS; if (d === 'r') col = (col + 1) % COLS; if (d) beep(700, 25); }
+  if (L.tapA()) { if (over) reset(); else if (turn === 1) drop(col, 1); }
+  if (!over && turn === 2) { cpuAt += dt; if (cpuAt > 0.5) { cpuAt = 0; let best = -1e9, bc = 3; for (const c of [3,2,4,1,5,0,6]) { const r = rowFor(board, c); if (r < 0) continue; board[r][c] = 2; const v = minimax(board, 4, -1e9, 1e9, false); board[r][c] = 0; if (v > best) { best = v; bc = c; } } drop(bc, 2); } }
+  bg();
+  const cell = Math.min(W / (COLS + 1), H / (ROWS + 2.2)), bw = cell * COLS, bh = cell * ROWS, x0 = (W - bw) / 2, y0 = (H - bh) / 2 + cell * 0.5;
+  ctx.fillStyle = '#1f3fa8'; ctx.beginPath(); ctx.roundRect(x0 - cell * 0.15, y0 - cell * 0.15, bw + cell * 0.3, bh + cell * 0.3, cell * 0.3); ctx.fill();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = board[r][c];
+    ctx.fillStyle = p === 1 ? '#ff4d6d' : p === 2 ? '#ffd23f' : '#0b1020'; ctx.beginPath(); ctx.arc(x0 + (c + .5) * cell, y0 + (r + .5) * cell, cell * 0.4, 0, 7); ctx.fill(); }
+  if (!over && turn === 1) { ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = cell * 0.4; ctx.beginPath(); ctx.arc(x0 + (col + .5) * cell, y0 - cell * 0.75, cell * 0.38, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+  txt(over ? msg + ' · A to play again' : turn === 1 ? 'Your turn: ◀ ▶ then A' : 'Computer is thinking…', W / 2, H - cell * 0.45, cell * 0.38, over ? '#ffd23f' : '#cfe3ff');
+});
+</script></body></html>

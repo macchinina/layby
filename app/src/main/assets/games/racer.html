@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
+// Tilt racer: hold the phone like a steering wheel. A = boost, B = brake. Avoid the traffic.
+let px, speed, dist, cars, over, boost, best = L.best('racer', 0), stripe = 0, started = false;
+function reset() { px = 0; speed = 0.35; dist = 0; cars = []; over = false; boost = 1; started = true; }
+reset();
+loop(dt => {
+  if (over) { if (L.tapA()) reset(); }
+  else {
+    const target = 0.35 + Math.min(0.9, dist / 4000);
+    speed += ((L.b ? 0.15 : (L.a && boost > 0 ? target * 1.7 : target)) - speed) * dt * 2;
+    if (L.a && boost > 0) boost = Math.max(0, boost - dt * 0.35); else boost = Math.min(1, boost + dt * 0.05);
+    px = Math.max(-1, Math.min(1, px + L.x * dt * 2.4));
+    dist += speed * dt * 400; stripe = (stripe + speed * dt * 3) % 1;
+    if (Math.random() < dt * (0.8 + dist / 3000)) cars.push({ x: [-0.66, 0, 0.66][Math.random() * 3 | 0] + (Math.random() - .5) * 0.2, y: -0.2, v: 0.1 + Math.random() * 0.2, c: ['#ffd23f', '#4dd2ff', '#b06bff', '#ff8c42'][Math.random() * 4 | 0] });
+    for (const c of cars) c.y += (speed - c.v) * dt * 1.6;
+    cars = cars.filter(c => c.y < 1.3 && c.y > -0.4);
+    for (const c of cars) if (Math.abs(c.y - 0.82) < 0.11 && Math.abs(c.x - px) < 0.2) { over = true; best = L.best('racer', Math.round(dist)); beep(110, 500, 'sawtooth', 0.1); L.rumble(400); }
+  }
+  // draw: road in the middle, grass sides
+  ctx.fillStyle = '#0f3d1e'; ctx.fillRect(0, 0, W, H);
+  const rw = Math.min(W * 0.62, H * 1.1), rx = (W - rw) / 2;
+  ctx.fillStyle = '#2b2d36'; ctx.fillRect(rx, 0, rw, H);
+  ctx.fillStyle = '#e9e9e9'; for (let i = -1; i < 9; i++) { const y = (i + stripe) * H / 8; ctx.fillRect(rx + rw / 3 - 4, y, 8, H / 16); ctx.fillRect(rx + rw * 2 / 3 - 4, y, 8, H / 16); }
+  ctx.fillStyle = '#d33'; for (let i = -1; i < 17; i++) { const y = (i + stripe * 2 % 1) * H / 16; if (i % 2 === 0) { ctx.fillRect(rx - 10, y, 10, H / 16); ctx.fillRect(rx + rw, y, 10, H / 16); } }
+  const cw = rw * 0.12, ch = cw * 1.8, X = v => rx + rw / 2 + v * rw * 0.38;
+  function car(x, y, color, me) { ctx.save(); ctx.translate(X(x), y * H); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = me ? 20 : 8;
+    ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.25); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#111a'; ctx.fillRect(-cw * 0.35, -ch * 0.25, cw * 0.7, ch * 0.22); ctx.restore(); }
+  cars.forEach(c => car(c.x, c.y, c.c, false));
+  car(px, 0.82, '#ff4d6d', true);
+  const kmh = Math.round(speed * 260);
+  txt(kmh + ' km/h', rx - 20, H * 0.08, U() * 6, '#4dd2ff', 'right');
+  txt(Math.round(dist) + ' m', rx + rw + 20, H * 0.08, U() * 6, '#ffd23f', 'left');
+  txt('Best ' + Math.max(best, Math.round(dist)) + ' m', rx + rw + 20, H * 0.16, U() * 4, '#cfe3ff', 'left');
+  ctx.fillStyle = '#333'; ctx.fillRect(rx - 20 - U() * 20, H * 0.14, U() * 20, U() * 2.4); ctx.fillStyle = '#39ff7a'; ctx.fillRect(rx - 20 - U() * 20, H * 0.14, U() * 20 * boost, U() * 2.4);
+  txt('BOOST (A)', rx - 20, H * 0.21, U() * 3, '#9dffbf', 'right', false);
+  if (over) txt('Crash! A to race again', W / 2, H / 2, U() * 8, '#ffd23f');
+});
+</script></body></html>

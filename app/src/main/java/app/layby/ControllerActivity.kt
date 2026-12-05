@@ -1,0 +1,247 @@
+package app.layby
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.View
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * The phone as a game controller for the car screen. Without a game running it lists the games (tap one to start it
+ * on the car); with one running it shows the layout that game needs: D-pad, analogue stick or steering by tilt,
+ * plus A and B, with a little vibration on every press.
+ */
+class ControllerActivity : AppCompatActivity(), SensorEventListener {
+    private lateinit var pad: PadView
+    private var sm: SensorManager? = null
+    private val gameListener: () -> Unit = { runOnUiThread { applyGame() } }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        supportActionBar?.hide()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        pad = PadView(this)
+        setContentView(pad)
+        sm = getSystemService(SENSOR_SERVICE) as SensorManager
+    }
+
+    override fun onResume() {
+        super.onResume()
+        GameInput.gameListeners += gameListener
+        GameInput.rumble = { ms -> vibrate(ms) }
+        applyGame()
+        GameNotify.hide(this)
+    }
+
+    override fun onPause() {
+        GameInput.gameListeners -= gameListener
+        GameInput.rumble = null
+        sm?.unregisterListener(this)
+        GameInput.set(0f, 0f, false, false)
+        super.onPause()
+    }
+
+    private fun applyGame() {
+        val g = GameInput.current
+        pad.game = g
+        sm?.unregisterListener(this)
+        if (g?.mode == Game.TILT) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        pad.invalidate()
+    }
+
+    /** Hold the phone sideways like a steering wheel: turning it steers. */
+    override fun onSensorChanged(e: SensorEvent) {
+        @Suppress("DEPRECATION")
+        val rot = if (Build.VERSION.SDK_INT >= 30) display?.rotation ?: Surface.ROTATION_90 else windowManager.defaultDisplay.rotation
+        val sign = if (rot == Surface.ROTATION_270) -1f else 1f
+        val steer = (e.values[1] / 9.81f * 1.8f * sign).coerceIn(-1f, 1f)
+        val dead = if (abs(steer) < 0.06f) 0f else steer
+        pad.tilt = dead
+        GameInput.set(x = dead)
+        pad.invalidate()
+    }
+    override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+
+    fun vibrate(ms: Int) {
+        try {
+            val v: Vibrator = if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator
+            else @Suppress("DEPRECATION") getSystemService(VIBRATOR_SERVICE) as Vibrator
+            v.vibrate(VibrationEffect.createOneShot(ms.toLong(), min(255, 60 + ms)))
+        } catch (_: Exception) {}
+    }
+
+    fun startGame(g: Game) {
+        val ok = GameInput.startOnCar?.invoke(g) ?: false
+        if (!ok) Toast.makeText(this, "Open Layby on the car screen first, then pick the game again", Toast.LENGTH_LONG).show()
+    }
+}
+
+/** Draws and handles the controller (multi-touch: stick and buttons at the same time). */
+@SuppressLint("ViewConstructor")
+class PadView(private val act: ControllerActivity) : View(act) {
+    var game: Game? = null
+    var tilt = 0f
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }
+    private var stickId = -1; private var sx = 0f; private var sy = 0f; private var cx = 0f; private var cy = 0f
+    private val buttonIds = HashMap<Int, Char>()
+    private var lastDir = ""
+
+    private val CYAN = 0xFF2EF2FF.toInt(); private val PINK = 0xFFFF4D6D.toInt(); private val GOLD = 0xFFFFD23F.toInt()
+
+    init { setBackgroundColor(0xFF070A14.toInt()) }
+
+    // button geometry (right side)
+    private fun aCenter() = floatArrayOf(width * 0.84f, height * 0.62f)
+    private fun bCenter() = floatArrayOf(width * 0.68f, height * 0.78f)
+    private fun btnR() = min(width, height) * 0.13f
+
+    override fun onDraw(c: Canvas) {
+        val g = game
+        val w = width.toFloat(); val h = height.toFloat()
+        if (g == null) { drawPicker(c, w, h); return }
+        t.textSize = h * 0.05f; t.color = 0xFF9C9EAD.toInt()
+        c.drawText("${g.title} · on the car screen", w / 2, h * 0.09f, t)
+        when (g.mode) {
+            Game.TILT -> drawWheel(c, w * 0.3f, h * 0.55f, min(w, h) * 0.32f)
+            else -> drawStick(c, g.mode == Game.DPAD)
+        }
+        drawButton(c, aCenter(), "A", PINK, GameInput.a)
+        drawButton(c, bCenter(), "B", GOLD, GameInput.b)
+        t.textSize = h * 0.035f; t.color = 0xFF5A6070.toInt()
+        c.drawText(when (g.mode) { Game.TILT -> "Turn the phone like a steering wheel"; Game.DPAD -> "Swipe left side for the D-pad"; else -> "Left side: stick" }, w * 0.3f, h * 0.95f, t)
+    }
+
+    private fun drawPicker(c: Canvas, w: Float, h: Float) {
+        t.color = Color.WHITE; t.textSize = h * 0.07f
+        c.drawText("Games on the car screen", w / 2, h * 0.13f, t)
+        t.textSize = h * 0.04f; t.color = 0xFF9C9EAD.toInt()
+        c.drawText("Tap a game to start it on the car. This phone becomes the controller.", w / 2, h * 0.21f, t)
+        val n = Games.ALL.size; val cw = w * 0.42f; val ch = h * 0.28f
+        Games.ALL.forEachIndexed { i, g ->
+            val x = w * 0.06f + (i % 2) * (cw + w * 0.04f); val y = h * 0.3f + (i / 2) * (ch + h * 0.05f)
+            p.style = Paint.Style.FILL; p.color = g.color
+            c.drawRoundRect(x, y, x + cw, y + ch, 28f, 28f, p)
+            t.color = Color.WHITE; t.textSize = h * 0.06f; c.drawText(g.title, x + cw / 2, y + ch * 0.45f, t)
+            t.textSize = h * 0.035f; t.color = 0xDDFFFFFF.toInt(); c.drawText(g.blurb, x + cw / 2, y + ch * 0.75f, t)
+        }
+    }
+
+    private fun pickerHit(x: Float, y: Float): Game? {
+        val w = width.toFloat(); val h = height.toFloat(); val cw = w * 0.42f; val ch = h * 0.28f
+        Games.ALL.forEachIndexed { i, g ->
+            val gx = w * 0.06f + (i % 2) * (cw + w * 0.04f); val gy = h * 0.3f + (i / 2) * (ch + h * 0.05f)
+            if (x in gx..gx + cw && y in gy..gy + ch) return g
+        }
+        return null
+    }
+
+    private fun drawStick(c: Canvas, dpad: Boolean) {
+        val r = min(width, height) * 0.2f
+        val bx = if (stickId >= 0) sx else width * 0.24f; val by = if (stickId >= 0) sy else height * 0.6f
+        p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = 0x552EF2FF
+        c.drawCircle(bx, by, r, p)
+        if (dpad) { // a cross to show it's a D-pad
+            p.style = Paint.Style.FILL; p.color = 0x332EF2FF
+            c.drawRoundRect(bx - r * 0.28f, by - r * 0.9f, bx + r * 0.28f, by + r * 0.9f, 12f, 12f, p)
+            c.drawRoundRect(bx - r * 0.9f, by - r * 0.28f, bx + r * 0.9f, by + r * 0.28f, 12f, 12f, p)
+        }
+        val kx = bx + GameInput.x * r; val ky = by + GameInput.y * r
+        p.style = Paint.Style.FILL; p.color = CYAN; p.setShadowLayer(r * 0.3f, 0f, 0f, CYAN)
+        c.drawCircle(kx, ky, r * 0.38f, p); p.clearShadowLayer()
+    }
+
+    private fun drawWheel(c: Canvas, x: Float, y: Float, r: Float) {
+        c.save(); c.rotate(tilt * 90f, x, y)
+        p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.14f; p.color = CYAN; p.setShadowLayer(r * 0.1f, 0f, 0f, CYAN)
+        c.drawCircle(x, y, r, p); p.clearShadowLayer()
+        p.strokeWidth = r * 0.1f
+        c.drawLine(x - r, y, x + r, y, p); c.drawLine(x, y, x, y + r, p)
+        p.style = Paint.Style.FILL; p.color = PINK; c.drawCircle(x, y - r, r * 0.09f, p)
+        c.restore()
+    }
+
+    private fun drawButton(c: Canvas, at: FloatArray, label: String, color: Int, down: Boolean) {
+        val r = btnR()
+        p.style = Paint.Style.FILL; p.color = if (down) color else (color and 0x00FFFFFF) or 0x66000000
+        if (down) p.setShadowLayer(r * 0.5f, 0f, 0f, color)
+        c.drawCircle(at[0], at[1], r, p); p.clearShadowLayer()
+        t.textSize = r * 0.8f; t.color = Color.WHITE
+        c.drawText(label, at[0], at[1] + r * 0.28f, t)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val g = game
+        if (g == null) {
+            if (e.actionMasked == MotionEvent.ACTION_UP) pickerHit(e.x, e.y)?.let { act.vibrate(20); act.startGame(it) }
+            return true
+        }
+        val i = e.actionIndex
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> down(e.getPointerId(i), e.getX(i), e.getY(i), g)
+            MotionEvent.ACTION_MOVE -> for (k in 0 until e.pointerCount) if (e.getPointerId(k) == stickId) moveStick(e.getX(k), e.getY(k), g)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(i))
+            MotionEvent.ACTION_CANCEL -> { stickId = -1; buttonIds.clear(); GameInput.set(if (g.mode == Game.TILT) GameInput.x else 0f, 0f, false, false) }
+        }
+        invalidate(); return true
+    }
+
+    private fun hit(at: FloatArray, x: Float, y: Float) = hypot(x - at[0], y - at[1]) < btnR() * 1.25f
+
+    private fun down(id: Int, x: Float, y: Float, g: Game) {
+        when {
+            hit(aCenter(), x, y) -> { buttonIds[id] = 'A'; GameInput.set(a = true); act.vibrate(18) }
+            hit(bCenter(), x, y) -> { buttonIds[id] = 'B'; GameInput.set(b = true); act.vibrate(18) }
+            x < width * 0.55f && g.mode != Game.TILT && stickId < 0 -> { stickId = id; sx = x; sy = y; moveStick(x, y, g) }
+        }
+    }
+
+    private fun moveStick(x: Float, y: Float, g: Game) {
+        val r = min(width, height) * 0.2f
+        var dx = (x - sx) / r; var dy = (y - sy) / r
+        val len = hypot(dx, dy); if (len > 1f) { dx /= len; dy /= len }
+        if (g.mode == Game.DPAD) { // snap to 4 directions
+            if (max(abs(dx), abs(dy)) < 0.35f) { dx = 0f; dy = 0f }
+            else if (abs(dx) > abs(dy)) { dx = if (dx > 0) 1f else -1f; dy = 0f } else { dy = if (dy > 0) 1f else -1f; dx = 0f }
+            val d = "$dx,$dy"; if (d != lastDir && (dx != 0f || dy != 0f)) act.vibrate(10); lastDir = d
+        }
+        GameInput.set(x = dx, y = dy)
+    }
+
+    private fun up(id: Int) {
+        when (buttonIds.remove(id)) {
+            'A' -> GameInput.set(a = false)
+            'B' -> GameInput.set(b = false)
+            else -> if (id == stickId) { stickId = -1; lastDir = ""; GameInput.set(x = 0f, y = 0f) }
+        }
+    }
+}
