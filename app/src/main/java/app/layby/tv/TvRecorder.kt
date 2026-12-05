@@ -275,7 +275,7 @@ object TvRecorder {
     }
 
     private fun fileName(r: Recording): String {
-        val d = SimpleDateFormat(tr("yyyy-MM-dd HH.mm"), Locale.getDefault()).format(Date(r.start))
+        val d = SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.getDefault()).format(Date(r.start))
         val t = (if (r.title.isNotBlank() && r.title != r.channelName) "${r.channelName} - ${r.title}" else r.channelName)
             .replace(Regex("[\\\\/:*?\"<>|]"), " ").take(90).trim()
         return "$t - $d.ts"

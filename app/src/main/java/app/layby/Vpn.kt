@@ -269,7 +269,10 @@ class WgTunnel private constructor(val port: Int) {
         fun describe(conf: String): String = try { check(conf).substringBefore(':') } catch (e: Exception) { "file" }
 
         /** Go errors arrive as exceptions whose message is already in plain words; keep only that. */
-        private fun <T> goCall(f: () -> T): T = try { f() } catch (e: Exception) {
+        private fun <T> goCall(f: () -> T): T = try { f() } catch (e: LinkageError) {
+            // WireGuard is built for 64-bit phones only (keeps Layby small); older 32-bit phones can still use SOCKS5.
+            throw java.io.IOException(tr("WireGuard isn't available on this phone (it needs a 64-bit phone). The SOCKS5 options still work."))
+        } catch (e: Exception) {
             throw java.io.IOException((e.message ?: tr("WireGuard error")).replaceFirstChar { it.uppercase() })
         }
     }

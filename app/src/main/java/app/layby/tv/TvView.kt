@@ -422,7 +422,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         headerTitle.text = tr("Recordings")
         val recs = TvRecorder.sorted(c)
         headerCount.text = tr("Free: %1\$s", TvRecorder.fmtGb(TvRecorder.freeGb()))
-        val df = SimpleDateFormat(tr("EEE d MMM, HH:mm"), Locale.getDefault())
+        val df = SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault())
         pageList.adapter = object : BaseAdapter() {
             override fun getCount() = maxOf(1, recs.size)
             override fun getItem(p: Int) = recs.getOrNull(p)
@@ -851,7 +851,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     private fun dayHm(t: Long): String {
         val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-        return if (SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(t)) == today) hm(t) else SimpleDateFormat(tr("EEE HH:mm"), Locale.getDefault()).format(Date(t))
+        return if (SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(t)) == today) hm(t) else SimpleDateFormat("EEE HH:mm", Locale.getDefault()).format(Date(t))
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

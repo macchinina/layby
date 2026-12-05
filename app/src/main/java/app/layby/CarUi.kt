@@ -541,7 +541,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     private fun matchCard(m: Match, f: Follow): View {
         val local = m.kickoff.atZone(ZoneId.systemDefault())
-        val day = DateTimeFormatter.ofPattern(tr("EEE d MMM"), Locale.getDefault()).format(local)
+        val day = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()).format(local)
         val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local)
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -558,7 +558,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private fun f1Card(w: F1Weekend, f: Follow): View {
         val cur = w.current() ?: return View(context)
         val zone = ZoneId.systemDefault()
-        val dayFmt = DateTimeFormatter.ofPattern(tr("EEE d MMM"), Locale.getDefault())
+        val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
         val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         fun whenText(s: F1Session) = s.start.atZone(zone).let { "${dayFmt.format(it)} · ${timeFmt.format(it)}" }
         val live = cur.isLive()

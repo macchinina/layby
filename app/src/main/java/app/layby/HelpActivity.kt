@@ -222,7 +222,7 @@ object Diagnostics {
     }
 
     fun reportUrl(c: Context): String {
-        val body = tr("**What happened?**\n\n\n**What did you expect?**\n\n\n**Screenshots** (drag them here)\n\n\n**Details** (filled in by Layby)\n") + text(c)
+        val body = "**What happened?**\n\n\n**What did you expect?**\n\n\n**Screenshots** (drag them here)\n\n\n**Details** (filled in by Layby)\n" + text(c)
         return Uri.parse(NEW_ISSUE).buildUpon()
             .appendQueryParameter("title", "")
             .appendQueryParameter("body", body)

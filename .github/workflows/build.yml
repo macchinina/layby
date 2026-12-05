@@ -33,7 +33,7 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           gomobile init
           mkdir -p ../app/libs
-          gomobile bind -target=android/arm64,android/arm -androidapi 26 -javapkg app.layby.wg -ldflags="-s -w" -trimpath -o ../app/libs/laybywg.aar .
+          gomobile bind -target=android/arm64 -androidapi 26 -javapkg app.layby.wg -ldflags="-s -w" -trimpath -o ../app/libs/laybywg.aar .
           ls -la ../app/libs
 
       # The signing key lives only in the repository secrets (see docs/RELEASING.md).
