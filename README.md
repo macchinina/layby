@@ -4,10 +4,18 @@
 <p align="center"><b>Your web players, live TV and a screensaver on the Android Auto screen, for when you're parked.</b></p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the latest APK</b></a> ·
+  <a href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk"><img src="https://img.shields.io/badge/Download-Layby%20APK-E94560?style=for-the-badge&logo=android&logoColor=white" height="60" alt="Download the latest Layby APK"></a>
+</p>
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/macchinina/layby?label=latest&style=flat-square" alt="Latest version"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/macchinina/layby/total?style=flat-square" alt="Total downloads"></a>
+</p>
+<p align="center">
+  <a href="../../releases/latest">What's new</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
 </p>
+<p align="center"><sub>Install it with AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide).</sub></p>
 
 ---
 
@@ -19,8 +27,9 @@ Layby turns your car's Android Auto display into a big screen for the moments yo
 for someone, charging, or taking a break. You sign in to your services once on the phone, and the car
 screen uses the same sign-ins.
 
-> **Parked use only.** Layby hides the picture as soon as the car moves (the sound keeps playing).
-> There is no setting to turn this off, by design.
+> **Parked use only.** Layby hides videos and web pages as soon as the car moves (the sound keeps playing).
+> There is no setting to turn this off, by design. The only thing shown while moving is Spaceship mode's calm
+> drive view: speed, heading, odometer and the like, with no animations.
 
 ## Screenshots
 
@@ -75,6 +84,18 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **Driving mode.** When the car moves, the picture is replaced by big *Play/Pause* controls and a
   shortcut to Spotify, if installed.
 - **Phone app** to sign in, manage services and playlists, and watch Live TV on the phone itself.
+
+**New in 2.0**
+
+- **Share › Layby:** share a link from YouTube, a browser or any app and it opens on the car screen.
+- **Steering-wheel buttons** control what plays in Layby (play/pause; skip 30 s forward / 10 s back; audiobook chapters).
+- **Phone videos:** a car tile that plays the videos saved on your phone and remembers where you stopped.
+- **Spaceship mode:** a just-for-fun cockpit of the phone's sensors and the car's speed, with a calm drive
+  view while moving (real speed, heading, odometer, fuel and range where the car shares them).
+- **Help & settings:** Android Auto setup guide with an install check, Report a problem, beta versions,
+  backup and restore.
+- **The song's video on the Spotify screen** now fills its area and is controlled by Play/Pause and the car's buttons.
+- **Plex** in the services list; Jellyfin and Emby via "Add any website".
 
 ## Requirements
 
