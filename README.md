@@ -4,7 +4,7 @@
 <p align="center"><b>Your web players, live TV and a screensaver on the Android Auto screen, for when you're parked.</b></p>
 
 <p align="center">
-  <a href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk"><img src="https://img.shields.io/badge/Download-Layby%20APK-E94560?style=for-the-badge&logo=android&logoColor=white" height="60" alt="Download the latest Layby APK"></a>
+  <a href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk"><img src="docs/download-button.svg" width="360" alt="Download the latest Layby APK"></a>
 </p>
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/macchinina/layby?label=latest&style=flat-square" alt="Latest version"></a>
