@@ -1,0 +1,140 @@
+package app.layby
+
+import android.os.Bundle
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+
+/** Help & settings › VPN for Layby: pick a provider, enter its proxy login, test, turn on. */
+class VpnActivity : AppCompatActivity() {
+    private lateinit var ui: PhoneUi
+    private lateinit var page: LinearLayout
+    private var providerId = "nordvpn"
+    private var on = false
+    private lateinit var server: EditText
+    private lateinit var port: EditText
+    private lateinit var user: EditText
+    private lateinit var pass: EditText
+    private var result: TextView? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = "VPN for Layby"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        ui = PhoneUi(this)
+        page = ui.page()
+        val cfg = Vpn.load(this)
+        providerId = cfg.providerId; on = cfg.on
+        server = field(cfg.server, "Server address"); port = field(cfg.port.toString(), "Port", InputType.TYPE_CLASS_NUMBER)
+        user = field(cfg.user, "Username"); pass = field(cfg.pass, "Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        render()
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    private fun field(v: String, hint: String, type: Int = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) = EditText(this).apply {
+        setText(v); this.hint = hint; inputType = type; isSingleLine = true
+        setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED)
+        background = ui.rounded(0xFF262935.toInt(), 10)
+        setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+    }
+
+    private fun current() = Vpn.Config(on, providerId, server.text.toString().trim(), port.text.toString().toIntOrNull() ?: 0,
+        user.text.toString().trim(), pass.text.toString())
+
+    private fun detach(v: View) { (v.parent as? android.view.ViewGroup)?.removeView(v) }
+
+    private fun render() {
+        page.removeAllViews()
+        val u = ui
+        val p = Vpn.provider(providerId) ?: Vpn.PROVIDERS[0]
+        page.addView(u.title("VPN for Layby", "Only Layby's web pages and Live TV go through your VPN provider. The rest of the phone and Android Auto keep the normal connection."))
+
+        // On / off
+        val sw = u.card()
+        val active = Vpn.active != null
+        u.addRow(sw, u.row(u.icon(res = R.drawable.ms_shield, bg = if (active) PhoneUi.GREEN else 0xFF455A64.toInt()), "Use VPN for Layby",
+            Vpn.summary(this), null,
+            u.pill(if (on) "On" else "Off", if (on) PhoneUi.GREEN else PhoneUi.MUTED, filled = on) {
+                on = !on
+                if (on && !current().complete) { on = false; toast("Choose a provider and enter the server first") }
+                else { Vpn.save(this, current()); render() }
+            }))
+        page.addView(sw)
+        if (!Vpn.webSupported) page.addView(u.note("⚠ This phone's Android System WebView is too old for this. Update \"Android System WebView\" from Google Play."))
+
+        // Provider
+        page.addView(u.section("Provider"))
+        val pc = u.card()
+        Vpn.PROVIDERS.forEach { pr ->
+            val sel = pr.id == providerId
+            u.addRow(pc, u.row(null, pr.name, if (sel) pr.help else null, {
+                if (providerId != pr.id) {
+                    providerId = pr.id
+                    port.setText(pr.port.toString())
+                    server.setText(pr.servers.firstOrNull()?.second ?: "")
+                    result = null; render()
+                }
+            }, u.pill(if (sel) "✓" else " ", if (sel) PhoneUi.GREEN else PhoneUi.MUTED, filled = sel) {}))
+        }
+        page.addView(pc)
+
+        // Server
+        page.addView(u.section("Server"))
+        val sc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
+        if (p.servers.isNotEmpty()) {
+            val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            p.servers.forEach { (label, host) ->
+                val sel = server.text.toString() == host
+                chips.addView(u.pill(label, PhoneUi.BLUE, filled = sel) { server.setText(host); render() },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = u.dp(6) })
+            }
+            sc.addView(chips)
+            sc.addView(u.text("Or type another server of ${p.name}:", 13f, PhoneUi.MUTED).apply { setPadding(0, u.dp(4), 0, u.dp(6)) })
+        }
+        detach(server); detach(port)
+        sc.addView(server)
+        sc.addView(u.space(8)); sc.addView(port)
+        page.addView(sc)
+
+        // Login
+        page.addView(u.section("Login"))
+        val lc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
+        user.hint = p.userHint
+        detach(user); detach(pass)
+        lc.addView(user); lc.addView(u.space(8)); lc.addView(pass)
+        page.addView(lc)
+        page.addView(u.note("Your login is stored encrypted on this phone only, is never in the settings backup, and is sent only to the server above."))
+
+        // Test + save
+        page.addView(u.space(12))
+        page.addView(u.bigButton("Test connection", PhoneUi.BLUE) { test() })
+        page.addView(u.space(8))
+        page.addView(u.bigButton(if (on) "Save" else "Save and turn on") {
+            if (!current().complete) { toast("Enter the server first"); return@bigButton }
+            on = true; Vpn.save(this, current())
+            toast(Vpn.problem ?: "VPN for Layby is on")
+            render()
+        })
+        result?.let { detach(it); page.addView(it) }
+        page.addView(u.note("If the VPN server can't be reached, Layby's pages won't load rather than going out over your normal connection. " +
+            "Some streaming services block VPN addresses, and many don't allow using a VPN to watch another country's catalogue: check their terms."))
+    }
+
+    private fun test() {
+        val cfg = current()
+        val r = result ?: ui.text("", 14f).apply { setPadding(ui.dp(6), ui.dp(12), ui.dp(6), 0) }.also { result = it }
+        r.text = "Testing…"; r.setTextColor(PhoneUi.MUTED)
+        if (r.parent == null) page.addView(r, page.childCount - 1)
+        Net.io.execute {
+            val t = Vpn.test(cfg)
+            runOnUiThread { r.text = (if (t.ok) "✓ " else "✗ ") + t.text; r.setTextColor(if (t.ok) PhoneUi.GREEN else PhoneUi.RED) }
+        }
+    }
+
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+}

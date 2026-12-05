@@ -51,6 +51,8 @@ class HelpActivity : AppCompatActivity() {
         // ---- Settings ----
         page.addView(u.section("Settings"))
         val st = u.card()
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), "VPN for Layby · beta",
+            Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
         val lyricsOn = NowPlaying.hasAccess(this)
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
             if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
@@ -217,7 +219,7 @@ object Backup {
     private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
 
     /** Layby's own settings only: not the update check, nor files Android's browser or Google libraries keep. */
-    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" &&
+    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" && name != "vpn.xml" &&
         !name.startsWith("WebView") && !name.startsWith("com.google") && !name.startsWith("androidx")
 
     fun export(c: Context, uri: Uri): Boolean = try {

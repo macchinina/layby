@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)
         AdBlock.init(this)
+        Vpn.init(this)
         if (isOnCarDisplay()) { showCarScreen(); return }
         title = "Layby"
         window.decorView.post { CrashLog.showIfAny(this) }
