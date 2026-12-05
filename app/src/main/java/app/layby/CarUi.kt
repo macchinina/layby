@@ -61,6 +61,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     init {
         setBackgroundColor(BG)
         WebSetup.configure(web, ctx.applicationContext)
+        web.addJavascriptInterface(CarKeys, "LaybyCarKeys") // tapping a text box opens the car keyboard
         web.webViewClient = CarHubWebClient()
         web.webChromeClient = CarHubChromeClient(::showFullscreen, ::hideFullscreen)
         web.setBackgroundColor(Color.BLACK)
@@ -240,7 +241,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun typeText(text: String) {
         if (books.visibility == VISIBLE) { books.search(text); return }
-        if (lyrics.visibility == VISIBLE) { lyrics.search(text); return }
+        if (lyrics.visibility == VISIBLE) { if (!lyrics.typeIntoVideo(text)) lyrics.search(text); return }
         if (tv.visibility == VISIBLE) { tv.search(text.trim()); return }
         if (home.visibility == VISIBLE || web.url == null) { openTyped(text); return }
         web.evaluateJavascript(Js.typeInto(text)) { r -> if (r != "true") openTyped(text) }

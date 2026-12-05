@@ -135,6 +135,7 @@ class CarHubWebClient : WebViewClient() {
 
     override fun onPageFinished(view: WebView, url: String?) {
         view.evaluateJavascript(Js.WATCH_TRACKER, null)
+        view.evaluateJavascript(Js.KEYBOARD_HOOK, null) // does nothing outside the car screen
         CookieManager.getInstance().flush()
     }
 }
@@ -162,6 +163,21 @@ class CarHubChromeClient(
 }
 
 /** Receives "now playing" reports from the page (see Js.WATCH_TRACKER). Runs on a background thread. */
+/** Car screen only: a page's text box was tapped, so open the car's keyboard (what you type goes into that box). */
+object CarKeys {
+    private var last = 0L
+
+    @JavascriptInterface
+    fun focused() {
+        Net.main.post {
+            val now = System.currentTimeMillis()
+            if (now - last < 2000) return@post
+            last = now
+            CarController.openKeyboard?.invoke()
+        }
+    }
+}
+
 class WatchBridge(private val appContext: Context) {
     @JavascriptInterface
     fun watching(url: String, title: String, subtitle: String, art: String, position: Int, duration: Int) {

@@ -52,6 +52,18 @@ object Js {
  if(p) p.pause(); else if(v[0]) v[0].play();
 })()"""
 
+    /**
+     * Car screen: tapping a text box (sign-in email, search…) opens the car's keyboard. Only right after a
+     * tap, so a page that puts the cursor in a box by itself doesn't pop the keyboard up.
+     */
+    const val KEYBOARD_HOOK = """
+(function(){ if(window.__laybyKeys||!window.LaybyCarKeys) return; window.__laybyKeys=1; var t=0;
+ ['touchstart','pointerdown','mousedown'].forEach(function(e){ document.addEventListener(e,function(){ t=Date.now(); },true); });
+ document.addEventListener('focusin',function(ev){ var e=ev.target; if(!e||Date.now()-t>1500) return;
+  var ok=e.isContentEditable||e.tagName=='TEXTAREA'||(e.tagName=='INPUT'&&/^(text|search|email|url|tel|number|password|)$/i.test(e.type||''));
+  if(ok&&!e.readOnly&&!e.disabled){ try{ LaybyCarKeys.focused(); }catch(x){} } },true);
+})()"""
+
     const val PLAY = """
 (function(){ var v=document.querySelector('video')||document.querySelector('audio'); if(v&&v.paused){ try{ v.play(); }catch(e){} } })()"""
 

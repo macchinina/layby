@@ -245,6 +245,14 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         return false
     }
 
+    /** Typed with the car keyboard while the video is up: into the box tapped on its page (e.g. YouTube sign-in). */
+    fun typeIntoVideo(text: String): Boolean {
+        val v = video ?: return false
+        if (!videoOn) return false
+        v.evaluateJavascript(Js.typeInto(text), null)
+        return true
+    }
+
     /** Typed with the car keyboard: search Spotify. */
     fun search(q: String) {
         val t = q.trim(); if (t.isEmpty()) return
@@ -579,6 +587,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         val w = video ?: android.webkit.WebView(context).also { v ->
             WebSetup.configure(v, context.applicationContext)
             WebSetup.setDesktop(v, false)
+            v.addJavascriptInterface(CarKeys, "LaybyCarKeys") // e.g. YouTube's sign-in box opens the car keyboard
             v.setBackgroundColor(Color.BLACK)
             v.webViewClient = CarHubWebClient()
             v.webChromeClient = android.webkit.WebChromeClient()
@@ -596,7 +605,8 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             } catch (e: Exception) { null }
             Net.main.post {
                 if (!videoOn) return@post
-                w.loadUrl(if (id != null) "https://m.youtube.com/watch?v=$id" else "https://m.youtube.com/results?search_query=$q")
+                // Without the in-app-browser header, like the main screen: YouTube asked to sign in again otherwise.
+                WebSetup.load(w, if (id != null) "https://m.youtube.com/watch?v=$id" else "https://m.youtube.com/results?search_query=$q")
                 // Make the video fill the area once the player has loaded.
                 if (id != null) listOf(3000L, 6000L).forEach { d -> w.postDelayed({ if (videoOn) w.evaluateJavascript(Js.FILL_VIDEO, null) }, d) }
             }
