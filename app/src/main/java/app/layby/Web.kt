@@ -16,6 +16,37 @@ import android.webkit.WebViewClient
 object WebSetup {
     private const val DESKTOP_UA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s Safari/537.36"
+    /** Real Chrome on Android hides the phone model and exact version this way ("reduced" user agent). */
+    private const val ANDROID_UA =
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s %sSafari/537.36"
+
+    /**
+     * Every page load starts here. The in-app browser adds "X-Requested-With: <our app>" to requests; Chrome
+     * never does, and some sites' front doors turn that away (Paramount+: "403 / Error 54113"). Android's switch
+     * to stop it doesn't work on every phone, so the first load also overrides it.
+     */
+    fun load(web: WebView, url: String) = web.loadUrl(url, mapOf("X-Requested-With" to ""))
+
+    /**
+     * Chrome lists its brands in client hints together with a "fake" brand whose spelling, version and order
+     * change with each Chrome version (Chromium's GREASE rule). Copy that rule exactly, so we look like the
+     * same Chrome version a site would expect (ours used to say "Not_A Brand" in the wrong order).
+     */
+    private fun chromeBrands(major: Int, full: String): List<androidx.webkit.UserAgentMetadata.BrandVersion> {
+        fun brand(b: String, v: String, f: String) =
+            androidx.webkit.UserAgentMetadata.BrandVersion.Builder().setBrand(b).setMajorVersion(v).setFullVersion(f).build()
+        val chars = listOf(" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_")
+        val versions = listOf("8", "99", "24")
+        val grease = brand("Not" + chars[major % chars.size] + "A" + chars[(major + 1) % chars.size] + "Brand",
+            versions[major % versions.size], versions[major % versions.size] + ".0.0.0")
+        val orders = listOf(intArrayOf(0, 1, 2), intArrayOf(0, 2, 1), intArrayOf(1, 0, 2), intArrayOf(1, 2, 0), intArrayOf(2, 0, 1), intArrayOf(2, 1, 0))
+        val o = orders[major % orders.size]
+        val out = arrayOfNulls<androidx.webkit.UserAgentMetadata.BrandVersion>(3)
+        out[o[0]] = grease
+        out[o[1]] = brand("Chromium", "$major", full)
+        out[o[2]] = brand("Google Chrome", "$major", full)
+        return out.map { it!! }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     fun configure(web: WebView, appContext: Context) {
@@ -45,25 +76,25 @@ object WebSetup {
     fun setDesktop(web: WebView, desktop: Boolean) {
         val def = WebSettings.getDefaultUserAgent(web.context)
         val chrome = Regex("Chrome/([\\d.]+)").find(def)?.groupValues?.get(1) ?: "131.0.0.0"
+        val major = chrome.substringBefore('.').toIntOrNull() ?: 131
+        // Big screens (tablets, unfolded foldables) get the tablet version of sites, as in Chrome.
+        val tablet = web.context.resources.configuration.smallestScreenWidthDp >= 600
         web.settings.userAgentString =
-            if (desktop) DESKTOP_UA.format(chrome)
-            else def.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
+            if (desktop) DESKTOP_UA.format("$major.0.0.0")
+            else ANDROID_UA.format("$major.0.0.0", if (tablet) "" else "Mobile ")
         web.settings.loadWithOverviewMode = desktop
         // The browser also describes itself in "client hints"; make them match, or sites like DAZN see two
         // different devices at once and reject the login.
         try {
             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.USER_AGENT_METADATA)) {
-                val major = chrome.substringBefore('.')
-                fun brand(b: String, v: String, full: String) =
-                    androidx.webkit.UserAgentMetadata.BrandVersion.Builder().setBrand(b).setMajorVersion(v).setFullVersion(full).build()
                 val meta = androidx.webkit.UserAgentMetadata.Builder()
-                    .setBrandVersionList(listOf(brand("Google Chrome", major, chrome), brand("Chromium", major, chrome), brand("Not_A Brand", "24", "24.0.0.0")))
+                    .setBrandVersionList(chromeBrands(major, chrome))
                     .setFullVersion(chrome)
                     .setPlatform(if (desktop) "Windows" else "Android")
                     .setPlatformVersion(if (desktop) "15.0.0" else "15.0.0")
                     .setArchitecture(if (desktop) "x86" else "arm")
                     .setBitness(64)
-                    .setMobile(!desktop)
+                    .setMobile(!desktop && !tablet)
                     .setModel(if (desktop) "" else android.os.Build.MODEL)
                     .build()
                 androidx.webkit.WebSettingsCompat.setUserAgentMetadata(web.settings, meta)

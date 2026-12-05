@@ -120,7 +120,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
         WebSetup.setDesktop(web, desktop)
-        web.loadUrl(url)
+        WebSetup.load(web, url)
         showWeb()
     }
 

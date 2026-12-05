@@ -29,7 +29,7 @@ class PhoneWebActivity : AppCompatActivity() {
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
-        if (savedInstanceState == null) web.loadUrl(intent.getStringExtra("url") ?: "about:blank")
+        if (savedInstanceState == null) WebSetup.load(web, intent.getStringExtra("url") ?: "about:blank")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (web.canGoBack()) web.goBack() else finish() }
