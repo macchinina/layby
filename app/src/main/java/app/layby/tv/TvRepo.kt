@@ -1,5 +1,6 @@
 package app.layby.tv
 
+import app.layby.tr
 import android.content.Context
 import app.layby.Net
 import app.layby.Prefs
