@@ -55,7 +55,7 @@ const NET = {
         else if (m.event === 'presence_diff') {
           // someone is here while at least one of their connections is (a reconnect can leave first, join after)
           for (const [k, v] of Object.entries((m.payload || {}).leaves || {})) {
-            const set = this._refs[k]; if (set) for (const mt of (v.metas || [])) set.delete(mt.phx_ref);
+            const set = this._refs[k]; if (set) for (const mt of (v.metas || [])) set.delete(mt.phx_ref || '?');
             if (!set || !set.size) { delete this._refs[k]; delete this.presence[k]; }
           }
           for (const [k, v] of Object.entries((m.payload || {}).joins || {})) this._add(k, v);

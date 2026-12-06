@@ -39,6 +39,8 @@ data class Game(val id: String, val title: String, val blurb: String, val mode: 
 
 object Games {
     val ALL = listOf(
+        // The flagship: first on the list and shown big at the top of the phone's game picker.
+        Game("kart", tr("Layby Grand Prix"), tr("Kart racing on 5 circuits. Cup, computer rivals, or online with up to 4 phones."), Game.TILT, 0xFFE4372E.toInt(), "🏁", Game.ARCADE),
         Game("online", tr("Online · Four in a row"), tr("Challenge Layby players anywhere, live."), Game.DPAD, 0xFF5A1050.toInt(), "🔴", Game.ONLINE),
         Game("onlinebriscola", tr("Online · Briscola"), tr("Briscola against a real person. Each hand on its own phone."), Game.CARDS, 0xFF2D6A4F.toInt(), "🃏", Game.ONLINE),
         Game("burraco", tr("Burraco"), tr("The Italian rummy, for 2 or 4. Against the computer or online."), Game.CARDS, 0xFF7A1F3D.toInt(), "♠️", Game.CARD),
@@ -51,7 +53,7 @@ object Games {
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
     /** Games a friend can be asked to play (online). */
-    val PINGABLE = listOf("onlinebriscola", "online", "burraco")
+    val PINGABLE = listOf("onlinebriscola", "online", "burraco", "kart")
 
     /** Your name in the online lobby (letters, numbers and spaces, 3–16), and a random id that never changes. */
     fun onlineName(c: Context): String = Prefs.sp(c).getString("online_name", null) ?: ("Player " + onlineId(c).takeLast(3).uppercase())

@@ -697,5 +697,8 @@
  "To play: start Layby on the car, open Games › Retro console, choose a game with the D-pad and press A.": "Per giocare: avvia Layby in auto, apri Giochi › Console retrò, scegli un gioco con la croce e premi A.",
  "%1$s is too big for these consoles.": "%1$s è troppo grande per queste console.",
  "%1$s isn't a NES, Game Boy or Game Boy Advance game file.": "%1$s non è un file di gioco NES, Game Boy o Game Boy Advance.",
- "Couldn't add %1$s.": "Impossibile aggiungere %1$s."
+ "Couldn't add %1$s.": "Impossibile aggiungere %1$s.",
+ "Layby Grand Prix": "Layby Grand Prix",
+ "Kart racing on 5 circuits. Cup, computer rivals, or online with up to 4 phones.": "Kart su 5 circuiti. Coppa, avversari al computer o online fino a 4 telefoni.",
+ "Layby Grand Prix, Burraco, Briscola, the retro console and more on the car screen, played with this phone. Parked only.": "Layby Grand Prix, Burraco, Briscola, la console retrò e altro sullo schermo dell'auto, giocati con questo telefono. Solo da fermi."
 }

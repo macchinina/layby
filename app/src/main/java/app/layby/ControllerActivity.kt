@@ -595,6 +595,13 @@ class PadView(private val act: ControllerActivity) : View(act) {
         pickRects.clear()
         c.save(); c.clipRect(0f, pickHeader(), w, h)
         var y = pickHeader() + h * 0.01f - pickScroll
+        // The flagship game, big at the top
+        Games.byId("kart")?.let { g ->
+            val r = android.graphics.RectF(m, y, w - m, y + th * 1.35f)
+            pickRects.add(r to g)
+            tile(c, r, g.color, g.icon, g.title, g.blurb)
+            y += th * 1.35f + gap + h * 0.01f
+        }
         // Friends: who is online, and a tile to add one
         run {
             t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
@@ -621,7 +628,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
             y += ((items.size + cols - 1) / cols) * (th + gap) + h * 0.015f
         }
         for (genre in Game.GENRES) {
-            val games = Games.ALL.filter { it.genre == genre }
+            val games = Games.ALL.filter { it.genre == genre && it.id != "kart" }
             if (games.isEmpty()) continue
             t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
             c.drawText(Game.genreTitle(genre).uppercase(), m, y + headH * 0.7f, t)
