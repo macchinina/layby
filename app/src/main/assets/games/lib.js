@@ -38,6 +38,7 @@ const L = {
   },
   resumed() { return ({ it: 'Partita salvata: si riprende da dove eri rimasto', es: 'Partida guardada: sigues donde lo dejaste', de: 'Gespeichertes Spiel: es geht dort weiter, wo du aufgehört hast', pl: 'Zapisana gra: grasz dalej od miejsca, w którym skończyłeś' })[this.lang] || 'Saved game: carrying on where you left off'; },
   best(key, v) { // high score kept on the phone
+    if (v > 0) try { window.LaybyGame && LaybyGame.score && LaybyGame.score(key, Math.round(v)); } catch (e) {} // the world boards keep each finished game's score
     try { const k = 'best_' + key, o = +(localStorage.getItem(k) || 0); if (v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v; }
   },
 };

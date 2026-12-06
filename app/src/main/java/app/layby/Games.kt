@@ -49,6 +49,7 @@ object Games {
         Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt(), "💥", Game.ARCADE),
         Game("fourrow", tr("Four in a row"), tr("Beat the computer. ◀ ▶ and A."), Game.DPAD, 0xFF1F3FA8.toInt(), "🟡", Game.BOARD),
         Game("snake", "Snake", tr("The classic. D-pad to turn."), Game.DPAD, 0xFF1D8A4A.toInt(), "🐍", Game.ARCADE),
+        Game("scores", tr("High scores"), tr("The world's best at Snake and Tilt racer: today, this week, month and year."), Game.DPAD, 0xFF8A6D00.toInt(), "🏆", Game.ARCADE),
         Game("retro", tr("Retro console"), tr("Your own NES, Game Boy and GBA games."), Game.RETRO, 0xFF4B2A8A.toInt(), "👾", Game.CONSOLE),
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
@@ -192,17 +193,18 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     fun play(g: Game) {
         val retro = g.mode == Game.RETRO
+        val free = g.id == "scores" // looking at the boards isn't a game
         if (retro && !Premium.unlocked(context)) {
             showLocked(tr("The retro console is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
             return
         }
-        if (!retro && !Premium.canPlay(context)) {
+        if (!retro && !free && !Premium.canPlay(context)) {
             showLocked(tr("You've played today's free game.") + "\n\n" + tr("Games are a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
             return
         }
         lockMsg = null
         // The free game of the day counts only once you've really played (a minute), not for opening a game and leaving.
-        removeCallbacks(chargeFree); if (!retro) postDelayed(chargeFree, 60_000)
+        removeCallbacks(chargeFree); if (!retro && !free) postDelayed(chargeFree, 60_000)
         val w = web ?: WebView(context).also { v ->
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
@@ -222,7 +224,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         Bridge.app = context.applicationContext
         RetroClient.active = retro
         val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
-        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}$with")
+        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with")
         Hub.setBusy(true)
         GameInput.listeners += inputListener
         GameInput.setGame(g)
@@ -269,6 +271,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     private object Bridge {
         @Volatile var app: Context? = null
+        @JavascriptInterface fun score(game: String, value: Int) { app?.let { Scores.submit(it, game, value) } }
         @JavascriptInterface fun roms(): String = app?.let { Retro.json(it) } ?: "[]"
         @JavascriptInterface fun saveState(file: String, b64: String) { app?.let { Retro.saveState(it, file, b64) } }
         @JavascriptInterface fun loadState(file: String): String = app?.let { Retro.loadState(it, file) } ?: ""

@@ -113,10 +113,13 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
 
     fun editOnlineName() {
         val input = android.widget.EditText(this).apply { setText(Games.onlineName(this@ControllerActivity)); isSingleLine = true; setSelection(text.length) }
+        val share = android.widget.CheckBox(this).apply { text = tr("Put my Snake and racer scores on the world high scores"); isChecked = Scores.enabled(this@ControllerActivity) }
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; val p = (20 * resources.displayMetrics.density).toInt(); setPadding(p, 0, p, 0); addView(input); addView(share) }
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(tr("Your name online"))
             .setMessage(tr("Shown to other Layby players in the online lobby. 3 to 16 letters or numbers."))
-            .setView(input)
+            .setView(box)
             .setPositiveButton(tr("Save")) { _, _ ->
+                Scores.setEnabled(this, share.isChecked)
                 val n = Games.cleanName(input.text.toString())
                 if (n == null) Toast.makeText(this, tr("Use 3 to 16 letters or numbers"), Toast.LENGTH_LONG).show()
                 else { Games.setOnlineName(this, n); pad.invalidate() }
@@ -263,7 +266,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
             startActivity(android.content.Intent(this, PremiumActivity::class.java))
             return
         }
-        if (g.mode != Game.RETRO && !Premium.canPlay(this)) {
+        if (g.mode != Game.RETRO && g.id != "scores" && !Premium.canPlay(this)) {
             Toast.makeText(this, tr("You've played today's free game.") + " " + tr("Unlock all games with Layby Premium."), Toast.LENGTH_LONG).show()
             startActivity(android.content.Intent(this, PremiumActivity::class.java))
             return

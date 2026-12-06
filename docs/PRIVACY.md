@@ -44,6 +44,7 @@ When you open **Games › Online**, Layby joins a live lobby so other players ca
 - Everyone connected sees your **chosen name**, your **friend code** (8 characters made from your random player ID) and whether you're in a game. Nothing else, and nothing is stored: you disappear from the list a minute after you close Layby.
 - Your friends list (codes and names) is kept **only on your phone**.
 - A ping ("come and play") goes only to the friend you picked, and Layby shows it only if the sender is in **your** friends list. You can say "Not now".
+- **High scores**: when you finish a game of Snake or Tilt racer, your score goes to the world high scores with your online name and your friend code (nothing else). You can turn this off in the Games controller (tap your name).
 - Online games are casual: rooms use a random code that's hard to guess, but the connection isn't encrypted end to end or locked to one person, so don't put anything private in your player name.
 
 ## Spaceship mode: speed and weather (3.0)
