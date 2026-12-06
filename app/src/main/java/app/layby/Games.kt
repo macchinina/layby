@@ -32,10 +32,10 @@ data class Game(val id: String, val title: String, val blurb: String, val mode: 
 
 object Games {
     val ALL = listOf(
-        Game("racer", "Tilt racer", "Steer by turning the phone. A boost, B brake.", Game.TILT, 0xFFE94560.toInt()),
-        Game("tanks", "Tank duel", "Stick to drive, A to fire. First to 5.", Game.STICK, 0xFF3C7A3A.toInt()),
-        Game("fourrow", "Four in a row", "Beat the computer. ◀ ▶ and A.", Game.DPAD, 0xFF1F3FA8.toInt()),
-        Game("snake", "Snake", "The classic. D-pad to turn.", Game.DPAD, 0xFF1D8A4A.toInt()),
+        Game("racer", tr("Tilt racer"), tr("Steer by turning the phone. A boost, B brake."), Game.TILT, 0xFFE94560.toInt()),
+        Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt()),
+        Game("fourrow", tr("Four in a row"), tr("Beat the computer. ◀ ▶ and A."), Game.DPAD, 0xFF1F3FA8.toInt()),
+        Game("snake", "Snake", tr("The classic. D-pad to turn."), Game.DPAD, 0xFF1D8A4A.toInt()),
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
 }
@@ -78,8 +78,8 @@ object GameNotify {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(c, CH)
             .setSmallIcon(R.drawable.ms_games)
-            .setContentTitle("${g.title} is on the car screen")
-            .setContentText("Tap to use your phone as the controller")
+            .setContentTitle(tr("%1\$s is on the car screen", g.title))
+            .setContentText(tr("Tap to use your phone as the controller"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pi).setAutoCancel(true)
             .build()
@@ -113,9 +113,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     private fun renderList() {
         list.removeAllViews()
-        list.addView(TextView(context).apply { text = "Games"; textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+        list.addView(TextView(context).apply { text = tr("Games"); textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
         list.addView(TextView(context).apply {
-            text = "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone)."
+            text = tr("Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).")
             textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); setPadding(0, dp(4), 0, dp(10))
         })
         Games.ALL.chunked(2).forEach { pair ->

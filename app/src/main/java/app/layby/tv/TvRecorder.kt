@@ -351,7 +351,7 @@ class TvRecordService : Service() {
         val names = active.mapNotNull { TvRecorder.get(this, it) }.joinToString(", ") { it.title.ifBlank { it.channelName } }
         val n: Notification = NotificationCompat.Builder(this, "tv_rec")
             .setSmallIcon(R.drawable.ic_tv)
-            .setContentTitle(if (active.size > 1) tr("Recording %1\$s programmes", active.size) else "Recording")
+            .setContentTitle(if (active.size > 1) tr("Recording %1\$s programmes", active.size) else tr("Recording"))
             .setContentText(names.ifBlank { "Starting…" })
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, PhoneLiveTvActivity::class.java).putExtra("page", "recordings"), PendingIntent.FLAG_IMMUTABLE))

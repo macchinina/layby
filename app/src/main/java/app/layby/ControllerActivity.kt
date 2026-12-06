@@ -100,7 +100,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
 
     fun startGame(g: Game) {
         val ok = GameInput.startOnCar?.invoke(g) ?: false
-        if (!ok) Toast.makeText(this, "Open Layby on the car screen first, then pick the game again", Toast.LENGTH_LONG).show()
+        if (!ok) Toast.makeText(this, tr("Open Layby on the car screen first, then pick the game again"), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -129,7 +129,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val w = width.toFloat(); val h = height.toFloat()
         if (g == null) { drawPicker(c, w, h); return }
         t.textSize = h * 0.05f; t.color = 0xFF9C9EAD.toInt()
-        c.drawText("${g.title} · on the car screen", w / 2, h * 0.09f, t)
+        c.drawText(tr("%1\$s · on the car screen", g.title), w / 2, h * 0.09f, t)
         when (g.mode) {
             Game.TILT -> drawWheel(c, w * 0.3f, h * 0.55f, min(w, h) * 0.32f)
             else -> drawStick(c, g.mode == Game.DPAD)
@@ -137,14 +137,14 @@ class PadView(private val act: ControllerActivity) : View(act) {
         drawButton(c, aCenter(), "A", PINK, GameInput.a)
         drawButton(c, bCenter(), "B", GOLD, GameInput.b)
         t.textSize = h * 0.035f; t.color = 0xFF5A6070.toInt()
-        c.drawText(when (g.mode) { Game.TILT -> "Turn the phone like a steering wheel"; Game.DPAD -> "Swipe left side for the D-pad"; else -> "Left side: stick" }, w * 0.3f, h * 0.95f, t)
+        c.drawText(when (g.mode) { Game.TILT -> tr("Turn the phone like a steering wheel"); Game.DPAD -> tr("Swipe left side for the D-pad"); else -> tr("Left side: stick") }, w * 0.3f, h * 0.95f, t)
     }
 
     private fun drawPicker(c: Canvas, w: Float, h: Float) {
         t.color = Color.WHITE; t.textSize = h * 0.07f
-        c.drawText("Games on the car screen", w / 2, h * 0.13f, t)
+        c.drawText(tr("Games on the car screen"), w / 2, h * 0.13f, t)
         t.textSize = h * 0.04f; t.color = 0xFF9C9EAD.toInt()
-        c.drawText("Tap a game to start it on the car. This phone becomes the controller.", w / 2, h * 0.21f, t)
+        c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), w / 2, h * 0.21f, t)
         val n = Games.ALL.size; val cw = w * 0.42f; val ch = h * 0.28f
         Games.ALL.forEachIndexed { i, g ->
             val x = w * 0.06f + (i % 2) * (cw + w * 0.04f); val y = h * 0.3f + (i / 2) * (ch + h * 0.05f)

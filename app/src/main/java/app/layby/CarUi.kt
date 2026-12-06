@@ -576,7 +576,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             setPadding(dp(16), dp(12), dp(16), dp(12))
             val head = if (f.name == "Formula 1") tr("FORMULA 1") else tr("FORMULA 1 · %1\$s", f.name.uppercase())
             addView(label(if (live) tr("● LIVE NOW · %1\$s · %2\$s", head, w.race) else "$head · ${w.race}", 12f, color = 0xCCFFFFFF.toInt()))
-            addView(label(if (live) tr("%1\$s on now", cur.name) else "Next: ${cur.name}", 22f, bold = true))
+            addView(label(if (live) tr("%1\$s on now", cur.name) else tr("Next: %1\$s", cur.name), 22f, bold = true))
             addView(label(whenText(cur) + (if (w.circuit.isNotBlank()) "  —  ${w.circuit}" else ""), 15f, color = 0xEEFFFFFF.toInt()))
             if (f.key in expanded) {
                 w.sessions.forEach { s ->
@@ -662,7 +662,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1F3FA8.toInt(), 0xFFE94560.toInt())).apply { cornerRadius = dp(14).toFloat() }
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_games) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label("Games", 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        addView(label(tr("Games"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showGames() }
     }
 
@@ -873,7 +873,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         updateMirrorHint()
         if (!Mirror.isRunning) Mirror.start(context.applicationContext, openApp)
         else if (openApp != null && !PhoneApps.launch(context.applicationContext, openApp))
-            android.widget.Toast.makeText(context, tr("Open %1\$s on your phone", PhoneApps.info(context, openApp)?.label ?: "the app"), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, tr("Open %1\$s on your phone", PhoneApps.info(context, openApp)?.label ?: tr("the app")), android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun hideMirror() {

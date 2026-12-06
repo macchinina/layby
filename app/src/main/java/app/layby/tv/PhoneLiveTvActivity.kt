@@ -172,7 +172,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
             .setMetadata(meta)
             .build()
         client.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build()).setResultCallback { r ->
-            if (r.status.isSuccess) toast(tr("Playing %1\$s on %2\$s", ch.name, s.castDevice?.friendlyName ?: "the TV"))
+            if (r.status.isSuccess) toast(tr("Playing %1\$s on %2\$s", ch.name, s.castDevice?.friendlyName ?: tr("the TV")))
             else toast(tr("The Chromecast couldn't play this channel. Try ⧉ (another app) instead."))
         }
     }

@@ -65,7 +65,7 @@ class HelpActivity : AppCompatActivity() {
         page.addView(u.section(tr("Settings")))
         val st = u.card()
         val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), "$langName · English, Italiano, Español, Deutsch, Polski",
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Español, Deutsch, Polski", langName),
             { chooseLanguage() }, u.chevron()))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
             Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
