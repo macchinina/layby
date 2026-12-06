@@ -732,5 +732,18 @@
  "Signed in to %1$s": "Bei %1$s angemeldet",
  "Couldn't sign in": "Anmeldung fehlgeschlagen",
  "Wrong username or password": "Falscher Benutzername oder falsches Passwort",
- "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "Server nicht erreichbar. Prüfe die Adresse und ob das Handy ihn erreicht (gleiches WLAN oder öffentliche Adresse)."
+ "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "Server nicht erreichbar. Prüfe die Adresse und ob das Handy ihn erreicht (gleiches WLAN oder öffentliche Adresse).",
+ "Add Plex account": "Plex-Konto hinzufügen",
+ "Kodi is coming in a later version. The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay).": "Kodi kommt in einer späteren Version. Das Handy muss den Server erreichen: zu Hause im selben WLAN oder überall mit öffentlicher Adresse oder VPN (Plex kann auch weiterleiten).",
+ "Asking Plex for a code…": "Code wird bei Plex angefordert…",
+ "Couldn't reach Plex": "Plex ist nicht erreichbar",
+ "Go to plex.tv/link (on this phone or any computer), sign in to Plex and enter this code:": "Öffne plex.tv/link (auf diesem Handy oder einem Computer), melde dich bei Plex an und gib diesen Code ein:",
+ "Layby connects by itself as soon as you've entered it.": "Layby verbindet sich von selbst, sobald du ihn eingegeben hast.",
+ "Link your Plex account": "Plex-Konto verknüpfen",
+ "Open plex.tv/link": "plex.tv/link öffnen",
+ "Signed in, but no Plex servers were found on this account": "Angemeldet, aber in diesem Konto gibt es keine Plex-Server",
+ "Added: %1$s": "Hinzugefügt: %1$s",
+ "Plex refused the sign-in. Try again.": "Plex hat die Anmeldung abgelehnt. Versuch es noch einmal.",
+ "Plex answered %1$s": "Plex antwortete %1$s",
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Schau und höre hier deinen Plex-, Jellyfin- oder Emby-Server. Öffne auf dem Handy Layby › Meine Medien und melde dich an."
 }

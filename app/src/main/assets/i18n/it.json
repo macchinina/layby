@@ -732,5 +732,18 @@
  "Signed in to %1$s": "Accesso a %1$s effettuato",
  "Couldn't sign in": "Accesso non riuscito",
  "Wrong username or password": "Nome utente o password errati",
- "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "Impossibile raggiungere il server. Controlla l'indirizzo e che il telefono possa raggiungerlo (stesso Wi-Fi o indirizzo pubblico)."
+ "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "Impossibile raggiungere il server. Controlla l'indirizzo e che il telefono possa raggiungerlo (stesso Wi-Fi o indirizzo pubblico).",
+ "Add Plex account": "Aggiungi account Plex",
+ "Kodi is coming in a later version. The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay).": "Kodi arriverà in una versione successiva. Il telefono deve poter raggiungere il server: a casa sullo stesso Wi-Fi, o ovunque con un indirizzo pubblico o una VPN (Plex può anche fare da ponte).",
+ "Asking Plex for a code…": "Richiesta del codice a Plex…",
+ "Couldn't reach Plex": "Impossibile raggiungere Plex",
+ "Go to plex.tv/link (on this phone or any computer), sign in to Plex and enter this code:": "Vai su plex.tv/link (da questo telefono o da un computer), accedi a Plex e inserisci questo codice:",
+ "Layby connects by itself as soon as you've entered it.": "Layby si collega da solo appena l'hai inserito.",
+ "Link your Plex account": "Collega il tuo account Plex",
+ "Open plex.tv/link": "Apri plex.tv/link",
+ "Signed in, but no Plex servers were found on this account": "Accesso fatto, ma su questo account non ci sono server Plex",
+ "Added: %1$s": "Aggiunti: %1$s",
+ "Plex refused the sign-in. Try again.": "Plex ha rifiutato l'accesso. Riprova.",
+ "Plex answered %1$s": "Plex ha risposto %1$s",
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Guarda e ascolta qui il tuo server Plex, Jellyfin o Emby. Sul telefono apri Layby › I miei media e accedi al tuo server."
 }

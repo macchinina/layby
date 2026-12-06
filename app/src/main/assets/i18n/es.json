@@ -732,5 +732,18 @@
  "Signed in to %1$s": "Sesión iniciada en %1$s",
  "Couldn't sign in": "No se pudo iniciar sesión",
  "Wrong username or password": "Usuario o contraseña incorrectos",
- "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "No se pudo conectar con el servidor. Revisa la dirección y que el móvil pueda llegar a él (misma Wi-Fi o dirección pública)."
+ "Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).": "No se pudo conectar con el servidor. Revisa la dirección y que el móvil pueda llegar a él (misma Wi-Fi o dirección pública).",
+ "Add Plex account": "Añadir cuenta de Plex",
+ "Kodi is coming in a later version. The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay).": "Kodi llegará en una versión posterior. El móvil tiene que llegar al servidor: en casa en la misma Wi-Fi, o en cualquier sitio con una dirección pública o una VPN (Plex también puede hacer de puente).",
+ "Asking Plex for a code…": "Pidiendo un código a Plex…",
+ "Couldn't reach Plex": "No se pudo conectar con Plex",
+ "Go to plex.tv/link (on this phone or any computer), sign in to Plex and enter this code:": "Ve a plex.tv/link (en este móvil o en un ordenador), inicia sesión en Plex y escribe este código:",
+ "Layby connects by itself as soon as you've entered it.": "Layby se conecta solo en cuanto lo escribas.",
+ "Link your Plex account": "Vincula tu cuenta de Plex",
+ "Open plex.tv/link": "Abrir plex.tv/link",
+ "Signed in, but no Plex servers were found on this account": "Sesión iniciada, pero esta cuenta no tiene servidores de Plex",
+ "Added: %1$s": "Añadidos: %1$s",
+ "Plex refused the sign-in. Try again.": "Plex rechazó el inicio de sesión. Inténtalo de nuevo.",
+ "Plex answered %1$s": "Plex respondió %1$s",
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Mira y escucha aquí tu servidor Plex, Jellyfin o Emby. En el móvil, abre Layby › Mis medios e inicia sesión en tu servidor."
 }

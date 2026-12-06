@@ -92,7 +92,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
         val servers = MediaServers.all(context)
         if (servers.isEmpty()) {
             listBox.addView(text(tr("My media"), 22f, bold = true))
-            listBox.addView(text(tr("Watch and listen to your own Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
+            listBox.addView(text(tr("Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
             return
         }
         // nowPlaying strip: music still playing in the background
