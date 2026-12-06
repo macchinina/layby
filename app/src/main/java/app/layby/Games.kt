@@ -50,7 +50,7 @@ object Games {
 
     /** Your name in the online lobby (letters, numbers and spaces, 3–16), and a random id that never changes. */
     fun onlineName(c: Context): String = Prefs.sp(c).getString("online_name", null) ?: ("Player " + onlineId(c).takeLast(3).uppercase())
-    fun setOnlineName(c: Context, n: String) = Prefs.sp(c).edit().putString("online_name", n).apply()
+    fun setOnlineName(c: Context, n: String) { Prefs.sp(c).edit().putString("online_name", n).apply(); Hub.nameChanged() }
     fun cleanName(n: String): String? = n.trim().replace(Regex("\\s+"), " ").takeIf { it.length in 3..16 && it.all { ch -> ch.isLetterOrDigit() || ch == ' ' } }
     fun onlineId(c: Context): String {
         val sp = Prefs.sp(c)
@@ -80,6 +80,8 @@ object GameInput {
         private set
     val stateListeners = mutableSetOf<() -> Unit>()
     var sendToCar: ((String) -> Unit)? = null
+    /** Set just before an online game starts with a friend: their online id, and whether we invite (true) or wait for their invite. */
+    var playWith: Pair<String, Boolean>? = null
 
     fun setPhoneState(json: String?) { phoneState = json; stateListeners.toList().forEach { it() } }
 
@@ -200,7 +202,10 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         GameInput.setPhoneState(null)
         GameInput.sendToCar = { json -> post { web?.evaluateJavascript("window.L&&L.fromPhone($json)", null) } }
         val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
-        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}")
+        val with = GameInput.playWith?.let { (id, host) -> "&with=${enc(id)}&host=${if (host) 1 else 0}" } ?: ""
+        GameInput.playWith = null
+        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}$with")
+        Hub.setBusy(true)
         GameInput.listeners += inputListener
         GameInput.setGame(g)
         GameNotify.show(context, g)
@@ -219,6 +224,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         GameInput.listeners -= inputListener
         GameInput.sendToCar = null
         GameInput.setPhoneState(null)
+        Hub.setBusy(false)
         if (GameInput.current != null) GameInput.setGame(null)
         GameNotify.hide(context)
     }

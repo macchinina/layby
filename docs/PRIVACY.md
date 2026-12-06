@@ -40,6 +40,11 @@ When you open **Games › Online**, Layby joins a live lobby so other players ca
 - You can block a player; the block list stays on your phone.
 - Leaving the Online screen takes you out of the lobby.
 
+**Friends.** While Layby is open on your phone or car screen, it is also connected to a live "who's online" list, so your friends can see you and ask you to play:
+- Everyone connected sees your **chosen name**, your **friend code** (8 characters made from your random player ID) and whether you're in a game. Nothing else, and nothing is stored: you disappear from the list a minute after you close Layby.
+- Your friends list (codes and names) is kept **only on your phone**.
+- A ping ("come and play") goes only to the friend you picked and shows as a notification. You can say "Not now".
+
 ## Layby Premium (3.0)
 
 Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, once, to check it. Nothing else is sent.

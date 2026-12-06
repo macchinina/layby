@@ -61,12 +61,21 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
         GameInput.rumble = { ms -> vibrate(ms) }
         applyGame()
         GameNotify.hide(this)
+        Hub.listeners += hubListener
+        Hub.onInvite = { showInvite(it) }
+        Hub.onReply = { from, ok ->
+            val name = Hub.peers[from]?.name ?: tr("Your friend")
+            Toast.makeText(this, if (ok) tr("%1\$s is joining the game", name) else tr("%1\$s can't play right now", name), Toast.LENGTH_LONG).show()
+        }
+        Hub.freshInvite()?.let { showInvite(it) }
     }
 
     override fun onPause() {
         GameInput.gameListeners -= gameListener
         GameInput.stateListeners -= stateListener
         GameInput.rumble = null
+        Hub.listeners -= hubListener
+        Hub.onInvite = null; Hub.onReply = null
         sm?.unregisterListener(this)
         GameInput.set(0f, 0f, false, false)
         super.onPause()
@@ -111,6 +120,103 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
                 if (n == null) Toast.makeText(this, tr("Use 3 to 16 letters or numbers"), Toast.LENGTH_LONG).show()
                 else { Games.setOnlineName(this, n); pad.invalidate() }
             }.setNegativeButton(tr("Cancel"), null).show()
+    }
+
+    private val hubListener: () -> Unit = { pad.invalidate() }
+    private var inviteDialog: androidx.appcompat.app.AlertDialog? = null
+
+    /** A friend's ping: accept starts the same online game; it connects you to them by itself. */
+    private fun showInvite(inv: Hub.Invite) {
+        val g = Games.byId(inv.game) ?: return
+        inviteDialog?.dismiss()
+        vibrate(120)
+        inviteDialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(tr("%1\$s wants to play", inv.fromName))
+            .setMessage(g.title)
+            .setPositiveButton(tr("Play")) { _, _ ->
+                if (GameInput.startOnCar == null) { Toast.makeText(this, tr("Open Layby on the car screen first, then answer again"), Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                if (!Premium.canPlay(this)) { Hub.answer(this, false); startGame(g); return@setPositiveButton }
+                Hub.answer(this, true)
+                GameInput.playWith = inv.fromId to false
+                startGame(g)
+            }
+            .setNegativeButton(tr("Not now")) { _, _ -> Hub.answer(this, false) }
+            .setOnCancelListener { Hub.answer(this, false) }
+            .show()
+    }
+
+    /** Tapping a friend: if they're online, pick a game and ping them; otherwise say so (and offer to remove). */
+    fun friendTapped(f: Friends.Friend) {
+        val peer = Hub.peerByCode(f.code)
+        when {
+            peer == null -> androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(f.name)
+                .setMessage(tr("Not online right now. Friends show as online while Layby is open on their phone or car.") + "\n\n" + tr("Friend code: %1\$s", Friends.pretty(f.code)))
+                .setPositiveButton(tr("OK"), null)
+                .setNeutralButton(tr("Remove friend")) { _, _ -> Friends.remove(this, f.code); pad.invalidate() }
+                .show()
+            peer.busy -> Toast.makeText(this, tr("%1\$s is playing right now. Try again in a bit.", peer.name), Toast.LENGTH_LONG).show()
+            else -> {
+                val games = Games.ALL.filter { it.genre == Game.ONLINE }
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(tr("Ask %1\$s to play", peer.name))
+                    .setItems(games.map { it.icon + "  " + it.title }.toTypedArray()) { _, i ->
+                        val g = games[i]
+                        if (GameInput.startOnCar == null) { Toast.makeText(this, tr("Open Layby on the car screen first, then pick the game again"), Toast.LENGTH_LONG).show(); return@setItems }
+                        if (!Premium.canPlay(this)) { startGame(g); return@setItems }
+                        Hub.ping(this, peer, g.id)
+                        GameInput.playWith = peer.id to true
+                        startGame(g)
+                        Toast.makeText(this, tr("Asked %1\$s. The game starts as soon as they say yes.", peer.name), Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton(tr("Cancel"), null)
+                    .show()
+            }
+        }
+    }
+
+    /** Add a friend: by their code, or pick someone who is online now. Shows your own code to share. */
+    fun addFriend() {
+        val pad16 = (16 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(pad16 * 3 / 2, pad16 / 2, pad16 * 3 / 2, 0) }
+        val mine = Friends.pretty(Friends.myCode(this))
+        box.addView(android.widget.TextView(this).apply { text = tr("Your friend code: %1\$s", mine); textSize = 18f; setTypeface(typeface, Typeface.BOLD) })
+        box.addView(android.widget.TextView(this).apply { text = tr("Share it with a friend, or type theirs below."); alpha = 0.7f })
+        val code = android.widget.EditText(this).apply { hint = "ABCD-1234"; isSingleLine = true; filters = arrayOf(android.text.InputFilter.AllCaps(), android.text.InputFilter.LengthFilter(9)) }
+        box.addView(code)
+        val online = Hub.peers.values.filter { !Friends.isFriend(this, it.code) }.sortedBy { it.name.lowercase() }.take(30)
+        var dialog: androidx.appcompat.app.AlertDialog? = null
+        if (online.isNotEmpty()) {
+            box.addView(android.widget.TextView(this).apply { text = tr("Online now · tap to add"); alpha = 0.7f; setPadding(0, pad16, 0, pad16 / 3) })
+            val list = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            online.forEach { p ->
+                list.addView(android.widget.TextView(this).apply {
+                    text = "🟢  " + p.name; textSize = 17f; setPadding(0, pad16 / 2, 0, pad16 / 2)
+                    setOnClickListener { Friends.add(this@ControllerActivity, p.code, p.name); Toast.makeText(this@ControllerActivity, tr("%1\$s added to your friends", p.name), Toast.LENGTH_SHORT).show(); pad.invalidate(); dialog?.dismiss() }
+                })
+            }
+            box.addView(android.widget.ScrollView(this).apply { addView(list) }, android.widget.LinearLayout.LayoutParams(-1, (180 * resources.displayMetrics.density).toInt()))
+        } else if (!Hub.connected) {
+            box.addView(android.widget.TextView(this).apply { text = tr("Connecting… people online will appear here."); alpha = 0.7f; setPadding(0, pad16, 0, 0) })
+        }
+        dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(tr("Add a friend"))
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setPositiveButton(tr("Add")) { _, _ ->
+                val c = Friends.clean(code.text.toString())
+                when {
+                    c == null -> Toast.makeText(this, tr("That isn't a friend code. It looks like ABCD-1234."), Toast.LENGTH_LONG).show()
+                    c == Friends.myCode(this) -> Toast.makeText(this, tr("That's your own code"), Toast.LENGTH_SHORT).show()
+                    else -> { val name = Hub.peerByCode(c)?.name ?: Friends.pretty(c); Friends.add(this, c, name); Toast.makeText(this, tr("%1\$s added to your friends", name), Toast.LENGTH_SHORT).show(); pad.invalidate() }
+                }
+            }
+            .setNeutralButton(tr("Share my code")) { _, _ ->
+                val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, tr("Play with me on Layby! My friend code is %1\$s (Games › Add friend).", mine))
+                startActivity(android.content.Intent.createChooser(i, tr("Share my code")))
+            }
+            .setNegativeButton(tr("Cancel"), null)
+            .show()
     }
 
     fun startGame(g: Game) {
@@ -256,7 +362,8 @@ class PadView(private val act: ControllerActivity) : View(act) {
     private var pickScroll = 0f
     private var pickMax = 0f
     private var pickDownY = 0f; private var pickLastY = 0f; private var pickDragging = false
-    private val pickRects = ArrayList<Pair<android.graphics.RectF, Game>>()
+    private val pickRects = ArrayList<Pair<android.graphics.RectF, Any>>() // Game, Friends.Friend or ADD
+    private val ADD = "add"
     private fun pickHeader() = height * 0.2f
 
     /** Up to [maxLines] lines of [text] in [width] (last one ends with … if it doesn't fit). */
@@ -275,6 +382,24 @@ class PadView(private val act: ControllerActivity) : View(act) {
         return out
     }
 
+    /** One picker tile: an icon in a soft circle, a title and up to two lines of text. */
+    private fun tile(c: Canvas, r: android.graphics.RectF, color: Int, icon: String, title: String, text: String) {
+        val th = r.height(); val tw = r.width(); val x = r.left; val ty = r.top
+        p.style = Paint.Style.FILL; p.color = color
+        c.drawRoundRect(r, th * 0.16f, th * 0.16f, p)
+        val ic = th * 0.36f; val icx = x + th * 0.5f; val icy = ty + th / 2
+        p.color = 0x33FFFFFF; c.drawCircle(icx, icy, ic, p)
+        t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
+        c.drawText(icon, icx, icy + ic * 0.38f, t)
+        val tx = x + th; val textW = tw - th - th * 0.12f
+        t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.2f
+        while (t.measureText(title) > textW && t.textSize > th * 0.12f) t.textSize *= 0.93f
+        c.drawText(title, tx, ty + th * 0.38f, t)
+        t.typeface = Typeface.DEFAULT; t.textSize = th * 0.12f; t.color = 0xDDFFFFFF.toInt()
+        wrap(text, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, tx, ty + th * 0.6f + k * th * 0.15f, t) }
+        t.typeface = Typeface.DEFAULT_BOLD
+    }
+
     private fun drawPicker(c: Canvas, w: Float, h: Float) {
         val land = w > h
         val cols = if (land) 4 else 2
@@ -286,6 +411,31 @@ class PadView(private val act: ControllerActivity) : View(act) {
         pickRects.clear()
         c.save(); c.clipRect(0f, pickHeader(), w, h)
         var y = pickHeader() + h * 0.01f - pickScroll
+        // Friends: who is online, and a tile to add one
+        run {
+            t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
+            val mine = Friends.all(context)
+            val n = mine.count { Hub.peerByCode(it.code) != null }
+            c.drawText(tr("Friends").uppercase() + if (n > 0) "  ·  " + tr("%1\$s online", n) else "", m, y + headH * 0.7f, t)
+            y += headH
+            val friends = mine.sortedWith(compareBy({ f -> Hub.peerByCode(f.code)?.let { if (it.busy) 1 else 0 } ?: 2 }, { it.name.lowercase() }))
+            val items: List<Any> = friends + ADD
+            items.forEachIndexed { i, it ->
+                val x = m + (i % cols) * (tw + gap); val ty = y + (i / cols) * (th + gap)
+                val r = android.graphics.RectF(x, ty, x + tw, ty + th)
+                pickRects.add(r to it)
+                if (it is Friends.Friend) {
+                    val peer = Hub.peerByCode(it.code)
+                    val (color, icon, line) = when {
+                        peer == null -> Triple(0xFF262935.toInt(), "💤", tr("Offline"))
+                        peer.busy -> Triple(0xFF5A4A12.toInt(), "🎮", tr("Playing"))
+                        else -> Triple(0xFF146B3A.toInt(), "🟢", tr("Online · tap to play"))
+                    }
+                    tile(c, r, color, icon, peer?.name ?: it.name, line)
+                } else tile(c, r, 0xFF1A2A4A.toInt(), "➕", tr("Add friend"), tr("Friend code %1\$s", Friends.pretty(Friends.myCode(context))))
+            }
+            y += ((items.size + cols - 1) / cols) * (th + gap) + h * 0.015f
+        }
         for (genre in Game.GENRES) {
             val games = Games.ALL.filter { it.genre == genre }
             if (games.isEmpty()) continue
@@ -296,22 +446,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
                 val x = m + (i % cols) * (tw + gap); val ty = y + (i / cols) * (th + gap)
                 val r = android.graphics.RectF(x, ty, x + tw, ty + th)
                 pickRects.add(r to g)
-                p.style = Paint.Style.FILL; p.color = g.color
-                c.drawRoundRect(r, th * 0.16f, th * 0.16f, p)
-                // icon in a soft circle on the left
-                val ic = th * 0.36f; val icx = x + th * 0.5f; val icy = ty + th / 2
-                p.color = 0x33FFFFFF; c.drawCircle(icx, icy, ic, p)
-                t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
-                c.drawText(g.icon, icx, icy + ic * 0.38f, t)
-                // title and a two-line description on the right
-                val tx = x + th; val textW = tw - th - th * 0.12f
-                val title = if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title
-                t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.2f
-                while (t.measureText(title) > textW && t.textSize > th * 0.12f) t.textSize *= 0.93f
-                c.drawText(title, tx, ty + th * 0.38f, t)
-                t.typeface = Typeface.DEFAULT; t.textSize = th * 0.12f; t.color = 0xDDFFFFFF.toInt()
-                wrap(g.blurb, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, tx, ty + th * 0.6f + k * th * 0.15f, t) }
-                t.typeface = Typeface.DEFAULT_BOLD
+                tile(c, r, g.color, g.icon, if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title, g.blurb)
             }
             y += ((games.size + cols - 1) / cols) * (th + gap) + h * 0.015f
         }
@@ -347,7 +482,10 @@ class PadView(private val act: ControllerActivity) : View(act) {
                 if (pickDragging) return
                 if (e.y < pickHeader() * 0.65f && e.x > width * 0.6f) { act.editOnlineName(); return }
                 if (e.y < pickHeader()) return
-                pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, g) -> act.vibrate(20); act.startGame(g) }
+                pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, item) ->
+                    act.vibrate(20)
+                    when (item) { is Game -> act.startGame(item); is Friends.Friend -> act.friendTapped(item); ADD -> act.addFriend() }
+                }
             }
         }
     }

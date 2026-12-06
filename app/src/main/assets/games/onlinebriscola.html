@@ -21,14 +21,21 @@ let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || 
 let mode = 'lobby', players = [], invite = null, outgoing = null, outAt = 0, blockMode = false, toast = '', toastT = 0;
 let goneT = null, room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
 const say = (s, t = 3) => { toast = s; toastT = t; phone(); };
+// Started from a friend's ping: the one who pinged invites as soon as the friend shows up; the friend accepts by itself.
+const WITH = Q.get('with'), HOST = Q.get('host') === '1'; let autoDone = false;
 
 const lobby = NET.channel('layby-lobby-briscola', ME.id, {
   onPresence(p) {
     players = Object.entries(p).filter(([k, m]) => k !== ME.id && !blocked.includes(k) && m && m.name).map(([k, m]) => ({ id: k, name: String(m.name).slice(0, 16), busy: m.status === 'busy' }));
-    players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name)); phone();
+    players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name));
+    const fr = WITH && HOST && !autoDone && mode === 'lobby' && players.find(x => x.id === WITH && !x.busy);
+    if (fr) { autoDone = true; outgoing = { id: fr.id, name: fr.name, room: ME.id.slice(0, 6) + Date.now().toString(36) }; mode = 'waiting'; outAt = 0;
+      lobby.broadcast('invite', { to: fr.id, from: ME.id, fromName: ME.name, game: 'briscola', room: outgoing.room }); }
+    phone();
   },
   onBroadcast(ev, m) {
     if (m.to !== ME.id || blocked.includes(m.from)) return;
+    if (ev === 'invite' && WITH && !HOST && m.from === WITH && mode === 'lobby') { lobby.broadcast('reply', { to: m.from, from: ME.id, ok: true }); startRoom(m.room, { id: m.from, name: m.fromName }, false); return; }
     if (ev === 'invite') { if (mode === 'lobby') { invite = m; mode = 'invite'; L.rumble(150); beep(660, 120, 'triangle'); phone(); } else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false }); }
     if (ev === 'cancel' && invite && invite.from === m.from) { invite = null; mode = 'lobby'; phone(); }
     if (ev === 'reply' && outgoing && m.from === outgoing.id) { if (m.ok) startRoom(outgoing.room, outgoing, true); else { say(f(T.declined, outgoing.name)); outgoing = null; mode = 'lobby'; phone(); } }

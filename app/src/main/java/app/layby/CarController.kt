@@ -69,6 +69,7 @@ object CarController {
             )
             display = created
             sessionStart = System.currentTimeMillis()
+            Hub.acquire(context, "car")
             Stats.track(context, "car_session_start", mapOf("width" to container.width, "height" to container.height))
             try {
                 val p = CarPresentation(context.applicationContext, created.display)
@@ -94,6 +95,7 @@ object CarController {
         ui?.let { u ->
             if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
             sessionStart = 0
+            Hub.release("car")
             Stats.flush(u.context)
         }
         CarMedia.stop()
