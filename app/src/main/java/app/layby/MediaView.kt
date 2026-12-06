@@ -33,8 +33,15 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
         playerOrNull = p; playerView.player = p
         p.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { report(paused = !isPlaying) }
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { stopReport(); queueIndex = p.currentMediaItemIndex; startReport() }
-            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) stopReport() }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return // play() reports the start itself
+                // The item that just ended (or was skipped): report it where it was left, so a finished episode counts as watched.
+                val old = queue.getOrNull(queueIndex); val s = queueServer
+                if (old != null && s != null && !ended) { removeCallbacks(progressTick)
+                    MediaServers.reportStopped(context, s, old.id, if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) old.runTicks / 10_000 else lastPos) }
+                ended = false; queueIndex = p.currentMediaItemIndex; startReport()
+            }
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED && !ended) { stopReport(); ended = true } }
         })
     }
 
@@ -42,6 +49,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     private data class Page(val server: MediaServers.Server?, val parent: MediaServers.Item?)
     private val stack = ArrayList<Page>()
     private var queue: List<MediaServers.Item> = emptyList(); private var queueIndex = 0; private var queueServer: MediaServers.Server? = null
+    private var ended = false; private var lastPos = 0L
     private val progressTick = object : Runnable { override fun run() { report(paused = playerOrNull?.isPlaying != true); postDelayed(this, 15_000) } }
 
     init {
@@ -65,6 +73,8 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     fun next() { playerOrNull?.takeIf { it.hasNextMediaItem() }?.seekToNextMediaItem() }
     fun previous() { playerOrNull?.seekToPreviousMediaItem() }
     fun pause() { if (playerOrNull?.isPlaying == true) playerOrNull?.pause() }
+    /** Leaving My media for another screen: a film stops (where you were is saved); music carries on. */
+    fun leave() { if (playerView.visibility == VISIBLE && queue.getOrNull(queueIndex)?.let { isAudio(it) } != true) back() }
 
     /** Back: player → list, then up one page. False when at the top. */
     fun back(): Boolean {
@@ -110,7 +120,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
         Net.io.execute {
             try {
                 if (parent == null) {
-                    val resume = MediaServers.resume(context, s); val next = MediaServers.nextUp(context, s)
+                    val resume = try { MediaServers.resume(context, s) } catch (e: Exception) { emptyList() }; val next = MediaServers.nextUp(context, s)
                     val latest = MediaServers.latest(context, s); val libs = MediaServers.libraries(context, s)
                     post {
                         if (stack.lastOrNull() != page) return@post
@@ -152,7 +162,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     private fun play(s: MediaServers.Server, list: List<MediaServers.Item>, index: Int) {
         if (list.isEmpty()) return
         stopReport()
-        queue = list; queueIndex = index; queueServer = s
+        queue = list; queueIndex = index; queueServer = s; ended = false
         val p = player
         p.setMediaItems(list.map { MediaItem.Builder().setUri(MediaServers.streamUrl(s, it)).setMediaId(it.id)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(it.name).setArtist(it.sub).build()).build() }, index,
@@ -163,12 +173,13 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
         startReport()
     }
 
-    private fun startReport() { val s = queueServer ?: return; val it = queue.getOrNull(queueIndex) ?: return
+    private fun startReport() { val s = queueServer ?: return; val it = queue.getOrNull(queueIndex) ?: return; ended = false
         MediaServers.reportStart(context, s, it.id, playerOrNull?.currentPosition ?: 0); removeCallbacks(progressTick); postDelayed(progressTick, 15_000) }
     private fun report(paused: Boolean) { val s = queueServer ?: return; val it = queue.getOrNull(queueIndex) ?: return; val p = playerOrNull ?: return
+        if (ended) return; lastPos = p.currentPosition
         MediaServers.reportProgress(context, s, it.id, p.currentPosition, paused) }
     private fun stopReport() { val s = queueServer ?: return; val it = queue.getOrNull(queueIndex) ?: return; val p = playerOrNull ?: return
-        removeCallbacks(progressTick); MediaServers.reportStopped(context, s, it.id, p.currentPosition) }
+        removeCallbacks(progressTick); if (ended) return; ended = true; MediaServers.reportStopped(context, s, it.id, p.currentPosition) }
 
     // ---------- pieces ----------
     private fun posterRow(s: MediaServers.Server, list: List<MediaServers.Item>): View {

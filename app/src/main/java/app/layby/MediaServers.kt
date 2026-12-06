@@ -12,6 +12,8 @@ import java.net.URL
  * "My media": your own Jellyfin or Emby server (they share the same API). You sign in once on the phone;
  * Layby keeps the server address, your user id and an access token (never the password) on the phone.
  */
+class AuthError(msg: String) : IllegalStateException(msg)
+
 object MediaServers {
     const val JELLYFIN = "jellyfin"; const val EMBY = "emby"; const val PLEX = "plex"; const val KODI = "kodi"
     private const val KEY = "media_servers"
@@ -57,7 +59,7 @@ object MediaServers {
         try {
             body?.let { b -> conn.outputStream.use { it.write(b.toString().toByteArray()) } }
             val code = conn.responseCode
-            if (code == 401 || code == 403) throw IllegalStateException(tr("Wrong username or password"))
+            if (code == 401 || code == 403) throw AuthError(tr("Wrong username or password"))
             if (code !in 200..299) throw IllegalStateException(tr("The server answered %1\$s", code))
             return (conn.inputStream ?: return "").bufferedReader().readText()
         } finally { conn.disconnect() }
@@ -78,7 +80,7 @@ object MediaServers {
                 val s = Server(java.util.UUID.randomUUID().toString(), kind, name.ifBlank { Uri.parse(base).host ?: base }, b, uid, token, user)
                 save(c, all(c).filter { !(it.url == b && it.userId == uid) } + s)
                 return s
-            } catch (e: IllegalStateException) { throw e } catch (e: Exception) { last = e }
+            } catch (e: AuthError) { throw e } catch (e: Exception) { last = e }
         }
         throw IllegalStateException(tr("Couldn't reach the server. Check the address and that the phone can reach it (same Wi-Fi, or a public address).") + (last?.message?.let { "\n($it)" } ?: ""))
     }
@@ -214,7 +216,9 @@ object Plex {
     fun list(c: Context, s: MediaServers.Server, path: String): List<MediaServers.Item> {
         val mc = container(c, s, path)
         val md = mc.optJSONArray("Metadata") ?: return emptyList()
-        return (0 until md.length()).map { md.getJSONObject(it) }.map { m ->
+        return (0 until md.length()).map { md.getJSONObject(it) }.filter { m ->
+            m.optString("type") in listOf("show", "season", "artist", "album", "collection") || m.optJSONArray("Media") != null
+        }.map { m ->
             val type = m.optString("type")
             val part = m.optJSONArray("Media")?.optJSONObject(0)?.optJSONArray("Part")?.optJSONObject(0)?.optString("key")
             val folder = type in listOf("show", "season", "artist", "album", "collection")

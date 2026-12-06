@@ -14,7 +14,7 @@ loop(dt => {
     if (Math.random() < dt * (0.8 + dist / 3000)) cars.push({ x: [-0.66, 0, 0.66][Math.random() * 3 | 0] + (Math.random() - .5) * 0.2, y: -0.2, v: 0.1 + Math.random() * 0.2, c: ['#ffd23f', '#4dd2ff', '#b06bff', '#ff8c42'][Math.random() * 4 | 0] });
     for (const c of cars) c.y += (speed - c.v) * dt * 1.6;
     cars = cars.filter(c => c.y < 1.3 && c.y > -0.4);
-    for (const c of cars) if (Math.abs(c.y - 0.82) < 0.11 && Math.abs(c.x - px) < 0.2) { over = true; best = L.best('racer', Math.round(dist)); beep(110, 500, 'sawtooth', 0.1); L.rumble(400); }
+    for (const c of cars) if (!over && Math.abs(c.y - 0.82) < 0.11 && Math.abs(c.x - px) < 0.2) { over = true; best = L.best('racer', Math.round(dist)); beep(110, 500, 'sawtooth', 0.1); L.rumble(400); }
   }
   // draw: road in the middle, grass sides
   ctx.fillStyle = '#0f3d1e'; ctx.fillRect(0, 0, W, H);

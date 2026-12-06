@@ -11,7 +11,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
-/** My media on the phone: sign in to your Jellyfin or Emby server once; the car uses the same sign-in. */
+/** My media on the phone: add your Plex account, Jellyfin, Emby or Kodi once; the car uses the same sign-in. */
 class MediaServersActivity : AppCompatActivity() {
     private lateinit var ui: PhoneUi
     private lateinit var col: LinearLayout
@@ -23,7 +23,7 @@ class MediaServersActivity : AppCompatActivity() {
         ui = PhoneUi(this)
         val page = ui.page()
         page.addView(ui.note(tr("Your own media server on the car: continue watching, films, series and music, played in Layby's own player. ") +
-            tr("Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password.")))
+            tr("Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password (Kodi has no tokens, so its password stays on this phone).")))
         if (!Premium.unlocked(this)) page.addView(ui.bigButton(tr("My media is part of Layby Premium"), PhoneUi.BLUE, filled = false) {
             startActivity(Intent(this, PremiumActivity::class.java))
         }, ui.lp(12))
@@ -40,7 +40,7 @@ class MediaServersActivity : AppCompatActivity() {
         col.addView(u.section(tr("Your servers")))
         val card = u.card()
         val list = MediaServers.all(this)
-        if (list.isEmpty()) u.addRow(card, u.row(u.icon(emoji = "🎬"), tr("No servers yet"), tr("Add your Jellyfin or Emby server below")))
+        if (list.isEmpty()) u.addRow(card, u.row(u.icon(emoji = "🎬"), tr("No servers yet"), tr("Add your Plex, Jellyfin, Emby or Kodi below")))
         list.forEach { s ->
             u.addRow(card, u.row(u.icon(emoji = when (s.kind) { MediaServers.EMBY -> "🟢"; MediaServers.PLEX -> "🟠"; MediaServers.KODI -> "🔵"; else -> "🟣" }), s.name, "${s.kindName} · ${s.user} · ${s.url}", null,
                 u.pill(tr("Remove"), PhoneUi.RED) { MediaServers.remove(this, s.id); render() }))
@@ -85,7 +85,7 @@ class MediaServersActivity : AppCompatActivity() {
         Net.io.execute {
             val pin = try { Plex.newPin(this) } catch (e: Exception) { runOnUiThread { toast(e.message ?: tr("Couldn't reach Plex")) }; return@execute }
             runOnUiThread {
-                var done = false
+                val stop = java.util.concurrent.atomic.AtomicBoolean(false)
                 val msg = android.widget.TextView(this).apply {
                     text = pin.code; textSize = 40f; letterSpacing = 0.3f; gravity = android.view.Gravity.CENTER
                     setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD); setPadding(0, ui.dp(16), 0, ui.dp(8))
@@ -96,22 +96,23 @@ class MediaServersActivity : AppCompatActivity() {
                     addView(android.widget.TextView(this@MediaServersActivity).apply { text = tr("Layby connects by itself as soon as you've entered it.") }) }
                 val dlg = AlertDialog.Builder(this).setTitle(tr("Link your Plex account")).setView(box)
                     .setPositiveButton(tr("Open plex.tv/link"), null)
-                    .setNegativeButton(tr("Cancel")) { _, _ -> done = true }.create()
+                    .setNegativeButton(tr("Cancel")) { _, _ -> stop.set(true) }.create()
                 dlg.setOnShowListener {
                     dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://plex.tv/link"))) } catch (e: Exception) {}
                     }
                 }
-                dlg.setOnDismissListener { done = true }
+                dlg.setOnDismissListener { stop.set(true) }
                 dlg.show()
                 Net.io.execute {
                     val until = System.currentTimeMillis() + 10 * 60_000
-                    while (!done && System.currentTimeMillis() < until) {
+                    while (!stop.get() && System.currentTimeMillis() < until) {
                         Thread.sleep(2500)
                         val token = try { Plex.checkPin(this, pin) } catch (e: Exception) { null } ?: continue
+                        if (stop.getAndSet(true)) return@execute
                         val res = try { Result.success(Plex.addServers(this, token)) } catch (e: Exception) { Result.failure(e) }
                         runOnUiThread {
-                            done = true; dlg.dismiss()
+                            if (!isFinishing) dlg.dismiss()
                             res.onSuccess { if (it.isEmpty()) toast(tr("Signed in, but no Plex servers were found on this account")) else toast(tr("Added: %1\$s", it.joinToString { s -> s.name })); render() }
                                 .onFailure { toast(it.message ?: tr("Couldn't reach Plex")) }
                         }

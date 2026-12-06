@@ -759,5 +759,9 @@
  "Season %1$s": "Stagione %1$s",
  "High scores": "Classifiche",
  "The world's best at Snake and Tilt racer: today, this week, month and year.": "I migliori al mondo a Snake e Corsa inclinata: oggi, questa settimana, mese e anno.",
- "Put my Snake and racer scores on the world high scores": "Metti i miei punteggi di Snake e della corsa nelle classifiche mondiali"
+ "Put my Snake and racer scores on the world high scores": "Metti i miei punteggi di Snake e della corsa nelle classifiche mondiali",
+ "My media (Plex, Jellyfin, Emby and Kodi on the car) is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium.": "I miei media (Plex, Jellyfin, Emby e Kodi in auto) sono un grazie per chi sostiene Layby: sul telefono apri Layby › Aiuto e impostazioni › Layby Premium.",
+ "Plex, Jellyfin, Emby and Kodi": "Plex, Jellyfin, Emby e Kodi",
+ "Add your Plex, Jellyfin, Emby or Kodi below": "Aggiungi qui sotto Plex, Jellyfin, Emby o Kodi",
+ "Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password (Kodi has no tokens, so its password stays on this phone).": "Film e serie si vedono da fermi; la musica anche in movimento. Layby conserva sul telefono solo l'indirizzo del server e un token di accesso, mai la password (Kodi non ha token, quindi la sua password resta su questo telefono)."
 }

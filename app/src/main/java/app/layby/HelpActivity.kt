@@ -236,6 +236,8 @@ object Diagnostics {
 /** Backup of every setting file as one zip. Sign-ins (cookies) live elsewhere and stay out. */
 object Backup {
     private const val PREFS_FILE = "carhub.xml"
+    private val SERVERS = Regex("""<string name="media_servers">[^<]*</string>""")
+    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
     private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
 
     /** Layby's own settings only: not the update check, nor files Android's browser or Google libraries keep. */
@@ -248,7 +250,10 @@ object Backup {
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry("layby-backup.txt")); zip.write("Layby ${Updates.current(c)}".toByteArray()); zip.closeEntry()
                 dir(c).listFiles { f -> keep(f.name) }?.forEach { f ->
-                    zip.putNextEntry(ZipEntry("prefs/" + f.name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+                    zip.putNextEntry(ZipEntry("prefs/" + f.name))
+                    // My media sign-ins (tokens, Kodi's password) stay on the phone, like the VPN logins.
+                    if (f.name == PREFS_FILE) zip.write(f.readText().replace(SERVERS, "").toByteArray()) else f.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
                 }
             }
         }
@@ -273,11 +278,15 @@ object Backup {
             dir(c).mkdirs()
             // Each phone keeps its own online player ID (friend code): two phones with the same one could never see each other.
             val myId = Prefs.sp(c).getString("online_id", null)
+            val myServers = Prefs.sp(c).getString("media_servers", null)
             files.forEach { (n, b) ->
                 var bytes = b
                 if (n == PREFS_FILE) {
                     val xml = String(b, Charsets.UTF_8)
-                    val cleaned = xml.replace(Regex("""<string name="online_id">[^<]*</string>"""), if (myId != null) "<string name=\"online_id\">$myId</string>" else "")
+                    var cleaned = xml.replace(Regex("""<string name="online_id">[^<]*</string>"""), if (myId != null) "<string name=\"online_id\">$myId</string>" else "")
+                    // Keep the servers already added on this phone.
+                    cleaned = cleaned.replace(SERVERS, "")
+                    if (myServers != null) cleaned = cleaned.replace("</map>", "    <string name=\"media_servers\">${esc(myServers)}</string>\n</map>")
                     bytes = cleaned.toByteArray(Charsets.UTF_8)
                 }
                 File(dir(c), n).writeBytes(bytes)

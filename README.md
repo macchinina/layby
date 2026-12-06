@@ -101,7 +101,8 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
   backup and restore.
 - **The song's video on the Spotify screen** now fills its area and is controlled by Play/Pause and the car's buttons.
 - **Retro console** (Premium): play NES, Game Boy, Game Boy Color and Game Boy Advance games you own, with the phone (or a gamepad) as the controller. Layby includes no games.
-- **Plex** in the services list; Jellyfin and Emby via "Add any website".
+- **My media** (Premium): your own Plex, Jellyfin, Emby or Kodi library on the car, played in Layby's player, with Continue watching kept in step.
+- **World high scores** for Snake and Tilt racer: today, this week, this month and this year.
 
 ## Privacy
 

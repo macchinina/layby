@@ -756,7 +756,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         videos.start()
     }
 
-    /** My media: your Jellyfin or Emby server (Premium). */
+    /** My media: your Plex, Jellyfin, Emby or Kodi library (Premium). */
     private fun mediaTile(): View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
@@ -769,7 +769,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun showMedia() {
         if (!Premium.unlocked(context)) {
             showGames()
-            games.showLocked(tr("My media (Jellyfin and Emby on the car) is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
+            games.showLocked(tr("My media (Plex, Jellyfin, Emby and Kodi on the car) is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
             return
         }
         Stats.track(context, "feature_open", mapOf("feature" to "my_media"))
@@ -792,6 +792,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Leaving My media: video stops, music keeps playing until you pause it. */
     private fun hideMedia() {
         if (media.visibility != VISIBLE) return
+        media.leave()
         media.visibility = GONE
     }
 
