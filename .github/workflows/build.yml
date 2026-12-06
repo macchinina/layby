@@ -62,8 +62,7 @@ jobs:
         continue-on-error: true
         run: |
           ./gradlew lintRelease -Dlint.baselines.continue=true || true
-          f=$(ls app/build/reports/lint-results-release.txt 2>/dev/null || ls app/build/intermediates/lint_intermediate_text_report/release/*/lint-results-release.txt 2>/dev/null | head -1)
-          echo "=== LINT REPORT ==="; cat $f || find app/build -name 'lint-results*' 
+          echo "=== LINT REPORT ==="; cat app/lint.txt || find app -name 'lint*.txt' -o -name 'lint-results*' 
 
       - uses: actions/upload-artifact@v4
         with: { name: Layby-apk, path: 'Layby-*.apk' }

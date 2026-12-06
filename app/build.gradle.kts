@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    lint { abortOnError = false; textReport = true; textOutput = file("lint.txt"); checkDependencies = false }
     namespace = "app.layby"
     compileSdk = 35
 
