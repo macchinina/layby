@@ -22,8 +22,8 @@ object SaverLibrary {
     }
 
     val TIMES = listOf("any" to "Any time", "day" to "Day", "golden" to "Sunrise and sunset", "night" to "Night")
-    fun timeLabel(t: String) = TIMES.firstOrNull { it.first == t }?.second ?: "Any time"
-    fun phaseLabel(p: Phase) = when (p) { Phase.DAY -> "Day"; Phase.GOLDEN -> "Sunrise and sunset"; Phase.NIGHT -> "Night" }
+    fun timeLabel(t: String) = tr(TIMES.firstOrNull { it.first == t }?.second ?: "Any time")
+    fun phaseLabel(p: Phase) = tr(when (p) { Phase.DAY -> "Day"; Phase.GOLDEN -> "Sunrise and sunset"; Phase.NIGHT -> "Night" })
 
     fun builtIn(p: Phase): List<Clip> = when (p) {
         Phase.DAY -> ScreensaverView.DAY; Phase.GOLDEN -> ScreensaverView.GOLDEN; Phase.NIGHT -> ScreensaverView.NIGHT

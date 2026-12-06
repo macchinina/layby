@@ -203,7 +203,7 @@ class MainActivity : AppCompatActivity() {
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_shield), tr("Help & settings"),
             tr("Block ads, Spotify lyrics, Android Auto setup, report a problem, beta, backup"), { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
         list.addView(help)
-        list.addView(u.note("In the car, the picture is hidden while the car is moving; sound keeps playing."))
+        list.addView(u.note(tr("In the car, the picture is hidden while the car is moving; sound keeps playing.")))
     }
 
     /** Once, after the update that added statistics: say what's collected, with a way to turn it off. */

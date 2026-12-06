@@ -305,7 +305,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private fun renderPanel() {
         if (!browsing) return
         tabs.removeAllViews()
-        listOf(TAB_QUEUE to "Up next", TAB_LIBRARY to "Your library", TAB_SEARCH to "Search").forEach { (id, label) ->
+        listOf(TAB_QUEUE to tr("Up next"), TAB_LIBRARY to tr("Your library"), TAB_SEARCH to tr("Search")).forEach { (id, label) ->
             tabs.addView(chip(label, id == tab) { tab = id; if (id == TAB_LIBRARY && browserState == 0) connectLibrary(); renderPanel() },
                 LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(8) })
         }

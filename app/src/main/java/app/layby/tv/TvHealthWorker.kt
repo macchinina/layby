@@ -1,5 +1,7 @@
 package app.layby.tv
 
+import app.layby.tr
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -39,16 +41,16 @@ class TvHealthWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
             val failures = if (st.ok) 0 else (old?.failures ?: 0) + 1
             TvSources.setStatus(c, s.id, st.copy(failures = failures, channels = old?.channels ?: 0, hasEpg = old?.hasEpg ?: false))
 
-            if (failures == 3) notify(c, "fail-${s.id}", "Source $letter (${s.name}) isn't working",
-                "It failed 3 checks in a row. Layby is using your other sources meanwhile.")
+            if (failures == 3) notify(c, "fail-${s.id}", tr("Source %1\$s (%2\$s) isn't working", letter, s.name),
+                tr("It failed 3 checks in a row. Layby is using your other sources meanwhile."))
             if (st.expiresAt > 0) {
                 val days = ((st.expiresAt - System.currentTimeMillis()) / 86_400_000L).toInt()
                 for (threshold in listOf(7, 1)) {
                     val flag = "exp-${s.id}-$threshold-${st.expiresAt}"
                     if (days in 0..threshold && !Prefs.sp(c).getBoolean(flag, false)) {
                         Prefs.sp(c).edit().putBoolean(flag, true).apply()
-                        notify(c, flag, "Source $letter (${s.name}) expires in ${if (days == 0) "less than a day" else "$days days"}",
-                            "Renew it to keep your backups. When it expires, the next source takes over.")
+                        notify(c, flag, if (days == 0) tr("Source %1\$s (%2\$s) expires in less than a day", letter, s.name) else tr("Source %1\$s (%2\$s) expires in %3\$s days", letter, s.name, days),
+                            tr("Renew it to keep your backups. When it expires, the next source takes over."))
                         break
                     }
                 }

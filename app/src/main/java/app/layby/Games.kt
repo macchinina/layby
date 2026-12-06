@@ -209,7 +209,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     }
 
     fun stopGame() {
-        web?.apply { loadUrl("about:blank"); visibility = GONE }
+        // Online games say goodbye first, so the other player isn't left waiting.
+        web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; postDelayed({ if (!playing) w.loadUrl("about:blank") }, 250) }
         GameInput.listeners -= inputListener
         GameInput.sendToCar = null
         GameInput.setPhoneState(null)

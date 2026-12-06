@@ -184,7 +184,7 @@ class TvPlayer(
                 if (channel !== ch || parked) return@post
                 if (busy.isNotEmpty() && inUseRetries < 12) {
                     inUseRetries++
-                    onStatus("Account in use on playlist ${busy.joinToString(", ")}. Usually your previous stream, still counted by the provider; it frees up within a few minutes. Trying again in 20 s…")
+                    onStatus(tr("Account in use on playlist %1\$s. Usually your previous stream, still counted by the provider; it frees up within a few minutes. Trying again in 20 s…", busy.joinToString(", ")))
                     Net.main.postDelayed(retryAll, 20_000)
                 } else {
                     val why = reasons.entries.joinToString(" · ") { "${TvSources.letter(ctx, it.key)}: ${it.value}" }

@@ -113,7 +113,7 @@ class HelpActivity : AppCompatActivity() {
             "\"Android could not parse this APK\"" to "The file was incomplete or the wrong one. Download it again, wait until it's finished (about 8 MB), and pick it from Downloads.",
             "Sound but no picture?" to "Layby draws with Android Auto's own screen, so it works on Android 15 and 16. If the screen stays black, open Layby on the phone once, then reconnect the car.",
             "Picture hidden while driving" to "That's on purpose: the picture only shows when the car is parked. Sound and the steering-wheel buttons keep working.",
-        ).forEach { (t, d) -> u.addRow(steps, u.row(null, t, d)) }
+        ).forEach { (t, d) -> u.addRow(steps, u.row(null, tr(t), tr(d))) }
         page.addView(steps)
 
         // ---- Problems ----

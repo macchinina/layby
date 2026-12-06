@@ -68,7 +68,7 @@ class PhoneTvActivity : AppCompatActivity() {
             })
             val (msg, color) = when {
                 status == null -> tr("Not checked yet") to P.MUTED
-                status.ok && status.message.startsWith("Account working") -> status.message to P.AMBER
+                status.ok && status.message.startsWith(tr("Account working · channel list didn't refresh (%1\$s), using the saved one", "").substringBefore(" · ")) -> status.message to P.AMBER
                 status.ok && status.message.startsWith("Working via") -> status.message to P.GREEN
                 status.ok -> "Working" to P.GREEN
                 else -> status.message to P.RED
@@ -189,7 +189,7 @@ class PhoneTvActivity : AppCompatActivity() {
      */
     private fun backupsDialog(s: SourceCfg) {
         val box = EditText(this).apply {
-            hint = "One per line, for example:\nhttp://backup1.example.com:8080\nbackup2.example.net"
+            hint = tr("One per line, for example:") + "\nhttp://backup1.example.com:8080\nbackup2.example.net"
             setText(s.mirrors.joinToString("\n"))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             minLines = 6; maxLines = 14; gravity = Gravity.TOP
@@ -245,7 +245,7 @@ class PhoneTvActivity : AppCompatActivity() {
 
     /** Step 1: all channels, some countries, or specific channels. A new playlist loads when this is done. */
     private fun chooseFilter(s: SourceCfg, isNew: Boolean) {
-        val labels = arrayOf("All channels", "Only some countries…", "Only specific channels…")
+        val labels = arrayOf(tr("All channels"), tr("Only some countries…"), tr("Only specific channels…"))
         val modes = arrayOf("all", "countries", "channels")
         var done = false
         val finishNew = { if (isNew && !done) { done = true; TvRepo.refresh(this); toast(tr("Added. Loading channels…")) } }
@@ -311,16 +311,16 @@ class PhoneTvActivity : AppCompatActivity() {
     private fun addSourceDialog() {
         val name = EditText(this).apply { hint = tr("Name (e.g. Main)") }
         val types = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val m3u = RadioButton(this).apply { text = tr("M3U link"); id = 1; isChecked = true }
-        val xt = RadioButton(this).apply { text = tr("Xtream login"); id = 2 }
+        val m3u = RadioButton(this).apply { text = tr("M3U link"); id = android.view.View.generateViewId(); isChecked = true }
+        val xt = RadioButton(this).apply { text = tr("Xtream login"); id = android.view.View.generateViewId() }
         types.addView(m3u); types.addView(xt)
         val url = EditText(this).apply { hint = tr("Playlist link (http…)"); inputType = InputType.TYPE_TEXT_VARIATION_URI }
         val user = EditText(this).apply { hint = tr("Username"); visibility = android.view.View.GONE }
         val pass = EditText(this).apply { hint = tr("Password"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; visibility = android.view.View.GONE }
         val epg = EditText(this).apply { hint = tr("TV guide link (optional)") }
         types.setOnCheckedChangeListener { _, id ->
-            val x = id == 2
-            url.hint = if (x) "Server address (http://…:port)" else tr("Playlist link (http…)")
+            val x = id == xt.id
+            url.hint = if (x) tr("Server address (http://…:port)") else tr("Playlist link (http…)")
             user.visibility = if (x) android.view.View.VISIBLE else android.view.View.GONE
             pass.visibility = user.visibility
         }

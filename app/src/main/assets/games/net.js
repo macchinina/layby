@@ -9,10 +9,12 @@ const NET = {
     this.ws.onopen = () => {
       this.open = true; this.status('online');
       this._hb = setInterval(() => this.send({ topic: 'phoenix', event: 'heartbeat', payload: {} }), 25000);
+      // Joins and presence are redone per channel below; channel messages wait for their channel's join.
+      this._queue = this._queue.filter(m => m.topic === 'phoenix' ? false : !m.topic.startsWith('realtime:'));
       for (const ch of Object.values(this.channels)) ch._join();
       this._queue.splice(0).forEach(m => this.send(m));
     };
-    this.ws.onclose = () => { this.open = false; clearInterval(this._hb); this.status('offline'); setTimeout(() => this.connect(), 3000); };
+    this.ws.onclose = () => { this.open = false; for (const ch of Object.values(this.channels)) ch.joined = false; clearInterval(this._hb); this.status('offline'); setTimeout(() => this.connect(), 3000); };
     this.ws.onerror = () => {};
     this.ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch (_) { return; }
@@ -29,13 +31,19 @@ const NET = {
   channel(name, key, handlers) {
     const topic = 'realtime:' + name;
     const ch = {
-      topic, key, handlers, joinRef: null, presence: {}, meta: null,
+      topic, key, handlers, joinRef: null, presence: {}, meta: null, joined: false, pending: [],
       _join() {
+        this.joined = false;
         this.joinRef = NET.send({ topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: this.key }, private: false } } });
         this.joinRefSent = this.joinRef;
       },
       _msg(m) {
-        if (m.event === 'phx_reply' && m.ref === this.joinRefSent && m.payload && m.payload.status === 'ok') { if (this.meta) this.track(this.meta); if (handlers.onJoined) handlers.onJoined(); }
+        if (m.event === 'phx_reply' && m.ref === this.joinRefSent && m.payload && m.payload.status === 'ok') {
+          this.joined = true;
+          if (this.meta) this.track(this.meta);
+          this.pending.splice(0).forEach(([ev, p]) => this.broadcast(ev, p));
+          if (handlers.onJoined) handlers.onJoined();
+        }
         else if (m.event === 'broadcast' && m.payload) { if (handlers.onBroadcast) handlers.onBroadcast(m.payload.event, m.payload.payload || {}); }
         else if (m.event === 'presence_state') { this.presence = {}; for (const [k, v] of Object.entries(m.payload || {})) if (v.metas && v.metas.length) this.presence[k] = v.metas[v.metas.length - 1]; this._p(); }
         else if (m.event === 'presence_diff') {
@@ -45,9 +53,12 @@ const NET = {
         }
       },
       _p() { if (handlers.onPresence) handlers.onPresence(this.presence); },
-      broadcast(event, payload) { NET.send({ topic, event: 'broadcast', join_ref: this.joinRef, payload: { type: 'broadcast', event, payload } }); },
-      track(meta) { this.meta = meta; NET.send({ topic, event: 'presence', join_ref: this.joinRef, payload: { type: 'presence', event: 'track', payload: meta } }); },
-      leave() { NET.send({ topic, event: 'phx_leave', join_ref: this.joinRef, payload: {} }); delete NET.channels[topic]; },
+      broadcast(event, payload) {
+        if (!this.joined) { this.pending.push([event, payload]); if (this.pending.length > 50) this.pending.shift(); return; }
+        NET.send({ topic, event: 'broadcast', join_ref: this.joinRef, payload: { type: 'broadcast', event, payload } });
+      },
+      track(meta) { this.meta = meta; if (!this.joined) return; NET.send({ topic, event: 'presence', join_ref: this.joinRef, payload: { type: 'presence', event: 'track', payload: meta } }); },
+      leave() { if (this.joined) NET.send({ topic, event: 'phx_leave', join_ref: this.joinRef, payload: {} }); delete NET.channels[topic]; },
     };
     this.channels[topic] = ch;
     this.connect();

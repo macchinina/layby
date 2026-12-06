@@ -187,7 +187,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
 
     private fun openRecording(r: Recording) {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(r.uri), "video/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try { startActivity(Intent.createChooser(i, "Play recording with")) }
+        try { startActivity(Intent.createChooser(i, tr("Play recording with"))) }
         catch (e: ActivityNotFoundException) { toast(tr("No video player app found. VLC works well.")) }
     }
 

@@ -19,7 +19,7 @@ const pts = c => POINTS[c.r] || 0;
 let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || '[]'); } catch (_) {}
 
 let mode = 'lobby', players = [], invite = null, outgoing = null, outAt = 0, blockMode = false, toast = '', toastT = 0;
-let room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
+let goneT = null, room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
 const say = (s, t = 3) => { toast = s; toastT = t; phone(); };
 
 const lobby = NET.channel('layby-lobby-briscola', ME.id, {
@@ -41,21 +41,24 @@ function startRoom(id, other, host) {
   mode = 'playing'; invite = null; outgoing = null; status('busy'); isHost = host; seen = false; leaderNext = 'host';
   opp = { id: other.id, name: other.name }; again = { me: false, them: false }; V = null;
   room = NET.channel('layby-bris-' + id, ME.id, {
-    onJoined() { if (isHost) setTimeout(() => { if (!G) newGame(); }, 800); else room.broadcast('ready', {}); },
+    onJoined() { if (isHost) { if (G) sync(); else setTimeout(() => { if (!G) newGame(); }, 800); } else room.broadcast('ready', {}); },
     onBroadcast(ev, m) {
-      if (ev === 'ready' && isHost && !G) newGame();
+      if (ev === 'ready' && isHost) { if (G) sync(); else newGame(); } // also after the guest's signal drop: send the table again
       if (ev === 'state' && !isHost) { V = m; mode = V.over ? 'over' : 'playing'; if (V.sound) beep(V.sound, 70); phone(); }
       if (ev === 'play' && isHost) playCard('guest', m.i);
       if (ev === 'again') { again.them = true; if (again.me) { if (isHost) newGame(); } else say(f(T.wants, opp.name), 6); }
       if (ev === 'bye') oppLeft();
     },
-    onPresence(p) { if (p[opp.id]) seen = true; else if (seen) oppLeft(); },
+    onPresence(p) {
+      if (p[opp.id]) { seen = true; clearTimeout(goneT); goneT = null; }
+      else if (seen && !goneT) goneT = setTimeout(() => { goneT = null; if (room && !room.presence[opp.id]) oppLeft(); }, 20000); // a short signal drop is not leaving
+    },
   });
   room.track({ name: ME.name });
   phone();
 }
 function oppLeft() { if (mode !== 'playing' && mode !== 'over') return; mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
-function toLobby() { if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
+function toLobby() { clearTimeout(goneT); goneT = null; if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
 
 // ---- the dealer (challenger's side)
 function newGame() {
@@ -173,4 +176,5 @@ loop(dt => {
   }
   if (toastT > 0) txt(toast, W / 2, H * 0.86, u * 3.4, '#ffd23f');
 });
+window.onLaybyExit = () => { try { if (room) toLobby(); } catch (_) {} };
 </script></body></html>

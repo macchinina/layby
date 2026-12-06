@@ -39,6 +39,13 @@ object NowPlaying {
             ?: all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
     } catch (e: SecurityException) { null }
 
+    /** For the cockpit strip: a music app that is playing (Spotify first), else a paused Spotify. Never Layby's own TV/video. */
+    fun musicController(c: Context): MediaController? = try {
+        val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName }
+        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        playing.firstOrNull { it.packageName == SPOTIFY } ?: playing.firstOrNull() ?: all.firstOrNull { it.packageName == SPOTIFY }
+    } catch (e: SecurityException) { null }
+
     fun addSessionsListener(c: Context, l: MediaSessionManager.OnActiveSessionsChangedListener) = try {
         manager(c).addOnActiveSessionsChangedListener(l, component(c), Net.main); true
     } catch (e: SecurityException) { false }

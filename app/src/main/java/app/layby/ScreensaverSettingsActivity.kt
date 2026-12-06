@@ -57,14 +57,14 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
             { pickFiles.launch(arrayOf("video/*")) }, u.chevron()))
         u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_link), tr("Add a video link"), tr("A direct link to an .mp4 or .m3u8 video"), { addLink() }, u.chevron()))
         col.addView(mc)
-        col.addView(u.note("Tap one of your videos to change when it plays. Files stay on your phone; if you delete or move one, it's skipped."))
+        col.addView(u.note(tr("Tap one of your videos to change when it plays. Files stay on your phone; if you delete or move one, it's skipped.")))
 
         // Built-in videos, by time of day
         for (p in Phase.values()) {
             val clips = SaverLibrary.builtIn(p)
             val ids = clips.map { it.id }
             val onCount = clips.count { SaverLibrary.isOn(this, it.id) }
-            col.addView(u.section("${SaverLibrary.phaseLabel(p)} · $onCount of ${clips.size} on"))
+            col.addView(u.section(tr("%1\$s · %2\$s of %3\$s on", SaverLibrary.phaseLabel(p), onCount, clips.size)))
             val c = u.card()
             u.addRow(c, u.row(null, if (onCount == clips.size) tr("Switch all off") else tr("Switch all on"), null, {
                 SaverLibrary.setOn(this, ids, onCount != clips.size); render()
@@ -87,7 +87,7 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
         }
 
     private fun askTime(title: String, done: (String) -> Unit) {
-        val labels = SaverLibrary.TIMES.map { it.second }.toTypedArray()
+        val labels = SaverLibrary.TIMES.map { tr(it.second) }.toTypedArray()
         AlertDialog.Builder(this).setTitle(title)
             .setItems(labels) { _, i -> done(SaverLibrary.TIMES[i].first) }
             .setNegativeButton(tr("Cancel"), null).show()

@@ -25,7 +25,7 @@ class TilesActivity : AppCompatActivity() {
         val u = ui
         val all = Tiles.all(this)
         val hidden = Tiles.hidden(this)
-        col.addView(u.note("Top of the list = first tile on the car. Streaming services and phone apps are removed from their own screens; " +
+        col.addView(u.note(tr("Top of the list = first tile on the car. Streaming services and phone apps are removed from their own screens; ") +
             tr("built-in tiles can be hidden here. Changes show the next time the car's home screen opens.")))
         col.addView(u.section(tr("Order")))
         val c = u.card()

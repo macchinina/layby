@@ -47,18 +47,25 @@ function startRoom(id, other, first) {
       if (ev === 'react' && REACTIONS[m.i]) { bubbles.push({ s: REACTIONS[m.i], who: 'them', t: 2.5 }); beep(900, 50); }
       if (ev === 'rematch') { rematch.them = true; if (rematch.me) restart(); else say(f(T.wantRematch, opp.name), 6); }
       if (ev === 'bye') oppLeft();
+      // After a signal drop the other side asks which moves it missed: send ours again (the move handler ignores duplicates).
+      if (ev === 'sync' && game) game.mine.filter(x => x.n >= m.n).forEach(x => room.broadcast('move', x));
     },
-    onPresence(p) { if (game && game.seen && !p[opp.id]) oppLeft(); if (p[opp.id]) game.seen = true; },
+    onJoined() { if (game) room.broadcast('sync', { n: game.n }); },
+    onPresence(p) {
+      if (!game) return;
+      if (p[opp.id]) { game.seen = true; clearTimeout(game.goneT); game.goneT = null; }
+      else if (game.seen && !game.goneT) game.goneT = setTimeout(() => { if (room && !room.presence[opp.id]) oppLeft(); }, 20000); // a short signal drop in the car is not leaving
+    },
   });
   room.track({ name: ME.name });
 }
 function oppLeft() { if (mode !== 'playing') return; say(f(T.left, opp.name), 5); if (game) game.over = game.over || 'left'; }
 function backToLobby() { if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; game = null; opp = null; status('free'); }
-function restart() { rematch = { me: false, them: false }; game = newBoard(!game.first); }
+function restart() { clearTimeout(game.goneT); rematch = { me: false, them: false }; const seen = game.seen; game = newBoard(!game.first); game.seen = seen; }
 
 // ---- Four in a row
 const COLS = 7, ROWS = 6;
-function newBoard(first) { return { b: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), turn: first ? 'me' : 'them', first, col: 3, n: 0, over: null }; }
+function newBoard(first) { return { b: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), turn: first ? 'me' : 'them', first, col: 3, n: 0, over: null, mine: [] }; }
 function rowFor(c) { for (let r = ROWS - 1; r >= 0; r--) if (!game.b[r][c]) return r; return -1; }
 function winner() {
   const b = game.b;
@@ -69,7 +76,7 @@ function winner() {
 function drop(c, who) {
   const r = rowFor(c); if (r < 0) return false;
   game.b[r][c] = who === 'me' ? 1 : 2; game.n++;
-  if (who === 'me') { room.broadcast('move', { col: c, n: game.n - 1 }); L.rumble(30); beep(520, 70); } else { beep(330, 70); L.rumble(60); }
+  if (who === 'me') { game.mine.push({ col: c, n: game.n - 1 }); room.broadcast('move', { col: c, n: game.n - 1 }); L.rumble(30); beep(520, 70); } else { beep(330, 70); L.rumble(60); }
   const w = winner();
   if (w) { game.over = w === 1 ? 'win' : w === 2 ? 'lose' : 'draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 250 : 100); }
   else game.turn = who === 'me' ? 'them' : 'me';
@@ -143,4 +150,5 @@ loop(dt => {
   if (confirmBlock) { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); txt(f(T.block, confirmBlock.name), W / 2, H / 2, u * 4, '#ff4d6d'); }
   if (toastT > 0) txt(toast, W / 2, H - u * 17, u * 3.2, '#ffd23f');
 });
+window.onLaybyExit = () => { try { if (room) backToLobby(); } catch (_) {} };
 </script></body></html>

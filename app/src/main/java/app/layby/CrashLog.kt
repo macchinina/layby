@@ -51,7 +51,7 @@ object CrashLog {
         f.delete()
         val tv = TextView(a).apply { setText(text.take(6000)); textSize = 11f; setTextIsSelectable(true); setPadding(40, 20, 40, 20) }
         AlertDialog.Builder(a)
-            .setTitle("Layby closed last time")
+            .setTitle(tr("Layby closed last time"))
             .setMessage(null)
             .setView(ScrollView(a).apply { addView(tv) })
             .setPositiveButton("Copy error") { _, _ ->

@@ -95,7 +95,7 @@ class ServicesActivity : AppCompatActivity() {
         u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_web), tr("Add any website"), tr("Any web player or site you use, e.g. your Jellyfin or Emby server"), { addOwn(query) }, u.chevron()))
         u.addRow(other, u.row(u.icon(res = app.layby.R.drawable.ms_clear), tr("Clear my list"), null, {
             AlertDialog.Builder(this).setTitle(tr("Remove all services?"))
-                .setMessage("Your sign-ins stay; only the tiles are removed.")
+                .setMessage(tr("Your sign-ins stay; only the tiles are removed."))
                 .setPositiveButton(tr("Remove all")) { _, _ -> Sites.save(this, emptyList()); render() }
                 .setNegativeButton(tr("Cancel"), null).show()
         }, u.chevron()))

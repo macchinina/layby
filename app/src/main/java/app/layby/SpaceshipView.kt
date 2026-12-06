@@ -321,24 +321,36 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
     }
 
     // ---- Small "now playing" strip at the bottom: artist – title and the time in the song (Spotify or any music app) ----
-    private var npCtl: android.media.session.MediaController? = null
+    // Now playing: asked from Android once a second (each question is a call to another process), drawn every frame.
     private var npCheckedAt = 0L
+    private var npLabel: String? = null
+    private var npState: android.media.session.PlaybackState? = null
+    private var npDur = 0L
 
     private fun nowPlaying(now: Long): Pair<String, String>? {
-        if (now - npCheckedAt > 3000) { npCheckedAt = now; npCtl = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null }
-        val ctl = npCtl ?: return null
-        val md = ctl.metadata ?: return null
-        val st = ctl.playbackState ?: return null
-        if (st.state != android.media.session.PlaybackState.STATE_PLAYING && st.state != android.media.session.PlaybackState.STATE_PAUSED) return null
-        val title = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: return null
-        val artist = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+        if (now - npCheckedAt > 1000) {
+            npCheckedAt = now
+            npLabel = null; npState = null
+            try {
+                val ctl = if (NowPlaying.hasAccess(context)) NowPlaying.musicController(context) else null
+                val md = ctl?.metadata; val st = ctl?.playbackState
+                val title = md?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
+                if (md != null && st != null && !title.isNullOrBlank() &&
+                    (st.state == android.media.session.PlaybackState.STATE_PLAYING || st.state == android.media.session.PlaybackState.STATE_PAUSED)) {
+                    val artist = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+                    npLabel = if (artist.isNullOrBlank()) title else "$artist – $title"
+                    npState = st; npDur = md.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+                }
+            } catch (_: Exception) {}
+        }
+        val label = npLabel ?: return null
+        val st = npState ?: return null
+        val playing = st.state == android.media.session.PlaybackState.STATE_PLAYING
         var pos = st.position
-        if (st.state == android.media.session.PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0)
-            pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
-        val dur = md.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+        if (playing && st.lastPositionUpdateTime > 0) pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+        if (npDur > 0) pos = pos.coerceAtMost(npDur)
         fun mmss(ms: Long) = (ms.coerceAtLeast(0) / 1000).let { "%d:%02d".format(it / 60, it % 60) }
-        val time = (if (st.state == android.media.session.PlaybackState.STATE_PAUSED) "❚❚ " else "") + mmss(pos) + if (dur > 0) " / " + mmss(dur) else ""
-        return (if (artist.isNullOrBlank()) title else "$artist – $title") to time
+        return label to ((if (playing) "" else "❚❚ ") + mmss(pos) + if (npDur > 0) " / " + mmss(npDur) else "")
     }
 
     private fun drawNowPlaying(c: Canvas, w: Float, h: Float, np: Pair<String, String>) {
