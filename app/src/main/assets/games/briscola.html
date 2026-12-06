@@ -110,7 +110,7 @@ loop(dt => {
   table.forEach((t, i) => card(W / 2 + (i ? cw * 0.35 : -cw * 0.35), H * 0.52 + (t.who === 'me' ? ch * 0.08 : -ch * 0.08), t.c, false, wait > 0 && i === (beats(table[0].c, table[1]?.c || table[0].c) && table.length === 2 ? 1 : 0)));
   // your hand: on the phone; here just backs, with the car fallback selection
   me.forEach((c, i) => card(W / 2 + (i - (me.length - 1) / 2) * cw * 0.55, H - ch * 0.18, c, true, turn === 'me' && i === sel && false));
-  txt(T.phone, W / 2, H - ch * 0.5 - cw * 0.14, cw * 0.14, '#cfe8d6', 'center', false);
+  txt(T.phone, W / 2, H - ch * 0.76, cw * 0.14, '#cfe8d6', 'center', false);
   // message and score
   txt(msg, W * 0.72, H * 0.5, Math.min(cw * 0.2, W * 0.025), over ? '#ffd23f' : '#ffffff', 'center');
   if (over) { txt(myPts + ' – ' + cpuPts + ' ' + T.pts, W * 0.72, H * 0.5 + cw * 0.35, cw * 0.28, '#ffd23f'); txt(T.again, W * 0.72, H * 0.5 + cw * 0.65, cw * 0.12, '#cfe8d6', 'center', false); }

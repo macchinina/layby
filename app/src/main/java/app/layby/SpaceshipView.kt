@@ -206,7 +206,9 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         val rowsTop = h * 0.63f
         drawReadouts(c, w, rowsTop, h, boot)
         drawClocks(c, w, rowsTop, h, boot)
-        if (!driving) drawScanner(c, w, h, now) else label(c, "DRIVE VIEW · eyes on the road", w / 2f, h * 0.97f, h * 0.03f, 0xFF5A7080.toInt())
+        val np = nowPlaying(now)
+        if (np != null) drawNowPlaying(c, w, h, np)
+        else if (!driving) drawScanner(c, w, h, now) else label(c, "DRIVE VIEW · eyes on the road", w / 2f, h * 0.97f, h * 0.03f, 0xFF5A7080.toInt())
         if (egg >= 0f) drawEgg(c, w, h, egg)
 
         // About 30 frames a second when parked; a calm 4 while driving (the car sends its speed about once a second).
@@ -316,6 +318,42 @@ class SpaceshipView(ctx: Context) : View(ctx), SensorEventListener {
         val total = sqrt(gX * gX + gY * gY + gZ * gZ)
         label(c, "%.2f G".format(total), cx, cy - r - r * 0.12f, r * 0.14f, MAGENTA, glowOn = true)
         label(c, "PEAK %.2f G".format(gPeak), cx, cy + r + r * 0.2f, r * 0.11f, 0xFF7FA8B8.toInt())
+    }
+
+    // ---- Small "now playing" strip at the bottom: artist – title and the time in the song (Spotify or any music app) ----
+    private var npCtl: android.media.session.MediaController? = null
+    private var npCheckedAt = 0L
+
+    private fun nowPlaying(now: Long): Pair<String, String>? {
+        if (now - npCheckedAt > 3000) { npCheckedAt = now; npCtl = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null }
+        val ctl = npCtl ?: return null
+        val md = ctl.metadata ?: return null
+        val st = ctl.playbackState ?: return null
+        if (st.state != android.media.session.PlaybackState.STATE_PLAYING && st.state != android.media.session.PlaybackState.STATE_PAUSED) return null
+        val title = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: return null
+        val artist = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: md.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+        var pos = st.position
+        if (st.state == android.media.session.PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0)
+            pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+        val dur = md.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+        fun mmss(ms: Long) = (ms.coerceAtLeast(0) / 1000).let { "%d:%02d".format(it / 60, it % 60) }
+        val time = (if (st.state == android.media.session.PlaybackState.STATE_PAUSED) "❚❚ " else "") + mmss(pos) + if (dur > 0) " / " + mmss(dur) else ""
+        return (if (artist.isNullOrBlank()) title else "$artist – $title") to time
+    }
+
+    private fun drawNowPlaying(c: Canvas, w: Float, h: Float, np: Pair<String, String>) {
+        val size = h * 0.032f; val y = h * 0.965f
+        val bw = w * 0.62f; val x0 = (w - bw) / 2f
+        p.reset(); p.isAntiAlias = true; p.style = Paint.Style.FILL; p.color = 0xCC0A1A12.toInt()
+        c.drawRoundRect(x0, y - size * 1.1f, x0 + bw, y + size * 0.55f, size, size, p)
+        line(0xFF1DB954.toInt(), 2f).let { c.drawRoundRect(x0, y - size * 1.1f, x0 + bw, y + size * 0.55f, size, size, it) }
+        text.textSize = size
+        val timeW = text.measureText(np.second)
+        var name = "♫  " + np.first
+        val maxW = bw - timeW - size * 2.5f
+        while (text.measureText(name) > maxW && name.length > 6) name = name.dropLast(2) + "…"
+        label(c, name, x0 + size, y, size, 0xFFE8FFF0.toInt(), Paint.Align.LEFT)
+        label(c, np.second, x0 + bw - size, y, size, 0xFF1DB954.toInt(), Paint.Align.RIGHT, glowOn = true)
     }
 
     private fun drawStatus(c: Canvas, w: Float, top: Float, now: Long, boot: Float) {

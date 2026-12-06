@@ -177,6 +177,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val st = state()
         t.color = Color.WHITE; t.textSize = h * 0.05f
         if (st == null) { c.drawText(tr("Waiting for the car screen…"), w / 2, h / 2, t); return }
+        st.optJSONObject("menu")?.let { drawMenu(c, w, h, it); return }
         val myTurn = st.optBoolean("turn")
         t.color = if (myTurn) 0xFFFFD23F.toInt() else 0xFFCFE8D6.toInt(); t.textSize = h * 0.048f
         c.drawText(st.optString("msg"), w / 2, h * 0.1f, t)
@@ -210,8 +211,41 @@ class PadView(private val act: ControllerActivity) : View(act) {
         } else c.drawText(if (myTurn) tr("Tap a card to play it") else tr("Wait for your turn"), w / 2, h * 0.93f, t)
     }
 
+    // A simple list of buttons the game asks for (online lobby: players, accept/decline, rematch…)
+    private val menuRects = ArrayList<Pair<android.graphics.RectF, String>>()
+
+    private fun drawMenu(c: Canvas, w: Float, h: Float, m: org.json.JSONObject) {
+        menuRects.clear()
+        t.textAlign = Paint.Align.CENTER
+        t.color = Color.WHITE; t.textSize = h * 0.05f
+        c.drawText(m.optString("title"), w / 2, h * 0.1f, t)
+        m.optString("note").takeIf { it.isNotEmpty() }?.let { t.color = 0xFF9C9EAD.toInt(); t.textSize = h * 0.036f; c.drawText(it, w / 2, h * 0.17f, t) }
+        val items = m.optJSONArray("items") ?: org.json.JSONArray()
+        val cols = if (items.length() > 4) 2 else 1
+        val bw = if (cols == 2) w * 0.44f else w * 0.6f; val bh = h * 0.12f; val gap = h * 0.025f
+        for (i in 0 until minOf(items.length(), 10)) {
+            val it = items.getJSONObject(i)
+            val col = i % cols; val row = i / cols
+            val x = if (cols == 2) w * 0.04f + col * (bw + w * 0.04f) else (w - bw) / 2
+            val y = h * 0.23f + row * (bh + gap)
+            val r = android.graphics.RectF(x, y, x + bw, y + bh)
+            menuRects.add(r to it.optString("id"))
+            p.style = Paint.Style.FILL
+            p.color = when (it.optString("style")) { "main" -> 0xFF1DB954.toInt(); "danger" -> 0xFFE94560.toInt(); "dim" -> 0xFF262935.toInt(); else -> 0xFF1F3FA8.toInt() }
+            c.drawRoundRect(r, bh / 2, bh / 2, p)
+            t.color = Color.WHITE; t.textSize = bh * 0.38f
+            c.drawText(it.optString("label"), r.centerX(), r.centerY() + bh * 0.13f, t)
+        }
+    }
+
     private fun cardsTouch(e: MotionEvent) {
         if (e.actionMasked != MotionEvent.ACTION_UP) return
+        if (state()?.has("menu") == true) {
+            menuRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, id) ->
+                act.vibrate(20); GameInput.sendToCar?.invoke(org.json.JSONObject().put("pick", id).toString())
+            }
+            return
+        }
         newGameRect?.let { if (it.contains(e.x, e.y)) { act.vibrate(20); GameInput.sendToCar?.invoke("{\"new\":true}"); return } }
         val st = state() ?: return
         if (!st.optBoolean("turn")) return
