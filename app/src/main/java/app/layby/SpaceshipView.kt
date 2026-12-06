@@ -23,7 +23,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Spaceship mode: a just-for-fun cockpit made of the phone's own sensors and the car's speed, in 15 looks.
+ * Spaceship mode: a just-for-fun cockpit made of the phone's own sensors and the car's speed, in 17 looks.
  * The drawing is a web page (assets/cockpit); this view collects the numbers and sends them to it:
  * speed (from the car, or the phone's GPS when the car doesn't share it), G-force, horizon, compass, altitude,
  * the car's odometer/fuel/range, the weather and air quality, and what's playing. All metric.
