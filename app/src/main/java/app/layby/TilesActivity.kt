@@ -11,7 +11,7 @@ class TilesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "Car screen tiles"
+        title = tr("Car screen tiles")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         col = ui.page()
@@ -26,8 +26,8 @@ class TilesActivity : AppCompatActivity() {
         val all = Tiles.all(this)
         val hidden = Tiles.hidden(this)
         col.addView(u.note("Top of the list = first tile on the car. Streaming services and phone apps are removed from their own screens; " +
-            "built-in tiles can be hidden here. Changes show the next time the car's home screen opens."))
-        col.addView(u.section("Order"))
+            tr("built-in tiles can be hidden here. Changes show the next time the car's home screen opens.")))
+        col.addView(u.section(tr("Order")))
         val c = u.card()
         all.forEachIndexed { i, t ->
             val off = t.key in hidden
@@ -35,21 +35,21 @@ class TilesActivity : AppCompatActivity() {
                 u.pill("↑", PhoneUi.BLUE) { Tiles.move(this, t.key, -1); render() }.apply { alpha = if (i > 0) 1f else 0.3f },
                 u.pill("↓", PhoneUi.BLUE) { Tiles.move(this, t.key, 1); render() }.apply { alpha = if (i < all.size - 1) 1f else 0.3f },
             )
-            if (t.builtIn) pills += u.pill(if (off) "Hidden" else "Shown", if (off) PhoneUi.MUTED else PhoneUi.GREEN, filled = !off) {
+            if (t.builtIn) pills += u.pill(if (off) tr("Hidden") else tr("Shown"), if (off) PhoneUi.MUTED else PhoneUi.GREEN, filled = !off) {
                 Tiles.setHidden(this, t.key, !off); render()
             }
             u.addRow(c, u.row(u.icon(res = emoji(t)), t.label, kind(t), null, *pills.toTypedArray()).apply { alpha = if (off) 0.55f else 1f })
         }
         col.addView(c)
         col.addView(u.space(12))
-        col.addView(u.bigButton("Reset to the standard order", PhoneUi.BLUE, filled = false) { Tiles.reset(this); render() })
+        col.addView(u.bigButton(tr("Reset to the standard order"), PhoneUi.BLUE, filled = false) { Tiles.reset(this); render() })
         col.addView(u.space(24))
     }
 
     private fun kind(t: Tiles.Tile) = when {
         t.builtIn -> "Built-in"
-        t.key.startsWith("s:") -> "Streaming service"
-        else -> "Phone app"
+        t.key.startsWith("s:") -> tr("Streaming service")
+        else -> tr("Phone app")
     }
 
     private fun emoji(t: Tiles.Tile) = when (t.key) {

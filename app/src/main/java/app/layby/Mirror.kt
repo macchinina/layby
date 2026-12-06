@@ -74,7 +74,7 @@ object Mirror {
         if (d == null) {
             // Android allows one virtual display per permission, so it is created once and then re-pointed.
             display = try {
-                p.createVirtualDisplay("Layby mirror", w, h, dpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, Net.main)
+                p.createVirtualDisplay(tr("Layby mirror"), w, h, dpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, Net.main)
             } catch (e: Exception) { null }
         } else {
             try { d.resize(w, h, dpi); d.surface = surface } catch (e: Exception) {}
@@ -116,11 +116,11 @@ class MirrorActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
             val app = intent.getStringExtra("open")
             if (app == null || !PhoneApps.launch(this, app)) {
-                Toast.makeText(this, "Your phone screen is now on the car display. Open the app you want.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr("Your phone screen is now on the car display. Open the app you want."), Toast.LENGTH_LONG).show()
                 startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         } else {
-            Toast.makeText(this, "Screen sharing not allowed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr("Screen sharing not allowed"), Toast.LENGTH_SHORT).show()
         }
         finish()
     }
@@ -139,8 +139,8 @@ class MirrorService : Service() {
         val stop = android.app.PendingIntent.getService(this, 2, Intent(this, MirrorService::class.java).setAction("stop"), android.app.PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = NotificationCompat.Builder(this, "mirror")
             .setSmallIcon(R.drawable.ic_tv)
-            .setContentTitle("Phone screen on the car display")
-            .setContentText("Parked use only · tap Stop to end")
+            .setContentTitle(tr("Phone screen on the car display"))
+            .setContentText(tr("Parked use only · tap Stop to end"))
             .addAction(0, "Stop", stop)
             .setOngoing(true)
             .build()

@@ -1,5 +1,7 @@
 # Installing Layby
 
+*[Guida in italiano](INSTALL.it.md)*
+
 ## Why a special installer?
 Android Auto only shows "template" apps that look like they were installed from the Play Store.
 Layby isn't on the Play Store (Google doesn't currently accept video and web apps for Android Auto on

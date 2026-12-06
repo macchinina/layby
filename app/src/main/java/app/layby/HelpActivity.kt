@@ -24,7 +24,7 @@ class HelpActivity : AppCompatActivity() {
     private lateinit var page: android.widget.LinearLayout
 
     private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) toast(if (Backup.export(this, uri)) "Settings saved" else "Couldn't save the backup")
+        if (uri != null) toast(if (Backup.export(this, uri)) tr("Settings saved") else tr("Couldn't save the backup"))
     }
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) confirmRestore(uri)
@@ -32,7 +32,7 @@ class HelpActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "Help & settings"
+        title = tr("Help & settings")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         page = ui.page()
@@ -42,6 +42,19 @@ class HelpActivity : AppCompatActivity() {
     // Back from Android's notification-access screen: show the new On/Off
     override fun onResume() { super.onResume(); render() }
 
+    private fun chooseLanguage() {
+        val codes = L10n.LANGUAGES.keys.toList()
+        val names = codes.map { L10n.LANGUAGES[it].takeUnless { n -> n.isNullOrEmpty() } ?: tr("Phone's language") }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(tr("Language"))
+            .setSingleChoiceItems(names, codes.indexOf(L10n.chosen(this))) { d, i ->
+                d.dismiss()
+                if (codes[i] == L10n.chosen(this)) return@setSingleChoiceItems
+                L10n.set(this, codes[i])
+                toast(tr("Restarting Layby…"))
+                Backup.restart(this) // every screen, on the phone and in the car, picks up the new language
+            }.setNegativeButton(tr("Cancel"), null).show()
+    }
+
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
     private fun render() {
@@ -49,25 +62,30 @@ class HelpActivity : AppCompatActivity() {
         val u = ui
 
         // ---- Settings ----
-        page.addView(u.section("Settings"))
+        page.addView(u.section(tr("Settings")))
         val st = u.card()
+        val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), "$langName · English, Italiano, Español, Deutsch, Polski",
+            { chooseLanguage() }, u.chevron()))
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
+            Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
         val lyricsOn = NowPlaying.hasAccess(this)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), "Spotify lyrics on the car",
-            if (lyricsOn) "On · the Spotify tile shows lyrics in time with the song"
-            else "Tap to allow “notification access”, so Layby can follow what Spotify plays",
-            { if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access") },
-            u.pill(if (lyricsOn) "On" else "Off", if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
-                if (!NowPlaying.openAccessSettings(this)) toast("Open Settings › Notifications › Notification access")
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), tr("Spotify lyrics on the car"),
+            if (lyricsOn) tr("On · the Spotify tile shows lyrics in time with the song")
+            else tr("Tap to allow “notification access”, so Layby can follow what Spotify plays"),
+            { if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access")) },
+            u.pill(if (lyricsOn) tr("On") else tr("Off"), if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
+                if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access"))
             }))
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Block ads and trackers on websites",
-            if (AdBlock.enabled) "On · uses a public list of ad and tracking sites" else "Off · some sites may look different when on",
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Block ads and trackers on websites"),
+            if (AdBlock.enabled) tr("On · uses a public list of ad and tracking sites") else tr("Off · some sites may look different when on"),
             null,
-            u.pill(if (AdBlock.enabled) "On" else "Off", if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
+            u.pill(if (AdBlock.enabled) tr("On") else tr("Off"), if (AdBlock.enabled) PhoneUi.GREEN else PhoneUi.MUTED, filled = AdBlock.enabled) {
                 val on = !AdBlock.enabled
-                if (on) toast("Downloading the block list…")
+                if (on) toast(tr("Downloading the block list…"))
                 AdBlock.setEnabled(this, on) { ok ->
-                    if (on && !ok) toast("Couldn't download the block list. Check the connection and try again.")
-                    else if (on) toast("Ad blocking on (${AdBlock.count()} sites)")
+                    if (on && !ok) toast(tr("Couldn't download the block list. Check the connection and try again."))
+                    else if (on) toast(tr("Ad blocking on (%1\$s sites)", AdBlock.count()))
                     render()
                 }
                 render()
@@ -75,14 +93,14 @@ class HelpActivity : AppCompatActivity() {
         page.addView(st)
 
         // ---- Setting up ----
-        page.addView(u.section("Set up Layby for Android Auto"))
+        page.addView(u.section(tr("Set up Layby for Android Auto")))
         val inst = Diagnostics.installer(this)
         val okInstall = Diagnostics.installerLooksOk(inst)
         val check = u.card()
         u.addRow(check, u.row(u.icon(res = R.drawable.ms_shield, bg = if (okInstall) PhoneUi.GREEN else PhoneUi.RED),
-            if (okInstall) "Installed the right way" else "Android Auto may hide Layby",
-            if (okInstall) "Installed by ${Diagnostics.installerName(inst)}. Android Auto should list Layby."
-            else "Installed by ${Diagnostics.installerName(inst)}. Android Auto only lists apps that look like they came from Google Play: reinstall with one of the apps in step 1."))
+            if (okInstall) tr("Installed the right way") else tr("Android Auto may hide Layby"),
+            if (okInstall) tr("Installed by %1\$s. Android Auto should list Layby.", Diagnostics.installerName(inst))
+            else tr("Installed by %1\$s. Android Auto only lists apps that look like they came from Google Play: reinstall with one of the apps in step 1.", Diagnostics.installerName(inst))))
         page.addView(check)
         val steps = u.card()
         listOf(
@@ -96,73 +114,73 @@ class HelpActivity : AppCompatActivity() {
         page.addView(steps)
 
         // ---- Problems ----
-        page.addView(u.section("Something not working?"))
+        page.addView(u.section(tr("Something not working?")))
         val rep = u.card()
-        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), "Report a problem",
-            "Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot.",
+        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), tr("Report a problem"),
+            tr("Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot."),
             { openLink(Diagnostics.reportUrl(this)) }, u.chevron()))
         page.addView(rep)
 
         // ---- Updates ----
-        page.addView(u.section("Updates"))
+        page.addView(u.section(tr("Updates")))
         val up = u.card()
         val beta = Updates.beta(this)
-        u.addRow(up, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), "Beta versions",
-            if (beta) "On · you get test versions first. They can have bugs: report them with the button above."
-            else "Off · you only get finished versions", null,
-            u.pill(if (beta) "On" else "Off", if (beta) PhoneUi.GREEN else PhoneUi.MUTED, filled = beta) {
+        u.addRow(up, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Beta versions"),
+            if (beta) tr("On · you get test versions first. They can have bugs: report them with the button above.")
+            else tr("Off · you only get finished versions"), null,
+            u.pill(if (beta) tr("On") else tr("Off"), if (beta) PhoneUi.GREEN else PhoneUi.MUTED, filled = beta) {
                 Updates.setBeta(this, !beta)
-                Updates.check(this, force = true) { toast("Layby ${it.version} is available") }
+                Updates.check(this, force = true) { toast(tr("Layby %1\$s is available", it.version)) }
                 render()
             }))
-        u.addRow(up, u.row(u.icon(res = R.drawable.ms_order), "All versions", "Release notes and downloads on GitHub",
+        u.addRow(up, u.row(u.icon(res = R.drawable.ms_order), tr("All versions"), tr("Release notes and downloads on GitHub"),
             { openLink(Updates.ALL_PAGE) }, u.chevron()))
         page.addView(up)
 
         // ---- Backup ----
-        page.addView(u.section("Backup"))
+        page.addView(u.section(tr("Backup")))
         val bk = u.card()
-        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), "Back up my settings",
-            "Services, tiles, teams, TV sources and the rest, in one file. Sign-ins aren't included.",
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Back up my settings"),
+            tr("Services, tiles, teams, TV sources and the rest, in one file. Sign-ins aren't included."),
             { saveBackup.launch("Layby-settings.zip") }, u.chevron()))
-        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), "Restore settings", "From a backup file. Layby restarts afterwards.",
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore settings"), tr("From a backup file. Layby restarts afterwards."),
             { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
         page.addView(bk)
         // ---- About ----
-        page.addView(u.section("About"))
+        page.addView(u.section(tr("About")))
         val about = u.card()
-        u.addRow(about, u.row(u.icon(res = R.drawable.ms_favorite, bg = 0xFFFF5E5B.toInt()), "Free, no ads",
-            "Layby is free, with no ads of its own and no advertising tracking. It sends anonymous usage statistics (which features are used, " +
-            "never what you watch or anything personal) that you can turn off below. " +
-            "If you'd like to say thanks, you can buy me a coffee.",
-            { openLink(KOFI) }, u.pill("Buy me a coffee", PhoneUi.ACCENT, filled = true) { openLink(KOFI) }))
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_favorite, bg = 0xFFFF5E5B.toInt()), tr("Free, no ads"),
+            tr("Layby is free, with no ads of its own and no advertising tracking. It sends anonymous usage statistics (which features are used, ") +
+            tr("never what you watch or anything personal) that you can turn off below. ") +
+            tr("If you'd like to say thanks, you can buy me a coffee."),
+            { openLink(KOFI) }, u.pill(tr("Buy me a coffee"), PhoneUi.ACCENT, filled = true) { openLink(KOFI) }))
         val on = Stats.isOn(this)
-        u.addRow(about, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), "Anonymous usage statistics",
-            if (on) "On · which features and built-in services are used, car sessions, crashes, versions. No web addresses, titles, sign-ins or location."
-            else "Off · nothing is sent", null,
-            u.pill(if (on) "On" else "Off", if (on) PhoneUi.GREEN else PhoneUi.MUTED, filled = on) {
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Anonymous usage statistics"),
+            if (on) tr("On · which features and built-in services are used, car sessions, crashes, versions. No web addresses, titles, sign-ins or location.")
+            else tr("Off · nothing is sent"), null,
+            u.pill(if (on) tr("On") else tr("Off"), if (on) PhoneUi.GREEN else PhoneUi.MUTED, filled = on) {
                 Stats.setOn(this, !on); Stats.setNoticeShown(this); render()
             }))
-        u.addRow(about, u.row(u.icon(res = R.drawable.ms_web), "Privacy details", "Exactly what is and isn't collected",
+        u.addRow(about, u.row(u.icon(res = R.drawable.ms_web), tr("Privacy details"), tr("Exactly what is and isn't collected"),
             { openLink("https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md") }, u.chevron()))
         page.addView(about)
-        page.addView(u.note("Layby ${Updates.current(this)} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}"))
+        page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)))
     }
 
     private fun confirmRestore(uri: Uri) {
-        AlertDialog.Builder(this).setTitle("Restore these settings?")
-            .setMessage("Your current settings are replaced by the ones in the file. Sign-ins stay as they are.")
-            .setPositiveButton("Restore") { _, _ ->
+        AlertDialog.Builder(this).setTitle(tr("Restore these settings?"))
+            .setMessage(tr("Your current settings are replaced by the ones in the file. Sign-ins stay as they are."))
+            .setPositiveButton(tr("Restore")) { _, _ ->
                 if (Backup.import(this, uri)) {
-                    toast("Restored. Layby is restarting…")
+                    toast(tr("Restored. Layby is restarting…"))
                     Backup.restart(this)
-                } else toast("That file isn't a Layby backup")
+                } else toast(tr("That file isn't a Layby backup"))
             }
-            .setNegativeButton("Cancel", null).show()
+            .setNegativeButton(tr("Cancel"), null).show()
     }
 
     private fun openLink(url: String) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { toast("Open $url in your browser") }
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { toast(tr("Open %1\$s in your browser", url)) }
     }
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
@@ -181,13 +199,13 @@ object Diagnostics {
     fun installerLooksOk(pkg: String?) = pkg == "com.android.vending" || pkg == "com.google.android.feedback"
 
     fun installerName(pkg: String?) = when (pkg) {
-        null -> "an unknown app"
-        "com.android.vending" -> "Google Play (as Android Auto expects)"
-        "com.google.android.packageinstaller", "com.android.packageinstaller" -> "Android's file installer"
+        null -> tr("an unknown app")
+        "com.android.vending" -> tr("Google Play (as Android Auto expects)")
+        "com.google.android.packageinstaller", "com.android.packageinstaller" -> tr("Android's file installer")
         else -> pkg
     }
 
-    private fun versionOf(c: Context, pkg: String) = try { c.packageManager.getPackageInfo(pkg, 0).versionName ?: "?" } catch (e: Exception) { "not installed" }
+    private fun versionOf(c: Context, pkg: String) = try { c.packageManager.getPackageInfo(pkg, 0).versionName ?: "?" } catch (e: Exception) { tr("not installed") }
 
     fun webViewVersion(): String = try {
         if (Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.versionName ?: "?" else "?"
@@ -217,7 +235,7 @@ object Backup {
     private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
 
     /** Layby's own settings only: not the update check, nor files Android's browser or Google libraries keep. */
-    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" &&
+    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" && name != "vpn.xml" &&
         !name.startsWith("WebView") && !name.startsWith("com.google") && !name.startsWith("androidx")
 
     fun export(c: Context, uri: Uri): Boolean = try {

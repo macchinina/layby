@@ -13,6 +13,7 @@
 <p align="center">
   <a href="../../releases/latest">What's new</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
+  <a href="docs/INSTALL.it.md">Guida all'installazione 🇮🇹</a> ·
   <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
 </p>
 <p align="center"><sub>Install it with AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide).</sub></p>
@@ -38,15 +39,19 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 | | |
 |---|---|
 | ![Home screen with your teams, tiles and the moving background](docs/screenshots/01-home.png) | ![Spotify with lyrics in time with the song](docs/screenshots/02-spotify-lyrics.png) |
-| **Home:** next games, your tiles in your order, calm moving background | **Spotify:** lyrics in time with the song, Spotify's own buttons, the song's video |
+| **Home:** next games, your tiles in your order (now with Phone videos and Spaceship mode), calm moving background | **Spotify:** lyrics in time with the song, Spotify's own buttons, the song's video |
 | ![Spotify up next, library and search](docs/screenshots/03-spotify-up-next.png) | ![A free audiobook with its text following along](docs/screenshots/04-books.png) |
 | **Up next · Library · Search** without leaving the lyrics | **Books:** free classics read aloud, the text follows along |
 | ![Live TV with favourites and the guide](docs/screenshots/05-live-tv.png) | ![While driving: picture hidden, sound keeps playing](docs/screenshots/06-while-driving.png) |
-| **Live TV:** your playlists, favourites, guide | **While driving:** picture hidden, sound keeps playing |
+| **Live TV:** your playlists, favourites, guide | **While driving:** picture hidden, sound keeps playing, one tap to the drive view |
+| ![Spaceship mode: speed dial, artificial horizon, G-force, sensor readouts and clocks](docs/screenshots/08-spaceship.png) | ![Drive view while moving: speed, heading, odometer, fuel and range](docs/screenshots/09-drive-view.png) |
+| **Spaceship mode:** a glowing cockpit of speed, horizon, G-force and the phone's sensors (parked) | **Drive view:** the calm version while moving: real car speed, heading, odometer, fuel and range |
+| ![Phone videos: the videos saved on your phone as a grid](docs/screenshots/10-phone-videos.png) | |
+| **Phone videos:** the videos saved on your phone, picking up where you stopped | |
 
 **On the phone:** sign in once, pick your services, teams and extras; the car uses the same settings.
 
-<img src="docs/screenshots/07-phone-app.png" alt="Layby's phone app: Live TV, streaming services, My teams, extras and car screen settings" width="360">
+<img src="docs/screenshots/07-phone-app.png" alt="Layby's phone app: Live TV, streaming services, My teams, extras, car screen settings, Spaceship mode and help" width="300">
 
 ## Features
 

@@ -1,5 +1,6 @@
 package app.layby.tv
 
+import app.layby.tr
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -48,7 +49,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         override fun onSessionResumed(s: CastSession, wasSuspended: Boolean) { pendingCast?.let { loadOnCast(s, it.first, it.second) }; pendingCast = null; invalidateOptionsMenu() }
         override fun onSessionEnded(s: CastSession, error: Int) = invalidateOptionsMenu()
         override fun onSessionStarting(s: CastSession) {}
-        override fun onSessionStartFailed(s: CastSession, error: Int) { toast("Couldn't connect to the TV") }
+        override fun onSessionStartFailed(s: CastSession, error: Int) { toast(tr("Couldn't connect to the TV")) }
         override fun onSessionEnding(s: CastSession) {}
         override fun onSessionResuming(s: CastSession, id: String) {}
         override fun onSessionResumeFailed(s: CastSession, error: Int) {}
@@ -68,7 +69,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app.layby.CrashLog.install(this)
-        title = "Live TV"
+        title = tr("Live TV")
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         cast = try { CastContext.getSharedInstance(this) } catch (e: Exception) { null }
 
@@ -156,7 +157,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         val u = if (url.contains("/live/")) url.replace(Regex("\\.ts$", RegexOption.IGNORE_CASE), ".m3u8") else url
         val s = cast?.sessionManager?.currentCastSession
         if (s != null && s.isConnected) loadOnCast(s, ch, u)
-        else { pendingCast = ch to u; if (!routeButton.showDialog()) toast("No Chromecast found on this Wi-Fi") }
+        else { pendingCast = ch to u; if (!routeButton.showDialog()) toast(tr("No Chromecast found on this Wi-Fi")) }
     }
 
     private fun loadOnCast(s: CastSession, ch: Channel, url: String) {
@@ -171,8 +172,8 @@ class PhoneLiveTvActivity : AppCompatActivity() {
             .setMetadata(meta)
             .build()
         client.load(MediaLoadRequestData.Builder().setMediaInfo(info).setAutoplay(true).build()).setResultCallback { r ->
-            if (r.status.isSuccess) toast("Playing ${ch.name} on ${s.castDevice?.friendlyName ?: "the TV"}")
-            else toast("The Chromecast couldn't play this channel. Try ⧉ (another app) instead.")
+            if (r.status.isSuccess) toast(tr("Playing %1\$s on %2\$s", ch.name, s.castDevice?.friendlyName ?: "the TV"))
+            else toast(tr("The Chromecast couldn't play this channel. Try ⧉ (another app) instead."))
         }
     }
 
@@ -181,25 +182,25 @@ class PhoneLiveTvActivity : AppCompatActivity() {
     private fun openExternal(ch: Channel, url: String) {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/*").putExtra("title", ch.name)
         try { startActivity(Intent.createChooser(i, "Play ${ch.name} with")) }
-        catch (e: ActivityNotFoundException) { toast("No video player app found. VLC works well.") }
+        catch (e: ActivityNotFoundException) { toast(tr("No video player app found. VLC works well.")) }
     }
 
     private fun openRecording(r: Recording) {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(r.uri), "video/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { startActivity(Intent.createChooser(i, "Play recording with")) }
-        catch (e: ActivityNotFoundException) { toast("No video player app found. VLC works well.") }
+        catch (e: ActivityNotFoundException) { toast(tr("No video player app found. VLC works well.")) }
     }
 
     /** Planned recordings start on time only with the "Alarms & reminders" permission. */
     private fun askExactAlarms() {
         if (Build.VERSION.SDK_INT < 31) return
         AlertDialog.Builder(this)
-            .setTitle("Start recordings on time")
-            .setMessage("To start planned recordings exactly on time, even with the screen off, allow \"Alarms & reminders\" for Layby on the next screen.")
-            .setPositiveButton("Open settings") { _, _ ->
+            .setTitle(tr("Start recordings on time"))
+            .setMessage(tr("To start planned recordings exactly on time, even with the screen off, allow \"Alarms & reminders\" for Layby on the next screen."))
+            .setPositiveButton(tr("Open settings")) { _, _ ->
                 try { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
             }
-            .setNegativeButton("Not now", null)
+            .setNegativeButton(tr("Not now"), null)
             .show()
     }
 
@@ -207,7 +208,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val search = SearchView(this).apply {
-            queryHint = "Channel or programme"
+            queryHint = tr("Channel or programme")
             setOnQueryTextListener(object : SearchView.OnQueryTextListener {
                 override fun onQueryTextSubmit(q: String): Boolean { tv.search(q.trim()); clearFocus(); return true }
                 override fun onQueryTextChange(q: String) = false
@@ -216,10 +217,10 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         menu.add("Search").setIcon(android.R.drawable.ic_menu_search).setActionView(search)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW)
         menu.add("Recordings").setOnMenuItemClickListener { tv.openPage("recordings"); true }
-        if (cast?.sessionManager?.currentCastSession?.isConnected == true) menu.add("Stop casting").setOnMenuItemClickListener {
+        if (cast?.sessionManager?.currentCastSession?.isConnected == true) menu.add(tr("Stop casting")).setOnMenuItemClickListener {
             cast?.sessionManager?.endCurrentSession(true); true
         }
-        menu.add("Sources & folders").setOnMenuItemClickListener {
+        menu.add(tr("Sources & folders")).setOnMenuItemClickListener {
             startActivity(Intent(this, PhoneTvActivity::class.java)); true
         }
         return true

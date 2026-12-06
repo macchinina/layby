@@ -19,6 +19,22 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.26.x', cache: false }
+
+      # WireGuard for "VPN for Layby": a small Go library (wg/) turned into an Android library.
+      - name: Build WireGuard library
+        working-directory: wg
+        run: |
+          go get github.com/windtf/wireproxy@e00074911d2e8b23bac6b74703fa1a2b522cff2b
+          go mod tidy
+          go get golang.org/x/mobile/bind
+          go install golang.org/x/mobile/cmd/gomobile@latest golang.org/x/mobile/cmd/gobind@latest
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          gomobile init
+          mkdir -p ../app/libs
+          gomobile bind -target=android/arm64 -androidapi 26 -javapkg app.layby.wg -ldflags="-s -w" -trimpath -o ../app/libs/laybywg.aar .
+          ls -la ../app/libs
 
       # The signing key lives only in the repository secrets (see docs/RELEASING.md).
       - name: Restore signing key

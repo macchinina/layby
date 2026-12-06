@@ -133,17 +133,17 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         val c = context
         shelfContent.removeAllViews()
         shelfContent.setPadding(dp(20), dp(14), dp(20), dp(20))
-        shelfContent.addView(label("", 22f, bold = true).also { withIcon(it, R.drawable.ms_book, "Books · read aloud", 26) })
-        shelfContent.addView(label("Free classics read by volunteers (LibriVox), with the book's text and pictures (Project Gutenberg). " +
-            "Search by title or author with the keyboard button on the left.", 13f, color = 0xFFB8AE9C.toInt()).apply { setPadding(0, dp(4), 0, dp(6)) })
+        shelfContent.addView(label("", 22f, bold = true).also { withIcon(it, R.drawable.ms_book, tr("Books · read aloud"), 26) })
+        shelfContent.addView(label(tr("Free classics read by volunteers (LibriVox), with the book's text and pictures (Project Gutenberg). ") +
+            tr("Search by title or author with the keyboard button on the left."), 13f, color = 0xFFB8AE9C.toInt()).apply { setPadding(0, dp(4), 0, dp(6)) })
         filterBar()
 
         val r = results
         if (r != null) {
             val shown = r.filter { filter.keep(it) }
-            shelfContent.addView(section(if (loading) "Searching “$searchText”…" else "Results for “$searchText” · ${shown.size}"))
-            if (!loading && shown.isEmpty()) shelfContent.addView(label(if (r.isEmpty()) "Nothing found. Try the author's surname or the original title."
-                else "Nothing matches the filters. Try “All” languages or any length.", 15f, color = 0xFFDDDDDD.toInt()))
+            shelfContent.addView(section(if (loading) tr("Searching “%1\$s”…", searchText) else tr("Results for “%1\$s” · %2\$s", searchText, shown.size)))
+            if (!loading && shown.isEmpty()) shelfContent.addView(label(if (r.isEmpty()) tr("Nothing found. Try the author's surname or the original title.")
+                else tr("Nothing matches the filters. Try “All” languages or any length."), 15f, color = 0xFFDDDDDD.toInt()))
             grid(shown.map { b -> bookTile(b.title, sub(b), b.cover) { openBook(b.id) } })
             return
         }
@@ -152,27 +152,27 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         if (g != null) {
             val gb = genreBooks
             val shown = gb?.filter { filter.keep(it) }.orEmpty()
-            shelfContent.addView(section(if (gb == null) "$g · loading…" else "$g · ${shown.size}"))
-            if (gb != null && shown.isEmpty()) shelfContent.addView(label("Nothing here with these filters yet." + if (genreMore) " Tap “More” to look further." else "", 15f, color = 0xFFDDDDDD.toInt()))
+            shelfContent.addView(section(if (gb == null) tr("%1\$s · loading…", g) else "$g · ${shown.size}"))
+            if (gb != null && shown.isEmpty()) shelfContent.addView(label(tr("Nothing here with these filters yet.") + if (genreMore) tr(" Tap “More” to look further.") else "", 15f, color = 0xFFDDDDDD.toInt()))
             grid(shown.map { b -> bookTile(b.title, sub(b), b.cover) { openBook(b.id) } })
-            if (gb != null && genreMore) shelfContent.addView(chip("More ›", false) { loadGenre(g, more = true) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
+            if (gb != null && genreMore) shelfContent.addView(chip(tr("More ›"), false) { loadGenre(g, more = true) }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
             if (gb == null) loadGenre(g, more = false)
             return
         }
 
         val recent = Books.recent(c)
         if (recent.isNotEmpty() && !filter.active) {
-            shelfContent.addView(section("Continue listening"))
+            shelfContent.addView(section(tr("Continue listening")))
             grid(recent.map { (id, t, cv) -> bookTile(t, null, cv) { openBook(id) } })
         }
 
-        shelfContent.addView(section("Classics"))
+        shelfContent.addView(section(tr("Classics")))
         val missing = Books.SHELF.filter { it !in shelfCache }
         val books = Books.SHELF.mapNotNull { shelfCache[it] }.filter { filter.keep(it) }
         grid(books.map { b -> bookTile(b.title, sub(b), b.cover) { openBook(b.id) } })
-        if (missing.isEmpty() && books.isEmpty()) shelfContent.addView(label("No classics on the shelf in this language. Pick a genre above to see more.", 15f, color = 0xFFDDDDDD.toInt()))
+        if (missing.isEmpty() && books.isEmpty()) shelfContent.addView(label(tr("No classics on the shelf in this language. Pick a genre above to see more."), 15f, color = 0xFFDDDDDD.toInt()))
         if (missing.isNotEmpty()) {
-            shelfContent.addView(label("Loading the shelf…", 14f, color = 0xFF9A9A9A.toInt()))
+            shelfContent.addView(label(tr("Loading the shelf…"), 14f, color = 0xFF9A9A9A.toInt()))
             missing.forEach { shelfCache[it] = null } // loading; avoids starting twice
             Net.io.execute {
                 missing.forEach { t -> val b = Books.first(t); synchronized(shelfCache) { shelfCache[t] = b } }
@@ -192,10 +192,10 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
             shelfContent.addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(r) },
                 LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
         }
-        val langs = listOf<Pair<String?, String>>(null to "All languages") + Books.LANGUAGES.map { it.first to it.second }
+        val langs = listOf<Pair<String?, String>>(null to tr("All languages")) + Books.LANGUAGES.map { it.first to it.second }
         row(langs.map { it.second to (filter.language == it.first) }) { i -> setFilter(Books.Filter(langs[i].first, filter.genre, filter.length)) }
         val genres = listOf<String?>(null) + Books.GENRES
-        row(genres.map { (it ?: "All genres") to (filter.genre == it) }) { i -> setFilter(Books.Filter(filter.language, genres[i], filter.length)) }
+        row(genres.map { (it ?: tr("All genres")) to (filter.genre == it) }) { i -> setFilter(Books.Filter(filter.language, genres[i], filter.length)) }
         row(Books.LENGTHS.mapIndexed { i, t -> t to (filter.length == i) }) { i -> setFilter(Books.Filter(filter.language, filter.genre, i)) }
     }
 
@@ -307,11 +307,11 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         if (book?.id == id) { showReader(); return }
         pause()
         shelf.visibility = GONE; reader.visibility = VISIBLE
-        title.text = "Opening…"; author.text = ""; chapter.text = ""; time.text = ""
+        title.text = tr("Opening…"); author.text = ""; chapter.text = ""; time.text = ""
         Net.io.execute {
             val b = Books.load(id)
             Net.main.post {
-                if (b == null || b.chapters.isEmpty()) { title.text = "Couldn't open this book"; author.text = "Check the connection and try again"; return@post }
+                if (b == null || b.chapters.isEmpty()) { title.text = tr("Couldn't open this book"); author.text = tr("Check the connection and try again"); return@post }
                 startBook(b)
             }
         }
@@ -332,7 +332,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         player.prepare(); player.play()
         val url = b.readUrl
         if (url != null) { pageNote.visibility = GONE; page.visibility = VISIBLE; page.loadUrl(url) }
-        else { page.visibility = GONE; pageNote.visibility = VISIBLE; pageNote.text = "This recording has no matching text online. Just listen 🎧" }
+        else { page.visibility = GONE; pageNote.visibility = VISIBLE; pageNote.text = tr("This recording has no matching text online. Just listen 🎧") }
         Books.saveProgress(context, b, ci, pos)
         update()
     }
@@ -342,7 +342,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(10)); setBackgroundColor(0xF0141110.toInt()) }
         val overlay = FrameLayout(context).apply { isClickable = true; setBackgroundColor(0x99000000.toInt()) }
         b.chapters.forEachIndexed { i, ch ->
-            list.addView(label("${i + 1}.  ${ch.title}" + (if (ch.seconds > 0) "   · ${ch.seconds / 60} min" else ""), 16f,
+            list.addView(label("${i + 1}.  ${ch.title}" + (if (ch.seconds > 0) tr("   · %1\$s min", ch.seconds / 60) else ""), 16f,
                 bold = i == player.currentMediaItemIndex, color = if (i == player.currentMediaItemIndex) 0xFFFFD79A.toInt() else Color.WHITE).apply {
                 setPadding(0, dp(10), 0, dp(10))
                 setOnClickListener { player.seekTo(i, 0); player.play(); removeView(overlay) }
@@ -358,7 +358,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     private fun update() {
         val b = book ?: return
         val i = player.currentMediaItemIndex
-        chapter.text = b.chapters.getOrNull(i)?.title?.let { "Chapter ${i + 1} of ${b.chapters.size} · $it" }.orEmpty()
+        chapter.text = b.chapters.getOrNull(i)?.title?.let { tr("Chapter %1\$s of %2\$s · %3\$s", i + 1, b.chapters.size, it) }.orEmpty()
         val pos = player.currentPosition / 1000; val dur = (player.duration.takeIf { it > 0 } ?: 0) / 1000
         time.text = if (dur > 0) "${mmss(pos)} / ${mmss(dur)}" else mmss(pos)
         updateButton()
@@ -379,7 +379,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun updateFollow() {
-        withIcon(followBtn, R.drawable.ms_follow, if (follow) "Following" else "Follow off", 16)
+        withIcon(followBtn, R.drawable.ms_follow, if (follow) "Following" else tr("Follow off"), 16)
         followBtn.background = rounded(if (follow) 0xFF8A5A2B.toInt() else 0x33FFFFFF, 999)
     }
 

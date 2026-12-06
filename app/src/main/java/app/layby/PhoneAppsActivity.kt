@@ -17,14 +17,14 @@ class PhoneAppsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "Phone apps on the car"
+        title = tr("Phone apps on the car")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         val page = ui.page()
-        page.addView(ui.note("Each app you add becomes a tile on the car screen. Tapping it opens the app on your phone and shows " +
-            "the phone screen on the car display. Android asks once each time to allow screen sharing. Parked use only."))
+        page.addView(ui.note(tr("Each app you add becomes a tile on the car screen. Tapping it opens the app on your phone and shows ") +
+            tr("the phone screen on the car display. Android asks once each time to allow screen sharing. Parked use only.")))
         val search = EditText(this).apply {
-            hint = "Search your apps"
+            hint = tr("Search your apps")
             setSingleLine(); setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED); textSize = 16f
             background = ui.rounded(PhoneUi.CARD, 14, PhoneUi.LINE)
             setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12))
@@ -55,19 +55,19 @@ class PhoneAppsActivity : AppCompatActivity() {
         val u = ui
         val chosen = PhoneApps.chosen(this)
         val mine = PhoneApps.chosenApps(this)
-        col.addView(u.section("On the car screen"))
+        col.addView(u.section(tr("On the car screen")))
         val c1 = u.card()
         mine.forEach { a ->
-            u.addRow(c1, u.row(icon(a), a.label, null, null, u.pill("Remove", PhoneUi.RED) { PhoneApps.remove(this, a.pkg); render() }))
+            u.addRow(c1, u.row(icon(a), a.label, null, null, u.pill(tr("Remove"), PhoneUi.RED) { PhoneApps.remove(this, a.pkg); render() }))
         }
-        if (mine.isEmpty()) u.addRow(c1, u.row(u.icon(res = app.layby.R.drawable.ms_add), "No apps yet", "Add some from the list below"))
+        if (mine.isEmpty()) u.addRow(c1, u.row(u.icon(res = app.layby.R.drawable.ms_add), tr("No apps yet"), tr("Add some from the list below")))
         col.addView(c1)
 
-        col.addView(u.section("Your apps"))
+        col.addView(u.section(tr("Your apps")))
         val c2 = u.card()
-        if (all.isEmpty()) u.addRow(c2, u.row(null, "Loading your apps…", null))
+        if (all.isEmpty()) u.addRow(c2, u.row(null, tr("Loading your apps…"), null))
         all.filter { it.pkg !in chosen && (query.isEmpty() || it.label.lowercase().contains(query)) }.take(150).forEach { a ->
-            u.addRow(c2, u.row(icon(a), a.label, null, null, u.pill("Add", PhoneUi.ACCENT, filled = true) { PhoneApps.add(this, a.pkg); render() }))
+            u.addRow(c2, u.row(icon(a), a.label, null, null, u.pill(tr("Add"), PhoneUi.ACCENT, filled = true) { PhoneApps.add(this, a.pkg); render() }))
         }
         col.addView(c2)
         col.addView(u.space(24))

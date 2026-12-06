@@ -30,7 +30,7 @@ import androidx.lifecycle.LifecycleOwner
 class CarHubService : CarAppService() {
     // Personal sideloaded app: accept any Android Auto host.
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
-    override fun onCreateSession(): Session { CrashLog.install(this); AdBlock.init(this); return CarHubSession() }
+    override fun onCreateSession(): Session { CrashLog.install(this); AdBlock.init(this); Vpn.init(this); return CarHubSession() }
 }
 
 class CarHubSession : Session() {
@@ -166,7 +166,7 @@ class TypeScreen(carContext: CarContext) : Screen(carContext) {
         })
             .setHeaderAction(Action.BACK)
             .setShowKeyboardByDefault(true)
-            .setSearchHint("Text, web address or search")
-            .setItemList(ItemList.Builder().setNoItemsMessage("Press search on the keyboard to send").build())
+            .setSearchHint(tr("Text, web address or search"))
+            .setItemList(ItemList.Builder().setNoItemsMessage(tr("Press search on the keyboard to send")).build())
             .build()
 }
