@@ -142,6 +142,8 @@ object CarController {
     /** The car's last reported speed in m/s (null = the car doesn't say), for Spaceship mode. */
     var lastSpeed: Float? = null
         private set
+    /** Set by the car session: asks for the phone's location (GPS speed and weather in Spaceship mode), then runs the callback if granted. */
+    var requestLocation: ((() -> Unit) -> Unit)? = null
     /** From the car, where it shares them (else null): odometer, fuel/battery %, range left. */
     var odometerMeters: Float? = null
     var energyPercent: Float? = null

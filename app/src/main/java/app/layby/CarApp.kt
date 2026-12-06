@@ -55,10 +55,12 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
                 stopSpeed()
                 CarController.leaveApp = null
                 CarController.openKeyboard = null
+                CarController.requestLocation = null
                 CarController.release()
             }
         })
         startSpeedWithPermission()
+        CarController.requestLocation = { granted -> askLocation(granted) }
     }
 
     override fun onGetTemplate(): Template {
@@ -104,6 +106,13 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
                 if (has(perm)) startSpeed() else CarController.setSpeed(null)
             }
         }
+    }
+
+    /** Spaceship mode: GPS speed for cars that don't share theirs, and the local weather. Asked only when it opens. */
+    private fun askLocation(granted: () -> Unit) {
+        val perms = listOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (perms.any { ContextCompat.checkSelfPermission(carContext, it) == PackageManager.PERMISSION_GRANTED }) { granted(); return }
+        try { carContext.requestPermissions(perms) { ok, _ -> if (ok.isNotEmpty()) granted() } } catch (_: Exception) {}
     }
 
     private fun startSpeed() {

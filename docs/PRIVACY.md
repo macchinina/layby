@@ -45,6 +45,12 @@ When you open **Games › Online**, Layby joins a live lobby so other players ca
 - Your friends list (codes and names) is kept **only on your phone**.
 - A ping ("come and play") goes only to the friend you picked and shows as a notification. You can say "Not now".
 
+## Spaceship mode: speed and weather (3.0)
+
+If you allow location, Spaceship mode (and its other looks) uses it **only while it's open**:
+- for the speed from the phone's GPS, when your car doesn't share its speed with Android Auto;
+- for the weather, humidity, air pressure and air quality where you are. Layby sends your position, **rounded to about 1 km**, to [Open-Meteo](https://open-meteo.com) (free, no account) at most every 15 minutes. Nothing is stored.
+
 ## Layby Premium (3.0)
 
 Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, once, to check it. Nothing else is sent.
