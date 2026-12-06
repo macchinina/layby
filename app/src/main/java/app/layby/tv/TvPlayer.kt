@@ -45,7 +45,7 @@ class TvPlayer(
         .setConnectTimeoutMs(10_000)
         .setReadTimeoutMs(15_000)
 
-    val player: ExoPlayer = ExoPlayer.Builder(ctx)
+    val player: ExoPlayer = app.layby.MediaAudio.movie(ExoPlayer.Builder(ctx))
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
         .build()
 

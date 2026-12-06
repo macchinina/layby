@@ -35,7 +35,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         override fun onIsPlayingChanged(isPlaying: Boolean) = updateButton()
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { update(); save() }
     }
-    private val player: ExoPlayer get() = playerOrNull ?: ExoPlayer.Builder(context).build().also { it.addListener(playerListener); playerOrNull = it }
+    private val player: ExoPlayer get() = playerOrNull ?: MediaAudio.speech(ExoPlayer.Builder(context)).build().also { it.addListener(playerListener); playerOrNull = it }
     private var book: Books.Book? = null
     private var follow = true
 
