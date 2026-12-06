@@ -654,5 +654,8 @@
  "That isn't a friend code. It looks like ABCD-1234.": "Eso no es un código de amigo. Es así: ABCD-1234.",
  "That's your own code": "Ese es tu propio código",
  "Your friend": "Tu amigo",
- "Your friend code: %1$s": "Tu código de amigo: %1$s"
+ "Your friend code: %1$s": "Tu código de amigo: %1$s",
+ "Any amount unlocks Premium: there is no set price. Important: write your email in the Ko-fi message, and your code will be sent there.": "Cualquier importe desbloquea Premium: no hay precio fijo. Importante: escribe tu email en el mensaje de Ko-fi y te enviaremos el código allí.",
+ "Layby is free and stays free. Games and Spaceship mode are a thank-you for any contribution, of any amount, which helps keep Layby going.": "Layby es gratis y lo seguirá siendo. Los juegos y el modo nave espacial son un agradecimiento por una aportación, de cualquier importe, que ayuda a mantener Layby.",
+ "Games and Spaceship mode, for a contribution of any amount": "Juegos y modo nave espacial, por una aportación de cualquier importe"
 }

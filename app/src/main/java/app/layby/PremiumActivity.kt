@@ -38,7 +38,7 @@ class PremiumActivity : AppCompatActivity() {
         page.removeAllViews()
         val u = ui
         val on = Premium.unlocked(this)
-        page.addView(u.title(tr("Layby Premium"), tr("Layby is free and stays free. Games and Spaceship mode are a thank-you for a small contribution, which helps keep Layby going.")))
+        page.addView(u.title(tr("Layby Premium"), tr("Layby is free and stays free. Games and Spaceship mode are a thank-you for any contribution, of any amount, which helps keep Layby going.")))
         val st = u.card()
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (on) PhoneUi.GREEN else 0xFF5A1050.toInt()),
             if (on) tr("Premium is on · thank you!") else tr("Premium is off"),
@@ -50,7 +50,7 @@ class PremiumActivity : AppCompatActivity() {
             page.addView(u.bigButton(tr("Support Layby on Ko-fi"), PhoneUi.ACCENT) {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Premium.KOFI))) } catch (_: Exception) {}
             })
-            page.addView(u.note(tr("Mention \"Layby Premium\" in your message and you'll get a code by email or message. Any amount is welcome.")))
+            page.addView(u.note(tr("Any amount unlocks Premium: there is no set price. Important: write your email in the Ko-fi message, and your code will be sent there.")))
             page.addView(u.section(tr("2 · Enter your code")))
             val cc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
             (code.parent as? android.view.ViewGroup)?.removeView(code)

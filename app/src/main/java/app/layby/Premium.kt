@@ -11,7 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Layby Premium: Games and the Spaceship cockpit are a thank-you for a small contribution.
+ * Layby Premium: Games and the Spaceship cockpit are a thank-you for a contribution of any amount.
  * A contribution on Ko-fi gets a code; the code is checked once with Layby's server and then remembered on the phone.
  * It is a symbolic gesture, not a lock: Layby stays open source. Everything that was free before stays free:
  *  - phones that already had Layby before 3.0 keep Spaceship mode,
