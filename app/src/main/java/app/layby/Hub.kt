@@ -109,7 +109,7 @@ object Hub {
 
     private fun received(c: Context, fromId: String, name: String, gameId: String) {
         val g = Games.byId(gameId) ?: return
-        if (g.genre != Game.ONLINE) return
+        if (g.id !in Games.PINGABLE) return
         val now = System.currentTimeMillis()
         if (now - (lastPingFrom[fromId] ?: 0) < 20_000) return // no ping storms
         lastPingFrom[fromId] = now

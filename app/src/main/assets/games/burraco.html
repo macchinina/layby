@@ -1,0 +1,351 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script src="net.js"></script><script src="burraco-rules.js"></script><script>
+// Burraco for 2 or 4: against the computer, or online (the computer fills empty seats).
+// The table and all melds are on the car screen; each player's hand is on their own phone.
+const Q = new URLSearchParams(location.search);
+if (Q.get('net')) NET.url = Q.get('net'); // tests only
+const ME = { id: Q.get('pid') || ('p' + Math.random().toString(36).slice(2, 10)), name: (Q.get('name') || 'Player').slice(0, 16) };
+const WITH = Q.get('with'), HOST = Q.get('host') === '1';
+const TT = {
+  en: { title: 'Burraco', how: 'How do you want to play?', cpu2: '🤖  1 against the computer', cpu4: '🤖  2 against 2 · computer partner', on2: '🌐  Online · 2 players', on4: '🌐  Online · 4 players', you: 'You', partner: 'Partner', cpu: 'Computer', us: 'US', them: 'THEM', deck: 'Deck', pile: 'Pile', pozz: 'Pozzetti', yourTurnDraw: 'Your turn: draw from the deck or take the pile', yourTurnPlay: 'Meld, add to your melds, then discard one card', waitFor: '%s is playing…', took: '%s took the pile', drew: '%s drew', discarded: '%s discarded %c', melded: '%s melded', closed: '%s closed the hand!', deckOut: 'The deck ran out', handOver: 'Hand over', winner: '%s win the match!', youWin: 'You win the match!', next: 'Next hand', toMenu: 'Back', newMatch: 'New match', to: 'to %s', invalid: "That isn't a valid meld (3+ cards: same rank, or a run in one suit; at most one wild).", keep: "Keep one card to discard: your side can't close yet (pozzetto taken + a burraco).", pickMeld: 'Select cards on your phone, then tap a meld to add them', hand: 'Your cards are on your phone', melds: 'melds', burraco: 'BURRACO', clean: 'clean', dirty: 'dirty', pozzTaken: 'pozzetto taken', close: 'close', inHand: 'in hand', noPozz: 'no pozzetto', total: 'total', lobby: 'Invite players', lobbyNote: 'Tap people to invite them. Empty seats are played by the computer.', start: '▶  Start the game', waiting: 'Waiting for %s…', invites: 'invites you to Burraco', accept: 'Accept', decline: 'Decline', declined: '%s said no thanks', joined: '%s joined', left: '%s left: the computer plays for them', hostLeft: 'The table was closed', swap: '⇄  Change teams', nobody: 'Nobody else is online now. Start anyway to play with the computer.', waitHost: 'Waiting for %s to start…', seats: 'Seats' },
+  it: { title: 'Burraco', how: 'Come vuoi giocare?', cpu2: '🤖  1 contro il computer', cpu4: '🤖  2 contro 2 · compagno computer', on2: '🌐  Online · 2 giocatori', on4: '🌐  Online · 4 giocatori', you: 'Tu', partner: 'Compagno', cpu: 'Computer', us: 'NOI', them: 'LORO', deck: 'Tallone', pile: 'Scarti', pozz: 'Pozzetti', yourTurnDraw: 'Tocca a te: pesca dal tallone o prendi gli scarti', yourTurnPlay: 'Cala, attacca ai tuoi giochi, poi scarta una carta', waitFor: '%s sta giocando…', took: '%s ha preso gli scarti', drew: '%s ha pescato', discarded: '%s ha scartato %c', melded: '%s ha calato', closed: '%s ha chiuso la mano!', deckOut: 'Il tallone è finito', handOver: 'Mano finita', winner: 'Vincono %s!', youWin: 'Hai vinto la partita!', next: 'Prossima mano', toMenu: 'Indietro', newMatch: 'Nuova partita', to: 'a %s', invalid: 'Non è un gioco valido (3+ carte: stesso valore, o scala dello stesso seme; al massimo una matta).', keep: 'Tieni una carta da scartare: la tua squadra non può ancora chiudere (pozzetto preso + un burraco).', pickMeld: 'Seleziona le carte sul telefono, poi tocca un gioco per attaccarle', hand: 'Le tue carte sono sul telefono', melds: 'giochi', burraco: 'BURRACO', clean: 'pulito', dirty: 'sporco', pozzTaken: 'pozzetto preso', close: 'chiusura', inHand: 'in mano', noPozz: 'senza pozzetto', total: 'totale', lobby: 'Invita giocatori', lobbyNote: 'Tocca le persone per invitarle. I posti vuoti li gioca il computer.', start: '▶  Inizia la partita', waiting: 'Aspetto %s…', invites: 'ti invita a Burraco', accept: 'Accetta', decline: 'Rifiuta', declined: '%s ha detto no grazie', joined: '%s è entrato', left: '%s è uscito: gioca il computer al suo posto', hostLeft: 'Il tavolo è stato chiuso', swap: '⇄  Cambia squadre', nobody: 'Non c\'è nessun altro online. Inizia lo stesso per giocare col computer.', waitHost: 'Aspetto che %s inizi…', seats: 'Posti' },
+  es: { title: 'Burraco', how: '¿Cómo quieres jugar?', cpu2: '🤖  1 contra el ordenador', cpu4: '🤖  2 contra 2 · compañero ordenador', on2: '🌐  Online · 2 jugadores', on4: '🌐  Online · 4 jugadores', you: 'Tú', partner: 'Compañero', cpu: 'Ordenador', us: 'NOSOTROS', them: 'ELLOS', deck: 'Mazo', pile: 'Descartes', pozz: 'Muertos', yourTurnDraw: 'Tu turno: roba del mazo o coge los descartes', yourTurnPlay: 'Baja, añade a tus juegos y descarta una carta', waitFor: '%s está jugando…', took: '%s cogió los descartes', drew: '%s robó', discarded: '%s descartó %c', melded: '%s bajó', closed: '¡%s cerró la mano!', deckOut: 'Se acabó el mazo', handOver: 'Mano terminada', winner: '¡Ganan %s!', youWin: '¡Has ganado la partida!', next: 'Siguiente mano', toMenu: 'Volver', newMatch: 'Nueva partida', to: 'a %s', invalid: 'No es un juego válido (3+ cartas: mismo valor o escalera del mismo palo; como mucho un comodín).', keep: 'Quédate una carta para descartar: tu equipo aún no puede cerrar (muerto cogido + un burraco).', pickMeld: 'Selecciona cartas en el móvil y toca un juego para añadirlas', hand: 'Tus cartas están en el móvil', melds: 'juegos', burraco: 'BURRACO', clean: 'limpio', dirty: 'sucio', pozzTaken: 'muerto cogido', close: 'cierre', inHand: 'en mano', noPozz: 'sin muerto', total: 'total', lobby: 'Invita jugadores', lobbyNote: 'Toca a las personas para invitarlas. Los asientos vacíos los juega el ordenador.', start: '▶  Empezar la partida', waiting: 'Esperando a %s…', invites: 'te invita a Burraco', accept: 'Aceptar', decline: 'Rechazar', declined: '%s ha dicho que no', joined: '%s ha entrado', left: '%s salió: juega el ordenador por él', hostLeft: 'Se cerró la mesa', swap: '⇄  Cambiar equipos', nobody: 'No hay nadie más en línea. Empieza igualmente para jugar con el ordenador.', waitHost: 'Esperando a que %s empiece…', seats: 'Asientos' },
+  de: { title: 'Burraco', how: 'Wie möchtest du spielen?', cpu2: '🤖  1 gegen den Computer', cpu4: '🤖  2 gegen 2 · Computer als Partner', on2: '🌐  Online · 2 Spieler', on4: '🌐  Online · 4 Spieler', you: 'Du', partner: 'Partner', cpu: 'Computer', us: 'WIR', them: 'SIE', deck: 'Stapel', pile: 'Ablage', pozz: 'Pozzetti', yourTurnDraw: 'Du bist dran: vom Stapel ziehen oder die Ablage nehmen', yourTurnPlay: 'Auslegen, anlegen, dann eine Karte ablegen', waitFor: '%s ist am Zug…', took: '%s hat die Ablage genommen', drew: '%s hat gezogen', discarded: '%s hat %c abgelegt', melded: '%s hat ausgelegt', closed: '%s hat die Runde beendet!', deckOut: 'Der Stapel ist leer', handOver: 'Runde vorbei', winner: '%s gewinnen das Spiel!', youWin: 'Du gewinnst das Spiel!', next: 'Nächste Runde', toMenu: 'Zurück', newMatch: 'Neues Spiel', to: 'auf %s', invalid: 'Das ist keine gültige Kombination (3+ Karten: gleicher Wert oder Folge einer Farbe; höchstens ein Joker).', keep: 'Behalte eine Karte zum Ablegen: dein Team kann noch nicht beenden (Pozzetto genommen + ein Burraco).', pickMeld: 'Wähle Karten am Handy, dann tippe auf eine Kombination zum Anlegen', hand: 'Deine Karten sind auf dem Handy', melds: 'Kombinationen', burraco: 'BURRACO', clean: 'sauber', dirty: 'schmutzig', pozzTaken: 'Pozzetto genommen', close: 'Beenden', inHand: 'auf der Hand', noPozz: 'ohne Pozzetto', total: 'gesamt', lobby: 'Spieler einladen', lobbyNote: 'Tippe auf Personen, um sie einzuladen. Leere Plätze spielt der Computer.', start: '▶  Spiel starten', waiting: 'Warte auf %s…', invites: 'lädt dich zu Burraco ein', accept: 'Annehmen', decline: 'Ablehnen', declined: '%s hat abgelehnt', joined: '%s ist dabei', left: '%s ist weg: der Computer spielt weiter', hostLeft: 'Der Tisch wurde geschlossen', swap: '⇄  Teams tauschen', nobody: 'Gerade ist niemand online. Starte trotzdem, um mit dem Computer zu spielen.', waitHost: 'Warte, bis %s startet…', seats: 'Plätze' },
+  pl: { title: 'Burraco', how: 'Jak chcesz grać?', cpu2: '🤖  1 na komputer', cpu4: '🤖  2 na 2 · komputer partnerem', on2: '🌐  Online · 2 graczy', on4: '🌐  Online · 4 graczy', you: 'Ty', partner: 'Partner', cpu: 'Komputer', us: 'MY', them: 'ONI', deck: 'Talia', pile: 'Stos', pozz: 'Pozzetti', yourTurnDraw: 'Twój ruch: dobierz z talii albo weź stos', yourTurnPlay: 'Wyłóż, dołóż do swoich układów, potem odrzuć kartę', waitFor: '%s gra…', took: '%s wziął stos', drew: '%s dobrał', discarded: '%s odrzucił %c', melded: '%s wyłożył', closed: '%s zamknął rozdanie!', deckOut: 'Talia się skończyła', handOver: 'Koniec rozdania', winner: 'Wygrywają %s!', youWin: 'Wygrywasz mecz!', next: 'Następne rozdanie', toMenu: 'Wstecz', newMatch: 'Nowy mecz', to: 'do %s', invalid: 'To nie jest poprawny układ (3+ karty: ta sama wartość lub sekwens w jednym kolorze; najwyżej jeden joker).', keep: 'Zostaw kartę do odrzucenia: twoja drużyna nie może jeszcze zamknąć (pozzetto + burraco).', pickMeld: 'Zaznacz karty w telefonie, potem dotknij układu, aby dołożyć', hand: 'Twoje karty są w telefonie', melds: 'układy', burraco: 'BURRACO', clean: 'czyste', dirty: 'brudne', pozzTaken: 'pozzetto wzięte', close: 'zamknięcie', inHand: 'w ręce', noPozz: 'bez pozzetto', total: 'razem', lobby: 'Zaproś graczy', lobbyNote: 'Dotknij osób, aby je zaprosić. Puste miejsca zajmie komputer.', start: '▶  Zacznij grę', waiting: 'Czekam na %s…', invites: 'zaprasza Cię do Burraco', accept: 'Akceptuj', decline: 'Odrzuć', declined: '%s odmówił(a)', joined: '%s dołączył(a)', left: '%s wyszedł: gra za niego komputer', hostLeft: 'Stół został zamknięty', swap: '⇄  Zmień drużyny', nobody: 'Nikogo nie ma online. Zacznij mimo to, aby grać z komputerem.', waitHost: 'Czekam, aż %s zacznie…', seats: 'Miejsca' },
+};
+const T = TT[L.lang] || TT.en, f = (s, a) => s.replace('%s', a);
+const RED = ['#d62839', '#d62839', '#1d1d1f', '#1d1d1f'];
+const TARGET = 2005;
+
+// ---------- state ----------
+let mode = WITH ? 'lobby' : 'menu';   // menu | lobby | room | play | over
+let size = 2;                          // 2 or 4 players
+let seats = [];                        // [{kind:'me'|'cpu'|'remote', id, name}]
+let G = null, mySeat = 0, V = null;   // engine (host only), my seat, my view
+let isHost = true, online = false;
+let totals = [0, 0], handNo = 0, first = 0;
+let msg = '', msgT = 0, err = '', errT = 0, cpuTimer = 0;
+let toast = '', toastT = 0;
+const say = (s, t = 3) => { msg = s; msgT = t; };
+function cpuLabel(s, my, n) { if (n !== 4) return T.cpu; if (s % 2 === my % 2) return T.partner + ' 🤖'; const opp = [0, 1, 2, 3].filter(k => k % 2 !== my % 2); return T.cpu + ' ' + (opp.indexOf(s) + 1); }
+const nameOf = s => seats[s] ? (seats[s].kind === 'me' ? T.you : seats[s].kind === 'cpu' ? cpuLabel(s, mySeat, size) : seats[s].name) : '?';
+const teamName = (team) => size === 4 ? (team === mySeat % 2 ? T.us : T.them) : (team === mySeat ? T.you : nameOf(team));
+
+// ---------- the game (host side) ----------
+function startMatch() { lobby && lobby.track({ name: ME.name, status: 'busy', v: 1 }); totals = [0, 0]; handNo = 0; first = Math.floor(Math.random() * size); startHand(); }
+function startHand() {
+  G = BR.createGame(size, { first }); first = (first + 1) % size; handNo++;
+  mode = 'play'; say(''); publish(); scheduleCpu();
+}
+function finishHand() {
+  const sc = G.over.scores;
+  for (let t = 0; t < sc.length; t++) totals[t] += sc[t].total;
+  G.matchOver = totals.some(x => x >= TARGET) && totals[0] !== totals[1];
+  beep(G.over.closedBy != null ? 880 : 330, 200, 'triangle');
+  publish();
+}
+function describe(seat, before) {
+  // what a seat did in its turn, for the message line
+  const parts = [f(G.drewPile ? T.took : T.drew, nameOf(seat))];
+  const meldsAfter = G.melds.flat().reduce((a, m) => a + m.cards.length, 0);
+  if (meldsAfter > before.melded) parts.push(f(T.melded, nameOf(seat)));
+  const top = G.pile[G.pile.length - 1];
+  if (top && G.last === 'discard') parts.push(f(T.discarded, nameOf(seat)).replace('%c', BR.name(top)));
+  return parts.join(' · ');
+}
+function scheduleCpu() {
+  clearTimeout(cpuTimer);
+  if (!G || G.over) return;
+  const s = seats[G.turn];
+  if (s && s.kind === 'cpu') cpuTimer = setTimeout(() => {
+    if (!G || G.over || seats[G.turn].kind !== 'cpu') return;
+    const seat = G.turn;
+    const before = { melded: G.melds.flat().reduce((a, m) => a + m.cards.length, 0) };
+    BR.cpuTurn(G, seat);
+    say(G.over ? (G.over.closedBy != null ? f(T.closed, nameOf(seat)) : T.deckOut) : describe(seat, before), 4);
+    beep(420, 50);
+    if (G.over) finishHand(); else { publish(); scheduleCpu(); }
+  }, 1300);
+}
+function humanAct(seat, m) {
+  if (!G || G.over) {
+    if (m.act === 'next' && G && G.over && !G.matchOver && (seat === 0)) startHand();
+    if (m.act === 'next' && G && G.over && G.matchOver && seat === 0) startMatch();
+    return;
+  }
+  const a = m.act === 'draw' ? { t: 'draw' } : m.act === 'pile' ? { t: 'pile' } : m.act === 'meld' ? { t: 'meld', cards: m.cards || [] }
+    : m.act === 'attach' ? { t: 'attach', meld: m.meld, cards: m.cards || [] } : m.act === 'discard' ? { t: 'discard', card: m.card } : null;
+  if (!a) return;
+  const before = { melded: G.melds.flat().reduce((x, y) => x + y.cards.length, 0), pile: G.pile.length };
+  const r = BR.act(G, seat, a);
+  if (!r.ok) { errorTo(seat, r.err === 'invalid' ? T.invalid : r.err === 'keep' ? T.keep : ''); return; }
+  if (a.t === 'pile') say(f(T.took, nameOf(seat)), 3);
+  if (a.t === 'discard') say(G.over ? (G.over.closedBy != null ? f(T.closed, nameOf(seat)) : T.deckOut) : f(T.discarded, nameOf(seat)).replace('%c', BR.name(G.pile[G.pile.length - 1])), 4);
+  if (a.t === 'meld' || a.t === 'attach') beep(620, 50);
+  if (G.over) finishHand(); else { publish(); scheduleCpu(); }
+}
+function errorTo(seat, text) {
+  if (!text) return;
+  if (seats[seat].kind === 'me') { err = text; errT = 5; phone(); beep(200, 120); }
+  else if (room) room.broadcast('err', { to: seats[seat].id, text });
+}
+
+// ---------- what each player sees ----------
+function viewFor(seat) {
+  const v = BR.view(G, seat);
+  v.names = seats.map((s, i) => s.kind === 'remote' ? s.name : s.kind === 'cpu' ? 'cpu' : s.name);
+  v.kinds = seats.map(s => s.kind); v.totals = totals.slice(); v.hand_no = handNo; v.msg = msg; v.matchOver = !!G.matchOver; v.size = size;
+  return v;
+}
+function publish() {
+  if (!G) return;
+  V = viewFor(mySeat); V.names = seats.map(s => s.name); V.kinds = seats.map(s => s.kind);
+  if (room) seats.forEach((s, i) => { if (s.kind === 'remote') { const v = viewFor(i); v.kinds = seats.map((x, k) => k === i ? 'me' : x.kind === 'me' ? 'remote' : x.kind); v.names = seats.map(x => x.name); room.broadcast('state', { to: s.id, v }); } });
+  phone();
+}
+
+// ---------- phone ----------
+function phone() {
+  if (mode === 'menu') { L.toPhone({ menu: { title: T.title + ' · ' + T.how, items: [{ id: 'cpu2', label: T.cpu2, style: 'main' }, { id: 'cpu4', label: T.cpu4, style: 'main' }, { id: 'on2', label: T.on2 }, { id: 'on4', label: T.on4 }] } }); return; }
+  if (mode === 'lobby') {
+    const items = players.map(p => ({ id: 'p:' + p.id, label: (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' }));
+    items.push({ id: 'start', label: T.start, style: 'main' }, { id: 'back', label: T.toMenu, style: 'dim' });
+    L.toPhone({ menu: { title: T.lobby + ' · ' + seatsLine(), note: players.length ? T.lobbyNote : T.nobody, items } }); return;
+  }
+  if (mode === 'invite') { L.toPhone({ menu: { title: '🃏 ' + invite.fromName + ' ' + T.invites + ' (' + invite.size + ')', items: [{ id: 'accept', label: T.accept, style: 'main' }, { id: 'decline', label: T.decline, style: 'danger' }] } }); return; }
+  if (mode === 'room') { L.toPhone({ menu: { title: f(T.waitHost, hostName || ''), note: seatsLine(), items: [{ id: 'leave', label: T.toMenu, style: 'dim' }] } }); return; }
+  if (!V) return;
+  if (V.over) {
+    const sc = V.over.scores;
+    const mine = V.team, rows = sc.map((s, t) => `${teamLabel(t)}: ${s.total >= 0 ? '+' : ''}${s.total}  (${V.totals[t]})`).join('   ');
+    const win = V.matchOver ? (V.totals[mine] > V.totals[1 - mine] ? T.youWin : f(T.winner, teamLabel(1 - mine))) : T.handOver;
+    const items = (isHost) ? [{ id: 'next', label: V.matchOver ? T.newMatch : T.next, style: 'main' }, { id: 'back', label: T.toMenu, style: 'dim' }] : [{ id: 'back', label: T.toMenu, style: 'dim' }];
+    L.toPhone({ menu: { title: win, note: rows, items } }); return;
+  }
+  const myTurn = V.turn === V.seat;
+  const status = err && errT > 0 ? err : myTurn ? (V.phase === 'draw' ? T.yourTurnDraw : T.yourTurnPlay) : f(T.waitFor, seatLabel(V.turn));
+  L.toPhone({
+    game: 'burraco', hand: V.hand, phase: myTurn ? V.phase : 'wait', error: !!(err && errT > 0), msg: status,
+    melds: V.melds[V.team].map((m, i) => ({ i, cards: m.cards, clean: m.clean })),
+    top: V.pile[V.pile.length - 1] || null, pile: V.pileCount, deck: V.deck, canClose: V.canClose,
+    score: `${teamLabel(V.team)} ${V.totals[V.team]} · ${teamLabel(1 - V.team)} ${V.totals[1 - V.team]} / ${TARGET}`,
+  });
+}
+function seatLabel(s) { if (!V) return ''; const k = V.kinds[s]; return k === 'me' ? T.you : k === 'cpu' ? cpuLabel(s, V.seat, V.size) : V.names[s]; }
+function teamLabel(t) { if (!V) return ''; return V.size === 4 ? (t === V.team ? T.us : T.them) : (t === V.team ? T.you : seatLabel(t)); }
+function seatsLine() { return seats.map((s, i) => (size === 4 ? (i % 2 === 0 ? 'A ' : 'B ') : '') + (s.kind === 'me' ? T.you : s.kind === 'cpu' ? T.cpu : s.name)).join(' · '); }
+
+L.onPhone = m => {
+  if (m.pick) return pick(m.pick);
+  if (m.act) {
+    err = ''; errT = 0;
+    if (isHost) humanAct(mySeat, m); else if (room) room.broadcast('act', { m });
+  }
+};
+function pick(id) {
+  if (mode === 'menu') {
+    if (id === 'cpu2' || id === 'cpu4') { size = id === 'cpu2' ? 2 : 4; online = false; isHost = true; mySeat = 0; seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu }); startMatch(); return; }
+    if (id === 'on2' || id === 'on4') { size = id === 'on2' ? 2 : 4; openLobby(); return; }
+  }
+  if (mode === 'lobby') {
+    if (id === 'back') { closeRoom(); mode = 'menu'; phone(); return; }
+    if (id === 'start') { startOnline(); return; }
+    if (id.startsWith('p:')) { const p = players.find(x => 'p:' + x.id === id); if (p && !p.busy && !invited[p.id] && guests.length < size - 1) inviteP(p); return; }
+  }
+  if (mode === 'invite') {
+    if (id === 'accept') { lobby.broadcast('reply', { to: invite.from, from: ME.id, ok: true }); joinRoom(invite); }
+    else { lobby.broadcast('reply', { to: invite.from, from: ME.id, ok: false }); invite = null; mode = WITH || lobbyOpenAsGuest ? 'lobby' : 'menu'; mode = 'menu'; phone(); }
+    return;
+  }
+  if (mode === 'room' && id === 'leave') { closeRoom(); mode = 'menu'; phone(); return; }
+  if (V && V.over) {
+    if (id === 'next' && isHost) { if (G.matchOver) startMatch(); else startHand(); return; }
+    if (id === 'back') { closeRoom(); clearTimeout(cpuTimer); G = null; V = null; mode = 'menu'; phone(); return; }
+  }
+}
+
+// ---------- online ----------
+let lobby = null, room = null, players = [], invited = {}, guests = [], invite = null, hostName = '', hostId = '', lobbyOpenAsGuest = false, autoDone = false, goneT = {};
+function ensureLobby() {
+  if (lobby) return;
+  lobby = NET.channel('layby-lobby-burraco', ME.id, {
+    onPresence(p) {
+      players = Object.entries(p).filter(([k, m]) => k !== ME.id && m && m.name).map(([k, m]) => ({ id: k, name: String(m.name).slice(0, 16), busy: m.status === 'busy' }));
+      players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name));
+      if (WITH && HOST && !autoDone && mode === 'lobby') { const fr = players.find(x => x.id === WITH && !x.busy); if (fr) { autoDone = true; inviteP(fr); } }
+      phone();
+    },
+    onBroadcast(ev, m) {
+      if (m.to !== ME.id) return;
+      if (ev === 'invite') {
+        if (WITH && !HOST && m.from === WITH && (mode === 'lobby' || mode === 'menu')) { lobby.broadcast('reply', { to: m.from, from: ME.id, ok: true }); joinRoom(m); return; }
+        if (mode === 'menu' || mode === 'lobby' && !guests.length) { invite = m; mode = 'invite'; L.rumble(150); beep(660, 120, 'triangle'); phone(); }
+        else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false });
+      }
+      if (ev === 'cancel' && invite && invite.from === m.from) { invite = null; mode = 'menu'; phone(); }
+      if (ev === 'reply' && invited[m.from]) {
+        if (!m.ok) { const p = players.find(x => x.id === m.from); delete invited[m.from]; toast = f(T.declined, p ? p.name : ''); toastT = 4; phone(); }
+      }
+    },
+  });
+  lobby.track({ name: ME.name, status: 'free', v: 1 });
+}
+function openLobby() {
+  online = true; isHost = true; mySeat = 0; mode = 'lobby'; guests = []; invited = {};
+  seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu });
+  ensureLobby();
+  const rid = ME.id.slice(0, 6) + Date.now().toString(36);
+  room = NET.channel('layby-bur-' + rid, ME.id, {
+    onBroadcast(ev, m) {
+      if (ev === 'hello' && invited[m.id] && !guests.find(g => g.id === m.id) && guests.length < size - 1) {
+        guests.push({ id: m.id, name: String(m.name).slice(0, 16) }); delete invited[m.id];
+        placeGuests(); toast = f(T.joined, m.name); toastT = 3; room.broadcast('seats', { line: seatsLine(), host: ME.name }); phone();
+        if (WITH && HOST && m.id === WITH && mode === 'lobby') setTimeout(startOnline, 600); // a friend you pinged: start straight away
+      }
+      if (ev === 'act' && G) { const s = seats.findIndex(x => x.kind === 'remote' && x.id === m.from); if (s >= 0) humanAct(s, m.m); }
+      if (ev === 'bye') guestGone(m.from, true);
+    },
+    onPresence(p) {
+      for (const g of guests) {
+        if (p[g.id]) { clearTimeout(goneT[g.id]); delete goneT[g.id]; }
+        else if (!goneT[g.id]) goneT[g.id] = setTimeout(() => { delete goneT[g.id]; if (room && !room.presence[g.id]) guestGone(g.id); }, 20000);
+      }
+    },
+  });
+  room.rid = rid; room.track({ name: ME.name });
+  phone();
+}
+// relay: broadcasts carry the sender in m.from (added below)
+function placeGuests() {
+  // seat order: in 4 players the first guest is your partner (seat 2), then opponents
+  const order = size === 4 ? [2, 1, 3] : [1];
+  seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu });
+  guests.forEach((g, k) => { if (order[k] != null) seats[order[k]] = { kind: 'remote', id: g.id, name: g.name }; });
+}
+function guestGone(id, now) {
+  const s = seats.findIndex(x => x.kind === 'remote' && x.id === id);
+  guests = guests.filter(g => g.id !== id);
+  if (s >= 0) { toast = f(T.left, seats[s].name); toastT = 5; seats[s] = { kind: 'cpu', name: T.cpu }; if (G && !G.over) { publish(); scheduleCpu(); } else phone(); }
+}
+function inviteP(p) {
+  invited[p.id] = true;
+  lobby.broadcast('invite', { to: p.id, from: ME.id, fromName: ME.name, game: 'burraco', room: room.rid, size });
+  phone();
+}
+function startOnline() {
+  placeGuests();
+  lobby && lobby.track({ name: ME.name, status: 'busy', v: 1 });
+  room.broadcast('start', { line: seatsLine() });
+  startMatch();
+}
+function joinRoom(inv) {
+  online = true; isHost = false; mode = 'room'; hostName = inv.fromName; hostId = inv.from; size = inv.size || 2; invite = null;
+  lobby && lobby.track({ name: ME.name, status: 'busy', v: 1 });
+  room = NET.channel('layby-bur-' + inv.room, ME.id, {
+    onJoined() { room.broadcast('hello', { id: ME.id, name: ME.name }); },
+    onBroadcast(ev, m) {
+      if (ev === 'state' && m.to === ME.id) { V = m.v; mySeat = V.seat; mode = 'play'; if (V.msg) say(V.msg, 4); phone(); }
+      if (ev === 'err' && m.to === ME.id) { err = m.text; errT = 5; phone(); beep(200, 120); }
+      if (ev === 'seats') { seatsLineGuest = m.line; phone(); }
+      if (ev === 'bye' && m.from === hostId) { toast = T.hostLeft; toastT = 6; V = null; closeRoom(); mode = 'menu'; phone(); }
+    },
+    onPresence(p) { if (hostId && !p[hostId] && mode === 'play') { if (!goneT.host) goneT.host = setTimeout(() => { delete goneT.host; if (room && !room.presence[hostId]) { toast = T.hostLeft; toastT = 6; V = null; closeRoom(); mode = 'menu'; phone(); } }, 20000); } else if (p[hostId]) { clearTimeout(goneT.host); delete goneT.host; } },
+  });
+  room.track({ name: ME.name });
+  phone();
+}
+let seatsLineGuest = '';
+function closeRoom() {
+  if (room) { room.broadcast('bye', {}); room.leave(); room = null; }
+  clearTimeout(cpuTimer);
+  lobby && lobby.track({ name: ME.name, status: 'free', v: 1 });
+}
+window.onLaybyExit = () => { try { closeRoom(); } catch (_) {} };
+// every room message carries who sent it
+(function () { const orig = NET.channel.bind(NET); NET.channel = (name, key, h) => { const ch = orig(name, key, Object.assign({}, h, { onBroadcast(ev, m) { h.onBroadcast && h.onBroadcast(ev, m); } })); const b = ch.broadcast.bind(ch); ch.broadcast = (ev, m) => b(ev, Object.assign({ from: ME.id }, m)); return ch; }; })();
+ensureLobby();
+if (WITH) { size = 2; if (HOST) openLobby(); else mode = 'menu'; }
+phone();
+
+// ---------- drawing (car) ----------
+function cardFace(x, y, w, h, c, opt = {}) {
+  ctx.save();
+  ctx.fillStyle = opt.back ? '#24407a' : '#fbf8f1'; ctx.strokeStyle = opt.gold ? '#ffd23f' : 'rgba(0,0,0,.35)'; ctx.lineWidth = opt.gold ? Math.max(2, w * 0.06) : 1;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.12); ctx.fill(); ctx.stroke();
+  if (opt.back) { ctx.strokeStyle = '#c9d6f5'; ctx.lineWidth = Math.max(1, w * 0.04); ctx.beginPath(); ctx.roundRect(x + w * 0.12, y + h * 0.1, w * 0.76, h * 0.8, w * 0.08); ctx.stroke(); ctx.restore(); return; }
+  if (c.s === 4) { ctx.font = `${w * 0.62}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🃏', x + w / 2, y + h / 2); ctx.restore(); return; }
+  ctx.fillStyle = c.r === 2 ? '#7b2cbf' : RED[c.s];
+  ctx.font = `bold ${w * 0.42}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(BR.RANKS[c.r], x + w * 0.1, y + h * 0.06);
+  ctx.font = `${w * 0.42}px system-ui`; ctx.fillText(BR.SUITS[c.s], x + w * 0.1, y + h * 0.46);
+  ctx.restore();
+}
+function drawMelds(list, x0, y0, wmax, hmax, cw) {
+  // melds left to right, wrapping; each a fan of cards
+  const ch = cw * 1.4, step = cw * 0.42; let x = x0, y = y0;
+  for (const m of list) {
+    const mw = cw + step * (m.cards.length - 1);
+    if (x + mw > x0 + wmax && x > x0) { x = x0; y += ch * 1.12; }
+    if (y + ch > y0 + hmax) break;
+    const bur = m.cards.length >= 7;
+    m.cards.forEach((c, i) => cardFace(x + i * step, y, cw, ch, c, { gold: bur && i === m.cards.length - 1 }));
+    if (bur) txt((m.clean ? '★ ' : '☆ ') + T.burraco, x + mw / 2, y - cw * 0.12, cw * 0.32, m.clean ? '#ffd23f' : '#ffb347', 'center', false);
+    x += mw + cw * 0.5;
+  }
+}
+loop(dt => {
+  if (msgT > 0) msgT -= dt; if (toastT > 0) toastT -= dt; if (errT > 0) { errT -= dt; if (errT <= 0) { err = ''; phone(); } }
+  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); g.addColorStop(0, '#1f6e3e'); g.addColorStop(1, '#0a2a17');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const u = U();
+  if (mode !== 'play' || !V) {
+    txt('🃏 ' + T.title, W / 2, u * 10, u * 7, '#ffe9a8');
+    const lines = mode === 'lobby' ? [T.lobby, seatsLine(), ...players.slice(0, 5).map(p => (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name)] : mode === 'room' ? [f(T.waitHost, hostName), seatsLineGuest] : mode === 'invite' ? ['🃏 ' + invite.fromName + ' ' + T.invites] : [T.how];
+    lines.forEach((l, i) => txt(l, W / 2, u * 24 + i * u * 7, u * (i ? 3.6 : 4.4), i ? '#fff' : '#ffd23f', 'center', false));
+    txt('📱 ' + T.hand, W / 2, H - u * 6, u * 3.4, '#9fd8b4', 'center', false);
+    if (toastT > 0) txt(toast, W / 2, H * 0.86, u * 3.4, '#ffd23f');
+    return;
+  }
+  const cw = Math.min(W * 0.034, H * 0.075);
+  // left column: deck, pozzetti, pile
+  const lx = W * 0.02, ly = H * 0.16, bw = cw * 1.5, bh = bw * 1.4;
+  cardFace(lx, ly, bw, bh, null, { back: true }); txt(T.deck + ' ' + V.deck, lx + bw / 2, ly + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
+  for (let k = 0; k < 2; k++) { const px = lx + bw * 1.25 + k * bw * 0.55; ctx.globalAlpha = k < V.pozz ? 1 : 0.18; cardFace(px, ly + bh * 0.15, bw * 0.5, bh * 0.7, null, { back: true }); ctx.globalAlpha = 1; }
+  txt(T.pozz, lx + bw * 1.8, ly + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
+  const py = ly + bh + u * 9;
+  V.pile.forEach((c, i) => cardFace(lx + i * bw * 0.28, py, bw, bh, c));
+  txt(T.pile + ' ' + V.pileCount, lx + bw, py + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
+  // players around: counts
+  const others = V.counts.map((n, s) => ({ s, n })).filter(o => o.s !== V.seat);
+  others.forEach((o, i) => {
+    const lbl = (V.size === 4 && o.s % 2 === V.team && V.kinds[o.s] !== 'cpu' ? '🤝 ' : '') + seatLabel(o.s) + ' · ' + o.n + (V.turn === o.s ? '  ◀' : '');
+    txt(lbl, W * 0.62 + (i - (others.length - 1) / 2) * W * 0.22, u * 4, u * 2.8, V.turn === o.s ? '#ffd23f' : '#cfe8d6', 'center', false);
+  });
+  // melds: theirs on top, ours below
+  const mx = W * 0.2, mw = W * 0.78;
+  const them = 1 - V.team;
+  txt(teamLabel(them) + ' · ' + V.totals[them] + (V.pozzTaken[them] ? '  · ' + T.pozzTaken : ''), mx, u * 9, u * 2.4, '#ffcdd2', 'left', false);
+  drawMelds(V.melds[them] || [], mx, u * 14, mw, H * 0.33, cw);
+  txt(teamLabel(V.team) + ' · ' + V.totals[V.team] + (V.pozzTaken[V.team] ? '  · ' + T.pozzTaken : '') + (V.canClose ? '  · ✓ ' + T.close : ''), mx, H * 0.5, u * 2.4, '#c8e6c9', 'left', false);
+  drawMelds(V.melds[V.team] || [], mx, H * 0.5 + u * 5, mw, H * 0.36, cw);
+  // bottom line
+  const myTurn = V.turn === V.seat;
+  const line = err && errT > 0 ? err : msgT > 0 && msg ? msg : myTurn ? (V.phase === 'draw' ? T.yourTurnDraw : T.yourTurnPlay) : f(T.waitFor, seatLabel(V.turn));
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, H - u * 7, W, u * 7);
+  txt(line, W / 2, H - u * 2.6, u * 2.8, err && errT > 0 ? '#ff8a80' : myTurn ? '#ffd23f' : '#fff', 'center', false);
+  txt('📱 ' + V.hand.length, W * 0.97, H - u * 2.6, u * 2.8, '#9fd8b4', 'right', false);
+  if (V.over) {
+    ctx.fillStyle = 'rgba(6,24,14,.96)'; ctx.beginPath(); ctx.roundRect(W * 0.18, H * 0.14, W * 0.64, H * 0.7, U() * 2); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
+    const sc = V.over.scores;
+    txt(V.matchOver ? (V.totals[V.team] > V.totals[them] ? T.youWin : f(T.winner, teamLabel(them))) : (V.over.closedBy != null ? f(T.closed, seatLabel(V.over.closedBy)) : T.deckOut), W / 2, H * 0.25, u * 4.4, '#ffd23f');
+    const cols = [T.melds, T.burraco, T.close, T.inHand, T.noPozz, T.total];
+    const keys = ['melds', 'bonus', 'close', 'inHand', 'noPozz', 'total'];
+    cols.forEach((c, i) => txt(c, W * 0.3, H * 0.34 + i * u * 4.6, u * 2.6, '#cfe8d6', 'left', false));
+    [V.team, them].forEach((t, k) => {
+      txt(teamLabel(t), W * (0.56 + k * 0.14), H * 0.3, u * 2.8, k ? '#ffcdd2' : '#c8e6c9', 'center', false);
+      keys.forEach((key, i) => txt(String(sc[t][key]), W * (0.56 + k * 0.14), H * 0.34 + i * u * 4.6, u * (key === 'total' ? 3.2 : 2.6), '#fff', 'center', false));
+      txt('= ' + V.totals[t] + ' / ' + TARGET, W * (0.56 + k * 0.14), H * 0.34 + 6 * u * 4.6, u * 2.8, '#ffd23f', 'center', false);
+    });
+  }
+  if (toastT > 0 && !V.over) txt(toast, W / 2, H * 0.45, u * 3.4, '#ffd23f');
+});
+</script></body></html>

@@ -157,7 +157,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
                 .show()
             peer.busy -> Toast.makeText(this, tr("%1\$s is playing right now. Try again in a bit.", peer.name), Toast.LENGTH_LONG).show()
             else -> {
-                val games = Games.ALL.filter { it.genre == Game.ONLINE }
+                val games = Games.PINGABLE.mapNotNull { Games.byId(it) }
                 androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle(tr("Ask %1\$s to play", peer.name))
                     .setItems(games.map { it.icon + "  " + it.title }.toTypedArray()) { _, i ->
@@ -284,6 +284,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         t.color = Color.WHITE; t.textSize = h * 0.05f
         if (st == null) { c.drawText(tr("Waiting for the car screen…"), w / 2, h / 2, t); return }
         st.optJSONObject("menu")?.let { drawMenu(c, w, h, it); return }
+        if (st.optString("game") == "burraco") { drawBurraco(c, w, h, st); return }
         val myTurn = st.optBoolean("turn")
         t.color = if (myTurn) 0xFFFFD23F.toInt() else 0xFFCFE8D6.toInt(); t.textSize = h * 0.048f
         c.drawText(st.optString("msg"), w / 2, h * 0.1f, t)
@@ -344,7 +345,139 @@ class PadView(private val act: ControllerActivity) : View(act) {
         }
     }
 
+    // ---------- Burraco: your hand, with several cards selected at once ----------
+    private val burSel = LinkedHashSet<Int>()
+    private val burCards = ArrayList<Pair<android.graphics.RectF, Int>>()
+    private val burMelds = ArrayList<Pair<android.graphics.RectF, Int>>()
+    private val burButtons = ArrayList<Pair<android.graphics.RectF, String>>()
+    private val frSuit = arrayOf("♥", "♦", "♣", "♠", "🃏")
+    private val frRank = arrayOf("", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K")
+    private fun frColor(s: Int, r: Int) = if (s == 4) 0xFF7B2CBF.toInt() else if (r == 2) 0xFF7B2CBF.toInt() else if (s < 2) 0xFFD62839.toInt() else 0xFF1D1D1F.toInt()
+    private fun frName(o: org.json.JSONObject) = if (o.optInt("s") == 4) "🃏" else frRank[o.optInt("r")] + frSuit[o.optInt("s")]
+
+    private fun drawBurraco(c: Canvas, w: Float, h: Float, st: org.json.JSONObject) {
+        burCards.clear(); burMelds.clear(); burButtons.clear()
+        val phase = st.optString("phase") // draw | play | wait
+        val hand = st.optJSONArray("hand") ?: org.json.JSONArray()
+        val ids = (0 until hand.length()).map { hand.getJSONObject(it).optInt("id") }.toSet()
+        burSel.retainAll(ids)
+        // status lines
+        t.textAlign = Paint.Align.LEFT
+        t.color = if (st.optBoolean("error")) 0xFFFF8A80.toInt() else if (phase != "wait") 0xFFFFD23F.toInt() else 0xFFCFE8D6.toInt()
+        t.textSize = h * 0.05f
+        var m = st.optString("msg"); while (t.measureText(m) > w * 0.94f && m.length > 10) m = m.dropLast(2) + "…"
+        c.drawText(m, w * 0.03f, h * 0.075f, t)
+        t.color = 0xFF9FD8B4.toInt(); t.textSize = h * 0.036f
+        val top = st.optJSONObject("top")
+        c.drawText(st.optString("score") + "    ·    🂠 " + st.optInt("deck") + "    ·    " + tr("Pile") + " " + st.optInt("pile") + (top?.let { "  (" + frName(it) + ")" } ?: ""), w * 0.03f, h * 0.135f, t)
+        // your side's melds: tap one to add the selected cards
+        val melds = st.optJSONArray("melds") ?: org.json.JSONArray()
+        var mx = w * 0.03f; var my = h * 0.17f; val mh = h * 0.085f
+        t.textSize = mh * 0.48f
+        for (i in 0 until melds.length()) {
+            val mo = melds.getJSONObject(i); val cs = mo.optJSONArray("cards") ?: continue
+            val names = (0 until cs.length()).map { frName(cs.getJSONObject(it)) }
+            val label = (if (names.size > 5) names.first() + " … " + names.last() else names.joinToString(" ")) + "  ·" + names.size
+            val cwid = t.measureText(label) + mh * 0.8f
+            if (mx + cwid > w * 0.97f) { mx = w * 0.03f; my += mh * 1.15f }
+            if (my > h * 0.36f) break
+            val r = android.graphics.RectF(mx, my, mx + cwid, my + mh); burMelds.add(r to mo.optInt("i"))
+            p.style = Paint.Style.FILL
+            p.color = if (burSel.isNotEmpty() && phase == "play") 0xFF1F3FA8.toInt() else if (names.size >= 7) 0xFF6B5310.toInt() else 0xFF1E4D33.toInt()
+            c.drawRoundRect(r, mh * 0.3f, mh * 0.3f, p)
+            if (names.size >= 7) { p.style = Paint.Style.STROKE; p.strokeWidth = 3f; p.color = if (mo.optBoolean("clean")) 0xFFFFD23F.toInt() else 0xFFFFB347.toInt(); c.drawRoundRect(r, mh * 0.3f, mh * 0.3f, p) }
+            t.color = Color.WHITE; c.drawText(label, mx + mh * 0.4f, my + mh * 0.66f, t)
+            mx += cwid + mh * 0.3f
+        }
+        if (melds.length() == 0) { t.color = 0xFF5F8A70.toInt(); c.drawText(tr("Your melds will appear here. Select cards, then tap a meld to add to it."), w * 0.03f, my + mh * 0.66f, t) }
+        // the hand
+        val n = hand.length()
+        val rows = if (n > 16) 2 else 1
+        val perRow = (n + rows - 1) / rows
+        val ch = if (rows == 1) h * 0.34f else h * 0.22f; val cw = ch * 0.66f
+        val areaTop = h * 0.40f
+        for (row in 0 until rows) {
+            val from = row * perRow; val to = minOf(n, from + perRow); val k = to - from
+            if (k <= 0) continue
+            val step = if (k > 1) minOf(cw * 1.04f, (w * 0.94f - cw) / (k - 1)) else 0f
+            var x = (w - (cw + step * (k - 1))) / 2
+            val y0 = areaTop + row * (ch + h * 0.02f) + h * 0.03f
+            for (i in from until to) {
+                val o = hand.getJSONObject(i); val id = o.optInt("id"); val sel = id in burSel
+                val y = if (sel) y0 - h * 0.035f else y0
+                val r = android.graphics.RectF(x, y, x + cw, y + ch)
+                burCards.add(r to id)
+                p.style = Paint.Style.FILL; p.color = 0xFFFBF8F1.toInt()
+                if (sel) p.setShadowLayer(cw * 0.15f, 0f, 0f, 0xFFFFD23F.toInt())
+                c.drawRoundRect(r, cw * 0.1f, cw * 0.1f, p); p.clearShadowLayer()
+                p.style = Paint.Style.STROKE; p.strokeWidth = if (sel) 5f else 1.5f; p.color = if (sel) 0xFFFFD23F.toInt() else 0x55000000
+                c.drawRoundRect(r, cw * 0.1f, cw * 0.1f, p)
+                val s = o.optInt("s"); val rk = o.optInt("r")
+                t.color = frColor(s, rk); t.textAlign = Paint.Align.LEFT
+                if (s == 4) { t.textSize = cw * 0.4f; c.drawText("🃏", x + cw * 0.06f, y + cw * 0.45f, t) }
+                else {
+                    t.textSize = cw * 0.36f; c.drawText(frRank[rk], x + cw * 0.06f, y + cw * 0.38f, t)
+                    t.textSize = cw * 0.34f; c.drawText(frSuit[s], x + cw * 0.06f, y + cw * 0.76f, t)
+                }
+                x += step
+            }
+        }
+        // buttons
+        fun button(id: String, label: String, enabled: Boolean, color: Int, x: Float, bw: Float) {
+            val by = h * 0.83f; val bh = h * 0.13f
+            val r = android.graphics.RectF(x, by, x + bw, by + bh)
+            p.style = Paint.Style.FILL; p.color = if (enabled) color else 0xFF262935.toInt()
+            c.drawRoundRect(r, bh / 2, bh / 2, p)
+            t.textAlign = Paint.Align.CENTER; t.color = if (enabled) Color.WHITE else 0xFF6B7080.toInt(); t.textSize = bh * 0.36f
+            var lb = label; while (t.measureText(lb) > bw * 0.9f && lb.length > 4) lb = lb.dropLast(2) + "…"
+            c.drawText(lb, r.centerX(), r.centerY() + bh * 0.13f, t)
+            if (enabled) burButtons.add(r to id)
+        }
+        val k = burSel.size
+        when (phase) {
+            "draw" -> {
+                button("draw", tr("Draw from the deck"), true, 0xFF1F3FA8.toInt(), w * 0.03f, w * 0.45f)
+                button("pile", tr("Take the pile") + " (" + st.optInt("pile") + ")", st.optInt("pile") > 0, 0xFF2D6A4F.toInt(), w * 0.52f, w * 0.45f)
+            }
+            "play" -> {
+                button("meld", tr("Meld") + if (k > 0) " ($k)" else "", k >= 3, 0xFF1DB954.toInt(), w * 0.03f, w * 0.3f)
+                button("discard", tr("Discard") + if (st.optBoolean("canClose")) " · " + tr("close") else "", k == 1, 0xFFE94560.toInt(), w * 0.35f, w * 0.3f)
+                button("clear", tr("Clear"), k > 0, 0xFF3A3F55.toInt(), w * 0.67f, w * 0.3f)
+            }
+            else -> {
+                t.textAlign = Paint.Align.CENTER; t.color = 0xFF7FA88E.toInt(); t.textSize = h * 0.045f
+                c.drawText(tr("Wait for your turn. You can already pick cards."), w / 2, h * 0.9f, t)
+                button("clear", tr("Clear"), k > 0, 0xFF3A3F55.toInt(), w * 0.78f, w * 0.19f)
+            }
+        }
+    }
+
+    private fun burracoTouch(e: MotionEvent) {
+        if (e.actionMasked != MotionEvent.ACTION_UP) return
+        fun send(o: org.json.JSONObject) { GameInput.sendToCar?.invoke(o.toString()) }
+        val sel = org.json.JSONArray(burSel.toList())
+        burButtons.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, id) ->
+            act.vibrate(20)
+            when (id) {
+                "draw" -> send(org.json.JSONObject().put("act", "draw"))
+                "pile" -> send(org.json.JSONObject().put("act", "pile"))
+                "meld" -> { send(org.json.JSONObject().put("act", "meld").put("cards", sel)); burSel.clear() }
+                "discard" -> { send(org.json.JSONObject().put("act", "discard").put("card", burSel.first())); burSel.clear() }
+                "clear" -> burSel.clear()
+            }
+            invalidate(); return
+        }
+        if (burSel.isNotEmpty()) burMelds.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, i) ->
+            act.vibrate(25); send(org.json.JSONObject().put("act", "attach").put("meld", i).put("cards", sel)); burSel.clear(); invalidate(); return
+        }
+        // cards overlap: the last drawn is on top
+        burCards.lastOrNull { it.first.contains(e.x, e.y) }?.let { (_, id) ->
+            act.vibrate(12); if (!burSel.remove(id)) burSel.add(id); invalidate()
+        }
+    }
+
     private fun cardsTouch(e: MotionEvent) {
+        if (state()?.optString("game") == "burraco" && state()?.has("menu") != true) { burracoTouch(e); return }
         if (e.actionMasked != MotionEvent.ACTION_UP) return
         if (state()?.has("menu") == true) {
             menuRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, id) ->
