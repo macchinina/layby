@@ -680,6 +680,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
         ambient.visibility = GONE
+        games.clearLock()
         games.visibility = VISIBLE
     }
 
@@ -690,6 +691,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showShip() {
+        if (!isDriving && !Premium.shipIncluded(context)) { // the drive view while moving is never locked
+            showGames()
+            games.showLocked(tr("Spaceship mode is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium. The drive view while moving stays free."))
+            return
+        }
         Stats.track(context, "feature_open", mapOf("feature" to "spaceship", "driving" to isDriving))
         exitFullscreen()
         hideMirror()

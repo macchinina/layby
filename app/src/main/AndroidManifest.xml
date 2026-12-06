@@ -149,6 +149,7 @@
         <activity android:name=".SpaceshipActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ControllerActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:launchMode="singleTop" />
         <activity android:name=".VpnActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PremiumActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Share › Layby from any app: opens the link on the car screen -->
         <activity

@@ -13,6 +13,10 @@ class SpaceshipActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!Premium.shipIncluded(this)) {
+            android.widget.Toast.makeText(this, tr("Spaceship mode is part of Layby Premium."), android.widget.Toast.LENGTH_LONG).show()
+            startActivity(android.content.Intent(this, PremiumActivity::class.java)); finish(); return
+        }
         supportActionBar?.hide()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)

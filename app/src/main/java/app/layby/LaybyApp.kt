@@ -6,6 +6,7 @@ import android.app.Application
 class LaybyApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        Premium.init(this)
         L10n.init(this)
     }
 }

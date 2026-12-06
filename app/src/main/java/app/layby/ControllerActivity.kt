@@ -102,6 +102,11 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
     }
 
     fun startGame(g: Game) {
+        if (!Premium.canPlay(this)) {
+            Toast.makeText(this, tr("You've played today's free game.") + " " + tr("Unlock all games with Layby Premium."), Toast.LENGTH_LONG).show()
+            startActivity(android.content.Intent(this, PremiumActivity::class.java))
+            return
+        }
         val ok = GameInput.startOnCar?.invoke(g) ?: false
         if (!ok) Toast.makeText(this, tr("Open Layby on the car screen first, then pick the game again"), Toast.LENGTH_LONG).show()
     }

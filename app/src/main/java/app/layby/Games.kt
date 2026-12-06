@@ -124,6 +124,13 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     private fun renderList() {
         list.removeAllViews()
         list.addView(TextView(context).apply { text = tr("Games"); textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+        lockMsg?.let { m ->
+            list.addView(TextView(context).apply {
+                text = "🔒  $m"; textSize = 16f; setTextColor(Color.WHITE)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = GradientDrawable().apply { setColor(0xFF5A1050.toInt()); cornerRadius = dp(14).toFloat() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(5), dp(8), dp(5), dp(8)) })
+        }
         list.addView(TextView(context).apply {
             text = tr("Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).")
             textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); setPadding(0, dp(4), 0, dp(10))
@@ -145,7 +152,24 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         }
     }
 
+    /** Shown instead of the list when a game can't start (Premium), until the list is opened again. */
+    private var lockMsg: String? = null
+
+    fun clearLock() { if (lockMsg != null) { lockMsg = null; renderList() } }
+
+    fun showLocked(msg: String) {
+        stopGame()
+        lockMsg = msg
+        renderList()
+    }
+
     fun play(g: Game) {
+        if (!Premium.canPlay(context)) {
+            showLocked(tr("You've played today's free game.") + "\n\n" + tr("Games are a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
+            return
+        }
+        lockMsg = null
+        Premium.useFreeGame(context)
         val w = web ?: WebView(context).also { v ->
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
