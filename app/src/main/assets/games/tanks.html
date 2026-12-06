@@ -24,7 +24,7 @@ loop(dt => {
       if (hitWall(nx, s.y)) { s.vx *= -1; s.bounces--; nx = s.x; } if (hitWall(s.x, ny)) { s.vy *= -1; s.bounces--; ny = s.y; } s.x = nx; s.y = ny;
       for (const t of [me, cpu]) if (t !== s.from && Math.hypot(t.x - s.x, t.y - s.y) < 5) { s.life = 0; flash = 0.25; beep(90, 250, 'sawtooth', 0.1);
         if (t === me) { score[1]++; L.rumble(250); } else { score[0]++; L.rumble(80); }
-        if (score[0] >= 5 || score[1] >= 5) { over = true; msg = score[0] >= 5 ? 'You win the duel!' : 'The computer wins'; } else reset(false); } }
+        if (score[0] >= 5 || score[1] >= 5) { over = true; msg = score[0] >= 5 ? L.t('duelWin') : L.t('duelLose'); } else reset(false); } }
     shells = shells.filter(s => s.life > 0 && s.bounces >= 0);
   }
   bg('#0a0f0a', '#141c12');
@@ -37,7 +37,7 @@ loop(dt => {
   ctx.fillStyle = '#fff'; shells.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 1.2, 0, 7); ctx.fill(); });
   ctx.restore();
   if (flash > 0) { flash -= dt; ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); }
-  txt('YOU ' + score[0] + '  :  ' + score[1] + ' CPU', W / 2, oy - 2.5 * k, 5 * k, '#cfe3ff');
-  if (over) txt(msg + ' · A to play again', W / 2, H / 2, 8 * k, '#ffd23f');
+  txt(L.t('you') + ' ' + score[0] + '  :  ' + score[1] + ' ' + L.t('cpu'), W / 2, oy - 2.5 * k, 5 * k, '#cfe3ff');
+  if (over) txt(msg + ' · ' + L.t('again'), W / 2, H / 2, 8 * k, '#ffd23f');
 });
 </script></body></html>

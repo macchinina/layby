@@ -25,6 +25,17 @@ const L = {
   save(key, o) { try { localStorage.setItem('save_' + key, JSON.stringify(Object.assign({ at: Date.now() }, o))); } catch (e) {} },
   load(key) { try { const o = JSON.parse(localStorage.getItem('save_' + key) || 'null'); return o && Date.now() - o.at < 30 * 86400000 ? o : null; } catch (e) { return null; } },
   clear(key) { try { localStorage.removeItem('save_' + key); } catch (e) {} },
+  // Shared words for the simple games, in the five languages.
+  t(k) {
+    const D = {
+      en: { win: 'You win!', cpuWins: 'Computer wins', draw: 'Draw', again: 'A to play again', yourTurn: 'Your turn: ◀ ▶ then A', thinking: 'Computer is thinking…', score: 'Score', best: 'Best', gameOver: 'Game over', you: 'YOU', cpu: 'CPU', duelWin: 'You win the duel!', duelLose: 'The computer wins' },
+      it: { win: 'Hai vinto!', cpuWins: 'Vince il computer', draw: 'Pareggio', again: 'A per giocare ancora', yourTurn: 'Tocca a te: ◀ ▶ poi A', thinking: 'Il computer sta pensando…', score: 'Punti', best: 'Record', gameOver: 'Fine partita', you: 'TU', cpu: 'CPU', duelWin: 'Hai vinto il duello!', duelLose: 'Vince il computer' },
+      es: { win: '¡Has ganado!', cpuWins: 'Gana el ordenador', draw: 'Empate', again: 'A para jugar otra vez', yourTurn: 'Tu turno: ◀ ▶ y A', thinking: 'El ordenador está pensando…', score: 'Puntos', best: 'Récord', gameOver: 'Fin de la partida', you: 'TÚ', cpu: 'CPU', duelWin: '¡Has ganado el duelo!', duelLose: 'Gana el ordenador' },
+      de: { win: 'Du gewinnst!', cpuWins: 'Der Computer gewinnt', draw: 'Unentschieden', again: 'A für eine neue Runde', yourTurn: 'Du bist dran: ◀ ▶ dann A', thinking: 'Der Computer denkt nach…', score: 'Punkte', best: 'Rekord', gameOver: 'Spiel vorbei', you: 'DU', cpu: 'CPU', duelWin: 'Du gewinnst das Duell!', duelLose: 'Der Computer gewinnt' },
+      pl: { win: 'Wygrywasz!', cpuWins: 'Wygrywa komputer', draw: 'Remis', again: 'A, aby zagrać ponownie', yourTurn: 'Twój ruch: ◀ ▶ potem A', thinking: 'Komputer myśli…', score: 'Wynik', best: 'Rekord', gameOver: 'Koniec gry', you: 'TY', cpu: 'CPU', duelWin: 'Wygrywasz pojedynek!', duelLose: 'Wygrywa komputer' },
+    };
+    return (D[this.lang] || D.en)[k] || D.en[k] || k;
+  },
   resumed() { return ({ it: 'Partita salvata: si riprende da dove eri rimasto', es: 'Partida guardada: sigues donde lo dejaste', de: 'Gespeichertes Spiel: es geht dort weiter, wo du aufgehört hast', pl: 'Zapisana gra: grasz dalej od miejsca, w którym skończyłeś' })[this.lang] || 'Saved game: carrying on where you left off'; },
   best(key, v) { // high score kept on the phone
     try { const k = 'best_' + key, o = +(localStorage.getItem(k) || 0); if (v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v; }
@@ -50,7 +61,8 @@ function beep(freq = 440, ms = 80, type = 'square', vol = 0.06) {
 
 function loop(step) {
   let last = performance.now();
-  function f(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); requestAnimationFrame(f); }
+  // one bad frame must never stop the game: report it and keep going
+  function f(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; try { step(dt); } catch (e) { console.error(e); } requestAnimationFrame(f); }
   requestAnimationFrame(f);
 }
 

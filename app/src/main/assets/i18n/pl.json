@@ -674,5 +674,9 @@
  "The Italian rummy, for 2 or 4. Against the computer or online.": "Włoski remik dla 2 lub 4 osób. Z komputerem albo online.",
  "Wait for your turn. You can already pick cards.": "Poczekaj na swoją kolej. Możesz już wybierać karty.",
  "Your melds will appear here. Select cards, then tap a meld to add to it.": "Tu pojawią się twoje układy. Zaznacz karty i dotknij układu, aby dołożyć.",
- "close": "zamknij"
+ "close": "zamknij",
+ "Copy error": "Kopiuj błąd",
+ "Games controller": "Kontroler gier",
+ "Connecting…": "Łączenie…",
+ "On · %1$s · %2$s": "Wł. · %1$s · %2$s"
 }

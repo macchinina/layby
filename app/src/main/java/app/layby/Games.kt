@@ -104,7 +104,7 @@ object GameNotify {
     private const val CH = "games"
     fun show(c: Context, g: Game) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Games controller", NotificationManager.IMPORTANCE_HIGH))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, tr("Games controller"), NotificationManager.IMPORTANCE_HIGH))
         val pi = PendingIntent.getActivity(c, 3, Intent(c, ControllerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(c, CH)
@@ -190,7 +190,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
             return
         }
         lockMsg = null
-        Premium.useFreeGame(context)
+        // The free game of the day counts only once you've really played (a minute), not for opening a game and leaving.
+        removeCallbacks(chargeFree); postDelayed(chargeFree, 60_000)
         val w = web ?: WebView(context).also { v ->
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
@@ -221,7 +222,10 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         stopGame(); return true
     }
 
+    private val chargeFree = Runnable { Premium.useFreeGame(context) }
+
     fun stopGame() {
+        removeCallbacks(chargeFree)
         // Online games say goodbye first, so the other player isn't left waiting.
         web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; postDelayed({ if (!playing) w.loadUrl("about:blank") }, 250) }
         GameInput.listeners -= inputListener

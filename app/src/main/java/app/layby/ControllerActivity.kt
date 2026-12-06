@@ -328,12 +328,17 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.drawText(m.optString("title"), w / 2, h * 0.1f, t)
         m.optString("note").takeIf { it.isNotEmpty() }?.let { t.color = 0xFF9C9EAD.toInt(); t.textSize = h * 0.036f; c.drawText(it, w / 2, h * 0.17f, t) }
         val items = m.optJSONArray("items") ?: org.json.JSONArray()
-        val cols = if (items.length() > 4) 2 else 1
-        val bw = if (cols == 2) w * 0.44f else w * 0.6f; val bh = h * 0.12f; val gap = h * 0.025f
-        for (i in 0 until minOf(items.length(), 10)) {
+        // Up to 4 buttons in one column, then 2, then 3 columns; rows shrink so every button fits on screen.
+        val n = minOf(items.length(), 24)
+        val cols = if (n <= 4) 1 else if (n <= 10) 2 else 3
+        val rows = (n + cols - 1) / cols
+        val gap = h * 0.02f
+        val bh = minOf(h * 0.12f, (h * 0.74f) / rows.coerceAtLeast(1) - gap)
+        val bw = if (cols == 1) w * 0.6f else (w * 0.92f - (cols - 1) * w * 0.02f) / cols
+        for (i in 0 until n) {
             val it = items.getJSONObject(i)
             val col = i % cols; val row = i / cols
-            val x = if (cols == 2) w * 0.04f + col * (bw + w * 0.04f) else (w - bw) / 2
+            val x = if (cols == 1) (w - bw) / 2 else w * 0.04f + col * (bw + w * 0.02f)
             val y = h * 0.23f + row * (bh + gap)
             val r = android.graphics.RectF(x, y, x + bw, y + bh)
             menuRects.add(r to it.optString("id"))
@@ -341,7 +346,8 @@ class PadView(private val act: ControllerActivity) : View(act) {
             p.color = when (it.optString("style")) { "main" -> 0xFF1DB954.toInt(); "danger" -> 0xFFE94560.toInt(); "dim" -> 0xFF262935.toInt(); else -> 0xFF1F3FA8.toInt() }
             c.drawRoundRect(r, bh / 2, bh / 2, p)
             t.color = Color.WHITE; t.textSize = bh * 0.38f
-            c.drawText(it.optString("label"), r.centerX(), r.centerY() + bh * 0.13f, t)
+            var label = it.optString("label"); while (t.measureText(label) > bw * 0.9f && label.length > 4) label = label.dropLast(2) + "…"
+            c.drawText(label, r.centerX(), r.centerY() + bh * 0.13f, t)
         }
     }
 

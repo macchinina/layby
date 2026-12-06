@@ -202,12 +202,12 @@ object Vpn {
         val cfg = load(c)
         if (!cfg.on) return tr("Off · send only Layby's traffic through your VPN (WireGuard: PIA, Proton, Mullvad…)")
         problem?.let { return tr("Problem · %1\$s", it) }
-        if (starting) return "Connecting…"
+        if (starting) return tr("Connecting…")
         if (cfg.kind == Kind.WG_PIA) return tr("On · PIA WireGuard · %1\$s", cfg.regionName.ifBlank { cfg.region })
         if (cfg.kind == Kind.WG_FILE) return tr("On · WireGuard · %1\$s", WgTunnel.describe(cfg.wgConf))
         val name = provider(cfg.providerId)?.name?.substringBefore(" · ") ?: "Proxy"
         val place = provider(cfg.providerId)?.servers?.firstOrNull { it.second == cfg.server }?.first ?: cfg.server
-        return "On · $name · $place"
+        return tr("On · %1\$s · %2\$s", name, place)
     }
 }
 

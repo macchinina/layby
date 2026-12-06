@@ -10,6 +10,7 @@ class LaybyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        try { CrashLog.install(this) } catch (_: Exception) {}
         Premium.init(this)
         L10n.init(this)
         // While any Layby screen is open on the phone, friends can see you're online and ping you.

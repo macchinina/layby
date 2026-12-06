@@ -674,5 +674,9 @@
  "The Italian rummy, for 2 or 4. Against the computer or online.": "Il gioco di carte italiano, in 2 o in 4. Contro il computer o online.",
  "Wait for your turn. You can already pick cards.": "Aspetta il tuo turno. Puoi già scegliere le carte.",
  "Your melds will appear here. Select cards, then tap a meld to add to it.": "Qui compariranno i tuoi giochi. Seleziona le carte, poi tocca un gioco per attaccarle.",
- "close": "chiudi"
+ "close": "chiudi",
+ "Copy error": "Copia l'errore",
+ "Games controller": "Controller dei giochi",
+ "Connecting…": "Connessione…",
+ "On · %1$s · %2$s": "Attiva · %1$s · %2$s"
 }

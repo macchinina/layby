@@ -25,6 +25,8 @@ class HubCore(
     private var ref = 0
     private var joinRef = ""
     private val peers = LinkedHashMap<String, Peer>()
+    /** Presence keys → their connections (phx_ref). Someone is online while at least one connection is. */
+    private val refs = HashMap<String, MutableSet<String>>()
     private var heartbeat: Thread? = null
 
     fun start() {
@@ -57,9 +59,14 @@ class HubCore(
         ws = w; w.connect()
     }
 
+    /** All socket writes happen here, never on the caller's thread (Android forbids network on the main thread). */
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "layby-hub-send").apply { isDaemon = true } }
+
     @Synchronized private fun send(m: JSONObject): String {
         ref++; val r = ref.toString(); m.put("ref", r)
-        ws?.send(m.toString()); return r
+        val w = ws; val text = m.toString()
+        io.execute { w?.send(text) }
+        return r
     }
 
     private fun join() {
@@ -94,6 +101,13 @@ class HubCore(
         return Peer(id, name, code, m.optString("s") == "busy")
     }
 
+    private fun addRefs(k: String, v: JSONObject) {
+        val ms = v.optJSONArray("metas") ?: return
+        val set = refs.getOrPut(k) { HashSet() }
+        for (i in 0 until ms.length()) ms.optJSONObject(i)?.optString("phx_ref")?.takeIf { it.isNotEmpty() }?.let { set.add(it) }
+        if (set.isEmpty()) set.add("?")
+    }
+
     private fun lastMeta(v: Any?): JSONObject? = (v as? JSONObject)?.optJSONArray("metas")?.let { if (it.length() > 0) it.optJSONObject(it.length() - 1) else null }
 
     private fun handle(text: String) {
@@ -103,14 +117,22 @@ class HubCore(
         when (m.optString("event")) {
             "phx_reply" -> if (m.optString("ref") == joinRef && p.optString("status") == "ok") { joined = true; track() }
             "presence_state" -> {
-                synchronized(peers) { peers.clear(); for (k in p.keys()) peerOf(k, lastMeta(p.opt(k)))?.let { peers[k] = it } }
+                synchronized(peers) {
+                    peers.clear(); refs.clear()
+                    for (k in p.keys()) { val v = p.opt(k) as? JSONObject ?: continue; addRefs(k, v); peerOf(k, lastMeta(v))?.let { peers[k] = it } }
+                }
                 emit()
             }
             "presence_diff" -> {
                 val joins = p.optJSONObject("joins") ?: JSONObject(); val leaves = p.optJSONObject("leaves") ?: JSONObject()
                 synchronized(peers) {
-                    for (k in joins.keys()) peerOf(k, lastMeta(joins.opt(k)))?.let { peers[k] = it }
-                    for (k in leaves.keys()) if (!joins.has(k)) peers.remove(k)
+                    for (k in leaves.keys()) {
+                        val gone = (leaves.opt(k) as? JSONObject)?.optJSONArray("metas")
+                        val set = refs[k]
+                        if (set != null && gone != null) for (i in 0 until gone.length()) set.remove(gone.optJSONObject(i)?.optString("phx_ref") ?: "")
+                        if (set == null || set.isEmpty()) { refs.remove(k); peers.remove(k) }
+                    }
+                    for (k in joins.keys()) { val v = joins.opt(k) as? JSONObject ?: continue; addRefs(k, v); peerOf(k, lastMeta(v))?.let { peers[k] = it } }
                 }
                 emit()
             }

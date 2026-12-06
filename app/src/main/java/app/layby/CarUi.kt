@@ -296,6 +296,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         nowPlaying.text = web.title?.takeIf { web.url != null } ?: ""
         // Spaceship mode turns into a calm drive view (speed, heading, odometer, fuel…) instead of being covered.
         ship.setDriving(driving)
+        // The drive view is free while moving; once parked, the full cockpit needs Premium (or an earlier Layby).
+        if (!driving && ship.visibility == VISIBLE && !Premium.shipIncluded(context)) showShip()
         if (driving) hideGames() // games are for when you're parked
         cover.visibility = if (driving && ship.visibility != VISIBLE) VISIBLE else GONE
     }

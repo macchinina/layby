@@ -235,10 +235,12 @@ object Diagnostics {
 
 /** Backup of every setting file as one zip. Sign-ins (cookies) live elsewhere and stay out. */
 object Backup {
+    private const val PREFS_FILE = "carhub.xml"
     private fun dir(c: Context) = File(c.applicationInfo.dataDir, "shared_prefs")
 
     /** Layby's own settings only: not the update check, nor files Android's browser or Google libraries keep. */
-    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" && name != "vpn.xml" &&
+    // Not the anonymous statistics ID (each phone counts once) and not the VPN logins.
+    private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" && name != "vpn.xml" && name != "stats.xml" &&
         !name.startsWith("WebView") && !name.startsWith("com.google") && !name.startsWith("androidx")
 
     fun export(c: Context, uri: Uri): Boolean = try {
@@ -269,7 +271,17 @@ object Backup {
         }
         if (!marked || files.isEmpty()) false else {
             dir(c).mkdirs()
-            files.forEach { (n, b) -> File(dir(c), n).writeBytes(b) }
+            // Each phone keeps its own online player ID (friend code): two phones with the same one could never see each other.
+            val myId = Prefs.sp(c).getString("online_id", null)
+            files.forEach { (n, b) ->
+                var bytes = b
+                if (n == PREFS_FILE) {
+                    val xml = String(b, Charsets.UTF_8)
+                    val cleaned = xml.replace(Regex("""<string name="online_id">[^<]*</string>"""), if (myId != null) "<string name=\"online_id\">$myId</string>" else "")
+                    bytes = cleaned.toByteArray(Charsets.UTF_8)
+                }
+                File(dir(c), n).writeBytes(bytes)
+            }
             true
         }
     } catch (e: Exception) { false }

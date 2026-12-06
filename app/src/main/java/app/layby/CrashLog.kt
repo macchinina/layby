@@ -54,10 +54,10 @@ object CrashLog {
             .setTitle(tr("Layby closed last time"))
             .setMessage(null)
             .setView(ScrollView(a).apply { addView(tv) })
-            .setPositiveButton("Copy error") { _, _ ->
+            .setPositiveButton(tr("Copy error")) { _, _ ->
                 a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Layby error", text))
             }
-            .setNegativeButton("Close", null)
+            .setNegativeButton(tr("Close"), null)
             .show()
     }
 }

@@ -168,18 +168,25 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
 
     private fun push() {
         if (!ready) return
+        try { pushNow() } catch (_: Exception) {} // a bad number must never take Layby down
+    }
+
+    private fun num(v: Double?): Any = if (v == null || v.isNaN() || v.isInfinite()) JSONObject.NULL else v
+    private fun num(v: Float): Any = num(v.toDouble())
+
+    private fun pushNow() {
         val (kmh, src) = speed()
         val o = JSONObject()
-            .put("speed", kmh?.toDouble() ?: JSONObject.NULL).put("src", src).put("hasLoc", CockpitData.hasLocation(context))
-            .put("pitch", pitch.toDouble()).put("roll", roll.toDouble()).put("heading", heading.toDouble())
-            .put("g", sqrt(gX * gX + gY * gY + gZ * gZ).toDouble()).put("gPeak", gPeak.toDouble())
-            .put("lx", lateralX().toDouble()).put("ly", lateralY().toDouble())
-            .put("trail", JSONArray(trail.map { JSONArray(listOf(it.first.toDouble(), it.second.toDouble())) }))
+            .put("speed", num(kmh?.toDouble()?.coerceAtLeast(0.0))).put("src", src).put("hasLoc", CockpitData.hasLocation(context))
+            .put("pitch", num(pitch)).put("roll", num(roll)).put("heading", num(heading))
+            .put("g", num(sqrt(gX * gX + gY * gY + gZ * gZ))).put("gPeak", num(gPeak))
+            .put("lx", num(lateralX())).put("ly", num(lateralY()))
+            .put("trail", JSONArray(trail.filter { it.first.isFinite() && it.second.isFinite() }.map { JSONArray(listOf(it.first.toDouble(), it.second.toDouble())) }))
             .put("alt", if (altitude.isNaN()) JSONObject.NULL else altitude.toDouble())
             .put("press", if (pressure.isNaN()) JSONObject.NULL else pressure.toDouble())
             .put("lux", if (lux.isNaN()) JSONObject.NULL else lux.toDouble())
             .put("mag", if (magField.isNaN()) JSONObject.NULL else magField.toDouble())
-            .put("rot", rotRate.toDouble()).put("batt", if (battery < 0) JSONObject.NULL else battery)
+            .put("rot", num(rotRate)).put("batt", if (battery < 0) JSONObject.NULL else battery)
             .put("odo", CarController.odometerMeters?.let { it / 1000.0 } ?: JSONObject.NULL)
             .put("fuel", CarController.energyPercent?.toDouble() ?: JSONObject.NULL)
             .put("range", CarController.rangeMeters?.let { it / 1000.0 } ?: JSONObject.NULL)
@@ -188,9 +195,9 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             .put("theme", Prefs.sp(context).getString("cockpit_theme", "ship"))
         nowPlaying(SystemClock.uptimeMillis())?.let { (l, t) -> o.put("np", JSONObject().put("label", l).put("time", t)) } ?: o.put("np", JSONObject.NULL)
         CockpitData.weather?.let { w ->
-            o.put("wx", JSONObject().put("icon", w.icon).put("temp", w.tempC).put("sky", w.sky).put("hum", w.humidity)
-                .put("press", w.pressureHpa).put("wind", w.windKmh)
-                .put("aqi", w.aqi ?: JSONObject.NULL).put("pm25", w.pm25 ?: JSONObject.NULL))
+            o.put("wx", JSONObject().put("icon", w.icon).put("temp", num(w.tempC)).put("sky", w.sky).put("hum", w.humidity)
+                .put("press", num(w.pressureHpa)).put("wind", num(w.windKmh))
+                .put("aqi", w.aqi ?: JSONObject.NULL).put("pm25", num(w.pm25)))
         } ?: o.put("wx", JSONObject.NULL)
         web.evaluateJavascript("window.C&&C.update($o)", null)
     }

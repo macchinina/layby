@@ -19,7 +19,7 @@ const pts = c => POINTS[c.r] || 0;
 let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || '[]'); } catch (_) {}
 
 let mode = 'lobby', players = [], invite = null, outgoing = null, outAt = 0, blockMode = false, toast = '', toastT = 0;
-let goneT = null, room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
+let goneT = null, dealTimer = 0, seenTimer = 0, room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
 const say = (s, t = 3) => { toast = s; toastT = t; phone(); };
 // Started from a friend's ping: the one who pinged invites as soon as the friend shows up; the friend accepts by itself.
 const WITH = Q.get('with'), HOST = Q.get('host') === '1'; let autoDone = false;
@@ -29,14 +29,14 @@ const lobby = NET.channel('layby-lobby-briscola', ME.id, {
     players = Object.entries(p).filter(([k, m]) => k !== ME.id && !blocked.includes(k) && m && m.name).map(([k, m]) => ({ id: k, name: String(m.name).slice(0, 16), busy: m.status === 'busy' }));
     players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name));
     const fr = WITH && HOST && !autoDone && mode === 'lobby' && players.find(x => x.id === WITH && !x.busy);
-    if (fr) { autoDone = true; outgoing = { id: fr.id, name: fr.name, room: ME.id.slice(0, 6) + Date.now().toString(36) }; mode = 'waiting'; outAt = 0;
+    if (fr) { autoDone = true; outgoing = { id: fr.id, name: fr.name, room: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') }; mode = 'waiting'; outAt = 0;
       lobby.broadcast('invite', { to: fr.id, from: ME.id, fromName: ME.name, game: 'briscola', room: outgoing.room }); }
     phone();
   },
   onBroadcast(ev, m) {
     if (m.to !== ME.id || blocked.includes(m.from)) return;
     if (ev === 'invite' && WITH && !HOST && m.from === WITH && mode === 'lobby') { lobby.broadcast('reply', { to: m.from, from: ME.id, ok: true }); startRoom(m.room, { id: m.from, name: m.fromName }, false); return; }
-    if (ev === 'invite') { if (mode === 'lobby') { invite = m; mode = 'invite'; L.rumble(150); beep(660, 120, 'triangle'); phone(); } else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false }); }
+    if (ev === 'invite') { if (mode === 'lobby') { invite = m; mode = 'invite'; blockMode = false; L.rumble(150); beep(660, 120, 'triangle'); phone(); } else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false }); }
     if (ev === 'cancel' && invite && invite.from === m.from) { invite = null; mode = 'lobby'; phone(); }
     if (ev === 'reply' && outgoing && m.from === outgoing.id) { if (m.ok) startRoom(outgoing.room, outgoing, true); else { say(f(T.declined, outgoing.name)); outgoing = null; mode = 'lobby'; phone(); } }
   },
@@ -48,10 +48,10 @@ function startRoom(id, other, host) {
   mode = 'playing'; invite = null; outgoing = null; status('busy'); isHost = host; seen = false; leaderNext = 'host';
   opp = { id: other.id, name: other.name }; again = { me: false, them: false }; V = null;
   room = NET.channel('layby-bris-' + id, ME.id, {
-    onJoined() { if (isHost) { if (G) sync(); else setTimeout(() => { if (!G) newGame(); }, 800); } else room.broadcast('ready', {}); },
+    onJoined() { if (isHost) { if (G) sync(); else dealTimer = setTimeout(() => { if (!G && room) newGame(); }, 800); } else room.broadcast('ready', {}); },
     onBroadcast(ev, m) {
       if (ev === 'ready' && isHost) { if (G) sync(); else newGame(); } // also after the guest's signal drop: send the table again
-      if (ev === 'state' && !isHost) { V = m; mode = V.over ? 'over' : 'playing'; if (V.sound) beep(V.sound, 70); phone(); }
+      if (ev === 'state' && !isHost) { V = m; if (!V.over) again = { me: false, them: false }; mode = V.over ? 'over' : 'playing'; if (V.sound) beep(V.sound, 70); phone(); }
       if (ev === 'play' && isHost) playCard('guest', m.i);
       if (ev === 'again') { again.them = true; if (again.me) { if (isHost) newGame(); } else say(f(T.wants, opp.name), 6); }
       if (ev === 'bye') oppLeft();
@@ -62,10 +62,12 @@ function startRoom(id, other, host) {
     },
   });
   room.track({ name: ME.name });
+  clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (room && !seen && !V) { say(f(T.left, opp.name)); toLobby(); } }, 12000); // they left before we met
   phone();
 }
-function oppLeft() { if (mode !== 'playing' && mode !== 'over') return; mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
-function toLobby() { clearTimeout(goneT); goneT = null; if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
+function oppLeft() { if (mode !== 'playing' && mode !== 'over') return;
+  if (!V) { say(f(T.left, opp ? opp.name : '')); toLobby(); return; } /* left before the first deal */ mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
+function toLobby() { clearTimeout(goneT); goneT = null; clearTimeout(dealTimer); clearTimeout(seenTimer); if (mode === 'waiting' && outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
 
 // ---- the dealer (challenger's side)
 function newGame() {
@@ -115,7 +117,7 @@ function msgOf(v) {
 function phone() {
   let st;
   if (mode === 'lobby') st = { menu: { title: blockMode ? T.blockWho : T.lobby, note: players.length ? '' : T.nobody,
-      items: players.map(p => ({ id: 'p:' + p.id, label: (p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' })).concat(players.length ? [{ id: blockMode ? 'cancel' : 'block', label: blockMode ? T.cancel : T.block, style: 'dim' }] : []) } };
+      items: (players.length ? [{ id: blockMode ? 'cancel' : 'block', label: blockMode ? T.cancel : T.block, style: 'dim' }] : []).concat(players.slice(0, 20).map(p => ({ id: 'p:' + p.id, label: (p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' }))) } };
   else if (mode === 'waiting') st = { menu: { title: f(T.waiting, outgoing.name), items: [{ id: 'cancel', label: T.cancel, style: 'danger' }] } };
   else if (mode === 'invite') st = { menu: { title: '⚔️ ' + invite.fromName + ' ' + T.challenge, items: [{ id: 'accept', label: T.accept, style: 'main' }, { id: 'decline', label: T.decline, style: 'danger' }] } };
   else if (mode === 'over') st = { menu: { title: msgOf(V), note: V && V.over !== 'left' ? (V.my + ' – ' + V.opp + ' ' + T.pts) + (again.them ? ' · ' + f(T.wants, opp.name) : '') : '',
@@ -133,7 +135,7 @@ L.onPhone = m => {
       const p = players.find(x => 'p:' + x.id === id); if (!p) return;
       if (blockMode) { blocked.push(p.id); try { localStorage.setItem('blocked', JSON.stringify(blocked)); } catch (_) {} players = players.filter(x => x.id !== p.id); blockMode = false; say(T.blocked); return; }
       if (p.busy) return;
-      outgoing = { id: p.id, name: p.name, room: ME.id.slice(0, 6) + Date.now().toString(36) }; mode = 'waiting'; outAt = 0;
+      outgoing = { id: p.id, name: p.name, room: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') }; mode = 'waiting'; outAt = 0;
       lobby.broadcast('invite', { to: p.id, from: ME.id, fromName: ME.name, game: 'briscola', room: outgoing.room }); phone();
     }
   } else if (mode === 'waiting' && id === 'cancel') { lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); outgoing = null; mode = 'lobby'; phone(); }
@@ -183,5 +185,5 @@ loop(dt => {
   }
   if (toastT > 0) txt(toast, W / 2, H * 0.86, u * 3.4, '#ffd23f');
 });
-window.onLaybyExit = () => { try { if (room) toLobby(); } catch (_) {} };
+window.onLaybyExit = () => { try { if (room || (mode === 'waiting' && outgoing)) toLobby(); } catch (_) {} };
 </script></body></html>

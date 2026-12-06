@@ -291,7 +291,8 @@ function gforce(cx, cy, r, sweep) {
   if (th.face === 'neon') { glowStroke(th.accent, 3); circle(cx, cy, r, null, th.accent, 3); x.shadowBlur = 0; } else ring(cx, cy, r);
   line(cx - r, cy, cx + r, cy, grid, 1.5); line(cx, cy - r, cx, cy + r, grid, 1.5);
   const sc = r / 1.5; let prev = null;
-  D.trail.forEach(([tx, ty], i) => { const px = cx + (tx + sweep * 0.6) * sc, py = cy - ty * sc; if (prev) { x.globalAlpha = 0.15 + i / D.trail.length * 0.6; line(prev[0], prev[1], px, py, th.accent2, 3); x.globalAlpha = 1; } prev = [px, py]; });
+  const cl = v => Math.max(-1.5, Math.min(1.5, v));
+  D.trail.forEach(([tx, ty], i) => { const px = cx + cl(tx + sweep * 0.6) * sc, py = cy - cl(ty) * sc; if (prev) { x.globalAlpha = 0.15 + i / D.trail.length * 0.6; line(prev[0], prev[1], px, py, th.accent2, 3); x.globalAlpha = 1; } prev = [px, py]; });
   const dx = cx + Math.max(-1.5, Math.min(1.5, D.lx + sweep * 0.6)) * sc, dy = cy - Math.max(-1.5, Math.min(1.5, D.ly)) * sc;
   if (th.glow) { x.shadowColor = th.accent2; x.shadowBlur = r * 0.15; }
   circle(dx, dy, r * 0.07, th.accent2, th.outline ? '#1b1b1b' : null, th.outline * 0.6); x.shadowBlur = 0;
@@ -361,7 +362,8 @@ function readouts(y0, boot) {
     if (boot < (i + 1) / (list.length + 1)) return;
     const cx = X + w * 0.04 + (i % 2) * cw, cy = y0 + top + ((i / 2) | 0) * rh + rh * 0.66;
     text(k, cx, cy, rh * 0.28, th.panelMuted, 'left');
-    text(v, cx + cw * 0.36, cy, rh * 0.38, th.panelInk, 'left', th.glow);
+    let vs = rh * 0.38; x.font = font(vs); while (x.measureText(v).width > cw * 0.6 && vs > rh * 0.18) { vs *= 0.92; x.font = font(vs); }
+    text(v, cx + cw * 0.36, cy, vs, th.panelInk, 'left', th.glow);
   });
 }
 const AQI = a => a <= 20 ? ['GOOD', '#39c46a'] : a <= 40 ? ['FAIR', '#9bcf3a'] : a <= 60 ? ['MODERATE', '#f2c12e'] : a <= 80 ? ['POOR', '#ff9f1c'] : a <= 100 ? ['VERY POOR', '#ff3b3b'] : ['EXTREMELY POOR', '#b5179e'];

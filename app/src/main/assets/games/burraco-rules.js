@@ -104,10 +104,11 @@
   }
 
   /** Can [seat] end its play with [left] cards in hand (after a meld/attach)? */
-  function leaveOk(G, seat, left) {
+  function leaveOk(G, seat, left, makesBurraco) {
     const t = teamOf(G, seat);
     if (left === 0) return pozzAvailable(G, t);          // take the pozzetto "in volo"
-    if (left === 1) return pozzAvailable(G, t) || canClose(G, t); // the last card will be discarded
+    // the last card will be discarded to close: fine if the side can close, counting a burraco made by this very play
+    if (left === 1) return pozzAvailable(G, t) || canClose(G, t) || (G.pozzTaken[t] && !!makesBurraco);
     return true;
   }
 
@@ -152,7 +153,7 @@
         if (G.phase !== 'play') return { ok: false, err: 'phase' };
         const cs = takeCards(hand, a.cards || []); if (!cs) return { ok: false, err: 'cards' };
         const m = analyze(cs); if (!m) return { ok: false, err: 'invalid' };
-        if (!leaveOk(G, seat, hand.length - cs.length)) return { ok: false, err: 'keep' };
+        if (!leaveOk(G, seat, hand.length - cs.length, m.order.length >= 7)) return { ok: false, err: 'keep' };
         removeCards(hand, cs);
         G.melds[t].push({ cards: m.order, type: m.type, clean: m.clean });
         if (hand.length === 0) takePozzetto(G, seat);
@@ -166,7 +167,7 @@
         let m = analyze(all);
         if (m && m.type !== meld.type) m = meld.type === 'set' ? asSet(all) : asSeq(all);
         if (!m) return { ok: false, err: 'invalid' };
-        if (!leaveOk(G, seat, hand.length - cs.length)) return { ok: false, err: 'keep' };
+        if (!leaveOk(G, seat, hand.length - cs.length, m.order.length >= 7)) return { ok: false, err: 'keep' };
         removeCards(hand, cs);
         meld.cards = m.order; meld.clean = m.clean;
         if (hand.length === 0) takePozzetto(G, seat);

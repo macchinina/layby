@@ -92,6 +92,7 @@ object CarController {
     private var sessionStart = 0L
 
     fun release() {
+        lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
         ui?.let { u ->
             if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
             sessionStart = 0

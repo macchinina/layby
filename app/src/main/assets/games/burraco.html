@@ -108,8 +108,8 @@ function publish() {
 function phone() {
   if (mode === 'menu') { const sv = L.load('burraco'); L.toPhone({ menu: { title: T.title + ' · ' + T.how, note: sv ? `${T.saved}: ${sv.size} · ${sv.totals.join(' – ')} · ${new Date(sv.at).toLocaleString(L.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : '', items: (sv ? [{ id: 'cont', label: T.cont, style: 'main' }] : []).concat([{ id: 'cpu2', label: T.cpu2, style: sv ? '' : 'main' }, { id: 'cpu4', label: T.cpu4, style: sv ? '' : 'main' }, { id: 'on2', label: T.on2 }, { id: 'on4', label: T.on4 }]) } }); return; }
   if (mode === 'lobby') {
-    const items = players.map(p => ({ id: 'p:' + p.id, label: (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' }));
-    items.push({ id: 'start', label: T.start, style: 'main' }, { id: 'back', label: T.toMenu, style: 'dim' });
+    const items = [{ id: 'start', label: T.start, style: 'main' }, { id: 'back', label: T.toMenu, style: 'dim' }]
+      .concat(players.slice(0, 20).map(p => ({ id: 'p:' + p.id, label: (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' })));
     L.toPhone({ menu: { title: T.lobby + ' · ' + seatsLine(), note: players.length ? T.lobbyNote : T.nobody, items } }); return;
   }
   if (mode === 'invite') { L.toPhone({ menu: { title: '🃏 ' + invite.fromName + ' ' + T.invites + ' (' + invite.size + ')', items: [{ id: 'accept', label: T.accept, style: 'main' }, { id: 'decline', label: T.decline, style: 'danger' }] } }); return; }
@@ -195,12 +195,15 @@ function openLobby() {
   online = true; isHost = true; mySeat = 0; mode = 'lobby'; guests = []; invited = {};
   seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu });
   ensureLobby();
-  const rid = ME.id.slice(0, 6) + Date.now().toString(36);
+  const rid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); // hard to guess
   room = NET.channel('layby-bur-' + rid, ME.id, {
     onBroadcast(ev, m) {
+      if (ev === 'hello' && guests.find(g => g.id === m.id)) { if (G) publish(); else room.broadcast('seats', { line: seatsLine(), host: ME.name }); return; } // back after a signal drop: send the table again
       if (ev === 'hello' && invited[m.id] && !guests.find(g => g.id === m.id) && guests.length < size - 1) {
         guests.push({ id: m.id, name: String(m.name).slice(0, 16) }); delete invited[m.id];
-        placeGuests(); toast = f(T.joined, m.name); toastT = 3; room.broadcast('seats', { line: seatsLine(), host: ME.name }); phone();
+        if (G) { const s = seats.findIndex((x, i) => i > 0 && x.kind === 'cpu' && (size === 4 ? [2, 1, 3] : [1]).includes(i)); if (s >= 0) seats[s] = { kind: 'remote', id: m.id, name: String(m.name).slice(0, 16) }; } // late: takes a computer's seat
+        else placeGuests();
+        toast = f(T.joined, m.name); toastT = 3; room.broadcast('seats', { line: seatsLine(), host: ME.name }); if (G) publish(); else phone();
         if (WITH && HOST && m.id === WITH && mode === 'lobby') setTimeout(startOnline, 600); // a friend you pinged: start straight away
       }
       if (ev === 'act' && G) { const s = seats.findIndex(x => x.kind === 'remote' && x.id === m.from); if (s >= 0) humanAct(s, m.m); }
@@ -243,20 +246,25 @@ function joinRoom(inv) {
   online = true; isHost = false; mode = 'room'; hostName = inv.fromName; hostId = inv.from; size = inv.size || 2; invite = null;
   lobby && lobby.track({ name: ME.name, status: 'busy', v: 1 });
   room = NET.channel('layby-bur-' + inv.room, ME.id, {
-    onJoined() { room.broadcast('hello', { id: ME.id, name: ME.name }); },
+    onJoined() { room.broadcast('hello', { id: ME.id, name: ME.name }); gotSeats = gotSeats || false; },
     onBroadcast(ev, m) {
-      if (ev === 'state' && m.to === ME.id) { V = m.v; mySeat = V.seat; mode = 'play'; if (V.msg) say(V.msg, 4); phone(); }
+      if (ev === 'state' && m.to === ME.id) { gotSeats = true; V = m.v; mySeat = V.seat; mode = 'play'; if (V.msg) say(V.msg, 4); phone(); }
       if (ev === 'err' && m.to === ME.id) { err = m.text; errT = 5; phone(); beep(200, 120); }
-      if (ev === 'seats') { seatsLineGuest = m.line; phone(); }
+      if (ev === 'seats') { seatsLineGuest = m.line; gotSeats = true; phone(); }
       if (ev === 'bye' && m.from === hostId) { toast = T.hostLeft; toastT = 6; V = null; closeRoom(); mode = 'menu'; phone(); }
     },
     onPresence(p) { if (hostId && !p[hostId] && mode === 'play') { if (!goneT.host) goneT.host = setTimeout(() => { delete goneT.host; if (room && !room.presence[hostId]) { toast = T.hostLeft; toastT = 6; V = null; closeRoom(); mode = 'menu'; phone(); } }, 20000); } else if (p[hostId]) { clearTimeout(goneT.host); delete goneT.host; } },
   });
   room.track({ name: ME.name });
+  gotSeats = false; clearTimeout(joinTimer);
+  joinTimer = setTimeout(() => { if (room && !gotSeats && !V) { toast = T.hostLeft; toastT = 6; closeRoom(); mode = 'menu'; phone(); } }, 15000); // the table is gone
   phone();
 }
-let seatsLineGuest = '';
+let gotSeats = false;
+let seatsLineGuest = '', joinTimer = 0;
 function closeRoom() {
+  if (lobby) for (const id of Object.keys(invited)) lobby.broadcast('cancel', { to: id, from: ME.id });
+  invited = {}; clearTimeout(joinTimer);
   if (room) { room.broadcast('bye', {}); room.leave(); room = null; }
   clearTimeout(cpuTimer);
   lobby && lobby.track({ name: ME.name, status: 'free', v: 1 });

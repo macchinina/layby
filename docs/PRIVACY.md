@@ -43,7 +43,8 @@ When you open **Games › Online**, Layby joins a live lobby so other players ca
 **Friends.** While Layby is open on your phone or car screen, it is also connected to a live "who's online" list, so your friends can see you and ask you to play:
 - Everyone connected sees your **chosen name**, your **friend code** (8 characters made from your random player ID) and whether you're in a game. Nothing else, and nothing is stored: you disappear from the list a minute after you close Layby.
 - Your friends list (codes and names) is kept **only on your phone**.
-- A ping ("come and play") goes only to the friend you picked and shows as a notification. You can say "Not now".
+- A ping ("come and play") goes only to the friend you picked, and Layby shows it only if the sender is in **your** friends list. You can say "Not now".
+- Online games are casual: rooms use a random code that's hard to guess, but the connection isn't encrypted end to end or locked to one person, so don't put anything private in your player name.
 
 ## Spaceship mode: speed and weather (3.0)
 

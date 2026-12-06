@@ -110,10 +110,13 @@ object Hub {
     private fun received(c: Context, fromId: String, name: String, gameId: String) {
         val g = Games.byId(gameId) ?: return
         if (g.id !in Games.PINGABLE) return
+        // Only from someone in your friends list, and with the name you saved for them (nobody can pretend to be "Mum").
+        val code = peers[fromId]?.code ?: return
+        val friend = Friends.all(c).firstOrNull { it.code == code } ?: return
         val now = System.currentTimeMillis()
         if (now - (lastPingFrom[fromId] ?: 0) < 20_000) return // no ping storms
         lastPingFrom[fromId] = now
-        val inv = Invite(fromId, name, gameId, now)
+        val inv = Invite(fromId, friend.name.ifBlank { name }, gameId, now)
         invite = inv
         val shown = onInvite
         if (shown != null) { shown(inv); return }
