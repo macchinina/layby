@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
@@ -219,8 +220,50 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
             .show()
     }
 
+    /** A gamepad connected to the phone works like the on-screen controller. */
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val g = GameInput.current
+        if (g == null || g.mode == Game.CARDS) return super.dispatchKeyEvent(e)
+        val down = e.action == KeyEvent.ACTION_DOWN; val up = e.action == KeyEvent.ACTION_UP
+        if (!down && !up) return super.dispatchKeyEvent(e)
+        fun bit(b: Int) = if (down) GameInput.k or b else GameInput.k and b.inv()
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> GameInput.set(a = down)
+            KeyEvent.KEYCODE_BUTTON_B -> GameInput.set(b = down)
+            KeyEvent.KEYCODE_BUTTON_X -> GameInput.set(k = bit(1))
+            KeyEvent.KEYCODE_BUTTON_Y -> GameInput.set(k = bit(2))
+            KeyEvent.KEYCODE_BUTTON_L1 -> GameInput.set(k = bit(4))
+            KeyEvent.KEYCODE_BUTTON_R1 -> GameInput.set(k = bit(8))
+            KeyEvent.KEYCODE_BUTTON_START -> GameInput.set(k = bit(16))
+            KeyEvent.KEYCODE_BUTTON_SELECT -> GameInput.set(k = bit(32))
+            KeyEvent.KEYCODE_DPAD_LEFT -> GameInput.set(x = if (down) -1f else 0f)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> GameInput.set(x = if (down) 1f else 0f)
+            KeyEvent.KEYCODE_DPAD_UP -> GameInput.set(y = if (down) -1f else 0f)
+            KeyEvent.KEYCODE_DPAD_DOWN -> GameInput.set(y = if (down) 1f else 0f)
+            else -> return super.dispatchKeyEvent(e)
+        }
+        pad.invalidate(); return true
+    }
+
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+        val g = GameInput.current
+        if (g != null && g.mode != Game.CARDS && g.mode != Game.TILT && (e.source and android.view.InputDevice.SOURCE_JOYSTICK) != 0 && e.action == MotionEvent.ACTION_MOVE) {
+            var x = e.getAxisValue(MotionEvent.AXIS_X); var y = e.getAxisValue(MotionEvent.AXIS_Y)
+            val hx = e.getAxisValue(MotionEvent.AXIS_HAT_X); val hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            if (kotlin.math.abs(hx) > 0.5f || kotlin.math.abs(hy) > 0.5f) { x = hx; y = hy }
+            if (kotlin.math.abs(x) < 0.2f) x = 0f; if (kotlin.math.abs(y) < 0.2f) y = 0f
+            GameInput.set(x = x, y = y); pad.invalidate(); return true
+        }
+        return super.dispatchGenericMotionEvent(e)
+    }
+
     fun startGame(g: Game) {
-        if (!Premium.canPlay(this)) {
+        if (g.mode == Game.RETRO && !Premium.unlocked(this)) {
+            Toast.makeText(this, tr("The retro console is part of Layby Premium."), Toast.LENGTH_LONG).show()
+            startActivity(android.content.Intent(this, PremiumActivity::class.java))
+            return
+        }
+        if (g.mode != Game.RETRO && !Premium.canPlay(this)) {
             Toast.makeText(this, tr("You've played today's free game.") + " " + tr("Unlock all games with Layby Premium."), Toast.LENGTH_LONG).show()
             startActivity(android.content.Intent(this, PremiumActivity::class.java))
             return
@@ -259,12 +302,13 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.drawText(tr("%1\$s · on the car screen", g.title), w / 2, h * 0.09f, t)
         when (g.mode) {
             Game.TILT -> drawWheel(c, w * 0.3f, h * 0.55f, min(w, h) * 0.32f)
-            else -> drawStick(c, g.mode == Game.DPAD)
+            else -> drawStick(c, g.mode == Game.DPAD || g.mode == Game.RETRO)
         }
+        if (g.mode == Game.RETRO) drawRetroExtras(c)
         drawButton(c, aCenter(), "A", PINK, GameInput.a)
         drawButton(c, bCenter(), "B", GOLD, GameInput.b)
         t.textSize = h * 0.035f; t.color = 0xFF5A6070.toInt()
-        c.drawText(when (g.mode) { Game.TILT -> tr("Turn the phone like a steering wheel"); Game.DPAD -> tr("Swipe left side for the D-pad"); else -> tr("Left side: stick") }, w * 0.3f, h * 0.95f, t)
+        c.drawText(when (g.mode) { Game.TILT -> tr("Turn the phone like a steering wheel"); Game.DPAD, Game.RETRO -> tr("Swipe left side for the D-pad"); else -> tr("Left side: stick") }, w * 0.3f, h * 0.95f, t)
     }
 
     // ---- Card games: your hand on the phone ----
@@ -503,6 +547,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
     private var pickDownY = 0f; private var pickLastY = 0f; private var pickDragging = false
     private val pickRects = ArrayList<Pair<android.graphics.RectF, Any>>() // Game, Friends.Friend or ADD
     private val ADD = "add"
+    private val RETRO_LIB = "retrolib"
     private fun pickHeader() = height * 0.2f
 
     /** Up to [maxLines] lines of [text] in [width] (last one ends with … if it doesn't fit). */
@@ -581,13 +626,15 @@ class PadView(private val act: ControllerActivity) : View(act) {
             t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
             c.drawText(Game.genreTitle(genre).uppercase(), m, y + headH * 0.7f, t)
             y += headH
-            games.forEachIndexed { i, g ->
+            val items: List<Any> = if (genre == Game.CONSOLE) games + RETRO_LIB else games
+            items.forEachIndexed { i, g ->
                 val x = m + (i % cols) * (tw + gap); val ty = y + (i / cols) * (th + gap)
                 val r = android.graphics.RectF(x, ty, x + tw, ty + th)
                 pickRects.add(r to g)
-                tile(c, r, g.color, g.icon, if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title, g.blurb)
+                if (g is Game) tile(c, r, g.color, g.icon, if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title, g.blurb)
+                else tile(c, r, 0xFF1A2A4A.toInt(), "📁", tr("My retro games"), tr("%1\$s games · tap to add", Retro.all(context).size))
             }
-            y += ((games.size + cols - 1) / cols) * (th + gap) + h * 0.015f
+            y += ((items.size + cols - 1) / cols) * (th + gap) + h * 0.015f
         }
         pickMax = (y + pickScroll - h + h * 0.03f).coerceAtLeast(0f)
         c.restore()
@@ -623,7 +670,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
                 if (e.y < pickHeader()) return
                 pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, item) ->
                     act.vibrate(20)
-                    when (item) { is Game -> act.startGame(item); is Friends.Friend -> act.friendTapped(item); ADD -> act.addFriend() }
+                    when (item) { is Game -> act.startGame(item); is Friends.Friend -> act.friendTapped(item); ADD -> act.addFriend(); RETRO_LIB -> act.startActivity(android.content.Intent(act, RetroLibraryActivity::class.java)) }
                 }
             }
         }
@@ -654,6 +701,29 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.restore()
     }
 
+    // Retro pad: shoulder buttons in the top corners, Select and Start in the middle.
+    private fun retroRects(): List<Pair<Int, android.graphics.RectF>> {
+        val w = width.toFloat(); val h = height.toFloat(); val bw = w * 0.16f; val bh = h * 0.11f
+        val sw = w * 0.11f; val sh = h * 0.075f; val sy = h * 0.83f
+        return listOf(
+            4 to android.graphics.RectF(w * 0.02f, h * 0.14f, w * 0.02f + bw, h * 0.14f + bh),
+            8 to android.graphics.RectF(w * 0.98f - bw, h * 0.14f, w * 0.98f, h * 0.14f + bh),
+            32 to android.graphics.RectF(w * 0.5f - sw - w * 0.015f, sy, w * 0.5f - w * 0.015f, sy + sh),
+            16 to android.graphics.RectF(w * 0.5f + w * 0.015f, sy, w * 0.5f + sw + w * 0.015f, sy + sh),
+        )
+    }
+    private fun retroLabel(b: Int) = when (b) { 4 -> "L"; 8 -> "R"; 32 -> "SELECT"; else -> "START" }
+
+    private fun drawRetroExtras(c: Canvas) {
+        for ((b, r) in retroRects()) {
+            val on = GameInput.k and b != 0
+            p.style = Paint.Style.FILL; p.color = if (on) CYAN else 0xFF262A3A.toInt()
+            c.drawRoundRect(r, r.height() / 2, r.height() / 2, p)
+            t.color = if (on) 0xFF070A14.toInt() else Color.WHITE; t.textSize = r.height() * (if (b >= 16) 0.36f else 0.5f)
+            c.drawText(retroLabel(b), r.centerX(), r.centerY() + t.textSize * 0.35f, t)
+        }
+    }
+
     private fun drawButton(c: Canvas, at: FloatArray, label: String, color: Int, down: Boolean) {
         val r = btnR()
         p.style = Paint.Style.FILL; p.color = if (down) color else (color and 0x00FFFFFF) or 0x66000000
@@ -673,7 +743,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> down(e.getPointerId(i), e.getX(i), e.getY(i), g)
             MotionEvent.ACTION_MOVE -> for (k in 0 until e.pointerCount) if (e.getPointerId(k) == stickId) moveStick(e.getX(k), e.getY(k), g)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(i))
-            MotionEvent.ACTION_CANCEL -> { stickId = -1; buttonIds.clear(); GameInput.set(if (g.mode == Game.TILT) GameInput.x else 0f, 0f, false, false) }
+            MotionEvent.ACTION_CANCEL -> { stickId = -1; buttonIds.clear(); GameInput.set(if (g.mode == Game.TILT) GameInput.x else 0f, 0f, false, false, 0) }
         }
         invalidate(); return true
     }
@@ -682,6 +752,10 @@ class PadView(private val act: ControllerActivity) : View(act) {
 
     private fun down(id: Int, x: Float, y: Float, g: Game) {
         when {
+            g.mode == Game.RETRO && retroRects().any { it.second.contains(x, y) } -> {
+                val b = retroRects().first { it.second.contains(x, y) }.first
+                buttonIds[id] = ('0' + b); GameInput.set(k = GameInput.k or b); act.vibrate(14)
+            }
             hit(aCenter(), x, y) -> { buttonIds[id] = 'A'; GameInput.set(a = true); act.vibrate(18) }
             hit(bCenter(), x, y) -> { buttonIds[id] = 'B'; GameInput.set(b = true); act.vibrate(18) }
             x < width * 0.55f && g.mode != Game.TILT && stickId < 0 -> { stickId = id; sx = x; sy = y; moveStick(x, y, g) }
@@ -692,7 +766,12 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val r = min(width, height) * 0.2f
         var dx = (x - sx) / r; var dy = (y - sy) / r
         val len = hypot(dx, dy); if (len > 1f) { dx /= len; dy /= len }
-        if (g.mode == Game.DPAD) { // snap to 4 directions
+        if (g.mode == Game.RETRO) { // console D-pad: 8 directions (diagonals matter in old games)
+            if (max(abs(dx), abs(dy)) < 0.35f) { dx = 0f; dy = 0f }
+            else { val ang = kotlin.math.atan2(dy, dx); val oct = Math.round(ang / (Math.PI / 4)).toInt()
+                dx = listOf(1f, 1f, 0f, -1f, -1f, -1f, 0f, 1f)[(oct + 8) % 8]; dy = listOf(0f, 1f, 1f, 1f, 0f, -1f, -1f, -1f)[(oct + 8) % 8] }
+            val d = "$dx,$dy"; if (d != lastDir && (dx != 0f || dy != 0f)) act.vibrate(10); lastDir = d
+        } else if (g.mode == Game.DPAD) { // snap to 4 directions
             if (max(abs(dx), abs(dy)) < 0.35f) { dx = 0f; dy = 0f }
             else if (abs(dx) > abs(dy)) { dx = if (dx > 0) 1f else -1f; dy = 0f } else { dy = if (dy > 0) 1f else -1f; dx = 0f }
             val d = "$dx,$dy"; if (d != lastDir && (dx != 0f || dy != 0f)) act.vibrate(10); lastDir = d
@@ -701,10 +780,11 @@ class PadView(private val act: ControllerActivity) : View(act) {
     }
 
     private fun up(id: Int) {
-        when (buttonIds.remove(id)) {
+        when (val ch = buttonIds.remove(id)) {
             'A' -> GameInput.set(a = false)
             'B' -> GameInput.set(b = false)
-            else -> if (id == stickId) { stickId = -1; lastDir = ""; GameInput.set(x = 0f, y = 0f) }
+            null -> if (id == stickId) { stickId = -1; lastDir = ""; GameInput.set(x = 0f, y = 0f) }
+            else -> GameInput.set(k = GameInput.k and (ch - '0').inv()) // a retro pad button (L/R/Start/Select)
         }
     }
 }

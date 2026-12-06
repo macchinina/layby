@@ -28,11 +28,12 @@ data class Game(val id: String, val title: String, val blurb: String, val mode: 
         const val STICK = "stick"   // analogue stick + A/B
         const val TILT = "tilt"     // hold the phone like a wheel + A/B
         const val CARDS = "cards"   // your hand of cards on the phone, the table on the car
+        const val RETRO = "retro"   // a console pad: D-pad, A/B, L/R, Start/Select
 
         /** Groups on the phone's game picker, in this order. */
-        const val ONLINE = "online"; const val CARD = "card"; const val ARCADE = "arcade"; const val BOARD = "board"
-        val GENRES = listOf(ONLINE, CARD, ARCADE, BOARD)
-        fun genreTitle(g: String) = when (g) { ONLINE -> tr("Play online"); CARD -> tr("Card games"); BOARD -> tr("Board games"); else -> tr("Arcade") }
+        const val ONLINE = "online"; const val CARD = "card"; const val ARCADE = "arcade"; const val BOARD = "board"; const val CONSOLE = "console"
+        val GENRES = listOf(ONLINE, CARD, ARCADE, BOARD, CONSOLE)
+        fun genreTitle(g: String) = when (g) { ONLINE -> tr("Play online"); CARD -> tr("Card games"); BOARD -> tr("Board games"); CONSOLE -> tr("Retro console"); else -> tr("Arcade") }
     }
 }
 
@@ -46,6 +47,7 @@ object Games {
         Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt(), "💥", Game.ARCADE),
         Game("fourrow", tr("Four in a row"), tr("Beat the computer. ◀ ▶ and A."), Game.DPAD, 0xFF1F3FA8.toInt(), "🟡", Game.BOARD),
         Game("snake", "Snake", tr("The classic. D-pad to turn."), Game.DPAD, 0xFF1D8A4A.toInt(), "🐍", Game.ARCADE),
+        Game("retro", tr("Retro console"), tr("Your own NES, Game Boy and GBA games."), Game.RETRO, 0xFF4B2A8A.toInt(), "👾", Game.CONSOLE),
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
     /** Games a friend can be asked to play (online). */
@@ -68,6 +70,8 @@ object Games {
 object GameInput {
     @Volatile var x = 0f; @Volatile var y = 0f
     @Volatile var a = false; @Volatile var b = false
+    /** Retro pad's other buttons: X 1, Y 2, L 4, R 8, Start 16, Select 32. */
+    @Volatile var k = 0
     /** The game on the car screen (null = none). The controller follows it. */
     @Volatile var current: Game? = null
         private set
@@ -88,13 +92,13 @@ object GameInput {
 
     fun setPhoneState(json: String?) { phoneState = json; stateListeners.toList().forEach { it() } }
 
-    fun set(x: Float = this.x, y: Float = this.y, a: Boolean = this.a, b: Boolean = this.b) {
-        this.x = x.coerceIn(-1f, 1f); this.y = y.coerceIn(-1f, 1f); this.a = a; this.b = b
+    fun set(x: Float = this.x, y: Float = this.y, a: Boolean = this.a, b: Boolean = this.b, k: Int = this.k) {
+        this.x = x.coerceIn(-1f, 1f); this.y = y.coerceIn(-1f, 1f); this.a = a; this.b = b; this.k = k
         listeners.toList().forEach { it() }
     }
 
     fun setGame(g: Game?) {
-        current = g; set(0f, 0f, false, false)
+        current = g; set(0f, 0f, false, false, 0)
         gameListeners.toList().forEach { it() }
     }
 }
@@ -185,18 +189,23 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     }
 
     fun play(g: Game) {
-        if (!Premium.canPlay(context)) {
+        val retro = g.mode == Game.RETRO
+        if (retro && !Premium.unlocked(context)) {
+            showLocked(tr("The retro console is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
+            return
+        }
+        if (!retro && !Premium.canPlay(context)) {
             showLocked(tr("You've played today's free game.") + "\n\n" + tr("Games are a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
             return
         }
         lockMsg = null
         // The free game of the day counts only once you've really played (a minute), not for opening a game and leaving.
-        removeCallbacks(chargeFree); postDelayed(chargeFree, 60_000)
+        removeCallbacks(chargeFree); if (!retro) postDelayed(chargeFree, 60_000)
         val w = web ?: WebView(context).also { v ->
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
             v.settings.mediaPlaybackRequiresUserGesture = false
-            v.webViewClient = WebViewClient(); v.webChromeClient = WebChromeClient()
+            v.webViewClient = RetroClient(context); v.webChromeClient = WebChromeClient()
             v.addJavascriptInterface(Bridge, "LaybyGame")
             v.setBackgroundColor(Color.BLACK)
             addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -208,7 +217,10 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
         val with = GameInput.playWith?.let { (id, host) -> "&with=${enc(id)}&host=${if (host) 1 else 0}" } ?: ""
         GameInput.playWith = null
-        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}$with")
+        Bridge.app = context.applicationContext
+        RetroClient.active = retro
+        val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
+        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}$with")
         Hub.setBusy(true)
         GameInput.listeners += inputListener
         GameInput.setGame(g)
@@ -239,7 +251,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     private fun sendInput() {
         lastPush = System.currentTimeMillis()
         val w = web ?: return
-        w.evaluateJavascript("window.L&&L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b})", null)
+        w.evaluateJavascript("window.L&&L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k})", null)
     }
 
     override fun onDetachedFromWindow() {
@@ -254,9 +266,40 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private object Bridge {
+        @Volatile var app: Context? = null
+        @JavascriptInterface fun roms(): String = app?.let { Retro.json(it) } ?: "[]"
+        @JavascriptInterface fun saveState(file: String, b64: String) { app?.let { Retro.saveState(it, file, b64) } }
+        @JavascriptInterface fun loadState(file: String): String = app?.let { Retro.loadState(it, file) } ?: ""
         @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
         @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameInput.setPhoneState(json) } }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+}
+
+/**
+ * Games load from Layby's own files. The retro console runs on a private "https://appassets…" address so its
+ * emulator can load its files and the user's game files (from Layby's storage) like a normal web page.
+ * Nothing on that page may reach the internet.
+ */
+class RetroClient(private val c: Context) : WebViewClient() {
+    companion object {
+        const val ORIGIN = "https://appassets.androidplatform.net"
+        /** True while the retro console is the page (set on the main thread; requests arrive on other threads). */
+        @Volatile var active = false
+    }
+    private val loader = androidx.webkit.WebViewAssetLoader.Builder()
+        .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(c))
+        .addPathHandler("/roms/", androidx.webkit.WebViewAssetLoader.InternalStoragePathHandler(c, Retro.dir(c)))
+        .build()
+
+    override fun shouldInterceptRequest(view: WebView, req: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
+        val u = req.url
+        if (u.host == "appassets.androidplatform.net") return loader.shouldInterceptRequest(u)
+            ?: android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+        // Pages on the private address stay offline.
+        return if (active && (u.scheme == "http" || u.scheme == "https"))
+            android.webkit.WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+        else null
+    }
 }

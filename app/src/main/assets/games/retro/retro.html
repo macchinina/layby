@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retro console</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060c; color: #fff; font: 600 16px system-ui, sans-serif; overflow: hidden; }
+  #lib { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3vh 4vw; box-sizing: border-box; }
+  #lib h1 { margin: 0 0 1vh; font-size: 5vh; letter-spacing: .02em; }
+  #lib .note { color: #9c9ead; font-size: 2.6vh; margin-bottom: 2vh; font-weight: 500; }
+  #list { flex: 1; overflow: hidden; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vh 1.4vw; align-content: start; }
+  .rom { background: #161a2a; border-radius: 1.6vh; padding: 1.8vh 1.4vw; min-height: 9vh; border: .4vh solid transparent; display: flex; flex-direction: column; justify-content: center; }
+  .rom.sel { border-color: #2ef2ff; background: #1c2440; box-shadow: 0 0 3vh #2ef2ff55; }
+  .rom .n { font-size: 2.9vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rom .s { font-size: 2.1vh; color: #9c9ead; font-weight: 500; margin-top: .5vh; }
+  #empty { color: #cfd3e0; font-size: 3.2vh; line-height: 1.5; max-width: 80vw; font-weight: 500; }
+  #game { position: absolute; inset: 0; display: none; }
+  #toast { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); background: #000c; padding: 1.2vh 2.4vw; border-radius: 99px; font-size: 2.6vh; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9; }
+  /* Layby drives the game from the phone: hide the emulator's own on-screen menus and touch pad. */
+  .ejs_menu_bar, .ejs_virtualGamepad_parent, .ejs_virtualGamepad_open, .ejs_context_menu { display: none !important; }
+</style></head>
+<body>
+<div id="lib"><h1 id="title"></h1><div class="note" id="note"></div><div id="list"></div><div id="empty" style="display:none"></div></div>
+<div id="game"></div>
+<div id="toast"></div>
+<script>
+// Retro console: plays game files the user added on their own phone (Layby includes no games).
+// NES, Game Boy, Game Boy Color and Game Boy Advance, using open-source emulators (EmulatorJS, FCEUmm, Gambatte, mGBA).
+const Q = new URLSearchParams(location.search);
+const lang = Q.get('lang') || 'en';
+const TX = {
+  en: { title: 'Retro console', note: 'D-pad to choose · A to play · your phone is the controller', empty: 'No games yet.<br><br>On your phone, open the Games controller and tap <b>📁 My retro games</b> to add game files you own (.nes, .gb, .gbc, .gba or .zip).', resumed: 'Carrying on where you left off', saved: 'Saved', loading: 'Starting…' },
+  it: { title: 'Console retrò', note: 'Croce per scegliere · A per giocare · il telefono è il controller', empty: 'Ancora nessun gioco.<br><br>Sul telefono apri il controller dei giochi e tocca <b>📁 I miei giochi retrò</b> per aggiungere i file dei giochi che possiedi (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Si riprende da dove eri rimasto', saved: 'Salvato', loading: 'Avvio…' },
+  es: { title: 'Consola retro', note: 'Cruceta para elegir · A para jugar · tu móvil es el mando', empty: 'Aún no hay juegos.<br><br>En el móvil, abre el mando de juegos y toca <b>📁 Mis juegos retro</b> para añadir archivos de juegos que tengas (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Sigues donde lo dejaste', saved: 'Guardado', loading: 'Iniciando…' },
+  de: { title: 'Retro-Konsole', note: 'Steuerkreuz zum Wählen · A zum Spielen · dein Handy ist der Controller', empty: 'Noch keine Spiele.<br><br>Öffne auf dem Handy den Spiele-Controller und tippe auf <b>📁 Meine Retro-Spiele</b>, um eigene Spieldateien hinzuzufügen (.nes, .gb, .gbc, .gba oder .zip).', resumed: 'Es geht dort weiter, wo du aufgehört hast', saved: 'Gespeichert', loading: 'Startet…' },
+  pl: { title: 'Konsola retro', note: 'Krzyżak, by wybrać · A, by grać · telefon jest kontrolerem', empty: 'Brak gier.<br><br>Na telefonie otwórz kontroler gier i dotknij <b>📁 Moje gry retro</b>, aby dodać pliki gier, które posiadasz (.nes, .gb, .gbc, .gba lub .zip).', resumed: 'Grasz dalej od miejsca, w którym skończyłeś', saved: 'Zapisano', loading: 'Uruchamianie…' },
+};
+const T = TX[lang] || TX.en;
+const SYS = { nes: ['fceumm', 'NES'], gb: ['gambatte', 'Game Boy'], gbc: ['gambatte', 'Game Boy Color'], gba: ['mgba', 'Game Boy Advance'] };
+const EJS_LANG = { it: 'it-IT', es: 'es-ES', de: 'de-GER' };
+
+function toast(s) { const t = document.getElementById('toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 2500); }
+let roms = [];
+try { roms = JSON.parse(LaybyGame.roms()); } catch (e) { roms = []; }
+
+// ---- Library on the car screen ----
+let sel = 0, playing = null;
+document.getElementById('title').textContent = T.title;
+document.getElementById('note').textContent = T.note;
+function drawList() {
+  const list = document.getElementById('list');
+  if (!roms.length) { document.getElementById('empty').innerHTML = T.empty; document.getElementById('empty').style.display = ''; list.style.display = 'none'; return; }
+  const per = 15, page = Math.floor(sel / per) * per;
+  list.innerHTML = '';
+  roms.slice(page, page + per).forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'rom' + (page + i === sel ? ' sel' : '');
+    d.innerHTML = '<div class="n"></div><div class="s"></div>';
+    d.firstChild.textContent = r.name; d.lastChild.textContent = (SYS[r.system] || ['', ''])[1];
+    list.appendChild(d);
+  });
+}
+drawList();
+
+// ---- Input from the phone: stick/D-pad, A, B and a bitmask of the other buttons ----
+const K = { X: 1, Y: 2, L: 4, R: 8, START: 16, SELECT: 32 };
+// EmulatorJS button numbers (RetroPad): B 0, Y 1, SELECT 2, START 3, UP 4, DOWN 5, LEFT 6, RIGHT 7, A 8, X 9, L 10, R 11
+const prev = {};
+function press(idx, on) { if (prev[idx] === on) return; prev[idx] = on; try { window.EJS_emulator.gameManager.simulateInput(0, idx, on ? 1 : 0); } catch (e) {} }
+let last = { x: 0, y: 0, a: false, b: false, k: 0 }, dirAt = 0;
+const L = {
+  input(x, y, a, b, k) {
+    k = k | 0;
+    if (playing) {
+      press(4, y < -0.4); press(5, y > 0.4); press(6, x < -0.4); press(7, x > 0.4);
+      press(8, a); press(0, b); press(9, !!(k & K.X)); press(1, !!(k & K.Y));
+      press(10, !!(k & K.L)); press(11, !!(k & K.R)); press(3, !!(k & K.START)); press(2, !!(k & K.SELECT));
+    } else if (roms.length) {
+      const now = Date.now(), cols = 3;
+      const moved = (Math.abs(x) > 0.5 || Math.abs(y) > 0.5) && (Math.abs(last.x) <= 0.5 && Math.abs(last.y) <= 0.5 || now - dirAt > 220);
+      if (moved) {
+        dirAt = now;
+        if (Math.abs(x) > Math.abs(y)) sel += x > 0 ? 1 : -1; else sel += y > 0 ? cols : -cols;
+        sel = Math.max(0, Math.min(roms.length - 1, sel)); drawList();
+      }
+      if ((a && !last.a) || ((k & K.START) && !(last.k & K.START))) start(roms[sel]);
+    }
+    last = { x, y, a, b, k };
+  },
+  fromPhone() {},
+};
+
+// ---- Playing ----
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function quickSave() {
+  if (!playing || !window.EJS_emulator || !EJS_emulator.started) return false;
+  try {
+    const gm = EJS_emulator.gameManager;
+    gm.saveSaveFiles(); // the game's own save (battery), kept by the emulator
+    LaybyGame.saveState(playing.file, b64(gm.getState()));
+    return true;
+  } catch (e) { return false; }
+}
+function start(r) {
+  if (!r || !SYS[r.system]) return;
+  playing = r;
+  document.getElementById('lib').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  toast(T.loading);
+  window.EJS_player = '#game';
+  window.EJS_core = SYS[r.system][0];
+  window.EJS_gameName = r.file.replace(/\.[^.]+$/, '');
+  window.EJS_gameUrl = location.origin + '/roms/' + encodeURIComponent(r.file);
+  window.EJS_pathtodata = 'ejs/';
+  window.EJS_startOnLoaded = true;
+  window.EJS_disableDatabases = true;   // the emulator files are bundled: no download cache needed
+  window.EJS_color = '#2ef2ff';
+  window.EJS_backgroundColor = '#05060c';
+  window.EJS_language = EJS_LANG[lang] || 'en-US';
+  window.EJS_noAutoFocus = true;
+  window.EJS_Buttons = { playPause: false, restart: false, mute: false, settings: false, fullscreen: false, saveState: false, loadState: false, screenRecord: false, gamepad: false, cheat: false, volume: false, saveSavFiles: false, loadSavFiles: false, quickSave: false, quickLoad: false, screenshot: false, cacheManager: false, exitEmulation: false, netplay: false, diskButton: false, contextMenu: false, rightClick: false };
+  window.EJS_defaultOptions = { 'virtual-gamepad': 'disabled', 'save-save-interval': '30' };
+  window.EJS_onGameStart = () => {
+    let st = '';
+    try { st = LaybyGame.loadState(r.file) || ''; } catch (e) {}
+    if (st) setTimeout(() => { try { EJS_emulator.gameManager.loadState(unb64(st)); toast(T.resumed); } catch (e) {} }, 400);
+    clearInterval(start.auto); start.auto = setInterval(quickSave, 60000);
+  };
+  const s = document.createElement('script'); s.src = 'ejs/loader.js'; document.body.appendChild(s);
+}
+// Leaving (Back on the car, or the car disconnects): keep the game's save and where you were.
+window.onLaybyExit = () => { quickSave(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) quickSave(); });
+</script>
+</body></html>
