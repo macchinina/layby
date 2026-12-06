@@ -21,6 +21,11 @@ const L = {
   onPhone: null,
   fromPhone(m) { if (this.onPhone) this.onPhone(m); },
   lang: (new URLSearchParams(location.search).get('lang') || 'en'),
+  // Saved games (on this phone): a game against the computer carries on next time you open it.
+  save(key, o) { try { localStorage.setItem('save_' + key, JSON.stringify(Object.assign({ at: Date.now() }, o))); } catch (e) {} },
+  load(key) { try { const o = JSON.parse(localStorage.getItem('save_' + key) || 'null'); return o && Date.now() - o.at < 30 * 86400000 ? o : null; } catch (e) { return null; } },
+  clear(key) { try { localStorage.removeItem('save_' + key); } catch (e) {} },
+  resumed() { return ({ it: 'Partita salvata: si riprende da dove eri rimasto', es: 'Partida guardada: sigues donde lo dejaste', de: 'Gespeichertes Spiel: es geht dort weiter, wo du aufgehört hast', pl: 'Zapisana gra: grasz dalej od miejsca, w którym skończyłeś' })[this.lang] || 'Saved game: carrying on where you left off'; },
   best(key, v) { // high score kept on the phone
     try { const k = 'best_' + key, o = +(localStorage.getItem(k) || 0); if (v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v; }
   },

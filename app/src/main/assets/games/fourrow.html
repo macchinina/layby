@@ -2,8 +2,8 @@
 // Four in a row vs the computer. Stick/D-pad left-right to choose a column, A to drop.
 const COLS = 7, ROWS = 6;
 let board, col = 3, turn, over, msg, cpuAt = 0, drops = [];
-function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); turn = 1; over = false; msg = ''; drops = []; }
-reset();
+function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); turn = 1; over = false; msg = ''; drops = []; L.clear('fourrow'); }
+(function resume() { const g = L.load('fourrow'); if (g && g.board) { board = g.board; turn = g.turn || 1; col = g.col || 3; over = false; drops = []; msg = L.resumed(); setTimeout(() => { if (msg === L.resumed()) msg = ''; }, 4000); } else reset(); })();
 function rowFor(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
 function winner(b) {
   const dirs = [[0,1],[1,0],[1,1],[1,-1]];
@@ -28,7 +28,9 @@ function minimax(b, depth, alpha, beta, maxing) {
   let v = 1e9; for (const c of order) { const r = rowFor(b, c); if (r < 0) continue; b[r][c] = 1; v = Math.min(v, minimax(b, depth - 1, alpha, beta, true)); b[r][c] = 0; beta = Math.min(beta, v); if (alpha >= beta) break; } return v;
 }
 function drop(c, p) { const r = rowFor(board, c); if (r < 0) return false; board[r][c] = p; drops.push({ r, c, t: 0 }); beep(p === 1 ? 520 : 330, 70); L.rumble(30);
-  const w = winner(board); if (w) { over = true; msg = w === 1 ? 'You win!' : w === 2 ? 'Computer wins' : 'Draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 200 : 80); } else turn = 3 - p; return true; }
+  const w = winner(board); if (w) { over = true; msg = w === 1 ? 'You win!' : w === 2 ? 'Computer wins' : 'Draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 200 : 80); } else turn = 3 - p;
+  if (over) L.clear('fourrow'); else L.save('fourrow', { board, turn, col });
+  return true; }
 loop(dt => {
   const d = L.dir(); if (!over && turn === 1) { if (d === 'l') col = (col + COLS - 1) % COLS; if (d === 'r') col = (col + 1) % COLS; if (d) beep(700, 25); }
   if (L.tapA()) { if (over) reset(); else if (turn === 1) drop(col, 1); }
@@ -39,6 +41,6 @@ loop(dt => {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = board[r][c];
     ctx.fillStyle = p === 1 ? '#ff4d6d' : p === 2 ? '#ffd23f' : '#0b1020'; ctx.beginPath(); ctx.arc(x0 + (c + .5) * cell, y0 + (r + .5) * cell, cell * 0.4, 0, 7); ctx.fill(); }
   if (!over && turn === 1) { ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = cell * 0.4; ctx.beginPath(); ctx.arc(x0 + (col + .5) * cell, y0 - cell * 0.75, cell * 0.38, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
-  txt(over ? msg + ' · A to play again' : turn === 1 ? 'Your turn: ◀ ▶ then A' : 'Computer is thinking…', W / 2, H - cell * 0.45, cell * 0.38, over ? '#ffd23f' : '#cfe3ff');
+  txt(over ? msg + ' · A to play again' : msg ? msg : turn === 1 ? 'Your turn: ◀ ▶ then A' : 'Computer is thinking…', W / 2, H - cell * 0.45, cell * 0.38, over ? '#ffd23f' : '#cfe3ff');
 });
 </script></body></html>

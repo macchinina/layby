@@ -65,6 +65,7 @@ function resolve() {
   sync();
 }
 function sync() {
+  if (over) L.clear('briscola'); else L.save('briscola', { deck, trump, me, cpu, table, leader, turn, myPts, cpuPts, msg, lastTrick });
   L.toPhone({ game: 'briscola', hand: me, turn: turn === 'me' && !over, msg, trump, deck: deck.length, over, me: over ? myPts : null, cpu: over ? cpuPts : null });
 }
 L.onPhone = m => {
@@ -72,7 +73,14 @@ L.onPhone = m => {
   if (over || turn !== 'me' || m.play == null || !me[m.play]) return;
   play('me', me[m.play]);
 };
-newGame();
+(function resume() {
+  const g = L.load('briscola');
+  if (!g || !g.me || !g.cpu) { newGame(); return; }
+  ({ deck, trump, me, cpu, table, leader, turn, myPts, cpuPts, lastTrick } = g);
+  over = false; wait = 0; msg = L.resumed();
+  if (table.length === 2) { turn = ''; wait = 1.3; }
+  sync();
+})();
 
 let cpuAt = 0, sel = 0;
 loop(dt => {
