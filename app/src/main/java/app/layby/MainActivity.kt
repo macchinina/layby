@@ -122,6 +122,15 @@ class MainActivity : AppCompatActivity() {
             { startActivity(Intent(this, ServicesActivity::class.java)) }, u.chevron()))
         list.addView(svc)
 
+        // My media: Jellyfin and Emby
+        list.addView(u.section(tr("My media")))
+        val mm = u.card()
+        val servers = MediaServers.all(this)
+        u.addRow(mm, u.row(u.icon(emoji = "🎬", bg = 0xFF5B2C83.toInt()), tr("Jellyfin and Emby"),
+            if (servers.isEmpty()) tr("Sign in to your own media server to watch it on the car") else servers.joinToString(" · ") { it.name },
+            { startActivity(Intent(this, MediaServersActivity::class.java)) }, u.chevron()))
+        list.addView(mm)
+
         // Sport
         list.addView(u.section(tr("Sport")))
         val sp = u.card()

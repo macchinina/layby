@@ -1,0 +1,79 @@
+package app.layby
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.InputType
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+
+/** My media on the phone: sign in to your Jellyfin or Emby server once; the car uses the same sign-in. */
+class MediaServersActivity : AppCompatActivity() {
+    private lateinit var ui: PhoneUi
+    private lateinit var col: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = tr("My media")
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        ui = PhoneUi(this)
+        val page = ui.page()
+        page.addView(ui.note(tr("Your own media server on the car: continue watching, films, series and music, played in Layby's own player. ") +
+            tr("Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password.")))
+        if (!Premium.unlocked(this)) page.addView(ui.bigButton(tr("My media is part of Layby Premium"), PhoneUi.BLUE, filled = false) {
+            startActivity(Intent(this, PremiumActivity::class.java))
+        }, ui.lp(12))
+        col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(col, ui.lp(8))
+        render()
+    }
+
+    override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    private fun render() {
+        col.removeAllViews()
+        val u = ui
+        col.addView(u.section(tr("Your servers")))
+        val card = u.card()
+        val list = MediaServers.all(this)
+        if (list.isEmpty()) u.addRow(card, u.row(u.icon(emoji = "🎬"), tr("No servers yet"), tr("Add your Jellyfin or Emby server below")))
+        list.forEach { s ->
+            u.addRow(card, u.row(u.icon(emoji = if (s.kind == MediaServers.EMBY) "🟢" else "🟣"), s.name, "${s.kindName} · ${s.user} · ${s.url}", null,
+                u.pill(tr("Remove"), PhoneUi.RED) { MediaServers.remove(this, s.id); render() }))
+        }
+        col.addView(card)
+        col.addView(u.space(12))
+        col.addView(u.bigButton(tr("Add Jellyfin server")) { add(MediaServers.JELLYFIN) })
+        col.addView(u.space(8))
+        col.addView(u.bigButton(tr("Add Emby server"), PhoneUi.BLUE) { add(MediaServers.EMBY) })
+        col.addView(u.note(tr("Plex and Kodi are coming in a later version. The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN.")))
+        col.addView(u.space(24))
+    }
+
+    private fun add(kind: String) {
+        val addr = EditText(this).apply { hint = tr("Server address (e.g. 192.168.1.20:8096)"); inputType = InputType.TYPE_TEXT_VARIATION_URI; setSingleLine() }
+        val user = EditText(this).apply { hint = tr("Username"); setSingleLine() }
+        val pass = EditText(this).apply { hint = tr("Password"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine() }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(addr); addView(user); addView(pass) }
+        AlertDialog.Builder(this).setTitle(if (kind == MediaServers.EMBY) tr("Sign in to Emby") else tr("Sign in to Jellyfin")).setView(box)
+            .setPositiveButton(tr("Sign in")) { _, _ ->
+                val a = addr.text.toString(); val n = user.text.toString().trim(); val p = pass.text.toString()
+                if (a.isBlank() || n.isBlank()) { toast(tr("Enter the address and the username")); return@setPositiveButton }
+                toast(tr("Signing in…"))
+                Net.io.execute {
+                    val res = try { Result.success(MediaServers.signIn(this, kind, a, n, p)) } catch (e: Exception) { Result.failure(e) }
+                    runOnUiThread {
+                        res.onSuccess { toast(tr("Signed in to %1\$s", it.name)); render() }
+                            .onFailure { AlertDialog.Builder(this).setTitle(tr("Couldn't sign in")).setMessage(it.message ?: "").setPositiveButton("OK", null).show() }
+                    }
+                }
+            }
+            .setNegativeButton(tr("Cancel"), null).show()
+    }
+
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+}

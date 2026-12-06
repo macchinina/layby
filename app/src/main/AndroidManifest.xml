@@ -135,6 +135,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".MediaServersActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RetroLibraryActivity"
             android:exported="false" />
 
