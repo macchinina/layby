@@ -38,6 +38,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var pad: PadView
     private var sm: SensorManager? = null
     private val gameListener: () -> Unit = { runOnUiThread { applyGame() } }
+    private val stateListener: () -> Unit = { runOnUiThread { pad.invalidate() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +57,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
     override fun onResume() {
         super.onResume()
         GameInput.gameListeners += gameListener
+        GameInput.stateListeners += stateListener
         GameInput.rumble = { ms -> vibrate(ms) }
         applyGame()
         GameNotify.hide(this)
@@ -63,6 +65,7 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onPause() {
         GameInput.gameListeners -= gameListener
+        GameInput.stateListeners -= stateListener
         GameInput.rumble = null
         sm?.unregisterListener(this)
         GameInput.set(0f, 0f, false, false)
@@ -128,6 +131,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val g = game
         val w = width.toFloat(); val h = height.toFloat()
         if (g == null) { drawPicker(c, w, h); return }
+        if (g.mode == Game.CARDS) { drawCards(c, w, h); return }
         t.textSize = h * 0.05f; t.color = 0xFF9C9EAD.toInt()
         c.drawText(tr("%1\$s · on the car screen", g.title), w / 2, h * 0.09f, t)
         when (g.mode) {
@@ -140,25 +144,82 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.drawText(when (g.mode) { Game.TILT -> tr("Turn the phone like a steering wheel"); Game.DPAD -> tr("Swipe left side for the D-pad"); else -> tr("Left side: stick") }, w * 0.3f, h * 0.95f, t)
     }
 
+    // ---- Card games: your hand on the phone ----
+    private val suitEmoji = arrayOf("🏆", "🪙", "🗡️", "🪵")
+    private val suitColor = intArrayOf(0xFFE5383B.toInt(), 0xFFE0A800.toInt(), 0xFF3A86FF.toInt(), 0xFF2D9A4B.toInt())
+    private fun rankLabel(r: Int) = when (r) { 1 -> "A"; 8 -> "🧑"; 9 -> "🐴"; 10 -> "🤴"; else -> r.toString() }
+    private val cardRects = ArrayList<android.graphics.RectF>()
+    private var newGameRect: android.graphics.RectF? = null
+
+    private fun state(): org.json.JSONObject? = try { GameInput.phoneState?.let { org.json.JSONObject(it) } } catch (e: Exception) { null }
+
+    private fun drawCards(c: Canvas, w: Float, h: Float) {
+        c.drawColor(0xFF0B2E18.toInt())
+        cardRects.clear(); newGameRect = null
+        t.textAlign = Paint.Align.CENTER
+        val st = state()
+        t.color = Color.WHITE; t.textSize = h * 0.05f
+        if (st == null) { c.drawText(tr("Waiting for the car screen…"), w / 2, h / 2, t); return }
+        val myTurn = st.optBoolean("turn")
+        t.color = if (myTurn) 0xFFFFD23F.toInt() else 0xFFCFE8D6.toInt(); t.textSize = h * 0.048f
+        c.drawText(st.optString("msg"), w / 2, h * 0.1f, t)
+        st.optJSONObject("trump")?.let { tc ->
+            t.color = 0xFFFFE9A8.toInt(); t.textSize = h * 0.04f
+            c.drawText("${suitEmoji[tc.optInt("s")]} ${rankLabel(tc.optInt("r"))}   ·   ${st.optInt("deck")} 🂠", w / 2, h * 0.17f, t)
+        }
+        val hand = st.optJSONArray("hand") ?: org.json.JSONArray()
+        val n = hand.length()
+        val ch = h * 0.6f; val cw = ch * 0.64f; val gap = cw * 0.12f
+        val total = n * cw + (n - 1).coerceAtLeast(0) * gap
+        var x = (w - total) / 2; val y = h * 0.23f
+        for (i in 0 until n) {
+            val card = hand.getJSONObject(i); val s = card.optInt("s"); val r = card.optInt("r")
+            val rect = android.graphics.RectF(x, y, x + cw, y + ch); cardRects.add(rect)
+            p.style = Paint.Style.FILL; p.color = 0xFFFBF6EA.toInt()
+            if (myTurn) p.setShadowLayer(cw * 0.12f, 0f, 0f, 0xFFFFD23F.toInt())
+            c.drawRoundRect(rect, cw * 0.1f, cw * 0.1f, p); p.clearShadowLayer()
+            t.color = suitColor[s]; t.textAlign = Paint.Align.LEFT; t.textSize = cw * 0.3f
+            c.drawText(rankLabel(r), x + cw * 0.08f, y + cw * 0.34f, t)
+            t.textAlign = Paint.Align.CENTER; t.textSize = cw * 0.5f
+            c.drawText(suitEmoji[s], x + cw / 2, y + ch * 0.62f, t)
+            x += cw + gap
+        }
+        t.textSize = h * 0.04f; t.color = 0xFF7FA88E.toInt()
+        if (st.optBoolean("over")) {
+            val bw = w * 0.36f; val bh = h * 0.12f; val bx = (w - bw) / 2; val by = h * 0.9f
+            val rr = android.graphics.RectF(bx, by - bh / 2, bx + bw, by + bh / 2); newGameRect = rr
+            p.style = Paint.Style.FILL; p.color = 0xFFE94560.toInt(); c.drawRoundRect(rr, bh / 2, bh / 2, p)
+            t.color = Color.WHITE; t.textSize = bh * 0.45f; c.drawText(tr("New game"), w / 2, by + bh * 0.16f, t)
+        } else c.drawText(if (myTurn) tr("Tap a card to play it") else tr("Wait for your turn"), w / 2, h * 0.93f, t)
+    }
+
+    private fun cardsTouch(e: MotionEvent) {
+        if (e.actionMasked != MotionEvent.ACTION_UP) return
+        newGameRect?.let { if (it.contains(e.x, e.y)) { act.vibrate(20); GameInput.sendToCar?.invoke("{\"new\":true}"); return } }
+        val st = state() ?: return
+        if (!st.optBoolean("turn")) return
+        cardRects.forEachIndexed { i, r -> if (r.contains(e.x, e.y)) { act.vibrate(25); GameInput.sendToCar?.invoke("{\"play\":$i}"); return } }
+    }
+
     private fun drawPicker(c: Canvas, w: Float, h: Float) {
         t.color = Color.WHITE; t.textSize = h * 0.07f
         c.drawText(tr("Games on the car screen"), w / 2, h * 0.13f, t)
         t.textSize = h * 0.04f; t.color = 0xFF9C9EAD.toInt()
         c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), w / 2, h * 0.21f, t)
-        val n = Games.ALL.size; val cw = w * 0.42f; val ch = h * 0.28f
+        val cw = w * 0.29f; val ch = h * 0.3f
         Games.ALL.forEachIndexed { i, g ->
-            val x = w * 0.06f + (i % 2) * (cw + w * 0.04f); val y = h * 0.3f + (i / 2) * (ch + h * 0.05f)
+            val x = w * 0.035f + (i % 3) * (cw + w * 0.03f); val y = h * 0.28f + (i / 3) * (ch + h * 0.04f)
             p.style = Paint.Style.FILL; p.color = g.color
             c.drawRoundRect(x, y, x + cw, y + ch, 28f, 28f, p)
             t.color = Color.WHITE; t.textSize = h * 0.06f; c.drawText(g.title, x + cw / 2, y + ch * 0.45f, t)
-            t.textSize = h * 0.035f; t.color = 0xDDFFFFFF.toInt(); c.drawText(g.blurb, x + cw / 2, y + ch * 0.75f, t)
+            t.textSize = h * 0.028f; t.color = 0xDDFFFFFF.toInt(); c.drawText(g.blurb, x + cw / 2, y + ch * 0.75f, t)
         }
     }
 
     private fun pickerHit(x: Float, y: Float): Game? {
-        val w = width.toFloat(); val h = height.toFloat(); val cw = w * 0.42f; val ch = h * 0.28f
+        val w = width.toFloat(); val h = height.toFloat(); val cw = w * 0.29f; val ch = h * 0.3f
         Games.ALL.forEachIndexed { i, g ->
-            val gx = w * 0.06f + (i % 2) * (cw + w * 0.04f); val gy = h * 0.3f + (i / 2) * (ch + h * 0.05f)
+            val gx = w * 0.035f + (i % 3) * (cw + w * 0.03f); val gy = h * 0.28f + (i / 3) * (ch + h * 0.04f)
             if (x in gx..gx + cw && y in gy..gy + ch) return g
         }
         return null
@@ -205,6 +266,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
             if (e.actionMasked == MotionEvent.ACTION_UP) pickerHit(e.x, e.y)?.let { act.vibrate(20); act.startGame(it) }
             return true
         }
+        if (g.mode == Game.CARDS) { cardsTouch(e); return true }
         val i = e.actionIndex
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> down(e.getPointerId(i), e.getX(i), e.getY(i), g)

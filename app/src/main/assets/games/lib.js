@@ -16,6 +16,11 @@ const L = {
     return '';
   },
   rumble(ms) { try { LaybyGame.rumble(ms | 0); } catch (e) {} },
+  // Card games: what the phone shows (your hand), and what you tap there.
+  toPhone(o) { try { LaybyGame.toPhone(JSON.stringify(o)); } catch (e) {} },
+  onPhone: null,
+  fromPhone(m) { if (this.onPhone) this.onPhone(m); },
+  lang: (new URLSearchParams(location.search).get('lang') || 'en'),
   best(key, v) { // high score kept on the phone
     try { const k = 'best_' + key, o = +(localStorage.getItem(k) || 0); if (v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v; }
   },

@@ -27,11 +27,13 @@ data class Game(val id: String, val title: String, val blurb: String, val mode: 
         const val DPAD = "dpad"     // D-pad + A/B
         const val STICK = "stick"   // analogue stick + A/B
         const val TILT = "tilt"     // hold the phone like a wheel + A/B
+        const val CARDS = "cards"   // your hand of cards on the phone, the table on the car
     }
 }
 
 object Games {
     val ALL = listOf(
+        Game("briscola", tr("Briscola"), tr("The Italian card game. Your hand is on the phone."), Game.CARDS, 0xFF1E6B3A.toInt()),
         Game("racer", tr("Tilt racer"), tr("Steer by turning the phone. A boost, B brake."), Game.TILT, 0xFFE94560.toInt()),
         Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt()),
         Game("fourrow", tr("Four in a row"), tr("Beat the computer. ◀ ▶ and A."), Game.DPAD, 0xFF1F3FA8.toInt()),
@@ -56,6 +58,14 @@ object GameInput {
     var rumble: ((Int) -> Unit)? = null
     /** Set by the car screen: start a game chosen on the phone. False if Layby isn't on the car. */
     var startOnCar: ((Game) -> Boolean)? = null
+
+    /** Card games: what the game wants the phone to show (JSON), and the way to answer it. */
+    @Volatile var phoneState: String? = null
+        private set
+    val stateListeners = mutableSetOf<() -> Unit>()
+    var sendToCar: ((String) -> Unit)? = null
+
+    fun setPhoneState(json: String?) { phoneState = json; stateListeners.toList().forEach { it() } }
 
     fun set(x: Float = this.x, y: Float = this.y, a: Boolean = this.a, b: Boolean = this.b) {
         this.x = x.coerceIn(-1f, 1f); this.y = y.coerceIn(-1f, 1f); this.a = a; this.b = b
@@ -147,7 +157,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
             web = v
         }
         w.visibility = VISIBLE
-        w.loadUrl("file:///android_asset/games/${g.id}.html")
+        GameInput.setPhoneState(null)
+        GameInput.sendToCar = { json -> post { web?.evaluateJavascript("window.L&&L.fromPhone($json)", null) } }
+        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}")
         GameInput.listeners += inputListener
         GameInput.setGame(g)
         GameNotify.show(context, g)
@@ -163,6 +175,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     fun stopGame() {
         web?.apply { loadUrl("about:blank"); visibility = GONE }
         GameInput.listeners -= inputListener
+        GameInput.sendToCar = null
+        GameInput.setPhoneState(null)
         if (GameInput.current != null) GameInput.setGame(null)
         GameNotify.hide(context)
     }
@@ -186,6 +200,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     private object Bridge {
         @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
+        @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameInput.setPhoneState(json) } }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

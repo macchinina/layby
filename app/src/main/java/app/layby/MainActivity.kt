@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             tr("A glowing cockpit of speed, G-force, horizon, compass, altitude and more. Also a tile on the car. Tap the speed dial 3 times…"),
             { startActivity(Intent(this, SpaceshipActivity::class.java)) }, u.chevron()))
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_games, bg = 0xFF1F3FA8.toInt()), tr("Games · phone as controller"),
-            tr("Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only."),
+            tr("Briscola, Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only."),
             { startActivity(Intent(this, ControllerActivity::class.java)) }, u.chevron()))
         list.addView(fun_)
         list.addView(u.section(tr("Help")))

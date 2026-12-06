@@ -1,0 +1,118 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
+// Briscola against the computer. The table is on the car screen; your three cards are on the phone.
+const S = {
+  en: { you: 'Your turn: play a card on your phone', cpu: 'The computer is thinking…', youTake: 'You take the hand', cpuTake: 'The computer takes the hand', win: 'You win!', lose: 'The computer wins', tie: 'Draw: 60 each', pts: 'points', phone: 'Your cards are on your phone', trump: 'Trump', again: 'A or "New game" on the phone to play again', last: 'Last cards' },
+  it: { you: 'Tocca a te: gioca una carta dal telefono', cpu: 'Il computer ci pensa…', youTake: 'Prendi tu', cpuTake: 'Prende il computer', win: 'Hai vinto!', lose: 'Vince il computer', tie: 'Pareggio: 60 a 60', pts: 'punti', phone: 'Le tue carte sono sul telefono', trump: 'Briscola', again: 'A o "Nuova partita" sul telefono per rigiocare', last: 'Ultime carte' },
+  es: { you: 'Tu turno: juega una carta desde el móvil', cpu: 'El ordenador está pensando…', youTake: 'Te llevas la baza', cpuTake: 'El ordenador se lleva la baza', win: '¡Has ganado!', lose: 'Gana el ordenador', tie: 'Empate: 60 a 60', pts: 'puntos', phone: 'Tus cartas están en el móvil', trump: 'Triunfo', again: 'A o "Nueva partida" en el móvil para volver a jugar', last: 'Últimas cartas' },
+  de: { you: 'Du bist dran: spiel eine Karte am Handy', cpu: 'Der Computer überlegt…', youTake: 'Du bekommst den Stich', cpuTake: 'Der Computer bekommt den Stich', win: 'Du gewinnst!', lose: 'Der Computer gewinnt', tie: 'Unentschieden: 60 zu 60', pts: 'Punkte', phone: 'Deine Karten sind auf dem Handy', trump: 'Trumpf', again: 'A oder „Neues Spiel“ am Handy für eine neue Runde', last: 'Letzte Karten' },
+  pl: { you: 'Twój ruch: zagraj kartę z telefonu', cpu: 'Komputer myśli…', youTake: 'Bierzesz lewę', cpuTake: 'Komputer bierze lewę', win: 'Wygrywasz!', lose: 'Wygrywa komputer', tie: 'Remis: 60 do 60', pts: 'pkt', phone: 'Twoje karty są w telefonie', trump: 'Atut', again: 'A lub „Nowa gra” w telefonie, aby zagrać ponownie', last: 'Ostatnie karty' },
+}[L.lang] || null;
+const T = S || { you: 'Your turn: play a card on your phone', cpu: 'The computer is thinking…', youTake: 'You take the hand', cpuTake: 'The computer takes the hand', win: 'You win!', lose: 'The computer wins', tie: 'Draw: 60 each', pts: 'points', phone: 'Your cards are on your phone', trump: 'Trump', again: 'A or "New game" on the phone to play again', last: 'Last cards' };
+
+// Cards: s = suit 0 Cups, 1 Coins, 2 Swords, 3 Clubs; r = 1..10 (8 Jack, 9 Knight, 10 King)
+const SUIT = ['🏆', '🪙', '🗡️', '🪵'], SCOL = ['#e5383b', '#e0a800', '#3a86ff', '#2d9a4b'];
+const POINTS = { 1: 11, 3: 10, 10: 4, 9: 3, 8: 2 };
+const POWER = { 1: 10, 3: 9, 10: 8, 9: 7, 8: 6, 7: 5, 6: 4, 5: 3, 4: 2, 2: 1 };
+const RANK = r => r === 1 ? 'A' : r === 8 ? '🧑' : r === 9 ? '🐴' : r === 10 ? '🤴' : String(r);
+const pts = c => POINTS[c.r] || 0;
+
+let deck, trump, me, cpu, table, leader, turn, myPts, cpuPts, msg, over, wait, lastTrick;
+function newGame() {
+  deck = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 10; r++) deck.push({ s, r });
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  trump = deck[0]; // drawn last, shown face up under the deck
+  me = []; cpu = []; table = []; myPts = 0; cpuPts = 0; over = false; wait = 0; lastTrick = null;
+  for (let i = 0; i < 3; i++) { me.push(deck.pop()); cpu.push(deck.pop()); }
+  leader = 'me'; turn = 'me'; msg = T.you; sync();
+}
+// First card in the hand that wins over the card on the table, or null.
+function beats(a, b) { // does b (second) beat a (led)?
+  if (a.s === b.s) return POWER[b.r] > POWER[a.r];
+  return b.s === trump.s;
+}
+function cpuChoose() {
+  const order = [...cpu].sort((x, y) => (pts(x) + (x.s === trump.s ? 15 : 0) + POWER[x.r] / 100) - (pts(y) + (y.s === trump.s ? 15 : 0) + POWER[y.r] / 100));
+  if (!table.length) return order[0]; // lead with the cheapest card
+  const led = table[0].c;
+  const winners = order.filter(c => beats(led, c));
+  const sameSuitWin = winners.filter(c => c.s === led.s);
+  if (sameSuitWin.length) return sameSuitWin[0];
+  if (pts(led) >= 10 && winners.length) return winners[0]; // take the ace or three with the cheapest trump
+  if (pts(led) >= 3 && winners.length && deck.length < 10) return winners[0];
+  return order[0]; // otherwise give away the least
+}
+function play(who, c) {
+  const hand = who === 'me' ? me : cpu;
+  hand.splice(hand.indexOf(c), 1);
+  table.push({ who, c }); beep(who === 'me' ? 520 : 380, 60); if (who === 'me') L.rumble(20);
+  if (table.length === 2) { turn = ''; wait = 1.3; msg = ''; }
+  else { turn = who === 'me' ? 'cpu' : 'me'; msg = turn === 'me' ? T.you : T.cpu; }
+  sync();
+}
+function resolve() {
+  const [a, b] = table, winner = beats(a.c, b.c) ? b.who : a.who, gained = pts(a.c) + pts(b.c);
+  if (winner === 'me') { myPts += gained; msg = T.youTake + (gained ? ' · +' + gained : ''); beep(760, 120, 'triangle'); L.rumble(gained >= 10 ? 120 : 40); }
+  else { cpuPts += gained; msg = T.cpuTake + (gained ? ' · +' + gained : ''); beep(260, 120, 'triangle'); }
+  lastTrick = table; table = [];
+  if (deck.length) { // winner draws first; the face-up trump is the very last card
+    const first = winner === 'me' ? me : cpu, second = winner === 'me' ? cpu : me;
+    first.push(deck.pop()); second.push(deck.pop());
+  }
+  if (!me.length && !cpu.length) {
+    over = true; msg = myPts > 60 ? T.win : cpuPts > 60 ? T.lose : T.tie;
+    beep(myPts > 60 ? 880 : 200, 400, 'triangle'); L.rumble(myPts > 60 ? 300 : 80);
+  } else { leader = winner; turn = winner; if (turn === 'me') msg += ' · ' + T.you; }
+  sync();
+}
+function sync() {
+  L.toPhone({ game: 'briscola', hand: me, turn: turn === 'me' && !over, msg, trump, deck: deck.length, over, me: over ? myPts : null, cpu: over ? cpuPts : null });
+}
+L.onPhone = m => {
+  if (m.new) { newGame(); return; }
+  if (over || turn !== 'me' || m.play == null || !me[m.play]) return;
+  play('me', me[m.play]);
+};
+newGame();
+
+let cpuAt = 0, sel = 0;
+loop(dt => {
+  // Fallback on the car itself: ◀ ▶ to choose, A to play (handy when trying it without the phone app open).
+  const d = L.dir(); if (d === 'l') sel = (sel + me.length - 1) % Math.max(1, me.length); if (d === 'r') sel = (sel + 1) % Math.max(1, me.length);
+  if (L.tapA()) { if (over) newGame(); else if (turn === 'me' && me[sel]) play('me', me[Math.min(sel, me.length - 1)]); }
+  if (wait > 0) { wait -= dt; if (wait <= 0) resolve(); }
+  else if (!over && turn === 'cpu') { cpuAt += dt; if (cpuAt > 0.9) { cpuAt = 0; play('cpu', cpuChoose()); } }
+
+  // ---- draw
+  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); g.addColorStop(0, '#1e6b3a'); g.addColorStop(1, '#0b2e18');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const ch = H * 0.3, cw = ch * 0.64;
+  function card(x, y, c, back, glow, plain) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.shadowColor = glow ? '#ffd23f' : 'rgba(0,0,0,.5)'; ctx.shadowBlur = glow ? 30 : 12;
+    ctx.fillStyle = back ? '#7a1f2b' : '#fbf6ea'; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0;
+    if (back) { ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-cw * 0.4, -ch * 0.42, cw * 0.8, ch * 0.84, cw * 0.06); ctx.stroke();
+      if (!plain) { ctx.font = `${cw * 0.4}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#e8c27a'; ctx.fillText('✦', 0, 0); } }
+    else {
+      ctx.fillStyle = SCOL[c.s]; ctx.font = `bold ${cw * 0.3}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(RANK(c.r), -cw * 0.42, -ch * 0.45);
+      ctx.font = `${cw * 0.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(SUIT[c.s], 0, ch * 0.08);
+      if (pts(c)) { ctx.font = `bold ${cw * 0.16}px system-ui`; ctx.fillStyle = '#555'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(pts(c), cw * 0.42, ch * 0.46); }
+    }
+    ctx.restore();
+  }
+  // computer's hand (backs) at the top
+  cpu.forEach((c, i) => card(W / 2 + (i - (cpu.length - 1) / 2) * cw * 0.7, ch * 0.42, c, true));
+  // deck and trump on the left
+  const dx = W * 0.12, dy = H * 0.5;
+  if (deck.length) { ctx.save(); ctx.translate(dx + cw * 0.85, dy); ctx.rotate(Math.PI / 2); card(0, 0, trump, false); ctx.restore(); }
+  if (deck.length > 1) { card(dx, dy, null, true, false, true); txt(String(deck.length - 1), dx, dy, cw * 0.28, '#fff'); }
+  txt(T.trump + ' ' + SUIT[trump.s], dx + cw * 0.45, dy + ch * 0.7, cw * 0.16, '#ffe9a8', 'center', false);
+  // table
+  table.forEach((t, i) => card(W / 2 + (i ? cw * 0.35 : -cw * 0.35), H * 0.52 + (t.who === 'me' ? ch * 0.08 : -ch * 0.08), t.c, false, wait > 0 && i === (beats(table[0].c, table[1]?.c || table[0].c) && table.length === 2 ? 1 : 0)));
+  // your hand: on the phone; here just backs, with the car fallback selection
+  me.forEach((c, i) => card(W / 2 + (i - (me.length - 1) / 2) * cw * 0.55, H - ch * 0.18, c, true, turn === 'me' && i === sel && false));
+  txt(T.phone, W / 2, H - ch * 0.5 - cw * 0.14, cw * 0.14, '#cfe8d6', 'center', false);
+  // message and score
+  txt(msg, W * 0.72, H * 0.5, Math.min(cw * 0.2, W * 0.025), over ? '#ffd23f' : '#ffffff', 'center');
+  if (over) { txt(myPts + ' – ' + cpuPts + ' ' + T.pts, W * 0.72, H * 0.5 + cw * 0.35, cw * 0.28, '#ffd23f'); txt(T.again, W * 0.72, H * 0.5 + cw * 0.65, cw * 0.12, '#cfe8d6', 'center', false); }
+});
+</script></body></html>
