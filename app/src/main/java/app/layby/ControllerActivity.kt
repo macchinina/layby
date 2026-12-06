@@ -252,31 +252,104 @@ class PadView(private val act: ControllerActivity) : View(act) {
         cardRects.forEachIndexed { i, r -> if (r.contains(e.x, e.y)) { act.vibrate(25); GameInput.sendToCar?.invoke("{\"play\":$i}"); return } }
     }
 
+    // ---------- game picker: small tiles with an icon, grouped by kind, scrolls up and down ----------
+    private var pickScroll = 0f
+    private var pickMax = 0f
+    private var pickDownY = 0f; private var pickLastY = 0f; private var pickDragging = false
+    private val pickRects = ArrayList<Pair<android.graphics.RectF, Game>>()
+    private fun pickHeader() = height * 0.2f
+
+    /** Up to [maxLines] lines of [text] in [width] (last one ends with … if it doesn't fit). */
+    private fun wrap(text: String, paint: Paint, width: Float, maxLines: Int): List<String> {
+        val out = ArrayList<String>(); var rest = text.trim()
+        while (rest.isNotEmpty() && out.size < maxLines) {
+            var n = paint.breakText(rest, true, width, null)
+            if (n < rest.length) { val sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp }
+            var line = rest.substring(0, n).trim(); rest = rest.substring(n).trim()
+            if (out.size == maxLines - 1 && rest.isNotEmpty()) {
+                while (line.isNotEmpty() && paint.measureText("$line…") > width) line = line.dropLast(1)
+                line = "$line…"; rest = ""
+            }
+            out.add(line)
+        }
+        return out
+    }
+
     private fun drawPicker(c: Canvas, w: Float, h: Float) {
-        t.color = Color.WHITE; t.textSize = h * 0.07f
-        c.drawText(tr("Games on the car screen"), w / 2, h * 0.13f, t)
-        t.textSize = h * 0.04f; t.color = 0xFF9C9EAD.toInt()
-        c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), w / 2, h * 0.21f, t)
-        t.textAlign = Paint.Align.RIGHT; t.color = 0xFF2EF2FF.toInt(); t.textSize = h * 0.038f
-        c.drawText("🌐 " + Games.onlineName(context) + "  ✎", w * 0.97f, h * 0.07f, t)
+        val land = w > h
+        val cols = if (land) 4 else 2
+        val m = w * 0.03f; val gap = w * 0.02f
+        val tw = (w - 2 * m - (cols - 1) * gap) / cols
+        val th = if (land) h * 0.16f else tw * 0.62f
+        val headH = if (land) h * 0.065f else h * 0.04f
+        // tiles (drawn first, under the fixed header)
+        pickRects.clear()
+        c.save(); c.clipRect(0f, pickHeader(), w, h)
+        var y = pickHeader() + h * 0.01f - pickScroll
+        for (genre in Game.GENRES) {
+            val games = Games.ALL.filter { it.genre == genre }
+            if (games.isEmpty()) continue
+            t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
+            c.drawText(Game.genreTitle(genre).uppercase(), m, y + headH * 0.7f, t)
+            y += headH
+            games.forEachIndexed { i, g ->
+                val x = m + (i % cols) * (tw + gap); val ty = y + (i / cols) * (th + gap)
+                val r = android.graphics.RectF(x, ty, x + tw, ty + th)
+                pickRects.add(r to g)
+                p.style = Paint.Style.FILL; p.color = g.color
+                c.drawRoundRect(r, th * 0.16f, th * 0.16f, p)
+                // icon in a soft circle on the left
+                val ic = th * 0.36f; val icx = x + th * 0.5f; val icy = ty + th / 2
+                p.color = 0x33FFFFFF; c.drawCircle(icx, icy, ic, p)
+                t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
+                c.drawText(g.icon, icx, icy + ic * 0.38f, t)
+                // title and a two-line description on the right
+                val tx = x + th; val textW = tw - th - th * 0.12f
+                val title = if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title
+                t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.2f
+                while (t.measureText(title) > textW && t.textSize > th * 0.12f) t.textSize *= 0.93f
+                c.drawText(title, tx, ty + th * 0.38f, t)
+                t.typeface = Typeface.DEFAULT; t.textSize = th * 0.12f; t.color = 0xDDFFFFFF.toInt()
+                wrap(g.blurb, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, tx, ty + th * 0.6f + k * th * 0.15f, t) }
+                t.typeface = Typeface.DEFAULT_BOLD
+            }
+            y += ((games.size + cols - 1) / cols) * (th + gap) + h * 0.015f
+        }
+        pickMax = (y + pickScroll - h + h * 0.03f).coerceAtLeast(0f)
+        c.restore()
+        // fixed header
+        p.style = Paint.Style.FILL; p.color = 0xFF070A14.toInt(); c.drawRect(0f, 0f, w, pickHeader(), p)
+        t.textAlign = Paint.Align.LEFT; t.color = Color.WHITE; t.textSize = h * (if (land) 0.06f else 0.035f)
+        c.drawText(tr("Games on the car screen"), m, pickHeader() * 0.48f, t)
+        t.typeface = Typeface.DEFAULT; t.textSize = h * (if (land) 0.034f else 0.02f); t.color = 0xFF9C9EAD.toInt()
+        c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), m, pickHeader() * 0.8f, t)
+        t.typeface = Typeface.DEFAULT_BOLD
+        t.textAlign = Paint.Align.RIGHT; t.color = 0xFF2EF2FF.toInt(); t.textSize = h * (if (land) 0.04f else 0.024f)
+        c.drawText("🌐 " + Games.onlineName(context) + "  ✎", w - m, pickHeader() * 0.48f, t)
         t.textAlign = Paint.Align.CENTER
-        val cw = w * 0.29f; val ch = h * 0.3f
-        Games.ALL.forEachIndexed { i, g ->
-            val x = w * 0.035f + (i % 3) * (cw + w * 0.03f); val y = h * 0.28f + (i / 3) * (ch + h * 0.04f)
-            p.style = Paint.Style.FILL; p.color = g.color
-            c.drawRoundRect(x, y, x + cw, y + ch, 28f, 28f, p)
-            t.color = Color.WHITE; t.textSize = h * 0.06f; c.drawText(g.title, x + cw / 2, y + ch * 0.45f, t)
-            t.textSize = h * 0.028f; t.color = 0xDDFFFFFF.toInt(); c.drawText(g.blurb, x + cw / 2, y + ch * 0.75f, t)
+        // a thin bar on the right when there is more to scroll
+        if (pickMax > 0) {
+            val track = h - pickHeader(); val bar = track * (track / (track + pickMax))
+            val by = pickHeader() + (track - bar) * (pickScroll / pickMax)
+            p.color = 0x552EF2FF; c.drawRoundRect(w - w * 0.008f, by, w - w * 0.003f, by + bar, 6f, 6f, p)
         }
     }
 
-    private fun pickerHit(x: Float, y: Float): Game? {
-        val w = width.toFloat(); val h = height.toFloat(); val cw = w * 0.29f; val ch = h * 0.3f
-        Games.ALL.forEachIndexed { i, g ->
-            val gx = w * 0.035f + (i % 3) * (cw + w * 0.03f); val gy = h * 0.28f + (i / 3) * (ch + h * 0.04f)
-            if (x in gx..gx + cw && y in gy..gy + ch) return g
+    /** Taps start a game, drags scroll the list. */
+    private fun pickerTouch(e: MotionEvent) {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { pickDownY = e.y; pickLastY = e.y; pickDragging = false }
+            MotionEvent.ACTION_MOVE -> {
+                if (!pickDragging && kotlin.math.abs(e.y - pickDownY) > height * 0.025f) pickDragging = true
+                if (pickDragging) { pickScroll = (pickScroll - (e.y - pickLastY)).coerceIn(0f, pickMax); pickLastY = e.y; invalidate() }
+            }
+            MotionEvent.ACTION_UP -> {
+                if (pickDragging) return
+                if (e.y < pickHeader() * 0.65f && e.x > width * 0.6f) { act.editOnlineName(); return }
+                if (e.y < pickHeader()) return
+                pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, g) -> act.vibrate(20); act.startGame(g) }
+            }
         }
-        return null
     }
 
     private fun drawStick(c: Canvas, dpad: Boolean) {
@@ -316,13 +389,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val g = game
-        if (g == null) {
-            if (e.actionMasked == MotionEvent.ACTION_UP) {
-                if (e.y < height * 0.12f && e.x > width * 0.6f) { act.editOnlineName(); return true }
-                pickerHit(e.x, e.y)?.let { act.vibrate(20); act.startGame(it) }
-            }
-            return true
-        }
+        if (g == null) { pickerTouch(e); return true }
         if (g.mode == Game.CARDS) { cardsTouch(e); return true }
         val i = e.actionIndex
         when (e.actionMasked) {
