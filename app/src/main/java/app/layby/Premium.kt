@@ -11,10 +11,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Layby Premium: Games and the Spaceship cockpit are a thank-you for a contribution of any amount.
+ * Layby Premium: Games, the Spaceship cockpit, and Spotify lyrics and music videos are a thank-you for a contribution of any amount.
  * A contribution on Ko-fi gets a code; the code is checked once with Layby's server and then remembered on the phone.
  * It is a symbolic gesture, not a lock: Layby stays open source. Everything that was free before stays free:
- *  - phones that already had Layby before 3.0 keep Spaceship mode,
+ *  - phones that already had Layby before 3.0 keep Spaceship mode, lyrics and music videos,
+ *  - Spotify's player in the car (play, pause, queue, library) is never locked,
  *  - the drive view (speed, heading, odometer while moving) is never locked,
  *  - one free game a day, so anyone can try the games.
  */
@@ -37,6 +38,9 @@ object Premium {
     fun shipIncluded(c: Context) = unlocked(c) || Prefs.sp(c).getBoolean("legacy_ship", false)
 
     private fun today() = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
+
+    /** Song lyrics and music videos in the Spotify screen: with Premium, or for anyone who had Layby before 3.0. The player itself is free. */
+    fun spotifyExtrasIncluded(c: Context) = shipIncluded(c)
 
     /** Games: with Premium, or the one free game of the day. */
     fun canPlay(c: Context) = unlocked(c) || Prefs.sp(c).getString("free_game_day", "") != today()
@@ -68,7 +72,7 @@ object Premium {
                 val body = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream).bufferedReader().readText()
                 val j = JSONObject(body)
                 when {
-                    j.optBoolean("ok") -> { Prefs.sp(app).edit().putBoolean("premium", true).apply(); true to tr("Thank you! Games and Spaceship mode are unlocked.") }
+                    j.optBoolean("ok") -> { Prefs.sp(app).edit().putBoolean("premium", true).apply(); true to tr("Thank you! Games, Spaceship mode, lyrics and music videos are unlocked.") }
                     j.optString("reason") == "used" -> false to tr("This code is already used on the maximum number of phones.")
                     else -> false to tr("That code isn't valid. Check it and try again.")
                 }

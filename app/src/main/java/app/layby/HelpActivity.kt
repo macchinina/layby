@@ -65,7 +65,7 @@ class HelpActivity : AppCompatActivity() {
         page.addView(u.section(tr("Settings")))
         val st = u.card()
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Premium.unlocked(this)) PhoneUi.GREEN else 0xFF5A1050.toInt()), tr("Layby Premium"),
-            if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games and Spaceship mode, for a contribution of any amount"),
+            if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games, Spaceship mode, lyrics and music videos, for a contribution of any amount"),
             { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
         val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Español, Deutsch, Polski", langName),

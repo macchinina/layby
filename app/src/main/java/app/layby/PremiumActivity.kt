@@ -38,12 +38,12 @@ class PremiumActivity : AppCompatActivity() {
         page.removeAllViews()
         val u = ui
         val on = Premium.unlocked(this)
-        page.addView(u.title(tr("Layby Premium"), tr("Layby is free and stays free. Games and Spaceship mode are a thank-you for any contribution, of any amount, which helps keep Layby going.")))
+        page.addView(u.title(tr("Layby Premium"), tr("Layby is free and stays free. Games, Spaceship mode, and Spotify lyrics and music videos are a thank-you for any contribution, of any amount, which helps keep Layby going.")))
         val st = u.card()
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (on) PhoneUi.GREEN else 0xFF5A1050.toInt()),
             if (on) tr("Premium is on · thank you!") else tr("Premium is off"),
-            if (on) tr("Games and Spaceship mode are unlocked on this phone.")
-            else tr("Without it: one free game a day. The drive view while moving is always free, and phones that had Layby before keep Spaceship mode."), null))
+            if (on) tr("Games, Spaceship mode, lyrics and music videos are unlocked on this phone.")
+            else tr("Without it: one free game a day. Spotify's player and the drive view while moving are always free, and phones that had Layby before keep Spaceship mode, lyrics and videos."), null))
         page.addView(st)
         if (!on) {
             page.addView(u.section(tr("1 · Contribute")))
