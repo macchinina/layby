@@ -745,5 +745,16 @@
  "Added: %1$s": "Hinzugefügt: %1$s",
  "Plex refused the sign-in. Try again.": "Plex hat die Anmeldung abgelehnt. Versuch es noch einmal.",
  "Plex answered %1$s": "Plex antwortete %1$s",
- "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Schau und höre hier deinen Plex-, Jellyfin- oder Emby-Server. Öffne auf dem Handy Layby › Meine Medien und melde dich an."
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Schau und höre hier deinen Plex-, Jellyfin- oder Emby-Server. Öffne auf dem Handy Layby › Meine Medien und melde dich an.",
+ "Watch and listen to your own Plex, Jellyfin, Emby or Kodi library here. On the phone, open Layby › My media and sign in to your server.": "Schau und höre hier deine Plex-, Jellyfin-, Emby- oder Kodi-Bibliothek. Öffne auf dem Handy Layby › Meine Medien und melde dich an.",
+ "Add Kodi": "Kodi hinzufügen",
+ "The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay). For Kodi, turn on Settings › Services › Control › Allow remote control via HTTP.": "Das Handy muss den Server erreichen: zu Hause im selben WLAN oder überall mit öffentlicher Adresse oder VPN (Plex kann auch weiterleiten). Für Kodi: Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP erlauben.",
+ "Kodi address (e.g. 192.168.1.30:8080)": "Kodi-Adresse (z. B. 192.168.1.30:8080)",
+ "Password (as set in Kodi)": "Passwort (wie in Kodi eingestellt)",
+ "In Kodi: Settings › Services › Control › Allow remote control via HTTP. Kodi has no sign-in tokens, so this password is kept on this phone.": "In Kodi: Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP erlauben. Kodi hat keine Anmelde-Tokens, daher wird dieses Passwort auf dem Handy gespeichert.",
+ "Couldn't reach Kodi. In Kodi, turn on Settings › Services › Control › Allow remote control via HTTP, and check the address (usually port 8080).": "Kodi ist nicht erreichbar. Aktiviere in Kodi Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP erlauben und prüfe die Adresse (meist Port 8080).",
+ "Films": "Filme",
+ "Series": "Serien",
+ "Music": "Musik",
+ "Season %1$s": "Staffel %1$s"
 }

@@ -745,5 +745,16 @@
  "Added: %1$s": "Dodano: %1$s",
  "Plex refused the sign-in. Try again.": "Plex odrzucił logowanie. Spróbuj ponownie.",
  "Plex answered %1$s": "Plex odpowiedział %1$s",
- "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Oglądaj i słuchaj tu swojego serwera Plex, Jellyfin lub Emby. Na telefonie otwórz Layby › Moje media i zaloguj się."
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Oglądaj i słuchaj tu swojego serwera Plex, Jellyfin lub Emby. Na telefonie otwórz Layby › Moje media i zaloguj się.",
+ "Watch and listen to your own Plex, Jellyfin, Emby or Kodi library here. On the phone, open Layby › My media and sign in to your server.": "Oglądaj i słuchaj tu swojej biblioteki Plex, Jellyfin, Emby lub Kodi. Na telefonie otwórz Layby › Moje media i zaloguj się.",
+ "Add Kodi": "Dodaj Kodi",
+ "The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay). For Kodi, turn on Settings › Services › Control › Allow remote control via HTTP.": "Telefon musi mieć dostęp do serwera: w domu w tej samej sieci Wi-Fi lub wszędzie przez adres publiczny lub VPN (Plex może też pośredniczyć). W Kodi włącz Ustawienia › Usługi › Sterowanie › Zezwól na zdalne sterowanie przez HTTP.",
+ "Kodi address (e.g. 192.168.1.30:8080)": "Adres Kodi (np. 192.168.1.30:8080)",
+ "Password (as set in Kodi)": "Hasło (ustawione w Kodi)",
+ "In Kodi: Settings › Services › Control › Allow remote control via HTTP. Kodi has no sign-in tokens, so this password is kept on this phone.": "W Kodi: Ustawienia › Usługi › Sterowanie › Zezwól na zdalne sterowanie przez HTTP. Kodi nie używa tokenów, więc to hasło zostaje na tym telefonie.",
+ "Couldn't reach Kodi. In Kodi, turn on Settings › Services › Control › Allow remote control via HTTP, and check the address (usually port 8080).": "Nie można połączyć z Kodi. W Kodi włącz Ustawienia › Usługi › Sterowanie › Zezwól na zdalne sterowanie przez HTTP i sprawdź adres (zwykle port 8080).",
+ "Films": "Filmy",
+ "Series": "Seriale",
+ "Music": "Muzyka",
+ "Season %1$s": "Sezon %1$s"
 }

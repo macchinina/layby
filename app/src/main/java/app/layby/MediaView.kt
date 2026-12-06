@@ -54,6 +54,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     val title: String get() = queue.getOrNull(queueIndex)?.name ?: ""
 
     fun start() {
+        Kodi.ensureAuth(context)
         if (playerView.visibility == VISIBLE) return
         if (stack.isEmpty()) { val all = MediaServers.all(context); stack += Page(if (all.size == 1) all[0] else null, null) }
         render()
@@ -92,7 +93,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
         val servers = MediaServers.all(context)
         if (servers.isEmpty()) {
             listBox.addView(text(tr("My media"), 22f, bold = true))
-            listBox.addView(text(tr("Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
+            listBox.addView(text(tr("Watch and listen to your own Plex, Jellyfin, Emby or Kodi library here. On the phone, open Layby › My media and sign in to your server."), 15f, 0xFFB8B8C8.toInt()).apply { setPadding(0, dp(10), 0, 0) })
             return
         }
         // nowPlaying strip: music still playing in the background

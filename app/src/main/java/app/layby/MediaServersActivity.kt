@@ -42,7 +42,7 @@ class MediaServersActivity : AppCompatActivity() {
         val list = MediaServers.all(this)
         if (list.isEmpty()) u.addRow(card, u.row(u.icon(emoji = "🎬"), tr("No servers yet"), tr("Add your Jellyfin or Emby server below")))
         list.forEach { s ->
-            u.addRow(card, u.row(u.icon(emoji = when (s.kind) { MediaServers.EMBY -> "🟢"; MediaServers.PLEX -> "🟠"; else -> "🟣" }), s.name, "${s.kindName} · ${s.user} · ${s.url}", null,
+            u.addRow(card, u.row(u.icon(emoji = when (s.kind) { MediaServers.EMBY -> "🟢"; MediaServers.PLEX -> "🟠"; MediaServers.KODI -> "🔵"; else -> "🟣" }), s.name, "${s.kindName} · ${s.user} · ${s.url}", null,
                 u.pill(tr("Remove"), PhoneUi.RED) { MediaServers.remove(this, s.id); render() }))
         }
         col.addView(card)
@@ -52,7 +52,9 @@ class MediaServersActivity : AppCompatActivity() {
         col.addView(u.bigButton(tr("Add Jellyfin server")) { add(MediaServers.JELLYFIN) })
         col.addView(u.space(8))
         col.addView(u.bigButton(tr("Add Emby server"), PhoneUi.BLUE) { add(MediaServers.EMBY) })
-        col.addView(u.note(tr("Kodi is coming in a later version. The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay).")))
+        col.addView(u.space(8))
+        col.addView(u.bigButton(tr("Add Kodi"), 0xFF17B2E7.toInt()) { addKodi() })
+        col.addView(u.note(tr("The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay). For Kodi, turn on Settings › Services › Control › Allow remote control via HTTP.")))
         col.addView(u.space(24))
     }
 
@@ -118,6 +120,24 @@ class MediaServersActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun addKodi() {
+        val addr = EditText(this).apply { hint = tr("Kodi address (e.g. 192.168.1.30:8080)"); inputType = InputType.TYPE_TEXT_VARIATION_URI; setSingleLine() }
+        val user = EditText(this).apply { hint = tr("Username"); setText("kodi"); setSingleLine() }
+        val pass = EditText(this).apply { hint = tr("Password (as set in Kodi)"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine() }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(addr); addView(user); addView(pass)
+            addView(android.widget.TextView(this@MediaServersActivity).apply { text = tr("In Kodi: Settings › Services › Control › Allow remote control via HTTP. Kodi has no sign-in tokens, so this password is kept on this phone."); setPadding(0, ui.dp(8), 0, 0) }) }
+        AlertDialog.Builder(this).setTitle(tr("Add Kodi")).setView(box)
+            .setPositiveButton(tr("Add")) { _, _ ->
+                val a = addr.text.toString(); if (a.isBlank()) { toast(tr("Enter the address and the username")); return@setPositiveButton }
+                toast(tr("Signing in…"))
+                Net.io.execute {
+                    val res = try { Result.success(Kodi.add(this, a, user.text.toString().trim(), pass.text.toString())) } catch (e: Exception) { Result.failure(e) }
+                    runOnUiThread { res.onSuccess { toast(tr("Signed in to %1\$s", it.name)); render() }
+                        .onFailure { AlertDialog.Builder(this).setTitle(tr("Couldn't sign in")).setMessage(it.message ?: "").setPositiveButton("OK", null).show() } }
+                }
+            }.setNegativeButton(tr("Cancel"), null).show()
     }
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()

@@ -745,5 +745,16 @@
  "Added: %1$s": "Añadidos: %1$s",
  "Plex refused the sign-in. Try again.": "Plex rechazó el inicio de sesión. Inténtalo de nuevo.",
  "Plex answered %1$s": "Plex respondió %1$s",
- "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Mira y escucha aquí tu servidor Plex, Jellyfin o Emby. En el móvil, abre Layby › Mis medios e inicia sesión en tu servidor."
+ "Watch and listen to your own Plex, Jellyfin or Emby server here. On the phone, open Layby › My media and sign in to your server.": "Mira y escucha aquí tu servidor Plex, Jellyfin o Emby. En el móvil, abre Layby › Mis medios e inicia sesión en tu servidor.",
+ "Watch and listen to your own Plex, Jellyfin, Emby or Kodi library here. On the phone, open Layby › My media and sign in to your server.": "Mira y escucha aquí tu biblioteca de Plex, Jellyfin, Emby o Kodi. En el móvil, abre Layby › Mis medios e inicia sesión en tu servidor.",
+ "Add Kodi": "Añadir Kodi",
+ "The phone must be able to reach the server: at home on the same Wi-Fi, or anywhere with a public address or a VPN (Plex can also relay). For Kodi, turn on Settings › Services › Control › Allow remote control via HTTP.": "El móvil tiene que llegar al servidor: en casa en la misma Wi-Fi, o en cualquier sitio con una dirección pública o una VPN (Plex también puede hacer de puente). Para Kodi, activa Ajustes › Servicios › Control › Permitir control remoto por HTTP.",
+ "Kodi address (e.g. 192.168.1.30:8080)": "Dirección de Kodi (p. ej. 192.168.1.30:8080)",
+ "Password (as set in Kodi)": "Contraseña (la que pusiste en Kodi)",
+ "In Kodi: Settings › Services › Control › Allow remote control via HTTP. Kodi has no sign-in tokens, so this password is kept on this phone.": "En Kodi: Ajustes › Servicios › Control › Permitir control remoto por HTTP. Kodi no usa tokens de acceso, así que esta contraseña se guarda en este móvil.",
+ "Couldn't reach Kodi. In Kodi, turn on Settings › Services › Control › Allow remote control via HTTP, and check the address (usually port 8080).": "No se pudo conectar con Kodi. En Kodi, activa Ajustes › Servicios › Control › Permitir control remoto por HTTP y revisa la dirección (normalmente puerto 8080).",
+ "Films": "Películas",
+ "Series": "Series",
+ "Music": "Música",
+ "Season %1$s": "Temporada %1$s"
 }
