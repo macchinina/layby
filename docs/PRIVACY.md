@@ -32,6 +32,18 @@ you type, your contacts, your location, or any advertising ID.
   person profiles. The project is set to **discard IP addresses**, and no location lookup is done.
 - Only the app's developer can see the statistics, as totals and trends.
 
+## Online games (3.0)
+
+When you open **Games › Online**, Layby joins a live lobby so other players can see you and challenge you:
+- Other players see **the name you chose** (Games screen on the phone, top right) and whether you're in a game. Layby also uses a random player ID made on your phone; it isn't linked to your account, phone number or anything else.
+- Moves and preset reactions (👋 👍 😮 😂 🔥 GG) travel through Supabase Realtime and are **not stored**. There is no chat.
+- You can block a player; the block list stays on your phone.
+- Leaving the Online screen takes you out of the lobby.
+
+## Layby Premium (3.0)
+
+Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, once, to check it. Nothing else is sent.
+
 ## Everything else
 
 - Layby connects to the services you open, the same way a browser does. Their own privacy policies apply.
