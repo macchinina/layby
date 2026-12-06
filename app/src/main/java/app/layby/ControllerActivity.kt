@@ -101,6 +101,18 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
         } catch (_: Exception) {}
     }
 
+    fun editOnlineName() {
+        val input = android.widget.EditText(this).apply { setText(Games.onlineName(this@ControllerActivity)); isSingleLine = true; setSelection(text.length) }
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(tr("Your name online"))
+            .setMessage(tr("Shown to other Layby players in the online lobby. 3 to 16 letters or numbers."))
+            .setView(input)
+            .setPositiveButton(tr("Save")) { _, _ ->
+                val n = Games.cleanName(input.text.toString())
+                if (n == null) Toast.makeText(this, tr("Use 3 to 16 letters or numbers"), Toast.LENGTH_LONG).show()
+                else { Games.setOnlineName(this, n); pad.invalidate() }
+            }.setNegativeButton(tr("Cancel"), null).show()
+    }
+
     fun startGame(g: Game) {
         if (!Premium.canPlay(this)) {
             Toast.makeText(this, tr("You've played today's free game.") + " " + tr("Unlock all games with Layby Premium."), Toast.LENGTH_LONG).show()
@@ -211,6 +223,9 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.drawText(tr("Games on the car screen"), w / 2, h * 0.13f, t)
         t.textSize = h * 0.04f; t.color = 0xFF9C9EAD.toInt()
         c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), w / 2, h * 0.21f, t)
+        t.textAlign = Paint.Align.RIGHT; t.color = 0xFF2EF2FF.toInt(); t.textSize = h * 0.038f
+        c.drawText("🌐 " + Games.onlineName(context) + "  ✎", w * 0.97f, h * 0.07f, t)
+        t.textAlign = Paint.Align.CENTER
         val cw = w * 0.29f; val ch = h * 0.3f
         Games.ALL.forEachIndexed { i, g ->
             val x = w * 0.035f + (i % 3) * (cw + w * 0.03f); val y = h * 0.28f + (i / 3) * (ch + h * 0.04f)
@@ -268,7 +283,10 @@ class PadView(private val act: ControllerActivity) : View(act) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val g = game
         if (g == null) {
-            if (e.actionMasked == MotionEvent.ACTION_UP) pickerHit(e.x, e.y)?.let { act.vibrate(20); act.startGame(it) }
+            if (e.actionMasked == MotionEvent.ACTION_UP) {
+                if (e.y < height * 0.12f && e.x > width * 0.6f) { act.editOnlineName(); return true }
+                pickerHit(e.x, e.y)?.let { act.vibrate(20); act.startGame(it) }
+            }
             return true
         }
         if (g.mode == Game.CARDS) { cardsTouch(e); return true }

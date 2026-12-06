@@ -33,6 +33,7 @@ data class Game(val id: String, val title: String, val blurb: String, val mode: 
 
 object Games {
     val ALL = listOf(
+        Game("online", tr("Online · Four in a row"), tr("Challenge Layby players anywhere, live."), Game.DPAD, 0xFF5A1050.toInt()),
         Game("briscola", tr("Briscola"), tr("The Italian card game. Your hand is on the phone."), Game.CARDS, 0xFF1E6B3A.toInt()),
         Game("racer", tr("Tilt racer"), tr("Steer by turning the phone. A boost, B brake."), Game.TILT, 0xFFE94560.toInt()),
         Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt()),
@@ -40,6 +41,15 @@ object Games {
         Game("snake", "Snake", tr("The classic. D-pad to turn."), Game.DPAD, 0xFF1D8A4A.toInt()),
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
+
+    /** Your name in the online lobby (letters, numbers and spaces, 3–16), and a random id that never changes. */
+    fun onlineName(c: Context): String = Prefs.sp(c).getString("online_name", null) ?: ("Player " + onlineId(c).takeLast(3).uppercase())
+    fun setOnlineName(c: Context, n: String) = Prefs.sp(c).edit().putString("online_name", n).apply()
+    fun cleanName(n: String): String? = n.trim().replace(Regex("\\s+"), " ").takeIf { it.length in 3..16 && it.all { ch -> ch.isLetterOrDigit() || ch == ' ' } }
+    fun onlineId(c: Context): String {
+        val sp = Prefs.sp(c)
+        return sp.getString("online_id", null) ?: ("p" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)).also { sp.edit().putString("online_id", it).apply() }
+    }
 }
 
 /**
@@ -183,7 +193,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         w.visibility = VISIBLE
         GameInput.setPhoneState(null)
         GameInput.sendToCar = { json -> post { web?.evaluateJavascript("window.L&&L.fromPhone($json)", null) } }
-        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}")
+        val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
+        w.loadUrl("file:///android_asset/games/${g.id}.html?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}")
         GameInput.listeners += inputListener
         GameInput.setGame(g)
         GameNotify.show(context, g)

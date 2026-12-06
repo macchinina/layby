@@ -1,0 +1,146 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script src="net.js"></script><script>
+// Online: a lobby of Layby players, challenges, and Four in a row against a real person. Phone = controller.
+const Q = new URLSearchParams(location.search);
+if (Q.get('net')) NET.url = Q.get('net'); // tests only
+const ME = { id: Q.get('pid') || ('p' + Math.random().toString(36).slice(2, 10)), name: (Q.get('name') || 'Player').slice(0, 16) };
+const TT = {
+  en: { title: 'Online · Four in a row', you: 'You are', nobody: 'Nobody else is online right now. Leave this open: anyone who comes online appears here.', help: '▲▼ choose · A challenge · B block', offline: 'Connecting…', busy: 'playing', challenge: 'challenges you to Four in a row', accept: 'A accept · B decline', waiting: 'Waiting for %s to answer… (B cancel)', declined: '%s said no thanks', yourTurn: 'Your turn: ◀ ▶ then A', theirTurn: '%s is playing…', win: 'You win!', lose: '%s wins', draw: 'Draw', again: 'A rematch · B back to the lobby', left: '%s left the game', block: 'Block %s? A yes · B no', blocked: 'Blocked. You won\'t see them again.', react: 'B: reaction', wantRematch: '%s wants a rematch: press A', noReply: 'No answer from %s' },
+  it: { title: 'Online · Forza 4', you: 'Sei', nobody: 'Nessun altro è online ora. Lascia aperto: chi si collega compare qui.', help: '▲▼ scegli · A sfida · B blocca', offline: 'Connessione…', busy: 'in partita', challenge: 'ti sfida a Forza 4', accept: 'A accetta · B rifiuta', waiting: 'Aspetto la risposta di %s… (B annulla)', declined: '%s ha detto no grazie', yourTurn: 'Tocca a te: ◀ ▶ poi A', theirTurn: '%s sta giocando…', win: 'Hai vinto!', lose: 'Vince %s', draw: 'Pareggio', again: 'A rivincita · B torna alla lobby', left: '%s ha lasciato la partita', block: 'Bloccare %s? A sì · B no', blocked: 'Bloccato. Non lo vedrai più.', react: 'B: reazione', wantRematch: '%s vuole la rivincita: premi A', noReply: 'Nessuna risposta da %s' },
+  es: { title: 'Online · Cuatro en raya', you: 'Eres', nobody: 'No hay nadie más conectado ahora. Déjalo abierto: quien se conecte aparecerá aquí.', help: '▲▼ elegir · A retar · B bloquear', offline: 'Conectando…', busy: 'jugando', challenge: 'te reta a Cuatro en raya', accept: 'A aceptar · B rechazar', waiting: 'Esperando la respuesta de %s… (B cancelar)', declined: '%s ha dicho que no', yourTurn: 'Tu turno: ◀ ▶ y A', theirTurn: '%s está jugando…', win: '¡Has ganado!', lose: 'Gana %s', draw: 'Empate', again: 'A revancha · B volver a la sala', left: '%s ha salido de la partida', block: '¿Bloquear a %s? A sí · B no', blocked: 'Bloqueado. No volverás a verlo.', react: 'B: reacción', wantRematch: '%s quiere la revancha: pulsa A', noReply: 'Sin respuesta de %s' },
+  de: { title: 'Online · Vier gewinnt', you: 'Du bist', nobody: 'Gerade ist sonst niemand online. Lass es offen: wer online kommt, erscheint hier.', help: '▲▼ wählen · A herausfordern · B blockieren', offline: 'Verbinden…', busy: 'im Spiel', challenge: 'fordert dich zu Vier gewinnt heraus', accept: 'A annehmen · B ablehnen', waiting: 'Warte auf die Antwort von %s… (B abbrechen)', declined: '%s hat abgelehnt', yourTurn: 'Du bist dran: ◀ ▶ dann A', theirTurn: '%s ist am Zug…', win: 'Du gewinnst!', lose: '%s gewinnt', draw: 'Unentschieden', again: 'A Revanche · B zurück zur Lobby', left: '%s hat das Spiel verlassen', block: '%s blockieren? A ja · B nein', blocked: 'Blockiert. Du siehst diese Person nicht mehr.', react: 'B: Reaktion', wantRematch: '%s will eine Revanche: drück A', noReply: 'Keine Antwort von %s' },
+  pl: { title: 'Online · Cztery w rzędzie', you: 'Jesteś', nobody: 'Nikogo innego nie ma teraz online. Zostaw otwarte: każdy, kto się połączy, pojawi się tutaj.', help: '▲▼ wybierz · A wyzwij · B zablokuj', offline: 'Łączenie…', busy: 'gra', challenge: 'wyzywa Cię na Cztery w rzędzie', accept: 'A akceptuj · B odrzuć', waiting: 'Czekam na odpowiedź %s… (B anuluj)', declined: '%s odmówił(a)', yourTurn: 'Twój ruch: ◀ ▶ potem A', theirTurn: '%s gra…', win: 'Wygrywasz!', lose: 'Wygrywa %s', draw: 'Remis', again: 'A rewanż · B wróć do lobby', left: '%s opuścił(a) grę', block: 'Zablokować %s? A tak · B nie', blocked: 'Zablokowano. Nie zobaczysz tej osoby.', react: 'B: reakcja', wantRematch: '%s chce rewanżu: naciśnij A', noReply: 'Brak odpowiedzi od %s' },
+};
+const T = TT[L.lang] || TT.en;
+const f = (s, n) => s.replace('%s', n);
+const REACTIONS = ['👋', '👍', '😮', '😂', '🔥', 'GG'];
+let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || '[]'); } catch (_) {}
+
+let mode = 'lobby', players = [], sel = 0, invite = null, outgoing = null, toast = '', toastT = 0, confirmBlock = null;
+let room = null, opp = null, game = null, reactIdx = 0, bubbles = [], rematch = { me: false, them: false };
+const say = (s, t = 3) => { toast = s; toastT = t; };
+
+const lobby = NET.channel('layby-lobby', ME.id, {
+  onPresence(p) {
+    players = Object.entries(p).filter(([k, m]) => k !== ME.id && !blocked.includes(k) && m && m.name).map(([k, m]) => ({ id: k, name: String(m.name).slice(0, 16), busy: m.status === 'busy' }));
+    players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name));
+    sel = Math.min(sel, Math.max(0, players.length - 1));
+  },
+  onBroadcast(ev, m) {
+    if (m.to !== ME.id || blocked.includes(m.from)) return;
+    if (ev === 'invite') { if (mode === 'lobby' && !confirmBlock) { invite = m; L.rumble(150); beep(660, 120, 'triangle'); } else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false, busy: true }); }
+    if (ev === 'cancel' && invite && invite.from === m.from) invite = null;
+    if (ev === 'reply' && outgoing && m.from === outgoing.id) {
+      if (m.ok) startRoom(outgoing.room, outgoing, true); else { say(f(T.declined, outgoing.name)); outgoing = null; mode = 'lobby'; }
+    }
+  },
+});
+function status(s) { lobby.track({ name: ME.name, status: s, v: 1 }); }
+status('free');
+
+function startRoom(id, other, first) {
+  mode = 'playing'; invite = null; outgoing = null; status('busy');
+  opp = { id: other.id, name: other.name }; rematch = { me: false, them: false };
+  game = newBoard(first);
+  room = NET.channel('layby-room-' + id, ME.id, {
+    onBroadcast(ev, m) {
+      if (ev === 'move' && game && !game.over && game.turn === 'them' && m.n === game.n) drop(m.col, 'them');
+      if (ev === 'react' && REACTIONS[m.i]) { bubbles.push({ s: REACTIONS[m.i], who: 'them', t: 2.5 }); beep(900, 50); }
+      if (ev === 'rematch') { rematch.them = true; if (rematch.me) restart(); else say(f(T.wantRematch, opp.name), 6); }
+      if (ev === 'bye') oppLeft();
+    },
+    onPresence(p) { if (game && game.seen && !p[opp.id]) oppLeft(); if (p[opp.id]) game.seen = true; },
+  });
+  room.track({ name: ME.name });
+}
+function oppLeft() { if (mode !== 'playing') return; say(f(T.left, opp.name), 5); if (game) game.over = game.over || 'left'; }
+function backToLobby() { if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; game = null; opp = null; status('free'); }
+function restart() { rematch = { me: false, them: false }; game = newBoard(!game.first); }
+
+// ---- Four in a row
+const COLS = 7, ROWS = 6;
+function newBoard(first) { return { b: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), turn: first ? 'me' : 'them', first, col: 3, n: 0, over: null }; }
+function rowFor(c) { for (let r = ROWS - 1; r >= 0; r--) if (!game.b[r][c]) return r; return -1; }
+function winner() {
+  const b = game.b;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = b[r][c]; if (!p) continue;
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { let k = 1; while (k < 4) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || b[rr][cc] !== p) break; k++; } if (k === 4) return p; } }
+  return b[0].every(v => v) ? 3 : 0;
+}
+function drop(c, who) {
+  const r = rowFor(c); if (r < 0) return false;
+  game.b[r][c] = who === 'me' ? 1 : 2; game.n++;
+  if (who === 'me') { room.broadcast('move', { col: c, n: game.n - 1 }); L.rumble(30); beep(520, 70); } else { beep(330, 70); L.rumble(60); }
+  const w = winner();
+  if (w) { game.over = w === 1 ? 'win' : w === 2 ? 'lose' : 'draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 250 : 100); }
+  else game.turn = who === 'me' ? 'them' : 'me';
+  return true;
+}
+
+let inviteAt = 0;
+loop(dt => {
+  if (toastT > 0) toastT -= dt;
+  bubbles.forEach(b => b.t -= dt); bubbles = bubbles.filter(b => b.t > 0);
+  const d = L.dir(); const a = L.tapA(), bb = L.tapB();
+  if (confirmBlock) {
+    if (a) { blocked.push(confirmBlock.id); try { localStorage.setItem('blocked', JSON.stringify(blocked)); } catch (_) {} players = players.filter(p => p.id !== confirmBlock.id); say(T.blocked); confirmBlock = null; }
+    else if (bb) confirmBlock = null;
+  } else if (invite) {
+    if (a) { lobby.broadcast('reply', { to: invite.from, from: ME.id, ok: true }); startRoom(invite.room, { id: invite.from, name: invite.fromName }, false); }
+    else if (bb) { lobby.broadcast('reply', { to: invite.from, from: ME.id, ok: false }); invite = null; }
+  } else if (mode === 'lobby') {
+    if (d === 'u') sel = Math.max(0, sel - 1); if (d === 'd') sel = Math.min(players.length - 1, sel + 1);
+    const p = players[sel];
+    if (a && p && !p.busy) { outgoing = { id: p.id, name: p.name, room: ME.id.slice(0, 6) + Date.now().toString(36) }; mode = 'waiting'; inviteAt = 0;
+      lobby.broadcast('invite', { to: p.id, from: ME.id, fromName: ME.name, game: 'fourrow', room: outgoing.room }); }
+    if (bb && p) confirmBlock = p;
+  } else if (mode === 'waiting') {
+    inviteAt += dt;
+    if (bb || inviteAt > 30) { if (outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (inviteAt > 30 && outgoing) say(f(T.noReply, outgoing.name)); outgoing = null; mode = 'lobby'; }
+  } else if (mode === 'playing' && game) {
+    if (!game.over) {
+      if (game.turn === 'me') { if (d === 'l') game.col = (game.col + COLS - 1) % COLS; if (d === 'r') game.col = (game.col + 1) % COLS; if (d) beep(700, 20); if (a) drop(game.col, 'me'); }
+      if (bb) { room.broadcast('react', { i: reactIdx }); bubbles.push({ s: REACTIONS[reactIdx], who: 'me', t: 2.5 }); reactIdx = (reactIdx + 1) % REACTIONS.length; }
+    } else {
+      if (a && game.over !== 'left') { rematch.me = true; room.broadcast('rematch', {}); if (rematch.them) restart(); }
+      if (bb || (a && game.over === 'left')) backToLobby();
+    }
+  }
+
+  // ---- draw
+  bg('#070a14', '#14102a');
+  const u = U();
+  txt(T.title, W / 2, u * 7, u * 5, '#2ef2ff');
+  txt(T.you + ' ' + ME.name + (NET.open ? '' : ' · ' + T.offline), W / 2, u * 13, u * 3, NET.open ? '#9c9ead' : '#ffb020', 'center', false);
+  if (mode === 'lobby' || mode === 'waiting') {
+    if (!players.length) txt(T.nobody, W / 2, H / 2, u * 3.4, '#cfe3ff', 'center', false);
+    const rowH = u * 9, x0 = W * 0.25, w = W * 0.5;
+    players.slice(0, 7).forEach((p, i) => {
+      const y = u * 20 + i * rowH;
+      ctx.fillStyle = i === sel ? '#1f3fa8' : '#141a2e'; ctx.beginPath(); ctx.roundRect(x0, y, w, rowH - u, u * 2); ctx.fill();
+      txt((p.busy ? '⏳ ' : '🟢 ') + p.name, x0 + u * 3, y + rowH / 2 - u / 2, u * 3.6, '#fff', 'left', false);
+      if (p.busy) txt(T.busy, x0 + w - u * 3, y + rowH / 2 - u / 2, u * 2.6, '#9c9ead', 'right', false);
+    });
+    if (players.length) txt(T.help, W / 2, H - u * 5, u * 2.8, '#9c9ead', 'center', false);
+    if (mode === 'waiting' && outgoing) txt(f(T.waiting, outgoing.name), W / 2, H - u * 11, u * 3.2, '#ffd23f');
+  }
+  if (mode === 'playing' && game) {
+    const cell = Math.min(W / (COLS + 1), H / (ROWS + 3)), bw = cell * COLS, bh = cell * ROWS, x0 = (W - bw) / 2, y0 = H - bh - cell * 0.6;
+    ctx.fillStyle = '#1f3fa8'; ctx.beginPath(); ctx.roundRect(x0 - cell * 0.15, y0 - cell * 0.15, bw + cell * 0.3, bh + cell * 0.3, cell * 0.3); ctx.fill();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = game.b[r][c];
+      ctx.fillStyle = p === 1 ? '#ff4d6d' : p === 2 ? '#ffd23f' : '#0b1020'; ctx.beginPath(); ctx.arc(x0 + (c + .5) * cell, y0 + (r + .5) * cell, cell * 0.4, 0, 7); ctx.fill(); }
+    if (!game.over && game.turn === 'me') { ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(x0 + (game.col + .5) * cell, y0 - cell * 0.55, cell * 0.35, 0, 7); ctx.fill(); }
+    const status = game.over ? (game.over === 'win' ? T.win : game.over === 'lose' ? f(T.lose, opp.name) : game.over === 'draw' ? T.draw : f(T.left, opp.name)) : game.turn === 'me' ? T.yourTurn : f(T.theirTurn, opp.name);
+    txt(status, W / 2, u * 19, u * 3.6, game.over ? '#ffd23f' : '#fff');
+    txt('🔴 ' + ME.name + '   vs   🟡 ' + opp.name, W * 0.02, u * 19, u * 2.6, '#cfe3ff', 'left', false);
+    txt(game.over ? T.again : T.react, W * 0.98, u * 19, u * 2.4, '#9c9ead', 'right', false);
+    bubbles.forEach((b, i) => txt(b.s, b.who === 'me' ? W * 0.12 : W * 0.88, H * 0.5 - i * u * 8 - (2.5 - b.t) * u * 6, u * 8, '#fff', 'center', false));
+  }
+  if (invite) {
+    ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H);
+    txt('⚔️ ' + invite.fromName + ' ' + T.challenge, W / 2, H / 2 - u * 4, u * 4.2, '#ffd23f');
+    txt(T.accept, W / 2, H / 2 + u * 5, u * 3.4, '#fff', 'center', false);
+  }
+  if (confirmBlock) { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); txt(f(T.block, confirmBlock.name), W / 2, H / 2, u * 4, '#ff4d6d'); }
+  if (toastT > 0) txt(toast, W / 2, H - u * 17, u * 3.2, '#ffd23f');
+});
+</script></body></html>
