@@ -10,7 +10,7 @@ const S = {
 const T = S || { you: 'Your turn: play a card on your phone', cpu: 'The computer is thinking…', youTake: 'You take the hand', cpuTake: 'The computer takes the hand', win: 'You win!', lose: 'The computer wins', tie: 'Draw: 60 each', pts: 'points', phone: 'Your cards are on your phone', trump: 'Trump', again: 'A or "New game" on the phone to play again', last: 'Last cards' };
 
 // Cards: s = suit 0 Cups, 1 Coins, 2 Swords, 3 Clubs; r = 1..10 (8 Jack, 9 Knight, 10 King)
-const SUIT = ['🏆', '🪙', '🗡️', '🪵'], SCOL = ['#e5383b', '#e0a800', '#3a86ff', '#2d9a4b'];
+const SUIT = ['🏆', '🪙', '🗡️', '🪵'], SCOL = ['#d62839', '#d49000', '#2b73e8', '#228b42'];
 const POINTS = { 1: 11, 3: 10, 10: 4, 9: 3, 8: 2 };
 const POWER = { 1: 10, 3: 9, 10: 8, 9: 7, 8: 6, 7: 5, 6: 4, 5: 3, 4: 2, 2: 1 };
 const RANK = r => r === 1 ? 'A' : r === 8 ? '🧑' : r === 9 ? '🐴' : r === 10 ? '🤴' : String(r);
@@ -20,26 +20,25 @@ let deck, trump, me, cpu, table, leader, turn, myPts, cpuPts, msg, over, wait, l
 function newGame() {
   deck = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 10; r++) deck.push({ s, r });
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  trump = deck[0]; // drawn last, shown face up under the deck
+  trump = deck[0];
   me = []; cpu = []; table = []; myPts = 0; cpuPts = 0; over = false; wait = 0; lastTrick = null;
   for (let i = 0; i < 3; i++) { me.push(deck.pop()); cpu.push(deck.pop()); }
   leader = 'me'; turn = 'me'; msg = T.you; sync();
 }
-// First card in the hand that wins over the card on the table, or null.
-function beats(a, b) { // does b (second) beat a (led)?
+function beats(a, b) {
   if (a.s === b.s) return POWER[b.r] > POWER[a.r];
   return b.s === trump.s;
 }
 function cpuChoose() {
   const order = [...cpu].sort((x, y) => (pts(x) + (x.s === trump.s ? 15 : 0) + POWER[x.r] / 100) - (pts(y) + (y.s === trump.s ? 15 : 0) + POWER[y.r] / 100));
-  if (!table.length) return order[0]; // lead with the cheapest card
+  if (!table.length) return order[0];
   const led = table[0].c;
   const winners = order.filter(c => beats(led, c));
   const sameSuitWin = winners.filter(c => c.s === led.s);
   if (sameSuitWin.length) return sameSuitWin[0];
-  if (pts(led) >= 10 && winners.length) return winners[0]; // take the ace or three with the cheapest trump
+  if (pts(led) >= 10 && winners.length) return winners[0];
   if (pts(led) >= 3 && winners.length && deck.length < 10) return winners[0];
-  return order[0]; // otherwise give away the least
+  return order[0];
 }
 function play(who, c) {
   const hand = who === 'me' ? me : cpu;
@@ -54,7 +53,7 @@ function resolve() {
   if (winner === 'me') { myPts += gained; msg = T.youTake + (gained ? ' · +' + gained : ''); beep(760, 120, 'triangle'); L.rumble(gained >= 10 ? 120 : 40); }
   else { cpuPts += gained; msg = T.cpuTake + (gained ? ' · +' + gained : ''); beep(260, 120, 'triangle'); }
   lastTrick = table; table = [];
-  if (deck.length) { // winner draws first; the face-up trump is the very last card
+  if (deck.length) {
     const first = winner === 'me' ? me : cpu, second = winner === 'me' ? cpu : me;
     first.push(deck.pop()); second.push(deck.pop());
   }
@@ -82,45 +81,136 @@ L.onPhone = m => {
   sync();
 })();
 
+function drawWrapped(str, x, y, maxW, size, col) {
+  ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  const words = String(str).split(' '), lines = []; let cur = '';
+  for (const w of words) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+  if (cur) lines.push(cur);
+  const lh = size * 1.32, startY = y - ((lines.length - 1) * lh) / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, x, startY + i * lh, maxW));
+}
+
 let cpuAt = 0, sel = 0;
 loop(dt => {
-  // Fallback on the car itself: ◀ ▶ to choose, A to play (handy when trying it without the phone app open).
   const d = L.dir(); if (d === 'l') sel = (sel + me.length - 1) % Math.max(1, me.length); if (d === 'r') sel = (sel + 1) % Math.max(1, me.length);
   if (L.tapA()) { if (over) newGame(); else if (turn === 'me' && me[sel]) play('me', me[Math.min(sel, me.length - 1)]); }
   if (wait > 0) { wait -= dt; if (wait <= 0) resolve(); }
   else if (!over && turn === 'cpu') { cpuAt += dt; if (cpuAt > 0.9) { cpuAt = 0; play('cpu', cpuChoose()); } }
 
-  // ---- draw
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); g.addColorStop(0, '#1e6b3a'); g.addColorStop(1, '#0b2e18');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const ch = H * 0.3, cw = ch * 0.64;
-  function card(x, y, c, back, glow, plain) {
-    ctx.save(); ctx.translate(x, y);
-    ctx.shadowColor = glow ? '#ffd23f' : 'rgba(0,0,0,.5)'; ctx.shadowBlur = glow ? 30 : 12;
-    ctx.fillStyle = back ? '#7a1f2b' : '#fbf6ea'; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0;
-    if (back) { ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-cw * 0.4, -ch * 0.42, cw * 0.8, ch * 0.84, cw * 0.06); ctx.stroke();
-      if (!plain) { ctx.font = `${cw * 0.4}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#e8c27a'; ctx.fillText('✦', 0, 0); } }
-    else {
-      ctx.fillStyle = SCOL[c.s]; ctx.font = `bold ${cw * 0.3}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(RANK(c.r), -cw * 0.42, -ch * 0.45);
-      ctx.font = `${cw * 0.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(SUIT[c.s], 0, ch * 0.08);
-      if (pts(c)) { ctx.font = `bold ${cw * 0.16}px system-ui`; ctx.fillStyle = '#555'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(pts(c), cw * 0.42, ch * 0.46); }
+  // ---- velvet emerald table with mahogany rail & gold pinstripe
+  const u = U();
+  const fg = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.08, W * 0.5, H * 0.5, W * 0.68);
+  fg.addColorStop(0, '#1f7a44'); fg.addColorStop(0.6, '#12502c'); fg.addColorStop(1, '#072413');
+  ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+  // subtle mahogany outer frame & inner brass trim
+  const pad = u * 2.2;
+  ctx.strokeStyle = '#3b2113'; ctx.lineWidth = pad * 1.6; ctx.strokeRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(232, 194, 122, 0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, u * 3); ctx.stroke();
+
+  // center trick arena ring
+  const ch = Math.min(H * 0.32, W * 0.2), cw = ch * 0.65;
+  ctx.strokeStyle = 'rgba(232, 194, 122, 0.2)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+  ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.5, cw * 1.35, ch * 0.72, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+
+  function card(x, y, c, back, glow, plain, rot) {
+    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.shadowColor = glow ? '#ffd23f' : 'rgba(0,0,0,0.52)'; ctx.shadowBlur = glow ? 32 : 16; ctx.shadowOffsetY = glow ? 0 : 6;
+    if (back) {
+      const bg2 = ctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2);
+      bg2.addColorStop(0, '#942131'); bg2.addColorStop(1, '#5c111d');
+      ctx.fillStyle = bg2; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = '#f2d38c'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(242, 211, 140, 0.75)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(-cw * 0.4, -ch * 0.43, cw * 0.8, ch * 0.86, cw * 0.06); ctx.stroke();
+      if (!plain) {
+        ctx.fillStyle = 'rgba(242, 211, 140, 0.22)'; ctx.beginPath(); ctx.moveTo(0, -ch * 0.22); ctx.lineTo(cw * 0.24, 0); ctx.lineTo(0, ch * 0.22); ctx.lineTo(-cw * 0.24, 0); ctx.closePath(); ctx.fill();
+        ctx.font = `${cw * 0.38}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f5d996'; ctx.fillText('✦', 0, 0);
+      }
+    } else {
+      const cg = ctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2);
+      cg.addColorStop(0, '#fffdf7'); cg.addColorStop(1, '#f0e6d2');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = glow ? '#ffd23f' : '#c9bca3'; ctx.lineWidth = glow ? 4 : 2; ctx.stroke();
+      // decorative Italian inner frame
+      ctx.strokeStyle = SCOL[c.s] + '44'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(-cw * 0.42, -ch * 0.44, cw * 0.84, ch * 0.88, cw * 0.06); ctx.stroke();
+      // top-left rank
+      ctx.fillStyle = SCOL[c.s]; ctx.font = `900 ${cw * 0.28}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(RANK(c.r), -cw * 0.37, -ch * 0.41);
+      // large center suit emblem
+      ctx.font = `${cw * 0.52}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(SUIT[c.s], 0, ch * 0.04);
+      // point badge bottom-right
+      if (pts(c)) {
+        const bw = cw * 0.34, bh = ch * 0.14;
+        ctx.fillStyle = SCOL[c.s]; ctx.beginPath(); ctx.roundRect(cw * 0.4 - bw, ch * 0.42 - bh, bw, bh, bh * 0.4); ctx.fill();
+        ctx.font = `800 ${cw * 0.14}px system-ui`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('+' + pts(c), cw * 0.4 - bw / 2, ch * 0.42 - bh / 2);
+      }
     }
     ctx.restore();
   }
-  // computer's hand (backs) at the top
-  cpu.forEach((c, i) => card(W / 2 + (i - (cpu.length - 1) / 2) * cw * 0.7, ch * 0.42, c, true));
-  // deck and trump on the left
-  const dx = W * 0.12, dy = H * 0.5;
-  if (deck.length) { ctx.save(); ctx.translate(dx + cw * 0.85, dy); ctx.rotate(Math.PI / 2); card(0, 0, trump, false); ctx.restore(); }
-  if (deck.length > 1) { card(dx, dy, null, true, false, true); txt(String(deck.length - 1), dx, dy, cw * 0.28, '#fff'); }
-  txt(T.trump + ' ' + SUIT[trump.s], dx + cw * 0.45, dy + ch * 0.7, cw * 0.16, '#ffe9a8', 'center', false);
-  // table
-  table.forEach((t, i) => card(W / 2 + (i ? cw * 0.35 : -cw * 0.35), H * 0.52 + (t.who === 'me' ? ch * 0.08 : -ch * 0.08), t.c, false, wait > 0 && i === (beats(table[0].c, table[1]?.c || table[0].c) && table.length === 2 ? 1 : 0)));
-  // your hand: on the phone; here just backs, with the car fallback selection
-  me.forEach((c, i) => card(W / 2 + (i - (me.length - 1) / 2) * cw * 0.55, H - ch * 0.18, c, true, turn === 'me' && i === sel && false));
-  txt(T.phone, W / 2, H - ch * 0.76, cw * 0.14, '#cfe8d6', 'center', false);
-  // message and score
-  txt(msg, W * 0.72, H * 0.5, Math.min(cw * 0.2, W * 0.025), over ? '#ffd23f' : '#ffffff', 'center');
-  if (over) { txt(myPts + ' – ' + cpuPts + ' ' + T.pts, W * 0.72, H * 0.5 + cw * 0.35, cw * 0.28, '#ffd23f'); txt(T.again, W * 0.72, H * 0.5 + cw * 0.65, cw * 0.12, '#cfe8d6', 'center', false); }
+
+  // computer's hand (fanned backs at top)
+  cpu.forEach((c, i) => {
+    const off = i - (cpu.length - 1) / 2;
+    card(W * 0.5 + off * cw * 0.68, ch * 0.34 + Math.abs(off) * ch * 0.04, c, true, false, false, -off * 0.07);
+  });
+
+  // left side: deck stack & rotated trump card
+  const dx = Math.max(u * 13, W * 0.12), dy = H * 0.48;
+  if (deck.length) { ctx.save(); ctx.translate(dx + cw * 0.72, dy); ctx.rotate(Math.PI / 2); card(0, 0, trump, false); ctx.restore(); }
+  if (deck.length > 1) {
+    // 3D stack thickness illusion
+    for (let s = Math.min(3, deck.length - 1); s >= 1; s--) {
+      ctx.fillStyle = '#4a0d17'; ctx.beginPath(); ctx.roundRect(dx - cw / 2 - s * 2, dy - ch / 2 + s * 2.5, cw, ch, cw * 0.1); ctx.fill();
+    }
+    card(dx, dy, null, true, false, true);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(dx, dy, cw * 0.24, 0, 6.283); ctx.fill();
+    txt(String(deck.length - 1), dx, dy, cw * 0.28, '#fff', 'center', false);
+  }
+  // Trump badge below deck
+  const tbW = cw * 1.55, tbH = u * 5.2, tbX = dx + cw * 0.32 - tbW / 2, tbY = dy + ch * 0.62;
+  ctx.fillStyle = 'rgba(7, 26, 15, 0.85)'; ctx.strokeStyle = 'rgba(232, 194, 122, 0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(tbX, tbY, tbW, tbH, tbH / 2); ctx.fill(); ctx.stroke();
+  txt(T.trump + ' ' + SUIT[trump.s], tbX + tbW / 2, tbY + tbH / 2, Math.min(u * 2.8, tbW * 0.16), '#ffe9a8', 'center', false);
+
+  // center played cards
+  table.forEach((t, i) => {
+    const winGlow = wait > 0 && table.length === 2 && i === (beats(table[0].c, table[1].c) ? 1 : 0);
+    card(W * 0.5 + (i ? cw * 0.42 : -cw * 0.42), H * 0.5 + (t.who === 'me' ? ch * 0.08 : -ch * 0.08), t.c, false, winGlow, false, i ? 0.06 : -0.06);
+  });
+
+  // player's hand at bottom + phone hint pill
+  me.forEach((c, i) => {
+    const off = i - (me.length - 1) / 2;
+    card(W * 0.5 + off * cw * 0.58, H - ch * 0.14 + Math.abs(off) * ch * 0.04, c, true, false, false, off * 0.07);
+  });
+  const phW = Math.min(W * 0.46, u * 54), phH = u * 5.2, phY = H - ch * 0.68 - phH;
+  ctx.fillStyle = 'rgba(7, 26, 15, 0.82)'; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(W * 0.5 - phW / 2, phY, phW, phH, phH / 2); ctx.fill(); ctx.stroke();
+  txt('📱  ' + T.phone, W * 0.5, phY + phH / 2, Math.min(u * 2.6, phW * 0.055), '#cfe8d6', 'center', false);
+
+  // right side status card (non-overlapping during gameplay)
+  if (!over && msg) {
+    const rw = Math.min(W * 0.26, u * 38), rh = u * 18, rx = W - pad * 1.8 - rw, ry = H * 0.5 - rh / 2;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.84)'; ctx.strokeStyle = turn === 'me' ? '#ffd23f' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = turn === 'me' ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, u * 2.4); ctx.fill(); ctx.stroke();
+    drawWrapped(msg, rx + rw / 2, ry + rh / 2, rw - u * 4, Math.min(u * 3.1, rw * 0.11), turn === 'me' ? '#ffe9a8' : '#e8f5ee');
+  }
+
+  // game over modal overlay
+  if (over) {
+    ctx.fillStyle = 'rgba(4, 16, 9, 0.72)'; ctx.fillRect(0, 0, W, H);
+    const mw = Math.min(W * 0.74, u * 86), mh = Math.min(H * 0.56, u * 50), mx = (W - mw) / 2, my = (H - mh) / 2;
+    ctx.fillStyle = 'rgba(11, 40, 23, 0.96)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+    txt(msg.toUpperCase(), W / 2, my + mh * 0.24, Math.min(u * 6.4, mw * 0.085), '#ffd23f');
+    txt(myPts + '  –  ' + cpuPts + '  ' + T.pts, W / 2, my + mh * 0.5, u * 5.6, '#ffffff', 'center', false);
+    const bw2 = Math.min(mw * 0.84, u * 66), bh2 = u * 8.4, by2 = my + mh * 0.72;
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.roundRect(W / 2 - bw2 / 2, by2, bw2, bh2, bh2 / 2); ctx.fill();
+    txt(T.again, W / 2, by2 + bh2 / 2, Math.min(u * 2.9, bw2 * 0.048), '#0a2614', 'center', false);
+  }
 });
 </script></body></html>

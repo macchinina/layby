@@ -13,14 +13,14 @@ const TT = {
   pl: { title: 'Burraco', cont: '▶  Kontynuuj zapisany mecz', saved: 'zapisany', how: 'Jak chcesz grać?', cpu2: '🤖  1 na komputer', cpu4: '🤖  2 na 2 · komputer partnerem', on2: '🌐  Online · 2 graczy', on4: '🌐  Online · 4 graczy', you: 'Ty', partner: 'Partner', cpu: 'Komputer', us: 'MY', them: 'ONI', deck: 'Talia', pile: 'Stos', pozz: 'Pozzetti', yourTurnDraw: 'Twój ruch: dobierz z talii albo weź stos', yourTurnPlay: 'Wyłóż, dołóż do swoich układów, potem odrzuć kartę', waitFor: '%s gra…', took: '%s wziął stos', drew: '%s dobrał', discarded: '%s odrzucił %c', melded: '%s wyłożył', closed: '%s zamknął rozdanie!', deckOut: 'Talia się skończyła', handOver: 'Koniec rozdania', winner: 'Wygrywają %s!', youWin: 'Wygrywasz mecz!', next: 'Następne rozdanie', toMenu: 'Wstecz', newMatch: 'Nowy mecz', to: 'do %s', invalid: 'To nie jest poprawny układ (3+ karty: ta sama wartość lub sekwens w jednym kolorze; najwyżej jeden joker).', keep: 'Zostaw kartę do odrzucenia: twoja drużyna nie może jeszcze zamknąć (pozzetto + burraco).', pickMeld: 'Zaznacz karty w telefonie, potem dotknij układu, aby dołożyć', hand: 'Twoje karty są w telefonie', melds: 'układy', burraco: 'BURRACO', clean: 'czyste', dirty: 'brudne', pozzTaken: 'pozzetto wzięte', close: 'zamknięcie', inHand: 'w ręce', noPozz: 'bez pozzetto', total: 'razem', lobby: 'Zaproś graczy', lobbyNote: 'Dotknij osób, aby je zaprosić. Puste miejsca zajmie komputer.', start: '▶  Zacznij grę', waiting: 'Czekam na %s…', invites: 'zaprasza Cię do Burraco', accept: 'Akceptuj', decline: 'Odrzuć', declined: '%s odmówił(a)', joined: '%s dołączył(a)', left: '%s wyszedł: gra za niego komputer', hostLeft: 'Stół został zamknięty', swap: '⇄  Zmień drużyny', nobody: 'Nikogo nie ma online. Zacznij mimo to, aby grać z komputerem.', waitHost: 'Czekam, aż %s zacznie…', seats: 'Miejsca' },
 };
 const T = TT[L.lang] || TT.en, f = (s, a) => s.replace('%s', a);
-const RED = ['#d62839', '#d62839', '#1d1d1f', '#1d1d1f'];
+const RED = ['#d62839', '#d62839', '#1b202b', '#1b202b'];
 const TARGET = 2005;
 
 // ---------- state ----------
-let mode = WITH ? 'lobby' : 'menu';   // menu | lobby | room | play | over
-let size = 2;                          // 2 or 4 players
-let seats = [];                        // [{kind:'me'|'cpu'|'remote', id, name}]
-let G = null, mySeat = 0, V = null;   // engine (host only), my seat, my view
+let mode = WITH ? 'lobby' : 'menu';
+let size = 2;
+let seats = [];
+let G = null, mySeat = 0, V = null;
 let isHost = true, online = false;
 let totals = [0, 0], handNo = 0, first = 0;
 let msg = '', msgT = 0, err = '', errT = 0, cpuTimer = 0;
@@ -44,7 +44,6 @@ function finishHand() {
   publish();
 }
 function describe(seat, before) {
-  // what a seat did in its turn, for the message line
   const parts = [f(G.drewPile ? T.took : T.drew, nameOf(seat))];
   const meldsAfter = G.melds.flat().reduce((a, m) => a + m.cards.length, 0);
   if (meldsAfter > before.melded) parts.push(f(T.melded, nameOf(seat)));
@@ -195,16 +194,16 @@ function openLobby() {
   online = true; isHost = true; mySeat = 0; mode = 'lobby'; guests = []; invited = {};
   seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu });
   ensureLobby();
-  const rid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); // hard to guess
+  const rid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   room = NET.channel('layby-bur-' + rid, ME.id, {
     onBroadcast(ev, m) {
-      if (ev === 'hello' && guests.find(g => g.id === m.id)) { if (G) publish(); else room.broadcast('seats', { line: seatsLine(), host: ME.name }); return; } // back after a signal drop: send the table again
+      if (ev === 'hello' && guests.find(g => g.id === m.id)) { if (G) publish(); else room.broadcast('seats', { line: seatsLine(), host: ME.name }); return; }
       if (ev === 'hello' && invited[m.id] && !guests.find(g => g.id === m.id) && guests.length < size - 1) {
         guests.push({ id: m.id, name: String(m.name).slice(0, 16) }); delete invited[m.id];
-        if (G) { const s = seats.findIndex((x, i) => i > 0 && x.kind === 'cpu' && (size === 4 ? [2, 1, 3] : [1]).includes(i)); if (s >= 0) seats[s] = { kind: 'remote', id: m.id, name: String(m.name).slice(0, 16) }; } // late: takes a computer's seat
+        if (G) { const s = seats.findIndex((x, i) => i > 0 && x.kind === 'cpu' && (size === 4 ? [2, 1, 3] : [1]).includes(i)); if (s >= 0) seats[s] = { kind: 'remote', id: m.id, name: String(m.name).slice(0, 16) }; }
         else placeGuests();
         toast = f(T.joined, m.name); toastT = 3; room.broadcast('seats', { line: seatsLine(), host: ME.name }); if (G) publish(); else phone();
-        if (WITH && HOST && m.id === WITH && mode === 'lobby') setTimeout(startOnline, 600); // a friend you pinged: start straight away
+        if (WITH && HOST && m.id === WITH && mode === 'lobby') setTimeout(startOnline, 600);
       }
       if (ev === 'act' && G) { const s = seats.findIndex(x => x.kind === 'remote' && x.id === m.from); if (s >= 0) humanAct(s, m.m); }
       if (ev === 'bye') guestGone(m.from, true);
@@ -219,9 +218,7 @@ function openLobby() {
   room.rid = rid; room.track({ name: ME.name });
   phone();
 }
-// relay: broadcasts carry the sender in m.from (added below)
 function placeGuests() {
-  // seat order: in 4 players the first guest is your partner (seat 2), then opponents
   const order = size === 4 ? [2, 1, 3] : [1];
   seats = Array.from({ length: size }, (_, i) => i === 0 ? { kind: 'me', id: ME.id, name: ME.name } : { kind: 'cpu', name: T.cpu });
   guests.forEach((g, k) => { if (order[k] != null) seats[order[k]] = { kind: 'remote', id: g.id, name: g.name }; });
@@ -257,7 +254,7 @@ function joinRoom(inv) {
   });
   room.track({ name: ME.name });
   gotSeats = false; clearTimeout(joinTimer);
-  joinTimer = setTimeout(() => { if (room && !gotSeats && !V) { toast = T.hostLeft; toastT = 6; closeRoom(); mode = 'menu'; phone(); } }, 15000); // the table is gone
+  joinTimer = setTimeout(() => { if (room && !gotSeats && !V) { toast = T.hostLeft; toastT = 6; closeRoom(); mode = 'menu'; phone(); } }, 15000);
   phone();
 }
 let gotSeats = false;
@@ -270,7 +267,6 @@ function closeRoom() {
   lobby && lobby.track({ name: ME.name, status: 'free', v: 1 });
 }
 window.onLaybyExit = () => { try { closeRoom(); } catch (_) {} };
-// every room message carries who sent it
 (function () { const orig = NET.channel.bind(NET); NET.channel = (name, key, h) => { const ch = orig(name, key, Object.assign({}, h, { onBroadcast(ev, m) { h.onBroadcast && h.onBroadcast(ev, m); } })); const b = ch.broadcast.bind(ch); ch.broadcast = (ev, m) => b(ev, Object.assign({ from: ME.id }, m)); return ch; }; })();
 ensureLobby();
 if (WITH) { size = 2; if (HOST) openLobby(); else mode = 'menu'; }
@@ -279,83 +275,176 @@ phone();
 // ---------- drawing (car) ----------
 function cardFace(x, y, w, h, c, opt = {}) {
   ctx.save();
-  ctx.fillStyle = opt.back ? '#24407a' : '#fbf8f1'; ctx.strokeStyle = opt.gold ? '#ffd23f' : 'rgba(0,0,0,.35)'; ctx.lineWidth = opt.gold ? Math.max(2, w * 0.06) : 1;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.12); ctx.fill(); ctx.stroke();
-  if (opt.back) { ctx.strokeStyle = '#c9d6f5'; ctx.lineWidth = Math.max(1, w * 0.04); ctx.beginPath(); ctx.roundRect(x + w * 0.12, y + h * 0.1, w * 0.76, h * 0.8, w * 0.08); ctx.stroke(); ctx.restore(); return; }
+  ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = Math.max(4, w * 0.16); ctx.shadowOffsetY = Math.max(2, w * 0.06);
+  if (opt.back) {
+    const bg2 = ctx.createLinearGradient(x, y, x + w, y + h); bg2.addColorStop(0, '#2a4d96'); bg2.addColorStop(1, '#162c5e');
+    ctx.fillStyle = bg2; ctx.strokeStyle = '#d6e3ff'; ctx.lineWidth = Math.max(1.2, w * 0.035);
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.13); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
+    ctx.strokeStyle = 'rgba(205, 222, 255, 0.55)'; ctx.lineWidth = Math.max(1, w * 0.03);
+    ctx.beginPath(); ctx.roundRect(x + w * 0.12, y + h * 0.1, w * 0.76, h * 0.8, w * 0.08); ctx.stroke();
+    ctx.restore(); return;
+  }
+  const cg = ctx.createLinearGradient(x, y, x + w, y + h); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#f0eadc');
+  ctx.fillStyle = cg; ctx.strokeStyle = opt.gold ? '#ffd23f' : 'rgba(20, 28, 40, 0.38)'; ctx.lineWidth = opt.gold ? Math.max(2.5, w * 0.07) : 1.2;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, w * 0.13); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.stroke();
   if (c.s === 4) { ctx.font = `${w * 0.62}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🃏', x + w / 2, y + h / 2); ctx.restore(); return; }
   ctx.fillStyle = c.r === 2 ? '#7b2cbf' : RED[c.s];
-  ctx.font = `bold ${w * 0.42}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillText(BR.RANKS[c.r], x + w * 0.1, y + h * 0.06);
+  ctx.font = `900 ${w * 0.42}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(BR.RANKS[c.r], x + w * 0.1, y + h * 0.07);
   ctx.font = `${w * 0.42}px system-ui`; ctx.fillText(BR.SUITS[c.s], x + w * 0.1, y + h * 0.46);
   ctx.restore();
 }
 function drawMelds(list, x0, y0, wmax, hmax, cw) {
-  // melds left to right, wrapping; each a fan of cards
-  const ch = cw * 1.4, step = cw * 0.42; let x = x0, y = y0;
+  const ch = cw * 1.4, step = cw * 0.44; let x = x0, y = y0;
   for (const m of list) {
     const mw = cw + step * (m.cards.length - 1);
-    if (x + mw > x0 + wmax && x > x0) { x = x0; y += ch * 1.12; }
+    if (x + mw > x0 + wmax && x > x0) { x = x0; y += ch * 1.24; }
     if (y + ch > y0 + hmax) break;
     const bur = m.cards.length >= 7;
     m.cards.forEach((c, i) => cardFace(x + i * step, y, cw, ch, c, { gold: bur && i === m.cards.length - 1 }));
-    if (bur) txt((m.clean ? '★ ' : '☆ ') + T.burraco, x + mw / 2, y - cw * 0.12, cw * 0.32, m.clean ? '#ffd23f' : '#ffb347', 'center', false);
-    x += mw + cw * 0.5;
+    if (bur) {
+      const rw = Math.max(mw * 0.72, cw * 1.9), rh = cw * 0.4;
+      ctx.fillStyle = m.clean ? '#ffd23f' : '#ff9f43';
+      ctx.beginPath(); ctx.roundRect(x + mw / 2 - rw / 2, y - rh * 0.72, rw, rh, rh / 2); ctx.fill();
+      txt((m.clean ? '★ ' : '☆ ') + T.burraco, x + mw / 2, y - rh * 0.22, cw * 0.26, '#141826', 'center', false);
+    }
+    x += mw + cw * 0.52;
   }
 }
 loop(dt => {
   if (msgT > 0) msgT -= dt; if (toastT > 0) toastT -= dt; if (errT > 0) { errT -= dt; if (errT <= 0) { err = ''; phone(); } }
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); g.addColorStop(0, '#1f6e3e'); g.addColorStop(1, '#0a2a17');
+  const u = U(), pad = u * 1.8;
+  // rich baize green velvet table
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.08, W * 0.5, H * 0.5, W * 0.72);
+  g.addColorStop(0, '#1f7a44'); g.addColorStop(0.6, '#114d2a'); g.addColorStop(1, '#072213');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const u = U();
+  ctx.strokeStyle = '#381f11'; ctx.lineWidth = pad * 1.6; ctx.strokeRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(232, 194, 122, 0.3)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, u * 2.4); ctx.stroke();
+
   if (mode !== 'play' || !V) {
-    txt('🃏 ' + T.title, W / 2, u * 10, u * 7, '#ffe9a8');
-    const lines = mode === 'lobby' ? [T.lobby, seatsLine(), ...players.slice(0, 5).map(p => (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name)] : mode === 'room' ? [f(T.waitHost, hostName), seatsLineGuest] : mode === 'invite' ? ['🃏 ' + invite.fromName + ' ' + T.invites] : [T.how];
-    lines.forEach((l, i) => txt(l, W / 2, u * 24 + i * u * 7, u * (i ? 3.6 : 4.4), i ? '#fff' : '#ffd23f', 'center', false));
-    txt('📱 ' + T.hand, W / 2, H - u * 6, u * 3.4, '#9fd8b4', 'center', false);
-    if (toastT > 0) txt(toast, W / 2, H * 0.86, u * 3.4, '#ffd23f');
+    txt('🃏  ' + T.title.toUpperCase(), W / 2, u * 11, u * 6.8, '#ffe9a8');
+    // glass center showcase card
+    const cw2 = Math.min(W * 0.74, u * 98), ch2 = H * 0.54, cx0 = (W - cw2) / 2, cy0 = u * 21;
+    ctx.fillStyle = 'rgba(6, 24, 14, 0.82)'; ctx.strokeStyle = mode === 'invite' ? '#ffd23f' : 'rgba(232, 194, 122, 0.32)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw2, ch2, u * 3); ctx.fill(); ctx.stroke();
+
+    if (mode === 'menu') {
+      txt(T.how, W / 2, cy0 + u * 8, u * 4.2, '#ffd23f', 'center', false);
+      const opts = [T.cpu2, T.cpu4, T.on2, T.on4], rh = Math.min(u * 8.2, (ch2 - u * 15) / 4);
+      opts.forEach((lbl, i) => {
+        const ry = cy0 + u * 13.5 + i * rh;
+        ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(cx0 + u * 4, ry + 3, cw2 - u * 8, rh - 6, u * 1.8); ctx.fill();
+        txt(lbl, W / 2, ry + rh / 2, Math.min(u * 3.1, cw2 * 0.045), '#eef8f1', 'center', false);
+      });
+    } else {
+      const lines = mode === 'lobby' ? [T.lobby, seatsLine(), ...players.slice(0, 5).map(p => (invited[p.id] ? '✉️ ' : p.busy ? '⏳ ' : '🟢 ') + p.name)] : mode === 'room' ? [f(T.waitHost, hostName), seatsLineGuest] : ['🃏 ' + invite.fromName + ' ' + T.invites];
+      lines.forEach((l, i) => txt(l, W / 2, cy0 + u * 9 + i * u * 7.2, u * (i ? 3.4 : 4.2), i ? '#ffffff' : '#ffd23f', 'center', false));
+    }
+
+    const bw = Math.min(W * 0.78, u * 86), bh = u * 6.4;
+    ctx.fillStyle = 'rgba(5, 20, 11, 0.88)'; ctx.beginPath(); ctx.roundRect(W / 2 - bw / 2, H - u * 10, bw, bh, bh / 2); ctx.fill();
+    txt('📱  ' + T.hand, W / 2, H - u * 10 + bh / 2, u * 3.1, '#9fd8b4', 'center', false);
+    if (toastT > 0) txt(toast, W / 2, H * 0.82, u * 3.4, '#ffd23f');
     return;
   }
-  const cw = Math.min(W * 0.034, H * 0.075);
-  // left column: deck, pozzetti, pile
-  const lx = W * 0.02, ly = H * 0.16, bw = cw * 1.5, bh = bw * 1.4;
-  cardFace(lx, ly, bw, bh, null, { back: true }); txt(T.deck + ' ' + V.deck, lx + bw / 2, ly + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
-  for (let k = 0; k < 2; k++) { const px = lx + bw * 1.25 + k * bw * 0.55; ctx.globalAlpha = k < V.pozz ? 1 : 0.18; cardFace(px, ly + bh * 0.15, bw * 0.5, bh * 0.7, null, { back: true }); ctx.globalAlpha = 1; }
-  txt(T.pozz, lx + bw * 1.8, ly + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
-  const py = ly + bh + u * 9;
-  V.pile.forEach((c, i) => cardFace(lx + i * bw * 0.28, py, bw, bh, c));
-  txt(T.pile + ' ' + V.pileCount, lx + bw, py + bh + u * 3, u * 2.4, '#e8f5e9', 'center', false);
-  // players around: counts
+
+  // ---- active gameplay table
+  const cw = Math.min(W * 0.036, H * 0.075);
+  const botH = u * 8.2, topH = u * 8.4;
+
+  // left supply tray (Deck, Pozzetti, Pile)
+  const leftW = Math.max(cw * 4.5, W * 0.19), trayX = pad + u * 1.4, trayY = topH + u * 1.2, trayH = H - topH - botH - u * 2.4;
+  ctx.fillStyle = 'rgba(5, 22, 12, 0.52)'; ctx.strokeStyle = 'rgba(232, 194, 122, 0.22)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(trayX, trayY, leftW, trayH, u * 2.2); ctx.fill(); ctx.stroke();
+
+  const bw = Math.min(cw * 1.45, leftW * 0.36), bh = bw * 1.4;
+  const lx = trayX + u * 2, ly = trayY + u * 3;
+  cardFace(lx, ly, bw, bh, null, { back: true });
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.roundRect(lx + bw * 0.15, ly + bh * 0.34, bw * 0.7, bh * 0.32, bh * 0.12); ctx.fill();
+  txt(String(V.deck), lx + bw / 2, ly + bh / 2, bw * 0.36, '#fff', 'center', false);
+  txt(T.deck, lx + bw / 2, ly + bh + u * 2.8, u * 2.2, '#d4f0dd', 'center', false);
+
+  const px0 = lx + bw + u * 2.4;
+  for (let k = 0; k < 2; k++) {
+    ctx.globalAlpha = k < V.pozz ? 1 : 0.16;
+    cardFace(px0 + k * bw * 0.56, ly + bh * 0.14, bw * 0.52, bh * 0.72, null, { back: true });
+    ctx.globalAlpha = 1;
+  }
+  txt(T.pozz, px0 + bw * 0.52, ly + bh + u * 2.8, u * 2.2, '#d4f0dd', 'center', false);
+
+  const py = ly + bh + u * 8.5;
+  const maxPileShow = Math.min(V.pile.length, 4);
+  V.pile.slice(-maxPileShow).forEach((c, i) => cardFace(lx + i * bw * 0.32, py, bw, bh, c));
+  txt(T.pile + '  ' + V.pileCount, trayX + leftW / 2, py + bh + u * 3, u * 2.4, '#ffe9a8', 'center', false);
+
+  // top bar: opponent badges
   const others = V.counts.map((n, s) => ({ s, n })).filter(o => o.s !== V.seat);
+  const mx = trayX + leftW + u * 2.4, mw = W - mx - pad - u * 1.4;
   others.forEach((o, i) => {
-    const lbl = (V.size === 4 && o.s % 2 === V.team && V.kinds[o.s] !== 'cpu' ? '🤝 ' : '') + seatLabel(o.s) + ' · ' + o.n + (V.turn === o.s ? '  ◀' : '');
-    txt(lbl, W * 0.62 + (i - (others.length - 1) / 2) * W * 0.22, u * 4, u * 2.8, V.turn === o.s ? '#ffd23f' : '#cfe8d6', 'center', false);
+    const active = V.turn === o.s;
+    const ow = Math.min(mw / Math.max(1, others.length) - u * 2, u * 34), oh = u * 5.6;
+    const ox = mx + mw / 2 + (i - (others.length - 1) / 2) * (ow + u * 2.4) - ow / 2, oy = pad + u * 1.2;
+    ctx.fillStyle = active ? 'rgba(255, 210, 63, 0.22)' : 'rgba(5, 22, 12, 0.72)';
+    ctx.strokeStyle = active ? '#ffd23f' : 'rgba(255,255,255,0.16)'; ctx.lineWidth = active ? 2 : 1.2;
+    ctx.beginPath(); ctx.roundRect(ox, oy, ow, oh, oh / 2); ctx.fill(); ctx.stroke();
+    const lbl = (V.size === 4 && o.s % 2 === V.team && V.kinds[o.s] !== 'cpu' ? '🤝 ' : '') + seatLabel(o.s) + '  ·  ' + o.n;
+    txt(lbl, ox + ow / 2, oy + oh / 2, Math.min(u * 2.6, ow * 0.11), active ? '#ffd23f' : '#d6f0de', 'center', false);
   });
-  // melds: theirs on top, ours below
-  const mx = W * 0.2, mw = W * 0.78;
+
+  // right meld zones (THEM top tray, US bottom tray)
   const them = 1 - V.team;
-  txt(teamLabel(them) + ' · ' + V.totals[them] + (V.pozzTaken[them] ? '  · ' + T.pozzTaken : ''), mx, u * 9, u * 2.4, '#ffcdd2', 'left', false);
-  drawMelds(V.melds[them] || [], mx, u * 14, mw, H * 0.33, cw);
-  txt(teamLabel(V.team) + ' · ' + V.totals[V.team] + (V.pozzTaken[V.team] ? '  · ' + T.pozzTaken : '') + (V.canClose ? '  · ✓ ' + T.close : ''), mx, H * 0.5, u * 2.4, '#c8e6c9', 'left', false);
-  drawMelds(V.melds[V.team] || [], mx, H * 0.5 + u * 5, mw, H * 0.36, cw);
-  // bottom line
+  const halfH = (trayH - u * 2) / 2;
+  const drawZone = (zy, teamIdx, isUs) => {
+    ctx.fillStyle = isUs ? 'rgba(8, 36, 20, 0.56)' : 'rgba(26, 16, 18, 0.42)';
+    ctx.strokeStyle = isUs ? 'rgba(130, 235, 160, 0.28)' : 'rgba(255, 180, 180, 0.24)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(mx, zy, mw, halfH, u * 2.2); ctx.fill(); ctx.stroke();
+    const hdr = teamLabel(teamIdx) + '  ·  ' + V.totals[teamIdx] + ' / ' + TARGET + (V.pozzTaken[teamIdx] ? '  ·  ' + T.pozzTaken : '') + (isUs && V.canClose ? '  ·  ✓ ' + T.close : '');
+    txt(hdr, mx + u * 2.4, zy + u * 2.7, u * 2.4, isUs ? '#a8f0bc' : '#ffc2c7', 'left', false);
+    drawMelds(V.melds[teamIdx] || [], mx + u * 2.4, zy + u * 8.2, mw - u * 4.8, halfH - u * 9.4, cw);
+  };
+  drawZone(trayY, them, false);
+  drawZone(trayY + halfH + u * 2, V.team, true);
+
+  // bottom status dock
   const myTurn = V.turn === V.seat;
   const line = err && errT > 0 ? err : msgT > 0 && msg ? msg : myTurn ? (V.phase === 'draw' ? T.yourTurnDraw : T.yourTurnPlay) : f(T.waitFor, seatLabel(V.turn));
-  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, H - u * 7, W, u * 7);
-  txt(line, W / 2, H - u * 2.6, u * 2.8, err && errT > 0 ? '#ff8a80' : myTurn ? '#ffd23f' : '#fff', 'center', false);
-  txt('📱 ' + V.hand.length, W * 0.97, H - u * 2.6, u * 2.8, '#9fd8b4', 'right', false);
+  ctx.fillStyle = 'rgba(4, 15, 9, 0.9)'; ctx.fillRect(0, H - botH, W, botH);
+  ctx.fillStyle = myTurn ? '#ffd23f' : 'rgba(255,255,255,0.16)'; ctx.fillRect(0, H - botH, W, 2);
+  ctx.font = `700 ${u * 2.8}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = err && errT > 0 ? '#ff8a80' : myTurn ? '#ffd23f' : '#eef8f1';
+  ctx.fillText(line, pad + u * 2, H - botH / 2, W - u * 22);
+  // hand count pill on bottom right
+  ctx.fillStyle = 'rgba(159, 216, 180, 0.16)'; ctx.beginPath(); ctx.roundRect(W - u * 16.5, H - botH + u * 1.4, u * 14, botH - u * 2.8, u * 2.6); ctx.fill();
+  txt('📱 ' + V.hand.length, W - u * 9.5, H - botH / 2, u * 2.8, '#9fd8b4', 'center', false);
+
+  // hand over / match over scorecard modal
   if (V.over) {
-    ctx.fillStyle = 'rgba(6,24,14,.96)'; ctx.beginPath(); ctx.roundRect(W * 0.18, H * 0.14, W * 0.64, H * 0.7, U() * 2); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(3, 14, 8, 0.76)'; ctx.fillRect(0, 0, W, H);
+    const mw2 = Math.min(W * 0.72, u * 98), mh2 = Math.min(H * 0.76, u * 74), mx2 = (W - mw2) / 2, my2 = (H - mh2) / 2;
+    ctx.fillStyle = 'rgba(9, 32, 19, 0.97)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(mx2, my2, mw2, mh2, u * 3.2); ctx.fill(); ctx.stroke();
     const sc = V.over.scores;
-    txt(V.matchOver ? (V.totals[V.team] > V.totals[them] ? T.youWin : f(T.winner, teamLabel(them))) : (V.over.closedBy != null ? f(T.closed, seatLabel(V.over.closedBy)) : T.deckOut), W / 2, H * 0.25, u * 4.4, '#ffd23f');
+    const title = V.matchOver ? (V.totals[V.team] > V.totals[them] ? T.youWin : f(T.winner, teamLabel(them))) : (V.over.closedBy != null ? f(T.closed, seatLabel(V.over.closedBy)) : T.deckOut);
+    txt(title, W / 2, my2 + u * 7, Math.min(u * 4.4, mw2 * 0.06), '#ffd23f');
     const cols = [T.melds, T.burraco, T.close, T.inHand, T.noPozz, T.total];
     const keys = ['melds', 'bonus', 'close', 'inHand', 'noPozz', 'total'];
-    cols.forEach((c, i) => txt(c, W * 0.3, H * 0.34 + i * u * 4.6, u * 2.6, '#cfe8d6', 'left', false));
-    [V.team, them].forEach((t, k) => {
-      txt(teamLabel(t), W * (0.56 + k * 0.14), H * 0.3, u * 2.8, k ? '#ffcdd2' : '#c8e6c9', 'center', false);
-      keys.forEach((key, i) => txt(String(sc[t][key]), W * (0.56 + k * 0.14), H * 0.34 + i * u * 4.6, u * (key === 'total' ? 3.2 : 2.6), '#fff', 'center', false));
-      txt('= ' + V.totals[t] + ' / ' + TARGET, W * (0.56 + k * 0.14), H * 0.34 + 6 * u * 4.6, u * 2.8, '#ffd23f', 'center', false);
+    const rowY0 = my2 + u * 19, rh = (mh2 - u * 31) / 6;
+    [V.team, them].forEach((t, k) => txt(teamLabel(t), mx2 + mw2 * (0.58 + k * 0.24), my2 + u * 14, u * 3.1, k ? '#ffc2c7' : '#a8f0bc', 'center', false));
+    cols.forEach((c, i) => {
+      const y = rowY0 + i * rh;
+      if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.beginPath(); ctx.roundRect(mx2 + u * 3, y - rh * 0.45, mw2 - u * 6, rh * 0.9, u * 1); ctx.fill(); }
+      txt(c, mx2 + u * 6, y, u * 2.7, i === 5 ? '#ffd23f' : '#cfe8d6', 'left', false);
+      [V.team, them].forEach((t, k) => txt(String(sc[t][keys[i]]), mx2 + mw2 * (0.58 + k * 0.24), y, u * (i === 5 ? 3.2 : 2.7), i === 5 ? '#ffd23f' : '#ffffff', 'center', false));
     });
+    const totY = my2 + mh2 - u * 6.5;
+    ctx.fillStyle = 'rgba(255,210,63,0.14)'; ctx.beginPath(); ctx.roundRect(mx2 + u * 3, totY - u * 3.4, mw2 - u * 6, u * 6.8, u * 1.6); ctx.fill();
+    txt(T.total.toUpperCase(), mx2 + u * 6, totY, u * 2.9, '#ffd23f', 'left', false);
+    [V.team, them].forEach((t, k) => txt(V.totals[t] + ' / ' + TARGET, mx2 + mw2 * (0.58 + k * 0.24), totY, u * 3.0, '#ffd23f', 'center', false));
   }
-  if (toastT > 0 && !V.over) txt(toast, W / 2, H * 0.45, u * 3.4, '#ffd23f');
+  if (toastT > 0 && !V.over) {
+    ctx.fillStyle = 'rgba(255,210,63,0.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - u * 32, H * 0.46 - u * 3.2, u * 64, u * 6.4, u * 3.2); ctx.fill();
+    txt(toast, W / 2, H * 0.46, u * 3.1, '#082012', 'center', false);
+  }
 });
 </script></body></html>

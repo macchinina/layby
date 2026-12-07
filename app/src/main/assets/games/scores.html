@@ -18,7 +18,7 @@ const T = TX[L.lang] || TX.en, GAMES = ['snake', 'racer'];
 let gi = 0, pi = 1, rows = null, err = false, last = { x: 0, y: 0 }, cache = {};
 function since(p) {
   const d = new Date(); d.setHours(0, 0, 0, 0);
-  if (p === 1) d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
+  if (p === 1) d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   if (p === 2) d.setDate(1);
   if (p === 3) { d.setMonth(0); d.setDate(1); }
   return d.toISOString();
@@ -37,29 +37,60 @@ L.input = (x, y, a, b) => {
   last = { x, y };
 };
 loop(dt => {
-  const g = ctx; g.fillStyle = '#0b0d1a'; g.fillRect(0, 0, W, H);
-  const u = Math.min(W / 100, H / 60);
-  txt('🏆 ' + T.title, W / 2, u * 7, u * 5, '#ffd54f');
-  // game tabs and period tabs
-  GAMES.forEach((k, i) => { const x = W / 2 + (i - 0.5) * u * 34, on = i === gi;
-    g.fillStyle = on ? '#2a6df4' : '#1b1f33'; g.beginPath(); g.roundRect(x - u * 16, u * 10, u * 32, u * 6, u * 3); g.fill();
-    txt(T.games[i], x, u * 14.3, u * 2.8, on ? '#fff' : '#9aa0b8'); });
-  T.periods.forEach((p, i) => { const x = W / 2 + (i - 1.5) * u * 22, on = i === pi;
-    g.fillStyle = on ? '#ffd54f' : '#1b1f33'; g.beginPath(); g.roundRect(x - u * 10.5, u * 18, u * 21, u * 5, u * 2.5); g.fill();
-    txt(p, x, u * 21.5, u * 2.3, on ? '#1b1f33' : '#9aa0b8'); });
-  const top = u * 27, rh = u * 3.6, colW = Math.min(W * 0.8, u * 90), X = (W - colW) / 2;
-  if (!rows) txt(err ? T.offline : T.loading, W / 2, top + u * 8, u * 3, '#9aa0b8');
-  else if (!rows.length) txt(T.empty, W / 2, top + u * 8, u * 3, '#9aa0b8');
-  else rows.forEach((r, i) => {
-    const y = top + i * rh, mine = (r.player || '').toUpperCase() === me;
-    if (mine) { g.fillStyle = 'rgba(42,109,244,.35)'; g.fillRect(X - u, y - rh * 0.72, colW + u * 2, rh * 0.95); }
-    const medal = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
-    txt(medal, X + u * 3, y, u * 2.6, '#ffd54f');
-    txt(r.name, X + u * 8, y, u * 2.6, mine ? '#fff' : '#dfe3f5', 'left');
-    txt(r.score + ' ' + T.unit[gi], X + colW, y, u * 2.6, '#9dffbf', 'right');
+  const g = ctx, u = U();
+  const bgG = g.createRadialGradient(W / 2, H * 0.18, H * 0.05, W / 2, H * 0.5, W * 0.72);
+  bgG.addColorStop(0, '#182145'); bgG.addColorStop(0.55, '#0c1126'); bgG.addColorStop(1, '#060814');
+  g.fillStyle = bgG; g.fillRect(0, 0, W, H);
+
+  // header
+  txt('🏆  ' + T.title, W / 2, u * 7.2, u * 5.6, '#ffd54f');
+
+  // game tabs
+  const gw = Math.min(W * 0.36, u * 36), gh = u * 6.2, gy = u * 12.2;
+  GAMES.forEach((k, i) => {
+    const x = W / 2 + (i - 0.5) * (gw + u * 3), on = i === gi;
+    g.fillStyle = on ? '#2a6df4' : 'rgba(255,255,255,0.07)';
+    g.strokeStyle = on ? '#7ab2ff' : 'rgba(255,255,255,0.14)'; g.lineWidth = on ? 2.5 : 1.5;
+    g.beginPath(); g.roundRect(x - gw / 2, gy, gw, gh, gh / 2); g.fill(); g.stroke();
+    txt(T.games[i], x, gy + gh / 2, Math.min(u * 3.1, gw * 0.14), on ? '#ffffff' : '#9aa6c4', 'center', false);
   });
+
+  // period tabs
+  const pw = Math.min((W * 0.88 - u * 6) / 4, u * 24), ph = u * 5.2, py = u * 20.5;
+  T.periods.forEach((p, i) => {
+    const x = W / 2 + (i - 1.5) * (pw + u * 1.8), on = i === pi;
+    g.fillStyle = on ? '#ffd54f' : 'rgba(255,255,255,0.06)';
+    g.beginPath(); g.roundRect(x - pw / 2, py, pw, ph, ph / 2); g.fill();
+    txt(p, x, py + ph / 2, Math.min(u * 2.4, pw * 0.14), on ? '#12182b' : '#9aa6c4', 'center', false);
+  });
+
+  // glass leaderboard panel
+  const colW = Math.min(W * 0.86, u * 108), X = (W - colW) / 2, topY = u * 28, botDock = u * 12.5;
+  const panelH = H - topY - botDock;
+  g.fillStyle = 'rgba(12, 18, 38, 0.84)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(X, topY, colW, panelH, u * 2.8); g.fill(); g.stroke();
+
+  if (!rows) txt(err ? T.offline : T.loading, W / 2, topY + panelH * 0.48, u * 3.4, err ? '#ff8a80' : '#9aa6c4', 'center', false);
+  else if (!rows.length) txt(T.empty, W / 2, topY + panelH * 0.48, u * 3.4, '#b8c4de', 'center', false);
+  else {
+    const maxRows = Math.min(10, rows.length), rh = (panelH - u * 3) / Math.max(5, maxRows);
+    rows.slice(0, maxRows).forEach((r, i) => {
+      const ry = topY + u * 1.5 + i * rh, cy = ry + rh / 2, mine = (r.player || '').toUpperCase() === me;
+      if (mine) { g.fillStyle = 'rgba(42, 109, 244, 0.35)'; g.strokeStyle = '#60a5fa'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(X + u * 1.4, ry + 2, colW - u * 2.8, rh - 4, u * 1.4); g.fill(); g.stroke(); }
+      else if (i % 2 === 0) { g.fillStyle = 'rgba(255,255,255,0.035)'; g.beginPath(); g.roundRect(X + u * 1.4, ry + 2, colW - u * 2.8, rh - 4, u * 1.4); g.fill(); }
+      const fs = Math.min(rh * 0.56, u * 3.0);
+      const medal = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+      txt(medal, X + u * 5.2, cy, fs, i < 3 ? '#ffd54f' : '#8d9cb8', 'center', false);
+      txt(r.name, X + u * 10.5, cy, fs, mine ? '#ffffff' : '#e2e8f8', 'left', false);
+      txt(r.score + ' ' + T.unit[gi], X + colW - u * 3.2, cy, fs, i === 0 ? '#ffd54f' : '#6bffa2', 'right', false);
+    });
+  }
+
+  // footer dock
   const best = L.best(GAMES[gi], 0);
-  txt(T.you + ': ' + best + ' ' + T.unit[gi], W / 2, H - u * 6, u * 2.4, '#9aa0b8');
-  txt(T.hint, W / 2, H - u * 2.5, u * 2, '#5d6380');
+  g.fillStyle = 'rgba(6, 9, 22, 0.85)'; g.fillRect(0, H - u * 10.5, W, u * 10.5);
+  g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(0, H - u * 10.5, W, 1.5);
+  txt('★  ' + T.you + ':  ' + best + ' ' + T.unit[gi], W / 2, H - u * 6.8, u * 2.8, '#ffd54f', 'center', false);
+  txt(T.hint, W / 2, H - u * 2.8, u * 2.3, '#8b97b5', 'center', false);
 });
 </script></body></html>

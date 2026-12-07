@@ -1,18 +1,24 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
 // Four in a row vs the computer. Stick/D-pad left-right to choose a column, A to drop.
 const COLS = 7, ROWS = 6;
-let board, col = 3, turn, over, msg, cpuAt = 0, drops = [];
-function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); turn = 1; over = false; msg = ''; drops = []; L.clear('fourrow'); }
-(function resume() { const g = L.load('fourrow'); if (g && g.board) { board = g.board; turn = g.turn || 1; col = g.col || 3; over = false; drops = []; msg = L.resumed(); setTimeout(() => { if (msg === L.resumed()) msg = ''; }, 4000); } else reset(); })();
+let board, col = 3, turn, over, msg, cpuAt = 0, drops = [], winCells = [], animT = 0;
+function reset() { board = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); turn = 1; over = false; msg = ''; drops = []; winCells = []; L.clear('fourrow'); }
+(function resume() { const g = L.load('fourrow'); if (g && g.board) { board = g.board; turn = g.turn || 1; col = g.col || 3; over = false; drops = []; winCells = []; msg = L.resumed(); setTimeout(() => { if (msg === L.resumed()) msg = ''; }, 4000); } else reset(); })();
 function rowFor(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
+function findWinLine(b) {
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = b[r][c]; if (!p) continue;
+    for (const [dr, dc] of dirs) { let k = 1; while (k < 4) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || b[rr][cc] !== p) break; k++; } if (k === 4) return [[r,c],[r+dr,c+dc],[r+dr*2,c+dc*2],[r+dr*3,c+dc*3]]; } }
+  return [];
+}
 function winner(b) {
   const dirs = [[0,1],[1,0],[1,1],[1,-1]];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = b[r][c]; if (!p) continue;
     for (const [dr, dc] of dirs) { let k = 1; while (k < 4) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || b[rr][cc] !== p) break; k++; } if (k === 4) return p; } }
   return b[0].every(v => v) ? 3 : 0;
 }
-function score(b) { // simple heuristic for the computer
-  let s = 0; const lines = [];
+function score(b) {
+  let s = 0;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
     const cells = []; for (let k = 0; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) break; cells.push(b[rr][cc]); }
     if (cells.length < 4) continue; const me = cells.filter(v => v === 2).length, you = cells.filter(v => v === 1).length;
@@ -28,19 +34,105 @@ function minimax(b, depth, alpha, beta, maxing) {
   let v = 1e9; for (const c of order) { const r = rowFor(b, c); if (r < 0) continue; b[r][c] = 1; v = Math.min(v, minimax(b, depth - 1, alpha, beta, true)); b[r][c] = 0; beta = Math.min(beta, v); if (alpha >= beta) break; } return v;
 }
 function drop(c, p) { const r = rowFor(board, c); if (r < 0) return false; board[r][c] = p; drops.push({ r, c, t: 0 }); beep(p === 1 ? 520 : 330, 70); L.rumble(30);
-  const w = winner(board); if (w) { over = true; msg = w === 1 ? L.t('win') : w === 2 ? L.t('cpuWins') : L.t('draw'); beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 200 : 80); } else turn = 3 - p;
+  const w = winner(board); if (w) { over = true; winCells = findWinLine(board); msg = w === 1 ? L.t('win') : w === 2 ? L.t('cpuWins') : L.t('draw'); beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 200 : 80); } else turn = 3 - p;
   if (over) L.clear('fourrow'); else L.save('fourrow', { board, turn, col });
   return true; }
+function drawDisc(cx, cy, rad, p, glowing) {
+  ctx.save();
+  if (glowing) { ctx.shadowColor = '#ffffff'; ctx.shadowBlur = rad * 0.7; }
+  const g = ctx.createRadialGradient(cx - rad * 0.28, cy - rad * 0.28, rad * 0.08, cx, cy, rad);
+  if (p === 1) { g.addColorStop(0, '#ff8fa3'); g.addColorStop(0.5, '#ff385c'); g.addColorStop(1, '#9e102c'); }
+  else { g.addColorStop(0, '#fff29c'); g.addColorStop(0.5, '#ffc928'); g.addColorStop(1, '#b57408'); }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.fill();
+  ctx.shadowBlur = 0;
+  // inner embossed token ring
+  ctx.strokeStyle = p === 1 ? 'rgba(120, 10, 32, 0.45)' : 'rgba(130, 80, 5, 0.45)'; ctx.lineWidth = Math.max(2, rad * 0.1);
+  ctx.beginPath(); ctx.arc(cx, cy, rad * 0.68, 0, 6.283); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.beginPath(); ctx.ellipse(cx - rad * 0.25, cy - rad * 0.3, rad * 0.28, rad * 0.15, -0.6, 0, 6.283); ctx.fill();
+  if (glowing) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, rad * 0.12); ctx.beginPath(); ctx.arc(cx, cy, rad * 0.96, 0, 6.283); ctx.stroke(); }
+  ctx.restore();
+}
 loop(dt => {
+  animT += dt;
+  drops.forEach(dr => dr.t = Math.min(1, dr.t + dt * 4.5));
+  drops = drops.filter(dr => dr.t < 1);
   const d = L.dir(); if (!over && turn === 1) { if (d === 'l') col = (col + COLS - 1) % COLS; if (d === 'r') col = (col + 1) % COLS; if (d) beep(700, 25); }
   if (L.tapA()) { if (over) reset(); else if (turn === 1) drop(col, 1); }
   if (!over && turn === 2) { cpuAt += dt; if (cpuAt > 0.5) { cpuAt = 0; let best = -1e9, bc = 3; for (const c of [3,2,4,1,5,0,6]) { const r = rowFor(board, c); if (r < 0) continue; board[r][c] = 2; const v = minimax(board, 4, -1e9, 1e9, false); board[r][c] = 0; if (v > best) { best = v; bc = c; } } drop(bc, 2); } }
-  bg();
-  const cell = Math.min(W / (COLS + 1), H / (ROWS + 2.2)), bw = cell * COLS, bh = cell * ROWS, x0 = (W - bw) / 2, y0 = (H - bh) / 2 + cell * 0.5;
-  ctx.fillStyle = '#1f3fa8'; ctx.beginPath(); ctx.roundRect(x0 - cell * 0.15, y0 - cell * 0.15, bw + cell * 0.3, bh + cell * 0.3, cell * 0.3); ctx.fill();
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = board[r][c];
-    ctx.fillStyle = p === 1 ? '#ff4d6d' : p === 2 ? '#ffd23f' : '#0b1020'; ctx.beginPath(); ctx.arc(x0 + (c + .5) * cell, y0 + (r + .5) * cell, cell * 0.4, 0, 7); ctx.fill(); }
-  if (!over && turn === 1) { ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = cell * 0.4; ctx.beginPath(); ctx.arc(x0 + (col + .5) * cell, y0 - cell * 0.75, cell * 0.38, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
-  txt(over ? msg + ' · ' + L.t('again') : msg ? msg : turn === 1 ? L.t('yourTurn') : L.t('thinking'), W / 2, H - cell * 0.45, cell * 0.38, over ? '#ffd23f' : '#cfe3ff');
+
+  // ---- ambient lounge backdrop
+  const bgG = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.1, W / 2, H * 0.5, W * 0.72);
+  bgG.addColorStop(0, '#131d3d'); bgG.addColorStop(0.6, '#090f24'); bgG.addColorStop(1, '#040712');
+  ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+
+  const u = U(), botH = Math.max(u * 9.5, H * 0.1);
+  const cell = Math.min((W - u * 10) / (COLS + 0.8), (H - botH - u * 4) / (ROWS + 1.55));
+  const bw = cell * COLS, bh = cell * ROWS;
+  const x0 = (W - bw) / 2, y0 = (H - botH - bh) / 2 + cell * 0.65;
+
+  // ---- side player badges (when room allows)
+  if (x0 > u * 17) {
+    const lx = x0 / 2, rx = W - x0 / 2, ly = y0 + bh * 0.45, pw = Math.min(x0 - u * 4, u * 24), ph = u * 24;
+    [[lx, L.t('you'), 1, !over && turn === 1], [rx, L.t('cpu'), 2, !over && turn === 2]].forEach(([cx, lbl, p, act]) => {
+      ctx.fillStyle = act ? 'rgba(28, 42, 84, 0.92)' : 'rgba(12, 18, 38, 0.78)';
+      ctx.strokeStyle = act ? (p === 1 ? '#ff4d6d' : '#ffd23f') : 'rgba(255,255,255,0.14)'; ctx.lineWidth = act ? 3 : 1.5;
+      ctx.beginPath(); ctx.roundRect(cx - pw / 2, ly - ph / 2, pw, ph, u * 2.8); ctx.fill(); ctx.stroke();
+      drawDisc(cx, ly - u * 3.2, u * 4.6, p, false);
+      txt(lbl, cx, ly + u * 6.2, Math.min(u * 3.6, pw * 0.2), act ? '#ffffff' : '#94a8cc', 'center', false);
+    });
+  }
+
+  // ---- board stand feet & 3D molded frame
+  ctx.fillStyle = '#0e1d52';
+  ctx.beginPath(); ctx.roundRect(x0 - cell * 0.36, y0 + bh - cell * 0.2, cell * 0.55, cell * 0.62, cell * 0.14); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x0 + bw - cell * 0.19, y0 + bh - cell * 0.2, cell * 0.55, cell * 0.62, cell * 0.14); ctx.fill();
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = cell * 0.5;
+  const bGrad = ctx.createLinearGradient(x0, y0, x0, y0 + bh);
+  bGrad.addColorStop(0, '#2a5be0'); bGrad.addColorStop(0.5, '#1b40b0'); bGrad.addColorStop(1, '#122b7d');
+  ctx.fillStyle = bGrad; ctx.beginPath(); ctx.roundRect(x0 - cell * 0.22, y0 - cell * 0.18, bw + cell * 0.44, bh + cell * 0.36, cell * 0.32); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#5c8cff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(x0 - cell * 0.22, y0 - cell * 0.18, bw + cell * 0.44, bh + cell * 0.36, cell * 0.32); ctx.stroke();
+
+  // active column highlight guide
+  if (!over && turn === 1) {
+    ctx.fillStyle = 'rgba(255, 77, 109, 0.14)';
+    ctx.beginPath(); ctx.roundRect(x0 + col * cell + cell * 0.04, y0 - cell * 0.06, cell * 0.92, bh + cell * 0.12, cell * 0.2); ctx.fill();
+  }
+
+  // ---- recessed board slots & tokens
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const cx = x0 + (c + 0.5) * cell, cy = y0 + (r + 0.5) * cell, rad = cell * 0.4;
+    // recessed hole with top inner shadow
+    ctx.fillStyle = '#070c1c'; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 175, 255, 0.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, rad, 0.2, Math.PI - 0.2); ctx.stroke();
+    const p = board[r][c];
+    if (p) {
+      const dr = drops.find(q => q.r === r && q.c === c);
+      const yOff = dr ? (1 - dr.t * dr.t) * (y0 - cell * 0.6 - cy) : 0;
+      const isWin = winCells.some(([wr, wc]) => wr === r && wc === c);
+      drawDisc(cx, cy + yOff, rad * 0.95, p, isWin && Math.sin(animT * 8) > -0.3);
+    }
+  }
+
+  // ---- hovering player disc above chosen column
+  if (!over && turn === 1) {
+    const bob = Math.sin(animT * 5) * cell * 0.06;
+    const sx = x0 + (col + 0.5) * cell, sy = y0 - cell * 0.72 + bob;
+    drawDisc(sx, sy, cell * 0.38, 1, false);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.moveTo(sx - cell * 0.12, y0 - cell * 0.28); ctx.lineTo(sx + cell * 0.12, y0 - cell * 0.28); ctx.lineTo(sx, y0 - cell * 0.14); ctx.fill();
+  }
+
+  // ---- bottom status dock
+  const barW = Math.min(W * 0.86, Math.max(bw + cell * 0.4, u * 74)), barH = Math.min(botH * 0.76, u * 7.6);
+  const barX = (W - barW) / 2, barY = H - barH - u * 1.6;
+  ctx.fillStyle = over ? 'rgba(30, 42, 86, 0.95)' : 'rgba(12, 18, 38, 0.88)';
+  ctx.strokeStyle = over ? '#ffd23f' : 'rgba(255,255,255,0.18)'; ctx.lineWidth = over ? 2.8 : 1.8;
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, barH / 2); ctx.fill(); ctx.stroke();
+  const statusStr = over ? msg + '  ·  ' + L.t('again') : msg ? msg : turn === 1 ? L.t('yourTurn') : L.t('thinking');
+  txt(statusStr, W / 2, barY + barH / 2, Math.min(barH * 0.48, u * 3.6), over ? '#ffd23f' : '#e2ecff', 'center', over);
 });
 </script></body></html>

@@ -1,25 +1,146 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
 // Snake. Stick/D-pad to turn, A to start again.
 let N, snake, dirx, diry, food, over, t, speed, score, best = L.best('snake', 0), queue = [];
-function reset() { N = 24; snake = [[8, 12], [7, 12], [6, 12]]; dirx = 1; diry = 0; over = false; t = 0; speed = 7; score = 0; queue = []; place(); }
+let sparks = [], animT = 0;
+function reset() { N = 24; snake = [[8, 12], [7, 12], [6, 12]]; dirx = 1; diry = 0; over = false; t = 0; speed = 7; score = 0; queue = []; sparks = []; place(); }
 function place() { do { food = [Math.random() * N | 0, Math.random() * Math.round(N * 0.6) | 0]; } while (snake.some(s => s[0] === food[0] && s[1] === food[1])); }
+function burst(gx, gy, col) { for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, v = 1.2 + Math.random() * 3.5; sparks.push({ x: gx + 0.5, y: gy + 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45 + Math.random() * 0.25, col }); } }
 reset();
 loop(dt => {
+  animT += dt;
   const d = L.dir(999); if (d) queue.push(d);
   if (over) { if (L.tapA()) reset(); } else {
     t += dt; if (t > 1 / speed) { t = 0;
       while (queue.length) { const q = queue.shift(); if (q === 'l' && dirx !== 1) { dirx = -1; diry = 0; break; } if (q === 'r' && dirx !== -1) { dirx = 1; diry = 0; break; } if (q === 'u' && diry !== 1) { dirx = 0; diry = -1; break; } if (q === 'd' && diry !== -1) { dirx = 0; diry = 1; break; } }
       const rows = Math.round(N * 0.6), h = [snake[0][0] + dirx, snake[0][1] + diry];
-      if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= rows || snake.some(s => s[0] === h[0] && s[1] === h[1])) { over = true; best = L.best('snake', score); beep(150, 400, 'sawtooth'); L.rumble(250); }
-      else { snake.unshift(h); if (h[0] === food[0] && h[1] === food[1]) { score++; speed = Math.min(18, speed + 0.4); beep(880, 60); L.rumble(25); place(); } else snake.pop(); }
+      if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= rows || snake.some(s => s[0] === h[0] && s[1] === h[1])) { over = true; best = L.best('snake', score); burst(snake[0][0], snake[0][1], '#ff5470'); beep(150, 400, 'sawtooth'); L.rumble(250); }
+      else { snake.unshift(h); if (h[0] === food[0] && h[1] === food[1]) { score++; speed = Math.min(18, speed + 0.4); burst(h[0], h[1], '#ff6b81'); beep(880, 60); L.rumble(25); place(); } else snake.pop(); }
     }
   }
-  bg('#050d08', '#0b1f14');
-  const rows = Math.round(N * 0.6), cs = Math.min(W / (N + 1), H / (rows + 2)), x0 = (W - cs * N) / 2, y0 = (H - cs * rows) / 2 + cs * 0.4;
-  ctx.strokeStyle = '#1d5c37'; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, cs * N, cs * rows);
-  ctx.fillStyle = '#ff5470'; ctx.shadowColor = '#ff5470'; ctx.shadowBlur = cs; ctx.beginPath(); ctx.arc(x0 + (food[0] + .5) * cs, y0 + (food[1] + .5) * cs, cs * 0.38, 0, 7); ctx.fill();
-  ctx.shadowColor = '#39ff7a'; snake.forEach((s, i) => { ctx.fillStyle = i ? '#2ed36a' : '#9dffbf'; ctx.fillRect(x0 + s[0] * cs + 1, y0 + s[1] * cs + 1, cs - 2, cs - 2); }); ctx.shadowBlur = 0;
-  txt(L.t('score') + ' ' + score + '   ' + L.t('best') + ' ' + Math.max(best, score), W / 2, y0 - cs * 0.7, cs * 0.8, '#9dffbf');
-  if (over) txt(L.t('gameOver') + ' · ' + L.t('again'), W / 2, H / 2, cs * 1.3, '#ffd23f');
+  for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  sparks = sparks.filter(p => p.life > 0);
+
+  // ---- background with subtle ambient emerald glow
+  const rg = ctx.createRadialGradient(W * 0.5, H * 0.52, H * 0.08, W * 0.5, H * 0.5, W * 0.72);
+  rg.addColorStop(0, '#0e291b'); rg.addColorStop(0.6, '#07170f'); rg.addColorStop(1, '#030a07');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+  const rows = Math.round(N * 0.6), u = U();
+  const topBarH = Math.max(u * 11, H * 0.11);
+  const availH = H - topBarH - u * 4, availW = W - u * 6;
+  const cs = Math.min(availW / N, availH / rows);
+  const bw = cs * N, bh = cs * rows;
+  const x0 = (W - bw) / 2, y0 = topBarH + (availH - bh) / 2;
+
+  // ---- top HUD bar
+  const barW = Math.min(W * 0.88, Math.max(bw, u * 72)), barX = (W - barW) / 2, barY = u * 2, barH = topBarH - u * 3.5;
+  ctx.fillStyle = 'rgba(10, 24, 17, 0.85)'; ctx.strokeStyle = 'rgba(57, 255, 122, 0.28)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, barH * 0.35); ctx.fill(); ctx.stroke();
+  const cy = barY + barH / 2, fs = Math.min(barH * 0.48, u * 3.8);
+  ctx.font = `900 ${fs}px system-ui, sans-serif`; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#39ff7a'; ctx.fillText('SNAKE', barX + barH * 0.55, cy);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#e8fff0'; ctx.fillText(L.t('score').toUpperCase() + '  ' + score, W / 2, cy);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffd23f'; ctx.fillText('★ ' + L.t('best').toUpperCase() + '  ' + Math.max(best, score), barX + barW - barH * 0.55, cy);
+
+  // ---- arena frame with depth & subtle checkerboard grid
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = u * 3.5;
+  ctx.fillStyle = '#07140d'; ctx.beginPath(); ctx.roundRect(x0 - 6, y0 - 6, bw + 12, bh + 12, cs * 0.38); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x0, y0, bw, bh, cs * 0.25); ctx.clip();
+  ctx.fillStyle = '#0a1c12'; ctx.fillRect(x0, y0, bw, bh);
+  ctx.fillStyle = 'rgba(57, 255, 122, 0.045)';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < N; c++) if ((r + c) % 2 === 0) ctx.fillRect(x0 + c * cs, y0 + r * cs, cs, cs);
+  ctx.restore();
+  ctx.strokeStyle = '#247545'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x0 - 1.5, y0 - 1.5, bw + 3, bh + 3, cs * 0.28); ctx.stroke();
+
+  // ---- pulsing ruby apple food
+  const fx = x0 + (food[0] + 0.5) * cs, fy = y0 + (food[1] + 0.5) * cs;
+  const pulse = 1 + Math.sin(animT * 6) * 0.08;
+  const fg = ctx.createRadialGradient(fx, fy, cs * 0.1, fx, fy, cs * 0.95 * pulse);
+  fg.addColorStop(0, 'rgba(255, 84, 112, 0.45)'); fg.addColorStop(1, 'rgba(255, 84, 112, 0)');
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, cs * 0.95 * pulse, 0, 6.283); ctx.fill();
+  const ag = ctx.createRadialGradient(fx - cs * 0.12, fy - cs * 0.12, cs * 0.06, fx, fy, cs * 0.42);
+  ag.addColorStop(0, '#ff9eb0'); ag.addColorStop(0.45, '#ff3d63'); ag.addColorStop(1, '#a81234');
+  ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(fx, fy, cs * 0.39 * pulse, 0, 6.283); ctx.fill();
+  // stem & leaf
+  ctx.fillStyle = '#6bff95'; ctx.beginPath(); ctx.ellipse(fx + cs * 0.12, fy - cs * 0.36, cs * 0.14, cs * 0.07, -0.5, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.beginPath(); ctx.ellipse(fx - cs * 0.13, fy - cs * 0.13, cs * 0.1, cs * 0.06, -0.6, 0, 6.283); ctx.fill();
+
+  // ---- sculpted smooth snake
+  const len = snake.length;
+  // subtle drop shadow under snake
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  for (let i = len - 1; i >= 0; i--) {
+    const s = snake[i], rad = cs * (0.44 - (i / Math.max(8, len)) * 0.1);
+    ctx.beginPath(); ctx.arc(x0 + (s[0] + 0.5) * cs, y0 + (s[1] + 0.5) * cs + cs * 0.08, rad, 0, 6.283); ctx.fill();
+  }
+  // connecting body & joints (tail to head)
+  for (let i = len - 1; i >= 0; i--) {
+    const s = snake[i], f = i / Math.max(1, len - 1);
+    const sx = x0 + (s[0] + 0.5) * cs, sy = y0 + (s[1] + 0.5) * cs;
+    const rad = i === 0 ? cs * 0.46 : cs * (0.43 - f * 0.11);
+    const gCol = i === 0 ? '#78ffaa' : `rgb(${Math.round(40 - f * 18)}, ${Math.round(225 - f * 75)}, ${Math.round(118 - f * 20)})`;
+    // bridge to previous segment so there are no awkward gaps
+    if (i > 0) {
+      const p = snake[i - 1], px = x0 + (p[0] + 0.5) * cs, py = y0 + (p[1] + 0.5) * cs;
+      ctx.strokeStyle = gCol; ctx.lineWidth = rad * 1.92; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(px, py); ctx.stroke();
+    }
+    ctx.fillStyle = gCol; ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.283); ctx.fill();
+    // dorsal glossy shine dot
+    if (i > 0 && i < len - 1) {
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(sx - rad * 0.22, sy - rad * 0.24, rad * 0.28, 0, 6.283); ctx.fill();
+    }
+  }
+  // snake head eyes + directional tongue
+  const hd = snake[0], hx = x0 + (hd[0] + 0.5) * cs, hy = y0 + (hd[1] + 0.5) * cs;
+  const distFood = Math.hypot(hd[0] - food[0], hd[1] - food[1]);
+  if (!over && (distFood < 4.5 || Math.sin(animT * 5) > 0.72)) {
+    const tx = hx + dirx * cs * 0.52, ty = hy + diry * cs * 0.52;
+    ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = Math.max(2, cs * 0.08); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx + dirx * cs * 0.38, hy + diry * cs * 0.38); ctx.lineTo(tx, ty);
+    ctx.lineTo(tx + (dirx - diry * 0.5) * cs * 0.16, ty + (diry + dirx * 0.5) * cs * 0.16);
+    ctx.moveTo(tx, ty); ctx.lineTo(tx + (dirx + diry * 0.5) * cs * 0.16, ty + (diry - dirx * 0.5) * cs * 0.16); ctx.stroke();
+  }
+  const ex = dirx * cs * 0.14, ey = diry * cs * 0.14, px = -diry * cs * 0.21, py = dirx * cs * 0.21;
+  for (const s of [-1, 1]) {
+    const cx = hx + ex + px * s, cyy = hy + ey + py * s;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cyy, cs * 0.135, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#09140e'; ctx.beginPath(); ctx.arc(cx + dirx * cs * 0.045, cyy + diry * cs * 0.045, cs * 0.072, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx - cs * 0.03, cyy - cs * 0.03, cs * 0.03, 0, 6.283); ctx.fill();
+  }
+
+  // ---- eat / crash sparkles
+  for (const p of sparks) {
+    ctx.globalAlpha = Math.max(0, p.life * 2);
+    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(x0 + p.x * cs, y0 + p.y * cs, cs * 0.14, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // ---- game over modal overlay
+  if (over) {
+    ctx.fillStyle = 'rgba(3, 10, 7, 0.72)'; ctx.fillRect(0, 0, W, H);
+    const mw = Math.min(W * 0.76, u * 84), mh = Math.min(H * 0.58, u * 52);
+    const mx = (W - mw) / 2, my = (H - mh) / 2;
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, 'rgba(18, 42, 29, 0.96)'); mg.addColorStop(1, 'rgba(8, 20, 14, 0.96)');
+    ctx.fillStyle = mg; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+    txt(L.t('gameOver').toUpperCase(), W / 2, my + mh * 0.23, Math.min(u * 7.2, mw * 0.1), '#ffd23f');
+    // score & best cards
+    const cw = mw * 0.4, ch = mh * 0.28, cy2 = my + mh * 0.42;
+    [[L.t('score').toUpperCase(), String(score), '#39ff7a', W / 2 - cw * 1.08], [L.t('best').toUpperCase(), String(Math.max(best, score)), '#ffd23f', W / 2 + cw * 0.08]].forEach(([lbl, val, col, bx]) => {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(bx, cy2, cw, ch, u * 2); ctx.fill();
+      txt(lbl, bx + cw / 2, cy2 + ch * 0.3, u * 2.6, '#9fc7b0', 'center', false);
+      txt(val, bx + cw / 2, cy2 + ch * 0.7, u * 5.4, col, 'center', false);
+    });
+    // action pill
+    const pw = Math.min(mw * 0.78, u * 56), ph = u * 8.5, py2 = my + mh * 0.77;
+    ctx.fillStyle = '#39ff7a'; ctx.beginPath(); ctx.roundRect(W / 2 - pw / 2, py2, pw, ph, ph / 2); ctx.fill();
+    txt(L.t('again'), W / 2, py2 + ph / 2, Math.min(u * 3.6, pw * 0.075), '#071c10', 'center', false);
+  }
 });
 </script></body></html>

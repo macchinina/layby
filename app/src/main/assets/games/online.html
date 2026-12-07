@@ -18,7 +18,6 @@ let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || 
 let mode = 'lobby', players = [], sel = 0, invite = null, outgoing = null, toast = '', toastT = 0, confirmBlock = null;
 let seenTimer = 0, room = null, opp = null, game = null, reactIdx = 0, bubbles = [], rematch = { me: false, them: false };
 const say = (s, t = 3) => { toast = s; toastT = t; };
-// Started from a friend's ping: the one who pinged invites as soon as the friend shows up; the friend accepts by itself.
 const WITH = Q.get('with'), HOST = Q.get('host') === '1'; let autoDone = false;
 
 const lobby = NET.channel('layby-lobby', ME.id, {
@@ -53,24 +52,22 @@ function startRoom(id, other, first) {
       if (ev === 'react' && REACTIONS[m.i]) { bubbles.push({ s: REACTIONS[m.i], who: 'them', t: 2.5 }); beep(900, 50); }
       if (ev === 'rematch') { rematch.them = true; if (rematch.me) restart(); else say(f(T.wantRematch, opp.name), 6); }
       if (ev === 'bye') oppLeft();
-      // After a signal drop the other side asks which moves it missed: send ours again (the move handler ignores duplicates).
       if (ev === 'sync' && game) game.mine.filter(x => x.n >= m.n).forEach(x => room.broadcast('move', x));
     },
     onJoined() { if (game) room.broadcast('sync', { n: game.n }); },
     onPresence(p) {
       if (!game) return;
       if (p[opp.id]) { game.seen = true; clearTimeout(game.goneT); game.goneT = null; }
-      else if (game.seen && !game.goneT) game.goneT = setTimeout(() => { if (room && !room.presence[opp.id]) oppLeft(); }, 20000); // a short signal drop in the car is not leaving
+      else if (game.seen && !game.goneT) game.goneT = setTimeout(() => { if (room && !room.presence[opp.id]) oppLeft(); }, 20000);
     },
   });
   room.track({ name: ME.name });
-  clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (room && game && !game.seen && !game.n) { say(f(T.left, opp.name), 5); backToLobby(); } }, 12000); // they left before we met
+  clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (room && game && !game.seen && !game.n) { say(f(T.left, opp.name), 5); backToLobby(); } }, 12000);
 }
 function oppLeft() { if (mode !== 'playing') return; say(f(T.left, opp.name), 5); if (game) game.over = game.over || 'left'; }
 function backToLobby() { clearTimeout(seenTimer); if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; game = null; opp = null; status('free'); }
 function restart() { clearTimeout(game.goneT); rematch = { me: false, them: false }; const seen = game.seen; game = newBoard(!game.first); game.seen = seen; }
 
-// ---- Four in a row
 const COLS = 7, ROWS = 6;
 function newBoard(first) { return { b: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), turn: first ? 'me' : 'them', first, col: 3, n: 0, over: null, mine: [] }; }
 function rowFor(c) { for (let r = ROWS - 1; r >= 0; r--) if (!game.b[r][c]) return r; return -1; }
@@ -88,6 +85,24 @@ function drop(c, who) {
   if (w) { game.over = w === 1 ? 'win' : w === 2 ? 'lose' : 'draw'; beep(w === 1 ? 880 : 220, 300, 'triangle'); L.rumble(w === 1 ? 250 : 100); }
   else game.turn = who === 'me' ? 'them' : 'me';
   return true;
+}
+
+function drawDisc(cx, cy, rad, p) {
+  const g = ctx.createRadialGradient(cx - rad * 0.28, cy - rad * 0.28, rad * 0.08, cx, cy, rad);
+  if (p === 1) { g.addColorStop(0, '#ff8fa3'); g.addColorStop(0.5, '#ff385c'); g.addColorStop(1, '#9e102c'); }
+  else { g.addColorStop(0, '#fff29c'); g.addColorStop(0.5, '#ffc928'); g.addColorStop(1, '#b57408'); }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = p === 1 ? 'rgba(120,10,32,0.45)' : 'rgba(130,80,5,0.45)'; ctx.lineWidth = Math.max(2, rad * 0.1);
+  ctx.beginPath(); ctx.arc(cx, cy, rad * 0.68, 0, 6.283); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.beginPath(); ctx.ellipse(cx - rad * 0.25, cy - rad * 0.3, rad * 0.26, rad * 0.14, -0.6, 0, 6.283); ctx.fill();
+}
+function drawWrapped(str, x, y, maxW, size, col) {
+  ctx.font = `700 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  const words = String(str).split(' '), lines = []; let cur = '';
+  for (const w of words) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+  if (cur) lines.push(cur);
+  const lh = size * 1.35, sy = y - ((lines.length - 1) * lh) / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, x, sy + i * lh, maxW));
 }
 
 let inviteAt = 0;
@@ -120,42 +135,90 @@ loop(dt => {
     }
   }
 
-  // ---- draw
-  bg('#070a14', '#14102a');
+  // ---- ambient midnight backdrop
   const u = U();
-  txt(T.title, W / 2, u * 7, u * 5, '#2ef2ff');
-  txt(T.you + ' ' + ME.name + (NET.open ? '' : ' · ' + T.offline), W / 2, u * 13, u * 3, NET.open ? '#9c9ead' : '#ffb020', 'center', false);
+  const bgG = ctx.createRadialGradient(W / 2, H * 0.4, H * 0.08, W / 2, H * 0.5, W * 0.72);
+  bgG.addColorStop(0, '#161b42'); bgG.addColorStop(0.55, '#0b0f26'); bgG.addColorStop(1, '#050714');
+  ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+
   if (mode === 'lobby' || mode === 'waiting') {
-    if (!players.length) txt(T.nobody, W / 2, H / 2, u * 3.4, '#cfe3ff', 'center', false);
-    const rowH = u * 9, x0 = W * 0.25, w = W * 0.5;
-    players.slice(0, 7).forEach((p, i) => {
-      const y = u * 20 + i * rowH;
-      ctx.fillStyle = i === sel ? '#1f3fa8' : '#141a2e'; ctx.beginPath(); ctx.roundRect(x0, y, w, rowH - u, u * 2); ctx.fill();
-      txt((p.busy ? '⏳ ' : '🟢 ') + p.name, x0 + u * 3, y + rowH / 2 - u / 2, u * 3.6, '#fff', 'left', false);
-      if (p.busy) txt(T.busy, x0 + w - u * 3, y + rowH / 2 - u / 2, u * 2.6, '#9c9ead', 'right', false);
-    });
-    if (players.length) txt(T.help, W / 2, H - u * 5, u * 2.8, '#9c9ead', 'center', false);
-    if (mode === 'waiting' && outgoing) txt(f(T.waiting, outgoing.name), W / 2, H - u * 11, u * 3.2, '#ffd23f');
+    txt(T.title.toUpperCase(), W / 2, u * 8.5, u * 5.2, '#2ef2ff');
+    const pillW = u * 44, pillH = u * 5.2;
+    ctx.fillStyle = 'rgba(18, 25, 52, 0.85)'; ctx.strokeStyle = NET.open ? 'rgba(57, 255, 122, 0.35)' : 'rgba(255, 176, 32, 0.45)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(W / 2 - pillW / 2, u * 13.5, pillW, pillH, pillH / 2); ctx.fill(); ctx.stroke();
+    txt((NET.open ? '🟢 ' : '🟡 ') + T.you + ' ' + ME.name + (NET.open ? '' : ' · ' + T.offline), W / 2, u * 13.5 + pillH / 2, u * 2.6, NET.open ? '#d2e2ff' : '#ffd23f', 'center', false);
+
+    const cardW = Math.min(W * 0.68, u * 96), cardH = H - u * 34, x0 = (W - cardW) / 2, y0 = u * 22;
+    ctx.fillStyle = 'rgba(12, 18, 38, 0.82)'; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x0, y0, cardW, cardH, u * 3); ctx.fill(); ctx.stroke();
+
+    if (!players.length) drawWrapped(T.nobody, W / 2, y0 + cardH * 0.5, cardW * 0.84, u * 3.3, '#cfe3ff');
+    else {
+      const rowH = Math.min(u * 8.8, (cardH - u * 4) / Math.min(6, players.length));
+      players.slice(0, 6).forEach((p, i) => {
+        const ry = y0 + u * 2 + i * rowH, on = i === sel;
+        ctx.fillStyle = on ? '#2249c2' : 'rgba(255,255,255,0.05)';
+        ctx.strokeStyle = on ? '#5ff2ff' : 'transparent'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(x0 + u * 2.2, ry + 3, cardW - u * 4.4, rowH - 6, u * 1.8); ctx.fill(); if (on) ctx.stroke();
+        txt((p.busy ? '⏳  ' : '🟢  ') + p.name, x0 + u * 5.2, ry + rowH / 2, u * 3.4, '#ffffff', 'left', false);
+        if (p.busy) txt(T.busy, x0 + cardW - u * 5.2, ry + rowH / 2, u * 2.6, '#9cb0d1', 'right', false);
+      });
+    }
+    if (mode === 'waiting' && outgoing) {
+      ctx.fillStyle = 'rgba(255, 210, 63, 0.16)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(W / 2 - u * 38, H - u * 17.5, u * 76, u * 6.4, u * 3.2); ctx.fill(); ctx.stroke();
+      txt(f(T.waiting, outgoing.name), W / 2, H - u * 14.3, u * 3, '#ffd23f', 'center', false);
+    }
+    if (players.length) txt(T.help, W / 2, H - u * 5.2, u * 2.8, '#9cb0d1', 'center', false);
   }
+
   if (mode === 'playing' && game) {
-    const cell = Math.min(W / (COLS + 1), H / (ROWS + 3)), bw = cell * COLS, bh = cell * ROWS, x0 = (W - bw) / 2, y0 = H - bh - cell * 0.6;
-    ctx.fillStyle = '#1f3fa8'; ctx.beginPath(); ctx.roundRect(x0 - cell * 0.15, y0 - cell * 0.15, bw + cell * 0.3, bh + cell * 0.3, cell * 0.3); ctx.fill();
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const p = game.b[r][c];
-      ctx.fillStyle = p === 1 ? '#ff4d6d' : p === 2 ? '#ffd23f' : '#0b1020'; ctx.beginPath(); ctx.arc(x0 + (c + .5) * cell, y0 + (r + .5) * cell, cell * 0.4, 0, 7); ctx.fill(); }
-    if (!game.over && game.turn === 'me') { ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(x0 + (game.col + .5) * cell, y0 - cell * 0.55, cell * 0.35, 0, 7); ctx.fill(); }
-    const status = game.over ? (game.over === 'win' ? T.win : game.over === 'lose' ? f(T.lose, opp.name) : game.over === 'draw' ? T.draw : f(T.left, opp.name)) : game.turn === 'me' ? T.yourTurn : f(T.theirTurn, opp.name);
-    txt(status, W / 2, u * 19, u * 3.6, game.over ? '#ffd23f' : '#fff');
-    txt('🔴 ' + ME.name + '   vs   🟡 ' + opp.name, W * 0.02, u * 19, u * 2.6, '#cfe3ff', 'left', false);
-    txt(game.over ? T.again : T.react, W * 0.98, u * 19, u * 2.4, '#9c9ead', 'right', false);
-    bubbles.forEach((b, i) => txt(b.s, b.who === 'me' ? W * 0.12 : W * 0.88, H * 0.5 - i * u * 8 - (2.5 - b.t) * u * 6, u * 8, '#fff', 'center', false));
+    // top match bar
+    const barH = u * 8.8;
+    ctx.fillStyle = 'rgba(10, 15, 34, 0.9)'; ctx.fillRect(0, 0, W, barH);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, barH, W, 1.5);
+    const statusStr = game.over ? (game.over === 'win' ? T.win : game.over === 'lose' ? f(T.lose, opp.name) : game.over === 'draw' ? T.draw : f(T.left, opp.name)) : game.turn === 'me' ? T.yourTurn : f(T.theirTurn, opp.name);
+    txt('🔴 ' + ME.name + '  vs  🟡 ' + opp.name, u * 3, barH / 2, Math.min(u * 2.7, W * 0.02), '#cfe3ff', 'left', false);
+    txt(statusStr, W / 2, barH / 2, Math.min(u * 3.4, W * 0.026), game.over ? '#ffd23f' : '#ffffff');
+    txt(game.over ? T.again : T.react, W - u * 3, barH / 2, Math.min(u * 2.4, W * 0.018), '#9cb0d1', 'right', false);
+
+    // 3D royal blue board
+    const cell = Math.min((W - u * 10) / (COLS + 0.8), (H - barH - u * 5) / (ROWS + 1.5));
+    const bw = cell * COLS, bh = cell * ROWS, x0 = (W - bw) / 2, y0 = barH + (H - barH - bh) / 2 + cell * 0.55;
+    const bGrad = ctx.createLinearGradient(x0, y0, x0, y0 + bh); bGrad.addColorStop(0, '#2a5be0'); bGrad.addColorStop(1, '#132d80');
+    ctx.fillStyle = bGrad; ctx.strokeStyle = '#5c8cff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(x0 - cell * 0.2, y0 - cell * 0.16, bw + cell * 0.4, bh + cell * 0.32, cell * 0.3); ctx.fill(); ctx.stroke();
+    if (!game.over && game.turn === 'me') {
+      ctx.fillStyle = 'rgba(255, 77, 109, 0.14)'; ctx.beginPath(); ctx.roundRect(x0 + game.col * cell + cell * 0.04, y0 - cell * 0.05, cell * 0.92, bh + cell * 0.1, cell * 0.2); ctx.fill();
+    }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const cx = x0 + (c + 0.5) * cell, cy = y0 + (r + 0.5) * cell, rad = cell * 0.4;
+      ctx.fillStyle = '#070c1c'; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.fill();
+      const p = game.b[r][c]; if (p) drawDisc(cx, cy, rad * 0.95, p);
+    }
+    if (!game.over && game.turn === 'me') drawDisc(x0 + (game.col + 0.5) * cell, y0 - cell * 0.62, cell * 0.36, 1);
+    bubbles.forEach((b, i) => txt(b.s, b.who === 'me' ? W * 0.1 : W * 0.9, H * 0.52 - i * u * 8 - (2.5 - b.t) * u * 6, u * 7.5, '#fff', 'center', false));
   }
+
   if (invite) {
-    ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H);
-    txt('⚔️ ' + invite.fromName + ' ' + T.challenge, W / 2, H / 2 - u * 4, u * 4.2, '#ffd23f');
-    txt(T.accept, W / 2, H / 2 + u * 5, u * 3.4, '#fff', 'center', false);
+    ctx.fillStyle = 'rgba(4, 7, 18, 0.8)'; ctx.fillRect(0, 0, W, H);
+    const mw = Math.min(W * 0.78, u * 90), mh = u * 34;
+    ctx.fillStyle = 'rgba(18, 28, 60, 0.96)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(W / 2 - mw / 2, H / 2 - mh / 2, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+    drawWrapped('⚔️  ' + invite.fromName + ' ' + T.challenge, W / 2, H / 2 - u * 5, mw * 0.88, u * 4.2, '#ffd23f');
+    txt(T.accept, W / 2, H / 2 + u * 8, u * 3.4, '#ffffff', 'center', false);
   }
-  if (confirmBlock) { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, W, H); txt(f(T.block, confirmBlock.name), W / 2, H / 2, u * 4, '#ff4d6d'); }
-  if (toastT > 0) txt(toast, W / 2, H - u * 17, u * 3.2, '#ffd23f');
+  if (confirmBlock) {
+    ctx.fillStyle = 'rgba(4, 7, 18, 0.8)'; ctx.fillRect(0, 0, W, H);
+    const mw = Math.min(W * 0.76, u * 86), mh = u * 26;
+    ctx.fillStyle = 'rgba(36, 14, 24, 0.96)'; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(W / 2 - mw / 2, H / 2 - mh / 2, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+    txt(f(T.block, confirmBlock.name), W / 2, H / 2, u * 3.8, '#ff7a92');
+  }
+  if (toastT > 0) {
+    ctx.fillStyle = 'rgba(255,210,63,0.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - u * 34, H - u * 16, u * 68, u * 6.2, u * 3.1); ctx.fill();
+    txt(toast, W / 2, H - u * 12.9, u * 3, '#101628', 'center', false);
+  }
 });
 window.onLaybyExit = () => { try { if (mode === 'waiting' && outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (room) backToLobby(); } catch (_) {} };
 </script></body></html>

@@ -1,43 +1,145 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script>
 // Tank duel vs the computer. Stick to drive (the tank faces where it goes), A to fire. First to 5 wins.
 const ARENA = { w: 160, h: 90 };
-let me, cpu, shells, walls, over, msg, flash = 0;
+let me, cpu, shells, walls, over, msg, flash = 0, fx = [];
 function tank(x, y, a, color) { return { x, y, a, color, hits: 0, cool: 0 }; }
+function boom(x, y, col, n = 14) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 10 + Math.random() * 28; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0.9 + Math.random() * 1.4, life: 0.35 + Math.random() * 0.25, col }); } }
 function reset(full) { me = tank(20, 45, 0, '#4dd2ff'); cpu = tank(140, 45, Math.PI, '#ff4d6d'); if (full) { me.score = 0; cpu.score = 0; } else { me.score = me.score; } shells = []; over = false; msg = '';
   walls = [[70, 15, 20, 12], [70, 63, 20, 12], [35, 38, 8, 14], [117, 38, 8, 14]]; }
 let score = [0, 0];
 reset(true);
 function hitWall(x, y) { if (x < 3 || y < 3 || x > ARENA.w - 3 || y > ARENA.h - 3) return true; return walls.some(([wx, wy, ww, wh]) => x > wx && x < wx + ww && y > wy && y < wy + wh); }
 function moveTank(t, vx, vy, dt) { const sp = 34; const nx = t.x + vx * sp * dt, ny = t.y + vy * sp * dt; if (!hitWall(nx, t.y)) t.x = nx; if (!hitWall(t.x, ny)) t.y = ny; if (Math.hypot(vx, vy) > 0.2) t.a = Math.atan2(vy, vx); }
-function fire(t) { if (t.cool > 0) return; t.cool = 0.6; shells.push({ x: t.x + Math.cos(t.a) * 6, y: t.y + Math.sin(t.a) * 6, vx: Math.cos(t.a) * 80, vy: Math.sin(t.a) * 80, from: t, life: 2.2, bounces: 1 }); beep(t === me ? 300 : 200, 60, 'sawtooth'); if (t === me) L.rumble(40); }
+function fire(t) { if (t.cool > 0) return; t.cool = 0.6; const sx = t.x + Math.cos(t.a) * 6, sy = t.y + Math.sin(t.a) * 6; shells.push({ x: sx, y: sy, vx: Math.cos(t.a) * 80, vy: Math.sin(t.a) * 80, from: t, life: 2.2, bounces: 1 }); boom(sx, sy, '#ffe14a', 5); beep(t === me ? 300 : 200, 60, 'sawtooth'); if (t === me) L.rumble(40); }
 loop(dt => {
-  if (over) { if (L.tapA()) { score = [0, 0]; reset(true); } }
+  if (over) { if (L.tapA()) { score = [0, 0]; fx = []; reset(true); } }
   else {
     moveTank(me, L.x, L.y, dt); if (L.a) fire(me);
-    // computer: keep some distance, turn toward you, fire when roughly aimed and in sight
     const dx = me.x - cpu.x, dy = me.y - cpu.y, d = Math.hypot(dx, dy), want = Math.atan2(dy, dx);
     const away = d < 40 ? -1 : 1, wob = Math.sin(performance.now() / 700) * 0.6;
     moveTank(cpu, Math.cos(want + wob) * away * 0.7, Math.sin(want + wob) * away * 0.7, dt);
     cpu.a = want + (Math.random() - .5) * 0.25; if (Math.random() < dt * 1.6) fire(cpu);
     for (const t of [me, cpu]) t.cool -= dt;
     for (const s of shells) { s.life -= dt; let nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
-      if (hitWall(nx, s.y)) { s.vx *= -1; s.bounces--; nx = s.x; } if (hitWall(s.x, ny)) { s.vy *= -1; s.bounces--; ny = s.y; } s.x = nx; s.y = ny;
-      for (const t of [me, cpu]) if (t !== s.from && Math.hypot(t.x - s.x, t.y - s.y) < 5) { s.life = 0; flash = 0.25; beep(90, 250, 'sawtooth', 0.1);
+      if (hitWall(nx, s.y)) { s.vx *= -1; s.bounces--; boom(s.x, s.y, '#ffd23f', 6); nx = s.x; } if (hitWall(s.x, ny)) { s.vy *= -1; s.bounces--; boom(s.x, s.y, '#ffd23f', 6); ny = s.y; } s.x = nx; s.y = ny;
+      for (const t of [me, cpu]) if (t !== s.from && Math.hypot(t.x - s.x, t.y - s.y) < 5) { s.life = 0; flash = 0.25; boom(t.x, t.y, t.color, 22); boom(t.x, t.y, '#ffd23f', 12); beep(90, 250, 'sawtooth', 0.1);
         if (t === me) { score[1]++; L.rumble(250); } else { score[0]++; L.rumble(80); }
         if (score[0] >= 5 || score[1] >= 5) { over = true; msg = score[0] >= 5 ? L.t('duelWin') : L.t('duelLose'); } else reset(false); } }
     shells = shells.filter(s => s.life > 0 && s.bounces >= 0);
   }
-  bg('#0a0f0a', '#141c12');
-  const k = Math.min(W / ARENA.w, H / (ARENA.h + 12)), ox = (W - ARENA.w * k) / 2, oy = (H - ARENA.h * k) / 2 + 5 * k;
+  for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt; }
+  fx = fx.filter(p => p.life > 0);
+
+  // ---- background & arena metrics
+  const bgG = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7);
+  bgG.addColorStop(0, '#141d16'); bgG.addColorStop(1, '#080c0a');
+  ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+  const u = U(), topH = Math.max(u * 10.5, H * 0.11);
+  const k = Math.min((W - u * 4) / ARENA.w, (H - topH - u * 3) / ARENA.h);
+  const ox = (W - ARENA.w * k) / 2, oy = topH + (H - topH - u * 3 - ARENA.h * k) / 2;
+
+  // ---- top tactical scoreboard
+  const sbW = Math.min(W * 0.86, ARENA.w * k), sbX = (W - sbW) / 2, sbY = u * 1.8, sbH = topH - u * 3.2;
+  ctx.fillStyle = 'rgba(14, 22, 18, 0.9)'; ctx.strokeStyle = 'rgba(110, 165, 100, 0.32)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(sbX, sbY, sbW, sbH, sbH * 0.35); ctx.fill(); ctx.stroke();
+  const sCy = sbY + sbH / 2, sFs = Math.min(sbH * 0.5, u * 3.8);
+  txt(L.t('you'), sbX + sbW * 0.14, sCy, sFs, '#4dd2ff');
+  txt(L.t('cpu'), sbX + sbW * 0.86, sCy, sFs, '#ff4d6d');
+  // 5-pip progress indicators
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < score[0] ? '#4dd2ff' : 'rgba(77, 210, 255, 0.18)';
+    ctx.beginPath(); ctx.arc(sbX + sbW * 0.27 + i * u * 2.8, sCy, u * 0.95, 0, 6.283); ctx.fill();
+    ctx.fillStyle = i < score[1] ? '#ff4d6d' : 'rgba(255, 77, 109, 0.18)';
+    ctx.beginPath(); ctx.arc(sbX + sbW * 0.73 - i * u * 2.8, sCy, u * 0.95, 0, 6.283); ctx.fill();
+  }
+  txt(score[0] + '  :  ' + score[1], W / 2, sCy, Math.min(sbH * 0.62, u * 4.6), '#ffffff');
+
+  // ---- battlefield floor & armored perimeter
   ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
-  ctx.strokeStyle = '#3c5a32'; ctx.lineWidth = 1.5; ctx.strokeRect(1.5, 1.5, ARENA.w - 3, ARENA.h - 3);
-  ctx.fillStyle = '#3c5a32'; walls.forEach(([x, y, w, h]) => ctx.fillRect(x, y, w, h));
-  for (const t of [me, cpu]) { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a); ctx.fillStyle = t.color; ctx.shadowColor = t.color; ctx.shadowBlur = 6;
-    ctx.fillRect(-5, -4, 10, 8); ctx.fillRect(0, -1, 8, 2); ctx.restore(); }
-  ctx.fillStyle = '#fff'; shells.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 1.2, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#18211a'; ctx.beginPath(); ctx.roundRect(0, 0, ARENA.w, ARENA.h, 2); ctx.fill();
+  // subtle tactical grid tiles
+  ctx.strokeStyle = 'rgba(130, 175, 120, 0.09)'; ctx.lineWidth = 0.25;
+  for (let x = 10; x < ARENA.w; x += 10) { ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, ARENA.h - 2); ctx.stroke(); }
+  for (let y = 10; y < ARENA.h; y += 10) { ctx.beginPath(); ctx.moveTo(2, y); ctx.lineTo(ARENA.w - 2, y); ctx.stroke(); }
+  // center combat ring decal
+  ctx.strokeStyle = 'rgba(130, 175, 120, 0.14)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.arc(ARENA.w / 2, ARENA.h / 2, 16, 0, 6.283); ctx.stroke();
+  // armored perimeter border
+  ctx.strokeStyle = '#476140'; ctx.lineWidth = 2.6; ctx.strokeRect(1.3, 1.3, ARENA.w - 2.6, ARENA.h - 2.6);
+  ctx.strokeStyle = '#75996a'; ctx.lineWidth = 0.5; ctx.strokeRect(2.6, 2.6, ARENA.w - 5.2, ARENA.h - 5.2);
+
+  // ---- 3D beveled concrete/steel bunkers with shadows
+  walls.forEach(([x, y, w, h]) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(x + 1.4, y + 1.6, w, h, 1.2); ctx.fill();
+    const wg = ctx.createLinearGradient(x, y, x, y + h); wg.addColorStop(0, '#5a7352'); wg.addColorStop(1, '#33452e');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.roundRect(x, y, w, h, 1.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x + 0.8, y + 0.8, w - 1.6, 1.2);
+    ctx.strokeStyle = '#233020'; ctx.lineWidth = 0.6; ctx.stroke();
+    // corner rivets
+    ctx.fillStyle = '#9bb892';
+    for (const rx of [x + 1.5, x + w - 1.5]) for (const ry of [y + 1.5, y + h - 1.5]) { ctx.beginPath(); ctx.arc(rx, ry, 0.55, 0, 6.283); ctx.fill(); }
+  });
+
+  // ---- detailed armored tanks
+  for (const t of [me, cpu]) {
+    const isMe = t === me;
+    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.a);
+    // drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(-5.6, -4.6, 11.8, 10.2, 1.6); ctx.fill();
+    // twin dark treads
+    ctx.fillStyle = '#1b1f24';
+    ctx.beginPath(); ctx.roundRect(-5.6, -5.0, 11.2, 2.3, 0.8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-5.6, 2.7, 11.2, 2.3, 0.8); ctx.fill();
+    ctx.fillStyle = '#363d47';
+    for (let i = -4.5; i <= 4; i += 2) { ctx.fillRect(i, -4.8, 0.9, 1.9); ctx.fillRect(i, 2.9, 0.9, 1.9); }
+    // armored hull
+    const hg = ctx.createLinearGradient(0, -3.8, 0, 3.8);
+    hg.addColorStop(0, isMe ? '#7ae4ff' : '#ff7a92'); hg.addColorStop(0.5, t.color); hg.addColorStop(1, isMe ? '#1a7ca8' : '#a81c36');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(-4.8, -3.5, 9.6, 7.0, 1.4); ctx.fill();
+    ctx.strokeStyle = '#10161c'; ctx.lineWidth = 0.55; ctx.stroke();
+    // cannon barrel + muzzle brake
+    ctx.fillStyle = '#252c36'; ctx.fillRect(1, -1.05, 7.2, 2.1);
+    ctx.fillStyle = isMe ? '#a6f0ff' : '#ffa6b6'; ctx.fillRect(1, -0.75, 6.4, 0.7);
+    ctx.fillStyle = '#141920'; ctx.beginPath(); ctx.roundRect(7.4, -1.35, 1.4, 2.7, 0.4); ctx.fill();
+    // circular turret & hatch
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(-0.3, 0, 2.8, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#10161c'; ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.arc(-1.0, -0.7, 1.1, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---- glowing tracer shells
+  shells.forEach(s => {
+    const col = s.from === me ? '#5ff2ff' : '#ff6b81';
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.globalAlpha = 0.45;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.045, s.y - s.vy * 0.045); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(s.x, s.y, 1.7, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(s.x, s.y, 1.0, 0, 6.283); ctx.fill();
+  });
+
+  // ---- explosions & bounce sparks
+  for (const p of fx) {
+    ctx.globalAlpha = Math.max(0, p.life * 2);
+    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   ctx.restore();
-  if (flash > 0) { flash -= dt; ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); }
-  txt(L.t('you') + ' ' + score[0] + '  :  ' + score[1] + ' ' + L.t('cpu'), W / 2, oy - 2.5 * k, 5 * k, '#cfe3ff');
-  if (over) txt(msg + ' · ' + L.t('again'), W / 2, H / 2, 8 * k, '#ffd23f');
+
+  if (flash > 0) { flash -= dt; ctx.fillStyle = 'rgba(255,240,210,' + (flash * 0.7) + ')'; ctx.fillRect(0, 0, W, H); }
+
+  // ---- match over card
+  if (over) {
+    ctx.fillStyle = 'rgba(4, 10, 6, 0.72)'; ctx.fillRect(0, 0, W, H);
+    const mw = Math.min(W * 0.74, u * 84), mh = Math.min(H * 0.52, u * 46), mx = (W - mw) / 2, my = (H - mh) / 2;
+    const won = score[0] >= 5;
+    ctx.fillStyle = 'rgba(14, 24, 18, 0.96)'; ctx.strokeStyle = won ? '#4dd2ff' : '#ff4d6d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+    txt(msg.toUpperCase(), W / 2, my + mh * 0.26, Math.min(u * 6.4, mw * 0.085), won ? '#4dd2ff' : '#ff4d6d');
+    txt(L.t('you') + '  ' + score[0] + '  –  ' + score[1] + '  ' + L.t('cpu'), W / 2, my + mh * 0.52, u * 5.2, '#ffffff', 'center', false);
+    const bw2 = Math.min(mw * 0.76, u * 54), bh2 = u * 8.4, by2 = my + mh * 0.72;
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.roundRect(W / 2 - bw2 / 2, by2, bw2, bh2, bh2 / 2); ctx.fill();
+    txt(L.t('again'), W / 2, by2 + bh2 / 2, Math.min(u * 3.6, bw2 * 0.08), '#101814', 'center', false);
+  }
 });
 </script></body></html>

@@ -12,7 +12,7 @@ const TT = {
   pl: { title: 'Online · Briscola', lobby: 'Wybierz, kogo wyzwać', nobody: 'Nikogo jeszcze nie ma. Zostaw otwarte: gracze pojawią się po połączeniu.', block: '🚫 Zablokuj kogoś', blockWho: 'Dotknij gracza, którego chcesz zablokować', blocked: 'Zablokowano', cancel: 'Anuluj', waiting: 'Czekam na %s…', challenge: 'wyzywa Cię na Briscolę', accept: 'Akceptuj', decline: 'Odrzuć', declined: '%s odmówił(a)', noReply: 'Brak odpowiedzi od %s', you: 'Twój ruch: zagraj kartę z telefonu', them: '%s gra…', youTake: 'Bierzesz lewę', themTake: '%s bierze lewę', win: 'Wygrywasz!', lose: 'Wygrywa %s', tie: 'Remis: 60 do 60', left: '%s opuścił(a) grę', again: 'Rewanż', toLobby: 'Wróć do lobby', wants: '%s chce rewanżu', pts: 'pkt', trump: 'Atut', onPhone: 'Użyj telefonu: gracze, karty i przyciski są tam', hand: 'Twoje karty są w telefonie', busy: 'gra' },
 };
 const T = TT[L.lang] || TT.en, f = (s, n) => s.replace('%s', n);
-const SUIT = ['🏆', '🪙', '🗡️', '🪵'], SCOL = ['#e5383b', '#e0a800', '#3a86ff', '#2d9a4b'];
+const SUIT = ['🏆', '🪙', '🗡️', '🪵'], SCOL = ['#d62839', '#d49000', '#2b73e8', '#228b42'];
 const POINTS = { 1: 11, 3: 10, 10: 4, 9: 3, 8: 2 }, POWER = { 1: 10, 3: 9, 10: 8, 9: 7, 8: 6, 7: 5, 6: 4, 5: 3, 4: 2, 2: 1 };
 const RANK = r => r === 1 ? 'A' : r === 8 ? '🧑' : r === 9 ? '🐴' : r === 10 ? '🤴' : String(r);
 const pts = c => POINTS[c.r] || 0;
@@ -21,7 +21,6 @@ let blocked = []; try { blocked = JSON.parse(localStorage.getItem('blocked') || 
 let mode = 'lobby', players = [], invite = null, outgoing = null, outAt = 0, blockMode = false, toast = '', toastT = 0;
 let goneT = null, dealTimer = 0, seenTimer = 0, room = null, opp = null, isHost = false, G = null, V = null, again = { me: false, them: false }, wait = 0, seen = false, leaderNext = 'host';
 const say = (s, t = 3) => { toast = s; toastT = t; phone(); };
-// Started from a friend's ping: the one who pinged invites as soon as the friend shows up; the friend accepts by itself.
 const WITH = Q.get('with'), HOST = Q.get('host') === '1'; let autoDone = false;
 
 const lobby = NET.channel('layby-lobby-briscola', ME.id, {
@@ -50,7 +49,7 @@ function startRoom(id, other, host) {
   room = NET.channel('layby-bris-' + id, ME.id, {
     onJoined() { if (isHost) { if (G) sync(); else dealTimer = setTimeout(() => { if (!G && room) newGame(); }, 800); } else room.broadcast('ready', {}); },
     onBroadcast(ev, m) {
-      if (ev === 'ready' && isHost) { if (G) sync(); else newGame(); } // also after the guest's signal drop: send the table again
+      if (ev === 'ready' && isHost) { if (G) sync(); else newGame(); }
       if (ev === 'state' && !isHost) { V = m; if (!V.over) again = { me: false, them: false }; mode = V.over ? 'over' : 'playing'; if (V.sound) beep(V.sound, 70); phone(); }
       if (ev === 'play' && isHost) playCard('guest', m.i);
       if (ev === 'again') { again.them = true; if (again.me) { if (isHost) newGame(); } else say(f(T.wants, opp.name), 6); }
@@ -58,18 +57,17 @@ function startRoom(id, other, host) {
     },
     onPresence(p) {
       if (p[opp.id]) { seen = true; clearTimeout(goneT); goneT = null; }
-      else if (seen && !goneT) goneT = setTimeout(() => { goneT = null; if (room && !room.presence[opp.id]) oppLeft(); }, 20000); // a short signal drop is not leaving
+      else if (seen && !goneT) goneT = setTimeout(() => { goneT = null; if (room && !room.presence[opp.id]) oppLeft(); }, 20000);
     },
   });
   room.track({ name: ME.name });
-  clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (room && !seen && !V) { say(f(T.left, opp.name)); toLobby(); } }, 12000); // they left before we met
+  clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (room && !seen && !V) { say(f(T.left, opp.name)); toLobby(); } }, 12000);
   phone();
 }
 function oppLeft() { if (mode !== 'playing' && mode !== 'over') return;
-  if (!V) { say(f(T.left, opp ? opp.name : '')); toLobby(); return; } /* left before the first deal */ mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
+  if (!V) { say(f(T.left, opp ? opp.name : '')); toLobby(); return; } mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
 function toLobby() { clearTimeout(goneT); goneT = null; clearTimeout(dealTimer); clearTimeout(seenTimer); if (mode === 'waiting' && outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
 
-// ---- the dealer (challenger's side)
 function newGame() {
   const deck = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 10; r++) deck.push({ s, r });
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
@@ -104,8 +102,6 @@ function sync(sound) {
   room.broadcast('state', vg);
   V = view('host'); mode = V.over ? 'over' : 'playing'; if (sound) beep(sound, 70); phone();
 }
-
-// ---- what the phone shows
 function msgOf(v) {
   if (!v) return '';
   if (v.over === 'left') return f(T.left, opp ? opp.name : '');
@@ -149,41 +145,131 @@ L.onPhone = m => {
 };
 phone();
 
+function drawWrapped(str, x, y, maxW, size, col) {
+  ctx.font = `800 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col;
+  const words = String(str).split(' '), lines = []; let cur = '';
+  for (const w of words) { if (cur && ctx.measureText(cur + ' ' + w).width > maxW) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+  if (cur) lines.push(cur);
+  const lh = size * 1.32, startY = y - ((lines.length - 1) * lh) / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, x, startY + i * lh, maxW));
+}
+
 loop(dt => {
   if (toastT > 0) toastT -= dt;
   if (wait > 0) { wait -= dt; if (wait <= 0 && isHost && G) resolve(); }
   if (mode === 'waiting') { outAt += dt; if (outAt > 30) { lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); say(f(T.noReply, outgoing.name)); outgoing = null; mode = 'lobby'; phone(); } }
-  // ---- draw (car)
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.7); g.addColorStop(0, '#1e6b3a'); g.addColorStop(1, '#0b2e18');
+
+  // ---- velvet emerald table with mahogany rail & brass trim
+  const u = U(), pad = u * 2.2;
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.08, W * 0.5, H * 0.5, W * 0.68);
+  g.addColorStop(0, '#1f7a44'); g.addColorStop(0.6, '#12502c'); g.addColorStop(1, '#072413');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const u = U();
+  ctx.strokeStyle = '#3b2113'; ctx.lineWidth = pad * 1.6; ctx.strokeRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(232, 194, 122, 0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, u * 3); ctx.stroke();
+
   if (mode !== 'playing' && mode !== 'over' || !V) {
-    txt(T.title, W / 2, u * 9, u * 6, '#ffe9a8');
-    txt('🌐 ' + ME.name, W / 2, u * 17, u * 3, '#cfe8d6', 'center', false);
-    const lines = mode === 'invite' ? ['⚔️ ' + invite.fromName + ' ' + T.challenge] : mode === 'waiting' ? [f(T.waiting, outgoing.name)] : players.length ? players.slice(0, 6).map(p => (p.busy ? '⏳ ' : '🟢 ') + p.name + (p.busy ? ' · ' + T.busy : '')) : [T.nobody];
-    lines.forEach((l, i) => txt(l, W / 2, u * 32 + i * u * 8, u * (mode === 'lobby' ? 4 : 5), mode === 'lobby' ? '#fff' : '#ffd23f', 'center', false));
-    txt(T.onPhone, W / 2, H - u * 6, u * 3, '#9fd8b4', 'center', false);
+    txt(T.title.toUpperCase(), W / 2, u * 10, u * 5.6, '#ffe9a8');
+    // player pill
+    const pw = u * 34, ph = u * 5.4;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.78)'; ctx.strokeStyle = 'rgba(232, 194, 122, 0.4)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(W / 2 - pw / 2, u * 15.2, pw, ph, ph / 2); ctx.fill(); ctx.stroke();
+    txt('🌐  ' + ME.name, W / 2, u * 15.2 + ph / 2, u * 2.8, '#d4f0dd', 'center', false);
+
+    // center lobby / invite card
+    const cw = Math.min(W * 0.74, u * 96), ch2 = H * 0.52, cx0 = (W - cw) / 2, cy0 = u * 24.5;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.8)'; ctx.strokeStyle = mode === 'invite' ? '#ffd23f' : 'rgba(255,255,255,0.16)'; ctx.lineWidth = mode === 'invite' ? 3 : 2;
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch2, u * 3); ctx.fill(); ctx.stroke();
+
+    if (mode === 'invite') {
+      drawWrapped('⚔️  ' + invite.fromName + ' ' + T.challenge, W / 2, cy0 + ch2 * 0.44, cw * 0.86, u * 4.4, '#ffd23f');
+      txt(T.accept + '   ·   ' + T.decline, W / 2, cy0 + ch2 * 0.72, u * 3.2, '#ffffff', 'center', false);
+    } else if (mode === 'waiting') {
+      drawWrapped(f(T.waiting, outgoing.name), W / 2, cy0 + ch2 * 0.5, cw * 0.86, u * 4.4, '#ffd23f');
+    } else if (!players.length) {
+      drawWrapped(T.nobody, W / 2, cy0 + ch2 * 0.5, cw * 0.84, u * 3.4, '#cfe8d6');
+    } else {
+      const rh = Math.min(u * 7.5, (ch2 - u * 4) / Math.min(6, players.length));
+      players.slice(0, 6).forEach((p, i) => {
+        const ry = cy0 + u * 2 + i * rh;
+        ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(cx0 + u * 2.5, ry + 3, cw - u * 5, rh - 6, u * 1.6); ctx.fill();
+        txt((p.busy ? '⏳  ' : '🟢  ') + p.name, cx0 + u * 5.5, ry + rh / 2, u * 3.2, '#ffffff', 'left', false);
+        if (p.busy) txt(T.busy, cx0 + cw - u * 5.5, ry + rh / 2, u * 2.6, '#9fc7b0', 'right', false);
+      });
+    }
+    // bottom phone dock
+    const bw = Math.min(W * 0.82, u * 96), bh = u * 6.4;
+    ctx.fillStyle = 'rgba(5, 20, 11, 0.88)'; ctx.beginPath(); ctx.roundRect(W / 2 - bw / 2, H - u * 10, bw, bh, bh / 2); ctx.fill();
+    txt('📱  ' + T.onPhone, W / 2, H - u * 10 + bh / 2, Math.min(u * 2.8, bw * 0.036), '#9fd8b4', 'center', false);
   } else {
-    const ch = H * 0.3, cw = ch * 0.64;
-    const card = (x, y, c, back, glow) => { ctx.save(); ctx.translate(x, y); ctx.shadowColor = glow ? '#ffd23f' : 'rgba(0,0,0,.5)'; ctx.shadowBlur = glow ? 30 : 12;
-      ctx.fillStyle = back ? '#7a1f2b' : '#fbf6ea'; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0;
-      if (back) { ctx.strokeStyle = '#e8c27a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-cw * 0.4, -ch * 0.42, cw * 0.8, ch * 0.84, cw * 0.06); ctx.stroke(); }
-      else { ctx.fillStyle = SCOL[c.s]; ctx.font = `bold ${cw * 0.3}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(RANK(c.r), -cw * 0.42, -ch * 0.45);
-        ctx.font = `${cw * 0.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(SUIT[c.s], 0, ch * 0.08); }
-      ctx.restore(); };
-    for (let i = 0; i < V.oppCount; i++) card(W / 2 + (i - (V.oppCount - 1) / 2) * cw * 0.7, ch * 0.42, null, true);
-    txt(opp.name, W / 2 + cw * 1.6, ch * 0.42, u * 3, '#cfe8d6', 'left', false);
-    const dx = W * 0.12, dy = H * 0.5;
-    if (V.deck) { ctx.save(); ctx.translate(dx + cw * 0.85, dy); ctx.rotate(Math.PI / 2); card(0, 0, V.trump, false); ctx.restore(); }
-    if (V.deck > 1) { card(dx, dy, null, true); txt(String(V.deck - 1), dx, dy, cw * 0.28, '#fff'); }
-    txt(T.trump + ' ' + SUIT[V.trump.s], dx + cw * 0.45, dy + ch * 0.7, cw * 0.16, '#ffe9a8', 'center', false);
-    V.table.forEach((t, i) => card(W / 2 + (i ? cw * 0.35 : -cw * 0.35), H * 0.52 + (t.mine ? ch * 0.08 : -ch * 0.08), t.c, false));
-    for (let i = 0; i < V.hand.length; i++) card(W / 2 + (i - (V.hand.length - 1) / 2) * cw * 0.55, H - ch * 0.18, null, true);
-    txt(T.hand, W / 2, H - ch * 0.76, cw * 0.14, '#cfe8d6', 'center', false);
-    txt(msgOf(V), W * 0.74, H * 0.5, Math.min(cw * 0.18, W * 0.022), V.over ? '#ffd23f' : '#fff');
-    if (V.over && V.over !== 'left') txt(V.my + ' – ' + V.opp + ' ' + T.pts, W * 0.74, H * 0.5 + cw * 0.35, cw * 0.26, '#ffd23f');
+    const ch = Math.min(H * 0.32, W * 0.2), cw = ch * 0.65;
+    ctx.strokeStyle = 'rgba(232, 194, 122, 0.2)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.5, cw * 1.35, ch * 0.72, 0, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+
+    const card = (x, y, c, back, glow, rot) => {
+      ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+      ctx.shadowColor = glow ? '#ffd23f' : 'rgba(0,0,0,0.52)'; ctx.shadowBlur = glow ? 32 : 16; ctx.shadowOffsetY = glow ? 0 : 6;
+      if (back) {
+        const bg2 = ctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2); bg2.addColorStop(0, '#942131'); bg2.addColorStop(1, '#5c111d');
+        ctx.fillStyle = bg2; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = '#f2d38c'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = 'rgba(242, 211, 140, 0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.roundRect(-cw * 0.4, -ch * 0.43, cw * 0.8, ch * 0.86, cw * 0.06); ctx.stroke();
+      } else {
+        const cg = ctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2); cg.addColorStop(0, '#fffdf7'); cg.addColorStop(1, '#f0e6d2');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.1); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = glow ? '#ffd23f' : '#c9bca3'; ctx.lineWidth = glow ? 4 : 2; ctx.stroke();
+        ctx.strokeStyle = SCOL[c.s] + '44'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(-cw * 0.42, -ch * 0.44, cw * 0.84, ch * 0.88, cw * 0.06); ctx.stroke();
+        ctx.fillStyle = SCOL[c.s]; ctx.font = `900 ${cw * 0.28}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(RANK(c.r), -cw * 0.37, -ch * 0.41);
+        ctx.font = `${cw * 0.52}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(SUIT[c.s], 0, ch * 0.04);
+        if (pts(c)) {
+          const bw2 = cw * 0.34, bh2 = ch * 0.14;
+          ctx.fillStyle = SCOL[c.s]; ctx.beginPath(); ctx.roundRect(cw * 0.4 - bw2, ch * 0.42 - bh2, bw2, bh2, bh2 * 0.4); ctx.fill();
+          ctx.font = `800 ${cw * 0.14}px system-ui`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+' + pts(c), cw * 0.4 - bw2 / 2, ch * 0.42 - bh2 / 2);
+        }
+      }
+      ctx.restore();
+    };
+    for (let i = 0; i < V.oppCount; i++) { const off = i - (V.oppCount - 1) / 2; card(W * 0.5 + off * cw * 0.68, ch * 0.34 + Math.abs(off) * ch * 0.04, null, true, false, -off * 0.07); }
+    // opponent badge
+    const obX = W * 0.5 + cw * 1.45, obY = ch * 0.24;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.85)'; ctx.strokeStyle = !V.myTurn && !V.over ? '#ffd23f' : 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(obX, obY, u * 24, u * 5.6, u * 2.8); ctx.fill(); ctx.stroke();
+    txt(opp ? opp.name : '', obX + u * 12, obY + u * 2.8, u * 2.8, !V.myTurn && !V.over ? '#ffd23f' : '#e2f4e8', 'center', false);
+
+    const dx = Math.max(u * 13, W * 0.12), dy = H * 0.48;
+    if (V.deck) { ctx.save(); ctx.translate(dx + cw * 0.72, dy); ctx.rotate(Math.PI / 2); card(0, 0, V.trump, false); ctx.restore(); }
+    if (V.deck > 1) { card(dx, dy, null, true); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(dx, dy, cw * 0.24, 0, 6.283); ctx.fill(); txt(String(V.deck - 1), dx, dy, cw * 0.28, '#fff', 'center', false); }
+    const tbW = cw * 1.55, tbH = u * 5.2, tbX = dx + cw * 0.32 - tbW / 2, tbY = dy + ch * 0.62;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.85)'; ctx.strokeStyle = 'rgba(232, 194, 122, 0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(tbX, tbY, tbW, tbH, tbH / 2); ctx.fill(); ctx.stroke();
+    txt(T.trump + ' ' + SUIT[V.trump.s], tbX + tbW / 2, tbY + tbH / 2, Math.min(u * 2.8, tbW * 0.16), '#ffe9a8', 'center', false);
+
+    V.table.forEach((t, i) => card(W * 0.5 + (i ? cw * 0.42 : -cw * 0.42), H * 0.5 + (t.mine ? ch * 0.08 : -ch * 0.08), t.c, false, false, i ? 0.06 : -0.06));
+    for (let i = 0; i < V.hand.length; i++) { const off = i - (V.hand.length - 1) / 2; card(W * 0.5 + off * cw * 0.58, H - ch * 0.14 + Math.abs(off) * ch * 0.04, null, true, false, off * 0.07); }
+    const phW = Math.min(W * 0.46, u * 54), phH = u * 5.2, phY = H - ch * 0.68 - phH;
+    ctx.fillStyle = 'rgba(7, 26, 15, 0.82)'; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(W * 0.5 - phW / 2, phY, phW, phH, phH / 2); ctx.fill(); ctx.stroke();
+    txt('📱  ' + T.hand, W * 0.5, phY + phH / 2, Math.min(u * 2.6, phW * 0.055), '#cfe8d6', 'center', false);
+
+    if (!V.over) {
+      const rw = Math.min(W * 0.26, u * 38), rh = u * 18, rx = W - pad * 1.8 - rw, ry = H * 0.5 - rh / 2;
+      ctx.fillStyle = 'rgba(7, 26, 15, 0.84)'; ctx.strokeStyle = V.myTurn ? '#ffd23f' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = V.myTurn ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, u * 2.4); ctx.fill(); ctx.stroke();
+      drawWrapped(msgOf(V), rx + rw / 2, ry + rh / 2, rw - u * 4, Math.min(u * 3.1, rw * 0.11), V.myTurn ? '#ffe9a8' : '#e8f5ee');
+    } else {
+      ctx.fillStyle = 'rgba(4, 16, 9, 0.72)'; ctx.fillRect(0, 0, W, H);
+      const mw = Math.min(W * 0.72, u * 84), mh = Math.min(H * 0.5, u * 44), mx = (W - mw) / 2, my = (H - mh) / 2;
+      ctx.fillStyle = 'rgba(11, 40, 23, 0.96)'; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, u * 3.5); ctx.fill(); ctx.stroke();
+      txt(msgOf(V).toUpperCase(), W / 2, my + mh * 0.3, Math.min(u * 6, mw * 0.085), '#ffd23f');
+      if (V.over !== 'left') txt(V.my + '  –  ' + V.opp + '  ' + T.pts, W / 2, my + mh * 0.58, u * 5.2, '#ffffff', 'center', false);
+      txt('📱  ' + T.again + '  ·  ' + T.toLobby, W / 2, my + mh * 0.82, u * 3, '#9fd8b4', 'center', false);
+    }
   }
-  if (toastT > 0) txt(toast, W / 2, H * 0.86, u * 3.4, '#ffd23f');
+  if (toastT > 0) {
+    ctx.fillStyle = 'rgba(255, 210, 63, 0.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - u * 30, H * 0.84 - u * 3, u * 60, u * 6, u * 3); ctx.fill();
+    txt(toast, W / 2, H * 0.84, u * 3, '#0a2614', 'center', false);
+  }
 });
 window.onLaybyExit = () => { try { if (room || (mode === 'waiting' && outgoing)) toLobby(); } catch (_) {} };
 </script></body></html>
