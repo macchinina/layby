@@ -65,7 +65,7 @@ class ServicesActivity : AppCompatActivity() {
             if (!hit(s)) return@forEachIndexed
             found++
             u.addRow(card, u.row(u.icon(url = Sites.iconUrl(s)), s.name,
-                Site.baseHost(s.url) + if (s.desktop) tr(" · computer version") else tr(" · phone version"), { options(i, s) },
+                Site.shownHost(s.url) + if (s.desktop) tr(" · computer version") else tr(" · phone version"), { options(i, s) },
                 u.pill("↑", PhoneUi.BLUE) { move(i, -1) }.apply { alpha = if (i > 0) 1f else 0.3f },
                 u.pill("↓", PhoneUi.BLUE) { move(i, 1) }.apply { alpha = if (i < mine.size - 1) 1f else 0.3f },
                 u.pill("✕", PhoneUi.RED) { confirmRemove(i, s) }))
@@ -81,7 +81,7 @@ class ServicesActivity : AppCompatActivity() {
             col.addView(u.section(tr("Add · %1\$s", g.title)))
             val gc = u.card()
             available.forEach { s ->
-                u.addRow(gc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.baseHost(s.url), null,
+                u.addRow(gc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.shownHost(s.url), null,
                     u.pill(tr("Add"), PhoneUi.ACCENT, filled = true) { Sites.save(this, Sites.load(this) + s); render() }))
             }
             col.addView(gc)

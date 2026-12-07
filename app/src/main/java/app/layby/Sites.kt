@@ -21,6 +21,12 @@ data class Site(
     }
 
     companion object {
+        /** The address as people know it, for lists: "tv.youtube.com" stays itself, only "www." and "m." go. */
+        fun shownHost(url: String): String {
+            val h = (Uri.parse(url).host ?: return "").lowercase()
+            return h.removePrefix("www.").removePrefix("m.")
+        }
+
         /** "www.netflix.com" -> "netflix.com", "web.stremio.com" -> "stremio.com" */
         fun baseHost(url: String): String {
             val h = (Uri.parse(url).host ?: return "").lowercase()

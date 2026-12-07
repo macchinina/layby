@@ -111,7 +111,7 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section(tr("Streaming services")))
         val svc = u.card()
         Sites.load(this).forEach { s ->
-            u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.baseHost(s.url), null,
+            u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.shownHost(s.url), null,
                 u.pill(tr("Sign in"), PhoneUi.BLUE) { openOnPhone(s) },
                 u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) {
                     val ok = CarController.openFromPhone(s.url, s.desktop)
