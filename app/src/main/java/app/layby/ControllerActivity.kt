@@ -53,6 +53,16 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
         pad = PadView(this)
         setContentView(pad)
         sm = getSystemService(SENSOR_SERVICE) as SensorManager
+        startFrom(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); startFrom(intent) }
+
+    /** Opened from the Retro console row: start the console on the car straight away. */
+    private fun startFrom(i: android.content.Intent?) {
+        val id = i?.getStringExtra("start") ?: return
+        i.removeExtra("start")
+        Games.byId(id)?.let { g -> pad.post { startGame(g) } }
     }
 
     override fun onResume() {
@@ -85,6 +95,9 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
     private fun applyGame() {
         val g = GameInput.current
         pad.game = g
+        // The list of games reads best upright; the controller is held sideways once a game is running.
+        val want = if (g == null) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (requestedOrientation != want) requestedOrientation = want
         sm?.unregisterListener(this)
         if (g?.mode == Game.TILT) sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         pad.invalidate()
@@ -551,7 +564,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
     private val pickRects = ArrayList<Pair<android.graphics.RectF, Any>>() // Game, Friends.Friend or ADD
     private val ADD = "add"
     private val RETRO_LIB = "retrolib"
-    private fun pickHeader() = height * 0.2f
+    private fun pickHeader() = height * (if (width > height) 0.2f else 0.16f)
 
     /** Up to [maxLines] lines of [text] in [width] (last one ends with … if it doesn't fit). */
     private fun wrap(text: String, paint: Paint, width: Float, maxLines: Int): List<String> {
@@ -631,6 +644,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
             y += ((items.size + cols - 1) / cols) * (th + gap) + h * 0.015f
         }
         for (genre in Game.GENRES) {
+            if (genre == Game.CONSOLE) continue // the retro console has its own row on Layby's home screen
             val games = Games.ALL.filter { it.genre == genre && it.id != "kart" }
             if (games.isEmpty()) continue
             t.textAlign = Paint.Align.LEFT; t.color = 0xFF9C9EAD.toInt(); t.textSize = headH * 0.5f
@@ -650,13 +664,27 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.restore()
         // fixed header
         p.style = Paint.Style.FILL; p.color = 0xFF070A14.toInt(); c.drawRect(0f, 0f, w, pickHeader(), p)
-        t.textAlign = Paint.Align.LEFT; t.color = Color.WHITE; t.textSize = h * (if (land) 0.06f else 0.035f)
-        c.drawText(tr("Games on the car screen"), m, pickHeader() * 0.48f, t)
-        t.typeface = Typeface.DEFAULT; t.textSize = h * (if (land) 0.034f else 0.02f); t.color = 0xFF9C9EAD.toInt()
-        c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), m, pickHeader() * 0.8f, t)
-        t.typeface = Typeface.DEFAULT_BOLD
-        t.textAlign = Paint.Align.RIGHT; t.color = 0xFF2EF2FF.toInt(); t.textSize = h * (if (land) 0.04f else 0.024f)
-        c.drawText("🌐 " + Games.onlineName(context) + "  ✎", w - m, pickHeader() * 0.48f, t)
+        val hh = pickHeader()
+        if (land) {
+            t.textAlign = Paint.Align.LEFT; t.color = Color.WHITE; t.textSize = h * 0.06f
+            c.drawText(tr("Games on the car screen"), m, hh * 0.48f, t)
+            t.typeface = Typeface.DEFAULT; t.textSize = h * 0.034f; t.color = 0xFF9C9EAD.toInt()
+            c.drawText(tr("Tap a game to start it on the car. This phone becomes the controller."), m, hh * 0.8f, t)
+            t.typeface = Typeface.DEFAULT_BOLD
+            t.textAlign = Paint.Align.RIGHT; t.color = 0xFF2EF2FF.toInt(); t.textSize = h * 0.04f
+            c.drawText("🌐 " + Games.onlineName(context) + "  ✎", w - m, hh * 0.48f, t)
+        } else {
+            // Upright: title, then your online name, then the hint on up to two lines.
+            t.textAlign = Paint.Align.LEFT; t.color = Color.WHITE; t.textSize = w * 0.06f
+            while (t.measureText(tr("Games on the car screen")) > w - 2 * m && t.textSize > w * 0.04f) t.textSize *= 0.95f
+            c.drawText(tr("Games on the car screen"), m, hh * 0.36f, t)
+            t.color = 0xFF2EF2FF.toInt(); t.textSize = w * 0.042f
+            c.drawText("🌐 " + Games.onlineName(context) + "  ✎", m, hh * 0.58f, t)
+            t.typeface = Typeface.DEFAULT; t.textSize = w * 0.034f; t.color = 0xFF9C9EAD.toInt()
+            wrap(tr("Tap a game to start it on the car. This phone becomes the controller."), t, w - 2 * m, 2)
+                .forEachIndexed { k, line -> c.drawText(line, m, hh * 0.76f + k * w * 0.042f, t) }
+            t.typeface = Typeface.DEFAULT_BOLD
+        }
         t.textAlign = Paint.Align.CENTER
         // a thin bar on the right when there is more to scroll
         if (pickMax > 0) {
@@ -676,7 +704,8 @@ class PadView(private val act: ControllerActivity) : View(act) {
             }
             MotionEvent.ACTION_UP -> {
                 if (pickDragging) return
-                if (e.y < pickHeader() * 0.65f && e.x > width * 0.6f) { act.editOnlineName(); return }
+                val onName = if (width > height) e.y < pickHeader() * 0.65f && e.x > width * 0.6f else e.y > pickHeader() * 0.42f && e.y < pickHeader() * 0.66f
+                if (onName) { act.editOnlineName(); return }
                 if (e.y < pickHeader()) return
                 pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, item) ->
                     act.vibrate(20)

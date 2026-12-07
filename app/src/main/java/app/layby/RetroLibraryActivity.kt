@@ -38,6 +38,10 @@ class RetroLibraryActivity : AppCompatActivity() {
             startActivity(Intent(this, PremiumActivity::class.java))
         }, ui.lp(12))
         page.addView(ui.bigButton(tr("Add games")) { pick.launch(arrayOf("*/*")) }, ui.lp(12))
+        // Starts the console on the car screen and turns this phone into its controller.
+        page.addView(ui.bigButton("▶  " + tr("Play") + " · " + tr("On the car"), PhoneUi.BLUE, filled = false) {
+            startActivity(android.content.Intent(this, ControllerActivity::class.java).putExtra("start", "retro"))
+        }, ui.lp(8))
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, ui.lp(8))
         render()

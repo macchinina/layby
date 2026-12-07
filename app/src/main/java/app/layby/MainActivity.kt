@@ -204,6 +204,9 @@ class MainActivity : AppCompatActivity() {
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_games, bg = 0xFF1F3FA8.toInt()), tr("Games · phone as controller"),
             tr("Layby Grand Prix, Burraco, Briscola, the retro console and more on the car screen, played with this phone. Parked only."),
             { startActivity(Intent(this, ControllerActivity::class.java)) }, u.chevron()))
+        u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ic_handheld, bg = 0xFF4B2A8A.toInt()), tr("Retro console"),
+            tr("Your own NES, Game Boy and GBA games."),
+            { startActivity(Intent(this, RetroLibraryActivity::class.java)) }, u.chevron()))
         list.addView(fun_)
         list.addView(u.section(tr("Help")))
         val help = u.card()
