@@ -4,6 +4,9 @@ name: Screenshots
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -44,3 +47,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: shots/ }
+      # Also kept on the ci-screenshots branch (overwritten each run), so they can be fetched with git.
+      - name: Save to the ci-screenshots branch
+        if: always()
+        run: |
+          cd shots && git init -q -b ci-screenshots && git add . && \
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots from run $GITHUB_RUN_ID" && \
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
