@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets tools/screens.sh open these screens directly for the README screenshots.
+     Release builds keep them private. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".VpnActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".MediaServersActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".HelpActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".PremiumActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".ScreensaverSettingsActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>

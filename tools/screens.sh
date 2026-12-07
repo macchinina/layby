@@ -40,17 +40,17 @@ tap() {
 dismiss() { for w in "Got it" "OK" "Not now" "Later" "Close" "Allow"; do xy=$(find_xy "$w"); [ -n "$xy" ] && adb shell input tap $xy && sleep 1; done; }
 top() { for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1700 200; done; sleep 1; }
 
-adb shell am start -n app.layby/.MainActivity
-sleep 8; dismiss
-shot first-run-services 1        # first start opens the services list
-adb shell input keyevent BACK; sleep 3; dismiss
-top; shot phone-home
-tap "Plex, Jellyfin" && shot my-media
+# Each screen is opened directly (debug builds export them, see app/src/debug/AndroidManifest.xml):
+# the home screen's moving background keeps the UI inspector from ever finding buttons.
+open_() { adb shell am start -n "app.layby/.$1" >/dev/null; sleep 6; }
+swipe() { adb shell input swipe 540 1900 540 600 400; }
+open_ MediaServersActivity; shot my-media 1; swipe; shot my-media-2
 adb shell input keyevent BACK; sleep 2
-top; tap "Help & settings" && shot help-settings
-tap "VPN" && shot vpn
+open_ VpnActivity; shot vpn 1; swipe; shot vpn-2
 adb shell input keyevent BACK; sleep 2
-for p in 1 2 3; do adb shell input swipe 540 1700 540 600 300; shot help-settings-$p 2; done
+open_ HelpActivity; shot help 1; for p in 1 2 3 4; do swipe; shot help-$p 2; done
 adb shell input keyevent BACK; sleep 2
-top; tap "Videos" && shot screensaver-videos
+open_ PremiumActivity; shot premium 1
+adb shell input keyevent BACK; sleep 2
+open_ ScreensaverSettingsActivity; shot screensaver 1
 ls -la shots
