@@ -137,7 +137,7 @@ Das ist Absicht: Das Bild ist nur im Stand zu sehen. Ton und Lenkradtasten funkt
 Manche Dienste schränken die Wiedergabe in Apps ein. Das liegt nicht an Layby.
 
 **Mein Auto hat keinen Touchscreen (nur Dreh-Drück-Steller oder Touchpad)**
-Layby braucht im Auto vorerst einen Touchscreen. Die Bedienung per Drehsteller ist in Arbeit.
+Schalte in Layby auf dem Handy **Hilfe & Einstellungen** › **Einfache Bedienung** ein und öffne Layby im Auto neu: Dann nutzt es die Menüs von Android Auto und vier große Tasten, die der Drehsteller erreicht. Das ist neu in der Beta 3.1: Schalte zuerst **Hilfe & Einstellungen** › **Beta-Versionen** ein und aktualisiere. Spiele und der Raumschiff-Modus brauchen weiterhin einen Touchscreen.
 
 **Layby hat sich von selbst geschlossen**
 Öffne sie auf dem Handy: Sie zeigt den Fehler mit der Schaltfläche **Fehler kopieren**. Füge ihn in ein [GitHub-Issue](https://github.com/macchinina/layby/issues) ein, oder nutze **Hilfe & Einstellungen** › **Problem melden**, das die Daten deines Handys für dich ausfüllt.
