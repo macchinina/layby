@@ -93,7 +93,7 @@ function drawWrapped(str, x, y, maxW, size, col) {
 let cpuAt = 0, sel = 0;
 loop(dt => {
   const d = L.dir(); if (d === 'l') sel = (sel + me.length - 1) % Math.max(1, me.length); if (d === 'r') sel = (sel + 1) % Math.max(1, me.length);
-  if (L.tapA()) { if (over) newGame(); else if (turn === 'me' && me[sel]) play('me', me[Math.min(sel, me.length - 1)]); }
+  if (L.tapA()) { if (over) newGame(); else if (turn === 'me' && me.length) { sel = Math.min(sel, me.length - 1); play('me', me[sel]); } }
   if (wait > 0) { wait -= dt; if (wait <= 0) resolve(); }
   else if (!over && turn === 'cpu') { cpuAt += dt; if (cpuAt > 0.9) { cpuAt = 0; play('cpu', cpuChoose()); } }
 

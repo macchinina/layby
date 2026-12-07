@@ -131,7 +131,7 @@ object MediaServers {
 
     /** A direct stream the phone's player can open (the server sends the file as it is; no transcoding). */
     fun streamUrl(s: Server, it: Item): String =
-        if (s.kind == KODI) "${s.url}/vfs/${Uri.encode(it.part ?: "")}" else if (s.kind == PLEX) "${s.url}${it.part}?X-Plex-Token=${s.token}" else if (it.mediaType == "Audio" || it.type == "Audio") "${s.url}/Audio/${it.id}/stream?static=true&api_key=${s.token}"
+        if (s.kind == KODI) "${s.url}/vfs/${Uri.encode(it.part ?: "")}" else if (s.kind == PLEX) (it.part?.takeIf { p -> p.isNotBlank() }?.let { p -> "${s.url}$p?X-Plex-Token=${s.token}" } ?: "") else if (it.mediaType == "Audio" || it.type == "Audio") "${s.url}/Audio/${it.id}/stream?static=true&api_key=${s.token}"
         else "${s.url}/Videos/${it.id}/stream?static=true&api_key=${s.token}"
 
     // ---- telling the server what's playing, so "continue watching" stays in step on your TV too ----
@@ -249,8 +249,9 @@ object Plex {
 object Kodi {
     @Volatile private var installed = false
     /** Answers Kodi's password prompts (for the library, the posters and the video stream alike). */
-    fun ensureAuth(c: Context) {
+    fun ensureAuth(ctx: Context) {
         if (installed) return; installed = true
+        val c = ctx.applicationContext // kept for the app's lifetime: never hold on to a screen
         java.net.Authenticator.setDefault(object : java.net.Authenticator() {
             override fun getPasswordAuthentication(): java.net.PasswordAuthentication? {
                 val host = requestingHost ?: return null; val port = requestingPort

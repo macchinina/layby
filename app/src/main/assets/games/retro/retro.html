@@ -128,8 +128,9 @@ const L = {
 // ---- Playing ----
 function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+let stateReady = false; // false until the saved game has been put back: saving earlier would overwrite it with the boot screen
 function quickSave() {
-  if (!playing || !window.EJS_emulator || !EJS_emulator.started) return false;
+  if (!playing || !stateReady || !window.EJS_emulator || !EJS_emulator.started) return false;
   try {
     const gm = EJS_emulator.gameManager;
     gm.saveSaveFiles();
@@ -139,7 +140,7 @@ function quickSave() {
 }
 function start(r) {
   if (!r || !SYS[r.system]) return;
-  playing = r;
+  playing = r; stateReady = false;
   document.getElementById('lib').style.display = 'none';
   document.getElementById('game').style.display = 'block';
   toast(T.loading);
@@ -159,12 +160,13 @@ function start(r) {
   window.EJS_onGameStart = () => {
     let st = '';
     try { st = LaybyGame.loadState(r.file) || ''; } catch (e) {}
-    if (st) setTimeout(() => { try { EJS_emulator.gameManager.loadState(unb64(st)); toast(T.resumed); } catch (e) {} }, 400);
+    stateReady = !st;
+    if (st) setTimeout(() => { try { EJS_emulator.gameManager.loadState(unb64(st)); toast(T.resumed); } catch (e) {} stateReady = true; }, 400);
     clearInterval(start.auto); start.auto = setInterval(quickSave, 60000);
   };
   const s = document.createElement('script'); s.src = 'ejs/loader.js'; document.body.appendChild(s);
 }
-window.onLaybyExit = () => { quickSave(); };
+window.onLaybyExit = () => { quickSave(); clearInterval(start.auto); try { EJS_emulator.pause(); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { if (document.hidden) quickSave(); });
 </script>
 </body></html>

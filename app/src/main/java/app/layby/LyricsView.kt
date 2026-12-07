@@ -409,7 +409,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             when {
                 it.isBrowsable && !it.isPlayable -> { path += (it.mediaId ?: return@row) to (d.title?.toString() ?: ""); tab = TAB_LIBRARY; loadLibrary() }
                 it.mediaId != null -> {
-                    val c = controller ?: browser?.let { b -> MediaController(context, b.sessionToken) }
+                    val c = controller ?: browser?.takeIf { it.isConnected }?.let { b -> MediaController(context, b.sessionToken) }
                     c?.transportControls?.playFromMediaId(it.mediaId, Bundle())
                     if (it.isBrowsable) { path += it.mediaId!! to (d.title?.toString() ?: ""); tab = TAB_LIBRARY; loadLibrary() }
                 }

@@ -65,7 +65,7 @@ class VpnActivity : AppCompatActivity() {
         toast(tr("Loading PIA locations…"))
         Net.io.execute {
             val list = try { WgTunnel.piaRegions() } catch (e: Exception) { runOnUiThread { toast(e.message ?: tr("Couldn't load the locations")) }; return@execute }
-            runOnUiThread {
+            runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(tr("PIA location"))
                     .setItems(list.map { it.second }.toTypedArray()) { _, i -> region = list[i].first; regionName = list[i].second; result = null; render() }
                     .setNegativeButton(tr("Cancel"), null).show()

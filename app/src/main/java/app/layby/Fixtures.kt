@@ -35,6 +35,7 @@ data class Match(
 /** Next games from ESPN's public schedule, for any followed team or competition. Refreshed every hour. */
 object Fixtures {
     private const val CACHE_MS = 60 * 60 * 1000L
+    private const val RETRY_MS = 5 * 60_000L
     private const val ESPN = "https://site.api.espn.com/apis/site/v2/sports"
 
     private class Entry(@Volatile var match: Match? = null, @Volatile var fetchedAt: Long = 0L)
@@ -48,11 +49,14 @@ object Fixtures {
             e.fetchedAt = now
             Net.io.execute {
                 val m = try { fetch(f) } catch (x: Exception) { null }
-                if (m != null) e.match = m else e.fetchedAt = 0L
-                Net.main.post { onUpdate(e.match) }
+                val before = e.match
+                // Nothing found (offline, off-season): try again in a few minutes, not straight away. Retrying at
+                // once made the home screen redraw, ask again, and loop without end.
+                if (m != null) e.match = m else e.fetchedAt = System.currentTimeMillis() - CACHE_MS + RETRY_MS
+                if (e.match != before) Net.main.post { onUpdate(e.match) }
             }
         }
-        e.match?.let { if (it.kickoff.plusSeconds(it.lengthSeconds).isBefore(Instant.now())) { e.match = null; e.fetchedAt = 0L } }
+        e.match?.let { if (it.kickoff.plusSeconds(it.lengthSeconds).isBefore(Instant.now())) { e.match = null; e.fetchedAt = minOf(e.fetchedAt, now - CACHE_MS + RETRY_MS) } }
         return e.match
     }
 

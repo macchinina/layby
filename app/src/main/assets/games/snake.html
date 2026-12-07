@@ -3,7 +3,7 @@
 let N, snake, dirx, diry, food, over, t, speed, score, best = L.best('snake', 0), queue = [];
 let sparks = [], animT = 0;
 function reset() { N = 24; snake = [[8, 12], [7, 12], [6, 12]]; dirx = 1; diry = 0; over = false; t = 0; speed = 7; score = 0; queue = []; sparks = []; place(); }
-function place() { do { food = [Math.random() * N | 0, Math.random() * Math.round(N * 0.6) | 0]; } while (snake.some(s => s[0] === food[0] && s[1] === food[1])); }
+function place() { const rows = Math.round(N * 0.6), free = []; for (let x = 0; x < N; x++) for (let y = 0; y < rows; y++) if (!snake.some(s => s[0] === x && s[1] === y)) free.push([x, y]); if (!free.length) { over = true; return; } food = free[Math.random() * free.length | 0]; } // a full board ends the game instead of searching forever
 function burst(gx, gy, col) { for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, v = 1.2 + Math.random() * 3.5; sparks.push({ x: gx + 0.5, y: gy + 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45 + Math.random() * 0.25, col }); } }
 reset();
 loop(dt => {

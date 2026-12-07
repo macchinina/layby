@@ -19,7 +19,7 @@ const NET = {
       for (const ch of Object.values(this.channels)) ch._join();
       this._queue.splice(0).forEach(m => this.send(m));
     };
-    this.ws.onclose = () => { this.open = false; for (const ch of Object.values(this.channels)) ch.joined = false; clearInterval(this._hb); this.status('offline'); setTimeout(() => this.connect(), 3000); };
+    this.ws.onclose = () => { this.open = false; for (const ch of Object.values(this.channels)) ch.joined = false; clearInterval(this._hb); this.status('offline'); if (Object.keys(this.channels).length) setTimeout(() => this.connect(), 3000); }; // no channel left: stay offline
     this.ws.onerror = () => {};
     this.ws.onmessage = e => {
       this._last = Date.now();

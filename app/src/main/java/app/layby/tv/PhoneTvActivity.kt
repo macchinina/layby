@@ -224,8 +224,8 @@ class PhoneTvActivity : AppCompatActivity() {
                 b to r
             }
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 progress.dismiss()
-                if (isFinishing) return@runOnUiThread
                 val ok = results.filter { it.second == null }.map { it.first }
                 val report = results.joinToString("\n") { (b, r) -> (if (r == null) "✓ " else "✗ ") + android.net.Uri.parse(b).host + (r?.let { " · $it" } ?: "") }
                 val d = AlertDialog.Builder(this).setTitle(tr("%1\$s of %2\$s work", ok.size, bases.size)).setMessage(report)

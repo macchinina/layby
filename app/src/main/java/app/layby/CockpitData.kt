@@ -57,7 +57,7 @@ object CockpitData {
     @Volatile private var gpsAt = 0L
     @Volatile var weather: Weather? = null; private set
     @Volatile private var lastFix: Location? = null
-    private var weatherAt = 0L
+    @Volatile private var weatherAt = 0L
     private var lm: LocationManager? = null
     private var users = 0
 

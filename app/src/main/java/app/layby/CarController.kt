@@ -77,6 +77,8 @@ object CarController {
                 presentation = p
             } catch (e: Exception) {
                 Log.e(TAG, "Could not show on car screen", e)
+                // Undo, so the next attempt starts clean instead of resizing a display nobody shows.
+                created.release(); display = null; Hub.release("car"); sessionStart = 0
             }
         }
         w = container.width; h = container.height; dpi = newDpi
@@ -93,6 +95,7 @@ object CarController {
 
     fun release() {
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
+        driving = false; speedUnknown = true // a car that doesn't share its speed must not start behind the "driving" cover
         ui?.let { u ->
             if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
             sessionStart = 0

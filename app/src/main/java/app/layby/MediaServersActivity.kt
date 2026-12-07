@@ -70,7 +70,7 @@ class MediaServersActivity : AppCompatActivity() {
                 toast(tr("Signing in…"))
                 Net.io.execute {
                     val res = try { Result.success(MediaServers.signIn(this, kind, a, n, p)) } catch (e: Exception) { Result.failure(e) }
-                    runOnUiThread {
+                    runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread;
                         res.onSuccess { toast(tr("Signed in to %1\$s", it.name)); render() }
                             .onFailure { AlertDialog.Builder(this).setTitle(tr("Couldn't sign in")).setMessage(it.message ?: "").setPositiveButton("OK", null).show() }
                     }
@@ -83,8 +83,8 @@ class MediaServersActivity : AppCompatActivity() {
     private fun addPlex() {
         toast(tr("Asking Plex for a code…"))
         Net.io.execute {
-            val pin = try { Plex.newPin(this) } catch (e: Exception) { runOnUiThread { toast(e.message ?: tr("Couldn't reach Plex")) }; return@execute }
-            runOnUiThread {
+            val pin = try { Plex.newPin(this) } catch (e: Exception) { runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread; toast(e.message ?: tr("Couldn't reach Plex")) }; return@execute }
+            runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread;
                 val stop = java.util.concurrent.atomic.AtomicBoolean(false)
                 val msg = android.widget.TextView(this).apply {
                     text = pin.code; textSize = 40f; letterSpacing = 0.3f; gravity = android.view.Gravity.CENTER
@@ -104,21 +104,22 @@ class MediaServersActivity : AppCompatActivity() {
                 }
                 dlg.setOnDismissListener { stop.set(true) }
                 dlg.show()
-                Net.io.execute {
+                // Its own thread: this waits up to 10 minutes, and Net.io's three threads are shared by the whole app.
+                Thread({
                     val until = System.currentTimeMillis() + 10 * 60_000
                     while (!stop.get() && System.currentTimeMillis() < until) {
                         Thread.sleep(2500)
                         val token = try { Plex.checkPin(this, pin) } catch (e: Exception) { null } ?: continue
-                        if (stop.getAndSet(true)) return@execute
+                        if (stop.getAndSet(true)) return@Thread
                         val res = try { Result.success(Plex.addServers(this, token)) } catch (e: Exception) { Result.failure(e) }
-                        runOnUiThread {
+                        runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread;
                             if (!isFinishing) dlg.dismiss()
                             res.onSuccess { if (it.isEmpty()) toast(tr("Signed in, but no Plex servers were found on this account")) else toast(tr("Added: %1\$s", it.joinToString { s -> s.name })); render() }
                                 .onFailure { toast(it.message ?: tr("Couldn't reach Plex")) }
                         }
-                        return@execute
+                        return@Thread
                     }
-                }
+                }, "plex-pin").apply { isDaemon = true }.start()
             }
         }
     }
@@ -135,7 +136,7 @@ class MediaServersActivity : AppCompatActivity() {
                 toast(tr("Signing in…"))
                 Net.io.execute {
                     val res = try { Result.success(Kodi.add(this, a, user.text.toString().trim(), pass.text.toString())) } catch (e: Exception) { Result.failure(e) }
-                    runOnUiThread { res.onSuccess { toast(tr("Signed in to %1\$s", it.name)); render() }
+                    runOnUiThread { if (isFinishing || isDestroyed) return@runOnUiThread; res.onSuccess { toast(tr("Signed in to %1\$s", it.name)); render() }
                         .onFailure { AlertDialog.Builder(this).setTitle(tr("Couldn't sign in")).setMessage(it.message ?: "").setPositiveButton("OK", null).show() } }
                 }
             }.setNegativeButton(tr("Cancel"), null).show()

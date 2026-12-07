@@ -35,8 +35,10 @@ object F1Schedule {
             fetchedAt = now
             Net.io.execute {
                 val w = try { fetch() } catch (e: Throwable) { null }
-                if (w != null) cached = w else fetchedAt = 0L
-                Net.main.post { onUpdate(cached) }
+                val before = cached
+                // On failure try again in five minutes (the "stale" rule above), not at once: that looped.
+                if (w != null) cached = w
+                if (cached != before) Net.main.post { onUpdate(cached) }
             }
         }
         return cached?.takeIf { it.current() != null }

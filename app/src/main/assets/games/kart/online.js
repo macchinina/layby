@@ -72,6 +72,7 @@ const ON = {
   hello() { this.helloAt = performance.now(); this.room.broadcast('hello', { id: ME.id, name: ME.name, ch: prefs.ch }); },
   sendRoster() { this.room.broadcast('roster', { r: this.roster, trk: this.trk, diff: this.diff }); },
   leaveRoom() {
+    clearTimeout(this.goT); this.goT = 0;
     for (const k in this.goneT) clearTimeout(this.goneT[k]);
     if (this.room) { this.room.broadcast('bye', { id: ME.id }); this.room.leave(); this.room = null; }
     if (this.out && this.lobby) this.lobby.broadcast('cancel', { to: this.out.id, from: ME.id });
@@ -123,9 +124,12 @@ const ON = {
     for (let i = 0; i < 8 - this.roster.length; i++) { const ch = pool[i % pool.length]; grid.push({ ch, name: CHARS[ch].name, id: '' }); }
     const hum = this.roster.slice().sort(() => r() - 0.5); for (const h of hum) grid.push({ ch: h.ch, name: h.name, id: h.id });
     const m = { trk: this.trk, diff: this.diff, grid, seed: Date.now() & 0xffff };
-    this.room.broadcast('go', m); this.auto = 0; this.status('busy'); setTimeout(() => this.begin(m), 120);
+    if (this.goT) return; // A pressed twice
+    this.room.broadcast('go', m); this.auto = 0; this.status('busy'); this.goT = setTimeout(() => { this.goT = 0; this.begin(m); }, 120);
   },
   begin(m) {
+    // Left the room meanwhile, or a race we're not in: stay out of it (it would freeze on a missing player).
+    if (!this.room || !m.grid || !m.grid.some(g => g.id === ME.id)) return;
     const host = this.host();
     this.state = 'race'; this.resSent = false; this.sendAt = 0;
     startRace({ track: m.trk, mode: 'online', diff: m.diff, seed: m.seed, grid: m.grid.map(g => ({ ch: g.ch, name: g.name, human: !!g.id, me: g.id === ME.id, id: g.id, remote: g.id ? g.id !== ME.id : !host })) });

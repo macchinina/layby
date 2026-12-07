@@ -66,7 +66,7 @@ function startRoom(id, other, host) {
 }
 function oppLeft() { if (mode !== 'playing' && mode !== 'over') return;
   if (!V) { say(f(T.left, opp ? opp.name : '')); toLobby(); return; } mode = 'over'; V = Object.assign({}, V || {}, { over: 'left' }); phone(); }
-function toLobby() { clearTimeout(goneT); goneT = null; clearTimeout(dealTimer); clearTimeout(seenTimer); if (mode === 'waiting' && outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; status('free'); phone(); }
+function toLobby() { clearTimeout(goneT); goneT = null; clearTimeout(dealTimer); clearTimeout(seenTimer); if (mode === 'waiting' && outgoing) lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); if (room) { room.broadcast('bye', {}); room.leave(); room = null; } mode = 'lobby'; G = null; V = null; opp = null; wait = 0; again = { me: false, them: false }; seen = false; status('free'); phone(); }
 
 function newGame() {
   const deck = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 10; r++) deck.push({ s, r });

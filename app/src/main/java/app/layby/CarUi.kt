@@ -35,6 +35,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Calm moving background behind the home screen (switch on the phone: Car screen → Moving background). */
     private val ambient = AmbientView(ctx) { home.visibility == VISIBLE && cover.visibility != VISIBLE && AmbientView.isOn(context) }
     private val homeContent = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+    // Declared before the init block that registers it (Kotlin sets properties in order).
+    private val watchListener: () -> Unit = { if (home.visibility == VISIBLE) rebuildHome() }
     private val fullscreen = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
     private val nowPlaying = TextView(ctx)
     private val spotifyCard = buildSpotifyCard() // must be created before the cover that contains it
@@ -110,7 +112,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
 
-        WatchStore.onChange = { if (home.visibility == VISIBLE) rebuildHome() }
+        WatchStore.onChange = watchListener
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -123,6 +125,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun open(url: String, desktopMode: Boolean) {
         Stats.track(context, "service_open", mapOf("service" to Stats.serviceName(url)))
         exitFullscreen()
+        hideSaver()
         hideMirror()
         hideLyrics()
         hideBooks(pause = true)
@@ -144,6 +147,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun showTv() {
         Stats.track(context, "feature_open", mapOf("feature" to "live_tv"))
         exitFullscreen()
+        hideSaver()
         hideMirror()
         hideLyrics()
         hideBooks(pause = true)
@@ -825,6 +829,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideMirror()
         hideSaver()
         hideLyrics()
+        hideVideos()
+        hideMedia()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
         tv.leave(); tv.visibility = GONE
         home.visibility = GONE
@@ -852,7 +858,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideShip()
         hideGames()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave()
+        tv.leave(); tv.visibility = GONE
+        home.visibility = GONE
+        ambient.visibility = GONE // stop drawing the home background underneath
         saver.visibility = VISIBLE
         saver.start()
     }
@@ -904,7 +912,12 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     override fun onDetachedFromWindow() {
         Mirror.listeners.remove(mirrorListener)
-        // The car screen is closing: free the audiobook player and stop following Spotify.
+        // The car screen is closing (unplugged): nothing may keep playing or running unseen on the phone.
+        try { web.evaluateJavascript(Js.PAUSE_ALL, null); web.onPause() } catch (_: Exception) {}
+        try { tv.leave() } catch (_: Exception) {}
+        hideMirror(); hideSaver(); hideGames(); hideShip()
+        if (WatchStore.onChange === watchListener) WatchStore.onChange = null
+        // Free the audiobook player and stop following Spotify.
         books.release()
         videos.release()
         media.release()
@@ -915,6 +928,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
+        web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()
         // A link shared from the phone before Layby was on the car.
         CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
@@ -944,6 +958,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun showMirror(openApp: String? = null) {
         Stats.track(context, "feature_open", mapOf("feature" to "phone_screen"))
         exitFullscreen()
+        hideSaver()
         hideLyrics()
         hideBooks(pause = true)
         hideVideos()

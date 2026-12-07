@@ -309,7 +309,10 @@ object Backup {
                     var cleaned = xml.replace(Regex("""<string name="online_id">[^<]*</string>"""), if (myId != null) "<string name=\"online_id\">$myId</string>" else "")
                     // Keep the servers already added on this phone.
                     cleaned = cleaned.replace(SERVERS, "")
-                    if (myServers != null) cleaned = cleaned.replace("</map>", "    <string name=\"media_servers\">${esc(myServers)}</string>\n</map>")
+                    if (myServers != null) {
+                        cleaned = cleaned.replace(Regex("<map\\s*/>"), "<map></map>") // an empty settings file has no </map> to add to
+                        cleaned = cleaned.replace("</map>", "    <string name=\"media_servers\">${esc(myServers)}</string>\n</map>")
+                    }
                     bytes = cleaned.toByteArray(Charsets.UTF_8)
                 }
                 File(dir(c), n).writeBytes(bytes)

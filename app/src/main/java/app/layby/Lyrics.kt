@@ -51,7 +51,7 @@ object Lyrics {
     private fun exact(artist: String, title: String, album: String, dur: Int): Result? {
         if (dur <= 0) return null
         val url = "$API/get?artist_name=${enc(artist)}&track_name=${enc(title)}&album_name=${enc(album)}&duration=$dur"
-        return get(url)?.let { parse(JSONObject(it)) }?.takeIf { it.found }
+        return get(url)?.let { runCatching { parse(JSONObject(it)) }.getOrNull() }?.takeIf { it.found }
     }
 
     /**
@@ -59,7 +59,7 @@ object Lyrics {
      * [artist] set = the query had no artist, so keep only results whose artist matches.
      */
     private fun search(query: String, dur: Int, artist: String? = null): Result? {
-        val a = get("$API/search?$query")?.let { JSONArray(it) } ?: return null
+        val a = get("$API/search?$query")?.let { runCatching { JSONArray(it) }.getOrNull() } ?: return null
         val wanted = artist?.let { norm(it) }
         val items = (0 until a.length()).map { a.getJSONObject(it) }
             .filter { wanted == null || norm(it.optString("artistName")).contains(wanted) || wanted.contains(norm(it.optString("artistName"))) }
