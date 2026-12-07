@@ -5,7 +5,8 @@ set -u
 APK=app/build/outputs/apk/debug/app-debug.apk
 mkdir -p shots
 # Every adb call gets a time limit, so one stuck command can't hang the whole run.
-adb() { timeout 40 command adb "$@"; }
+ADB=$(command -v adb)
+adb() { timeout 40 "$ADB" "$@"; }
 adb install -r -g "$APK" || adb install -r -g --abi arm64-v8a "$APK"
 adb shell cmd uimode night yes
 adb shell settings put global window_animation_scale 0
