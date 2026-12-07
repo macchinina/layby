@@ -4,6 +4,8 @@
 set -u
 APK=app/build/outputs/apk/debug/app-debug.apk
 mkdir -p shots
+# Every adb call gets a time limit, so one stuck command can't hang the whole run.
+adb() { timeout 40 command adb "$@"; }
 adb install -r -g "$APK" || adb install -r -g --abi arm64-v8a "$APK"
 adb shell cmd uimode night yes
 adb shell settings put global window_animation_scale 0
@@ -37,7 +39,7 @@ tap() {
 dismiss() { for w in "Got it" "OK" "Not now" "Later" "Close" "Allow"; do xy=$(find_xy "$w"); [ -n "$xy" ] && adb shell input tap $xy && sleep 1; done; }
 top() { for i in 1 2 3 4 5 6; do adb shell input swipe 540 700 540 1700 200; done; sleep 1; }
 
-adb shell am start -W -n app.layby/.MainActivity
+adb shell am start -n app.layby/.MainActivity
 sleep 8; dismiss
 shot first-run-services 1        # first start opens the services list
 adb shell input keyevent BACK; sleep 3; dismiss

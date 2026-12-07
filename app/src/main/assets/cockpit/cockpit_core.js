@@ -46,7 +46,7 @@
       ],
       alt: 418, press: 1014, lux: 240, mag: 44, rot: 12, batt: 87,
       odo: 42819, fuel: 74, range: 465, trip: 38.4, driveMin: 47,
-      np: { label: 'Daft Punk – Nightvision', time: '1:42 / 3:44' },
+      np: { label: 'Neon Coast – Midnight Drive', time: '1:42 / 3:44' },
       wx: { icon: '⛅', temp: 21, sky: 'PARTLY CLOUDY', hum: 54, press: 1016, wind: 14, aqi: 24, pm25: 7.2 },
     });
     if (longParam) {
