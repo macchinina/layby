@@ -97,6 +97,14 @@ class HelpActivity : AppCompatActivity() {
                 }
                 render()
             }))
+        val simple = Prefs.simpleControls(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_list, bg = 0xFF6D4C41.toInt()), tr("Simple controls"),
+            tr("For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons."), null,
+            u.pill(if (simple) tr("On") else tr("Off"), if (simple) PhoneUi.GREEN else PhoneUi.MUTED, filled = simple) {
+                Prefs.setSimpleControls(this, !simple)
+                toast(tr("Applies the next time Layby opens on the car"))
+                render()
+            }))
         page.addView(st)
 
         // ---- Setting up ----

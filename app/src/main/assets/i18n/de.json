@@ -771,5 +771,11 @@
  "Sound and picture in sync": "Ton und Bild synchron",
  "Sound held back by %1$s ms on websites": "Ton auf Websites um %1$s ms verzögert",
  "Off · if the sound on the car comes before the picture, set a delay": "Aus · wenn im Auto der Ton vor dem Bild kommt, stell eine Verzögerung ein",
- "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "Im Auto kommt das Bild oft etwas nach dem Ton. Spiel ein Video mit sprechenden Menschen ab und schieb den Regler, bis die Lippen passen. Funktioniert auf Websites wie YouTube; meist reichen 100–300 ms."
+ "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "Im Auto kommt das Bild oft etwas nach dem Ton. Spiel ein Video mit sprechenden Menschen ab und schieb den Regler, bis die Lippen passen. Funktioniert auf Websites wie YouTube; meist reichen 100–300 ms.",
+ "Simple controls": "Einfache Bedienung",
+ "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Für Autos ohne Touchscreen (Drehregler oder Touchpad): Layby nutzt die Menüs von Android Auto und wenige große Tasten.",
+ "Applies the next time Layby opens on the car": "Gilt, sobald Layby das nächste Mal im Auto geöffnet wird",
+ "Pick what to watch on your phone; use these buttons to play and pause.": "Wähle auf dem Handy, was du sehen willst; mit diesen Tasten startest und pausierst du.",
+ "Add your services in Layby on your phone.": "Füge deine Dienste in Layby auf dem Handy hinzu.",
+ "No channels yet. Add a TV playlist in Layby on your phone.": "Noch keine Sender. Füge in Layby auf dem Handy eine TV-Playlist hinzu."
 }

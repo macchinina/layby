@@ -136,6 +136,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.leave(); tv.visibility = GONE
         desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
+        if (Prefs.simpleControls(context)) webBarTitle.text = "${webBarTitle.text} · " + tr("Pick what to watch on your phone; use these buttons to play and pause.")
         WebSetup.setDesktop(web, desktop)
         WebSetup.load(web, url)
         showWeb()
@@ -442,6 +443,30 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             books.isPlaying -> cb(true, "Audiobook")
             web.url == null -> cb(false, "")
             else -> web.evaluateJavascript(Js.IS_PLAYING) { r -> cb(r == "true", web.title.orEmpty()) }
+        }
+    }
+
+    // ---------- Simple controls (cars without a touchscreen): the car's own buttons ----------
+
+    /** Plays a Live TV channel picked in the car's list; [keys] is that list, for previous / next. */
+    fun simplePlayTv(key: String, keys: List<String>) {
+        val ch = app.layby.tv.TvRepo.find(key) ?: return
+        showTv()
+        tv.playFrom(ch, keys.mapNotNull { app.layby.tv.TvRepo.find(it) })
+    }
+
+    fun simpleStepTv(delta: Int) { if (tv.visibility == VISIBLE) tv.stepChannel(delta) }
+
+    /** Plays a phone video picked in the car's list. */
+    fun simplePlayVideo(id: Long) { showVideos(); videos.playById(id) }
+
+    /** Jumps in whatever is playing (negative = back). */
+    fun simpleSeek(seconds: Int) {
+        when {
+            videos.visibility == VISIBLE || videos.isPlaying -> videos.seekBy(seconds * 1000L)
+            media.visibility == VISIBLE || media.isPlaying -> media.seekBy(seconds * 1000L)
+            tv.visibility == VISIBLE || lyrics.visibility == VISIBLE || books.visibility == VISIBLE -> {}
+            else -> web.evaluateJavascript(Js.seekBy(seconds), null)
         }
     }
 
@@ -932,6 +957,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (lyrics.visibility == VISIBLE) lyrics.start()
         // A link shared from the phone before Layby was on the car.
         CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
+        // Simple controls: something picked in the car's menus before this screen existed.
+        CarController.pendingUi?.let { a -> CarController.pendingUi = null; post { a(this) } }
     }
 
     private fun updateMirrorHint() {

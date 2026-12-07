@@ -771,5 +771,11 @@
  "Sound and picture in sync": "Sonido e imagen sincronizados",
  "Sound held back by %1$s ms on websites": "Sonido retrasado %1$s ms en las webs",
  "Off · if the sound on the car comes before the picture, set a delay": "Desactivado · si en el coche el sonido llega antes que la imagen, pon un retraso",
- "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "En el coche la imagen suele llegar un poco después que el sonido. Pon un vídeo con gente hablando y desliza hasta que los labios coincidan. Funciona en webs como YouTube; casi siempre bastan 100–300 ms."
+ "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "En el coche la imagen suele llegar un poco después que el sonido. Pon un vídeo con gente hablando y desliza hasta que los labios coincidan. Funciona en webs como YouTube; casi siempre bastan 100–300 ms.",
+ "Simple controls": "Controles sencillos",
+ "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Para coches sin pantalla táctil (mando giratorio o panel táctil): Layby usa los menús de Android Auto y unos pocos botones grandes.",
+ "Applies the next time Layby opens on the car": "Se aplica la próxima vez que Layby se abra en el coche",
+ "Pick what to watch on your phone; use these buttons to play and pause.": "Elige qué ver en el móvil; usa estos botones para reproducir y pausar.",
+ "Add your services in Layby on your phone.": "Añade tus servicios en Layby en el móvil.",
+ "No channels yet. Add a TV playlist in Layby on your phone.": "Aún no hay canales. Añade una lista de TV en Layby en el móvil."
 }

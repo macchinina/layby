@@ -149,6 +149,10 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     fun search(q: String) = openPage("search:$q")
 
 
+    /** Simple controls: play a channel picked in the car's own list, and step through that list. */
+    fun playFrom(ch: Channel, list: List<Channel>) = play(ch, list)
+    fun stepChannel(delta: Int) = step(delta)
+
     fun playPause() { player?.togglePause() }
     fun pause() { player?.pause() }
 

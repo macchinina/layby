@@ -95,6 +95,7 @@ object CarController {
 
     fun release() {
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
+        pendingUi = null; simpleKind = "web"
         driving = false; speedUnknown = true // a car that doesn't share its speed must not start behind the "driving" cover
         ui?.let { u ->
             if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
@@ -134,8 +135,23 @@ object CarController {
         handler.postDelayed({ leaveApp?.invoke() }, 900)
     }
 
+    // ---------- Simple controls (cars without a touchscreen) ----------
+
+    /** What the car's play screen shows in Simple controls: "web", "tv", "video" or "other". */
+    var simpleKind = "web"
+    /** Set by the car screen in Simple controls: brings the play screen to the front when the phone sends a link. */
+    var onPhoneOpen: (() -> Unit)? = null
+    /** Something chosen in the car's menus before the picture was ready; runs once it is. */
+    var pendingUi: ((CarUi) -> Unit)? = null
+
+    fun whenUi(block: (CarUi) -> Unit) {
+        val u = ui
+        if (u != null) { pendingUi = null; block(u) } else pendingUi = block
+    }
+
     /** From the phone's "On car" button. */
     fun openFromPhone(url: String, desktop: Boolean): Boolean {
+        onPhoneOpen?.invoke()
         val u = ui ?: return false
         u.open(url, desktop)
         return true

@@ -6,7 +6,16 @@ import androidx.activity.OnBackPressedCallback
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
+import androidx.car.app.CarToast
 import androidx.car.app.Screen
+import androidx.car.app.ScreenManager
+import androidx.car.app.constraints.ConstraintManager
+import androidx.car.app.model.CarIcon
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.Row
+import androidx.core.graphics.drawable.IconCompat
+import app.layby.tv.Epg
+import app.layby.tv.TvRepo
 import androidx.car.app.Session
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
@@ -34,10 +43,15 @@ class CarHubService : CarAppService() {
 }
 
 class CarHubSession : Session() {
-    override fun onCreateScreen(intent: Intent): Screen = BrowserScreen(carContext)
+    override fun onCreateScreen(intent: Intent): Screen {
+        if (!Prefs.simpleControls(carContext)) return BrowserScreen(carContext)
+        // Simple controls: the play screen (which owns the picture) sits underneath, the menu opens on top of it.
+        carContext.getCarService(ScreenManager::class.java).push(BrowserScreen(carContext, simple = true))
+        return SimpleHomeScreen(carContext)
+    }
 }
 
-class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
+class BrowserScreen(carContext: CarContext, private val simple: Boolean = false) : Screen(carContext), SurfaceCallback {
 
     private var speedListener: OnCarDataAvailableListener<Speed>? = null
     private var mileageListener: OnCarDataAvailableListener<Mileage>? = null
@@ -48,14 +62,20 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
         CarController.leaveApp = { carContext.finishCarApp() }
         CarController.openKeyboard = { screenManager.push(TypeScreen(carContext)) }
         carContext.onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { CarController.back() }
+            override fun handleOnBackPressed() { if (simple) openMenu() else CarController.back() }
         })
+        if (simple) CarController.onPhoneOpen = {
+            // A link sent from the phone: show the play screen, whatever menu was open.
+            CarController.simpleKind = "web"
+            try { screenManager.popToRoot(); invalidate() } catch (_: Exception) {}
+        }
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 stopSpeed()
                 CarController.leaveApp = null
                 CarController.openKeyboard = null
                 CarController.requestLocation = null
+                if (simple) CarController.onPhoneOpen = null
                 CarController.release()
             }
         })
@@ -63,7 +83,28 @@ class BrowserScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
         CarController.requestLocation = { granted -> askLocation(granted) }
     }
 
+    private fun openMenu() { try { screenManager.push(SimpleHomeScreen(carContext)) } catch (_: Exception) {} }
+
+    /**
+     * Simple controls: the picture with up to four buttons the car's knob can reach. Play/pause, back and
+     * forward 10 s (previous and next channel on Live TV) and the menu.
+     */
+    private fun simpleTemplate(): Template {
+        fun act(icon: Int, onClick: () -> Unit) = Action.Builder()
+            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, icon)).build())
+            .setOnClickListener { onClick() }.build()
+        val tv = CarController.simpleKind == "tv"
+        val strip = ActionStrip.Builder()
+            .addAction(act(R.drawable.ic_playpause) { CarController.ui?.mediaPlayPause(null) })
+            .addAction(if (tv) act(R.drawable.ic_prev) { CarController.ui?.simpleStepTv(-1) } else act(R.drawable.ic_rewind) { CarController.ui?.simpleSeek(-10) })
+            .addAction(if (tv) act(R.drawable.ic_next) { CarController.ui?.simpleStepTv(1) } else act(R.drawable.ic_ffwd) { CarController.ui?.simpleSeek(10) })
+            .addAction(act(R.drawable.ic_home) { openMenu() })
+            .build()
+        return NavigationTemplate.Builder().setActionStrip(strip).build()
+    }
+
     override fun onGetTemplate(): Template {
+        if (simple) return simpleTemplate()
         fun act(title: String, onClick: () -> Unit) =
             Action.Builder().setTitle(title).setOnClickListener { onClick() }.build()
 
@@ -178,4 +219,112 @@ class TypeScreen(carContext: CarContext) : Screen(carContext) {
             .setSearchHint(tr("Text, web address or search"))
             .setItemList(ItemList.Builder().setNoItemsMessage(tr("Press search on the keyboard to send")).build())
             .build()
+}
+
+// ---------- Simple controls: Android Auto's own lists, for cars with a knob or touchpad instead of a touchscreen ----------
+
+/** How many rows this car shows in a list (it differs per car). */
+private fun listLimit(c: CarContext): Int {
+    val n = try {
+        c.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
+    } catch (e: Exception) { 6 }
+    return n.coerceAtLeast(1)
+}
+
+private fun rowIcon(c: CarContext, res: Int) = CarIcon.Builder(IconCompat.createWithResource(c, res)).build()
+
+/** Sends the choice to the picture and goes back to the play screen underneath. */
+private fun Screen.simplePlay(kind: String, action: (CarUi) -> Unit) {
+    CarController.simpleKind = kind
+    CarController.whenUi(action)
+    try { screenManager.popToRoot() } catch (_: Exception) {}
+}
+
+/** The menu: your streaming services, Live TV, Phone videos and Spotify. Games and Spaceship mode need a touchscreen. */
+class SimpleHomeScreen(carContext: CarContext) : Screen(carContext) {
+    override fun onGetTemplate(): Template {
+        val c = carContext
+        val sites = Sites.load(c)
+        val list = ItemList.Builder().setNoItemsMessage(tr("Add your services in Layby on your phone."))
+        fun row(title: String, icon: Int, browsable: Boolean = false, onClick: () -> Unit) = Row.Builder()
+            .setTitle(title.ifBlank { "Layby" }).setImage(rowIcon(c, icon)).setBrowsable(browsable).setOnClickListener { onClick() }.build()
+        val rows = ArrayList<Row>()
+        for (t in Tiles.visible(c)) {
+            if (t.key == "b:tv") {
+                rows += row(tr("Live TV"), R.drawable.ic_tv, true) { screenManager.push(SimpleTvScreen(c)) }
+            } else if (t.key == "b:videos") {
+                rows += row(tr("Phone videos"), R.drawable.ms_video, true) { screenManager.push(SimpleVideosScreen(c)) }
+            } else if (t.key == "b:spotify") {
+                if (Spotify.isInstalled(c)) rows += row(tr(t.label), R.drawable.ms_music) { simplePlay("other") { it.showLyrics() } }
+            } else if (t.key.startsWith("s:")) {
+                val s = sites.firstOrNull { it.url == t.key.removePrefix("s:") } ?: continue
+                rows += row(s.name, R.drawable.ms_web) {
+                    CarToast.makeText(c, tr("Pick what to watch on your phone; use these buttons to play and pause."), CarToast.LENGTH_LONG).show()
+                    simplePlay("web") { it.open(s) }
+                }
+            }
+        }
+        rows.take(listLimit(c)).forEach { list.addItem(it) }
+        return ListTemplate.Builder().setTitle(tr("Layby")).setHeaderAction(Action.APP_ICON).setSingleList(list.build()).build()
+    }
+}
+
+/** Live TV: favourites first, then the channels watched last, then the rest, as many as the car shows. */
+class SimpleTvScreen(carContext: CarContext) : Screen(carContext) {
+    private val changed: () -> Unit = { invalidate() }
+
+    init {
+        TvRepo.addListener(changed)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) { TvRepo.removeListener(changed) }
+        })
+        TvRepo.ensureLoaded(carContext)
+    }
+
+    override fun onGetTemplate(): Template {
+        val c = carContext
+        val t = ListTemplate.Builder().setTitle(tr("Live TV")).setHeaderAction(Action.BACK)
+        val all = TvRepo.channels
+        if (all.isEmpty() && TvRepo.loading) return t.setLoading(true).build()
+        val byKey = all.associateBy { it.key }
+        val chans = ((TvRepo.favourites(c) + TvRepo.recents(c)).mapNotNull { byKey[it] } + all).distinctBy { it.key }.take(listLimit(c))
+        val keys = chans.map { it.key }
+        val list = ItemList.Builder().setNoItemsMessage(tr("No channels yet. Add a TV playlist in Layby on your phone."))
+        chans.forEach { ch ->
+            val r = Row.Builder().setTitle(ch.name.ifBlank { tr("Live TV") })
+            val now = try { Epg.now(ch)?.title } catch (e: Exception) { null }
+            if (!now.isNullOrBlank()) r.addText(now)
+            list.addItem(r.setOnClickListener { simplePlay("tv") { it.simplePlayTv(ch.key, keys) } }.build())
+        }
+        return t.setSingleList(list.build()).build()
+    }
+}
+
+/** Phone videos, newest first, as many as the car shows. */
+class SimpleVideosScreen(carContext: CarContext) : Screen(carContext) {
+    private var videos: List<VideosView.Video>? = null
+
+    init {
+        val app = carContext.applicationContext
+        Net.io.execute {
+            val v = if (VideosView.hasAccess(app)) VideosView.load(app) else emptyList()
+            Net.main.post { videos = v; invalidate() }
+        }
+    }
+
+    override fun onGetTemplate(): Template {
+        val c = carContext
+        val t = ListTemplate.Builder().setTitle(tr("Phone videos")).setHeaderAction(Action.BACK)
+        val vids = videos ?: return t.setLoading(true).build()
+        val list = ItemList.Builder().setNoItemsMessage(
+            if (VideosView.hasAccess(c)) tr("No videos saved on this phone yet.")
+            else tr("On the phone, open Layby › Phone videos on the car and tap Allow, so Layby can show the videos saved on your phone."))
+        vids.take(listLimit(c)).forEach { v ->
+            val s = v.durationMs / 1000
+            val r = Row.Builder().setTitle(v.name.ifBlank { "Video" })
+            if (s > 0) r.addText(if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60))
+            list.addItem(r.setOnClickListener { simplePlay("video") { it.simplePlayVideo(v.id) } }.build())
+        }
+        return t.setSingleList(list.build()).build()
+    }
 }

@@ -52,6 +52,14 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     val isPlaying: Boolean get() = playerOrNull?.isPlaying == true
     val title: String get() = current?.name ?: ""
 
+    /** Simple controls: play the video picked in the car's own list. */
+    fun playById(id: Long) {
+        Net.io.execute {
+            val v = load(context).firstOrNull { it.id == id }
+            if (v != null) post { play(v) }
+        }
+    }
+
     fun start() { if (playerView.visibility != VISIBLE) render() }
 
     fun playPause() {
