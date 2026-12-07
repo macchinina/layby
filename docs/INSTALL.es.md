@@ -137,7 +137,7 @@ Es a propósito: la imagen solo se ve con el coche parado. El sonido y los boton
 Algunos servicios limitan la reproducción dentro de las apps. No depende de Layby.
 
 **Mi coche no tiene pantalla táctil (solo mando giratorio o touchpad)**
-Por ahora la pantalla de Layby en el coche necesita pantalla táctil. El soporte para el mando giratorio está en camino.
+Activa **Ayuda y ajustes** › **Controles sencillos** en Layby en el móvil y vuelve a abrir Layby en el coche: usará los menús de Android Auto y cuatro botones grandes a los que llega el mando. Es una novedad de la beta 3.1: primero activa **Ayuda y ajustes** › **Versiones beta** y actualiza. Los juegos y el Modo nave espacial siguen necesitando pantalla táctil.
 
 **Layby se ha cerrado sola**
 Ábrela en el móvil: muestra el error con el botón **Copiar el error**. Pégalo en una [incidencia de GitHub](https://github.com/macchinina/layby/issues), o usa **Ayuda y ajustes** › **Informar de un problema**, que rellena por ti los datos del móvil.

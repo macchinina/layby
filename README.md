@@ -132,10 +132,23 @@ Layby has no ads of its own and no advertising tracking. From 2.1 it sends **ano
 switch to turn them off. It never sends web addresses, what you watch, sign-ins, what you type or your
 location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
+**New in 3.0**
+
+- **17 cockpits in Spaceship mode:** futuristic, classic GT and cartoon looks, with a picker on the car screen.
+- **Games on the car, your phone as the controller** (parked): Kart with tilt steering, Briscola and Burraco against the computer or friends online, Snake, Four in a row, Tanks, Tilt racer and more. One free game a day; all of them with Premium.
+- **Fill the screen:** a button stretches the video over the whole car display; long-press to choose which part stays in view.
+- **Sound and picture in sync:** if the car plays sound ahead of the picture, set a small delay in Help & settings.
+- **VPN for Layby:** send only Layby's pages and Live TV through your own VPN (WireGuard, SOCKS5 or HTTP); the rest of the phone is untouched.
+- **Layby Premium:** a thank-you for a contribution of any amount on Ko-fi. Layby itself stays free and open source.
+
+**In beta (3.1)**
+
+- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*) and Layby on the car uses Android Auto's own menus: a list of your services, Live TV and Phone videos, and four buttons while playing (Play/Pause, back 10 s, forward 10 s, Menu; on Live TV, previous and next channel). On websites you pick what to watch on the phone and share it to the car. Games and Spaceship mode still need a touchscreen. To get it, turn on *Help & settings › Beta versions*.
+
 ## Requirements
 
 - An Android phone with Android 8 or newer and Android Auto.
-- A car or head unit with Android Auto.
+- A car or head unit with Android Auto. A touchscreen is best; for knob or touchpad cars there is *Simple controls* (in beta).
 - **A way to install apps that Android Auto will show** (see below). Layby isn't on the Play Store:
   Google currently doesn't allow video and web apps on Android Auto in phones' Play Store listings.
 
