@@ -44,14 +44,32 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 | **Up next · Library · Search** without leaving the lyrics | **Books:** free classics read aloud, the text follows along |
 | ![Live TV with favourites and the guide](docs/screenshots/05-live-tv.png) | ![While driving: picture hidden, sound keeps playing](docs/screenshots/06-while-driving.png) |
 | **Live TV:** your playlists, favourites, guide | **While driving:** picture hidden, sound keeps playing, one tap to the drive view |
-| ![Spaceship mode: speed dial, artificial horizon, G-force, sensor readouts and clocks](docs/screenshots/08-spaceship.png) | ![Drive view while moving: speed, heading, odometer, fuel and range](docs/screenshots/09-drive-view.png) |
-| **Spaceship mode:** a glowing cockpit of speed, horizon, G-force and the phone's sensors (parked) | **Drive view:** the calm version while moving: real car speed, heading, odometer, fuel and range |
-| ![Phone videos: the videos saved on your phone as a grid](docs/screenshots/10-phone-videos.png) | |
-| **Phone videos:** the videos saved on your phone, picking up where you stopped | |
+| ![Spaceship mode, Rosso GT cockpit: speed dial, artificial horizon, G-force, weather and trip](docs/screenshots/12-cockpit-gt.png) | ![Drive view while moving: speed, heading, odometer, fuel and range](docs/screenshots/09-drive-view.png) |
+| **Spaceship mode:** 17 cockpits to pick from: speed, horizon, G-force, weather and trip (parked) | **Drive view:** the calm version while moving: real car speed, heading, odometer, fuel and range |
+| ![Phone videos: the videos saved on your phone as a grid](docs/screenshots/10-phone-videos.png) | ![The cockpit picker: futuristic, classic and cartoon looks](docs/screenshots/11-cockpit-picker.png) |
+| **Phone videos:** the videos saved on your phone, picking up where you stopped | **Pick a cockpit:** futuristic, classic GT and cartoon looks |
+| ![Neon 1985 cockpit with a digital speedometer and date displays](docs/screenshots/13-cockpit-neon.png) | ![Cartoon Roadster cockpit with a bouncy speedometer](docs/screenshots/14-cockpit-cartoon.png) |
+| **Neon 1985:** glowing digits and date displays | **Cartoon Roadster:** for the kids in the back |
+
+### Games (parked, your phone is the controller)
+
+| | |
+|---|---|
+| ![Kart racing on a seaside track](docs/screenshots/15-kart.png) | ![Choosing a kart driver](docs/screenshots/16-kart-drivers.png) |
+| **Kart:** race the computer or friends online; tilt the phone to steer | **Pick your driver,** each with their own speed and handling |
+| ![Online Briscola with a friend](docs/screenshots/17-briscola-online.png) | ![Burraco with a partner against two computer players](docs/screenshots/18-burraco.png) |
+| **Briscola** against the computer or a friend online; your cards stay on your phone | **Burraco** with a partner, against the computer or online |
+| ![High scores for today, this week, this month and this year](docs/screenshots/19-high-scores.png) | ![Snake](docs/screenshots/20-snake.png) |
+| **High scores** by day, week, month and year | **Snake,** Four in a row, Tanks, Racer and more |
 
 **On the phone:** sign in once, pick your services, teams and extras; the car uses the same settings.
 
 <img src="docs/screenshots/07-phone-app.png" alt="Layby's phone app: Live TV, streaming services, My teams, extras, car screen settings, Spaceship mode and help" width="300">
+
+| VPN for Layby | My media | Settings | Screensaver |
+|---|---|---|---|
+| <img src="docs/screenshots/21-phone-vpn.png" alt="VPN for Layby: only Layby's pages and Live TV go through your VPN; WireGuard, SOCKS5 or HTTP providers" width="200"> | <img src="docs/screenshots/22-phone-my-media.png" alt="My media: add your Plex, Jellyfin, Emby or Kodi server" width="200"> | <img src="docs/screenshots/23-phone-settings.png" alt="Help and settings: Premium, language, VPN, Spotify lyrics, sound and picture in sync, ad blocking" width="200"> | <img src="docs/screenshots/24-phone-screensaver.png" alt="Screensaver videos: day, sunset and night drives, plus your own videos" width="200"> |
+| Only Layby's pages and Live TV go through your VPN (WireGuard, SOCKS5 or HTTP) | Your own Plex, Jellyfin, Emby or Kodi on the car | Language, VPN, Spotify lyrics, sound and picture in sync, ad blocking | Calm driving videos by the clock, or your own |
 
 ## Features
 
