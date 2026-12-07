@@ -1,6 +1,6 @@
 # Installing Layby
 
-**Other languages:** [Italiano](INSTALL.it.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md)
+**Other languages:** [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md)
 
 This guide takes you step by step from preparing your phone to seeing Layby on the car screen. It takes about 10 minutes.
 

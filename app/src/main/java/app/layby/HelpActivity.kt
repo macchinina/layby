@@ -68,7 +68,7 @@ class HelpActivity : AppCompatActivity() {
             if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games, Spaceship mode, lyrics and music videos, for a contribution of any amount"),
             { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
         val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Español, Deutsch, Polski", langName),
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Français, Español, Deutsch, Polski", langName),
             { chooseLanguage() }, u.chevron()))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
             Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))

@@ -13,6 +13,7 @@ const TX = {
   es: { title: 'RÉCORDS', periods: ['Hoy', 'Esta semana', 'Este mes', 'Este año'], games: ['Snake', 'Carrera inclinada'], unit: ['puntos', 'm'], empty: 'Aún no hay puntuaciones. ¡Sé el primero!', loading: 'Cargando…', offline: 'No se pueden cargar ahora.', you: 'Tu récord en este móvil', hint: '◀ ▶ juego   ▲ ▼ periodo' },
   de: { title: 'BESTENLISTE', periods: ['Heute', 'Diese Woche', 'Diesen Monat', 'Dieses Jahr'], games: ['Snake', 'Neige-Rennen'], unit: ['Punkte', 'm'], empty: 'Noch keine Punkte. Sei der Erste!', loading: 'Wird geladen…', offline: 'Die Bestenliste lädt gerade nicht.', you: 'Dein Rekord auf diesem Handy', hint: '◀ ▶ Spiel   ▲ ▼ Zeitraum' },
   pl: { title: 'NAJLEPSZE WYNIKI', periods: ['Dziś', 'Ten tydzień', 'Ten miesiąc', 'Ten rok'], games: ['Snake', 'Wyścig z przechyłem'], unit: ['pkt', 'm'], empty: 'Brak wyników. Bądź pierwszy!', loading: 'Ładowanie…', offline: 'Nie można teraz wczytać wyników.', you: 'Twój rekord na tym telefonie', hint: '◀ ▶ gra   ▲ ▼ okres' },
+  fr: { title: 'MEILLEURS SCORES', periods: ['Aujourd’hui', 'Cette semaine', 'Ce mois', 'Cette année'], games: ['Snake', 'Course à l’inclinaison'], unit: ['points', 'm'], empty: 'Pas encore de scores. Soyez le premier !', loading: 'Chargement…', offline: 'Impossible de charger les scores pour l’instant.', you: 'Votre record sur ce téléphone', hint: '◀ ▶ jeu   ▲ ▼ période' },
 };
 const T = TX[L.lang] || TX.en, GAMES = ['snake', 'racer'];
 let gi = 0, pi = 1, rows = null, err = false, last = { x: 0, y: 0 }, cache = {};
