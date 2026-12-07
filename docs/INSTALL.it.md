@@ -1,8 +1,8 @@
-# Come installare Layby (guida in italiano)
+# Come installare Layby
 
-*[English version](INSTALL.md)*
+**Altre lingue:** [English](INSTALL.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md)
 
-Questa guida ti accompagna passo per passo: dal preparare il telefono a installare app che non arrivano dal Play Store, fino a vedere Layby sullo schermo dell'auto. Servono circa 10 minuti.
+Questa guida ti accompagna passo per passo: dal preparare il telefono fino a vedere Layby sullo schermo dell'auto. Servono circa 10 minuti.
 
 > **Solo ad auto ferma.** Layby nasconde video e pagine web appena l'auto si muove (l'audio continua). Non c'è un modo per disattivarlo: è voluto.
 
@@ -11,12 +11,12 @@ Questa guida ti accompagna passo per passo: dal preparare il telefono a installa
 ## Cosa ti serve
 
 - Un telefono **Android 8.0 o più recente** con **Android Auto** (cablato o wireless).
-- Una connessione internet per scaricare il file (circa 8 MB).
-- Un'app "installer" che faccia vedere Layby ad Android Auto (vedi passo 2). Le più usate sono **AA Enabler**, **UnknownAuto** e **KingInstaller**.
+- Una connessione internet per scaricare il file (circa 25 MB).
+- Un'app "installer" che faccia accettare Layby ad Android Auto (vedi passo 2). Le più usate sono **AA Enabler**, **UnknownAuto** e **KingInstaller**.
 
 ### Perché serve un installer speciale?
 
-Android Auto mostra solo le app che sembrano installate dal Play Store. Layby non è sul Play Store (al momento Google non accetta app di video e web per Android Auto sui telefoni). Se installi il file toccandolo e basta, l'app funziona sul telefono, ma **in auto non compare**. Gli installer qui sopra installano Layby in modo che Android Auto la accetti.
+Android Auto mostra solo le app che sembrano installate dal Play Store. Layby non è sul Play Store (al momento Google non accetta app di video e web per Android Auto sui telefoni). Se installi il file toccandolo e basta, Layby funziona sul telefono ma **in auto non compare**. Gli installer qui sopra la installano in modo che Android Auto la accetti.
 
 ---
 
@@ -26,13 +26,13 @@ Android, per sicurezza, blocca le app che non arrivano dal Play Store. Va dato i
 
 **Su quasi tutti i telefoni:**
 1. Apri **Impostazioni**.
-2. Vai su **App** (o **Applicazioni**) › **Accesso speciale alle app** (su alcuni telefoni è nel menu **⋮** in alto a destra).
+2. Vai su **App** › **Accesso speciale alle app** (su alcuni telefoni è nel menu **⋮** in alto a destra).
 3. Tocca **Installa app sconosciute**.
 4. Scegli l'app che userai per installare (per esempio *UnknownAuto*, *Chrome* o *File*) e attiva **Consenti da questa fonte**.
 
 **Su Samsung:** Impostazioni › **Applicazioni** › **⋮** › **Accesso speciale** › **Installa app sconosciute**.
 
-> Non preoccuparti di trovarlo subito: quando provi a installare, Android stesso ti mostra un avviso con il pulsante **Impostazioni**, che porta dritto al punto giusto.
+> Non preoccuparti se non lo trovi subito: quando provi a installare, Android stesso ti mostra un avviso con il pulsante **Impostazioni**, che porta dritto al punto giusto.
 
 ---
 
@@ -43,8 +43,8 @@ Scegline **una**:
 | Installer | Costo | Note |
 |---|---|---|
 | **AA Enabler** | a pagamento | molto usato, semplice |
-| **UnknownAuto** | gratuito | funziona bene sulla maggior parte dei telefoni |
-| **KingInstaller** | gratuito | alternativa se gli altri non vanno |
+| **UnknownAuto** | gratuito | funziona sulla maggior parte dei telefoni |
+| **KingInstaller** | gratuito | prova questo se gli altri non vanno (la modalità Shizuku funziona su più telefoni) |
 
 Cercalo sul Play Store o sul sito del suo sviluppatore e installalo come una normale app.
 
@@ -56,7 +56,7 @@ Dal telefono apri questo link: **[Scarica l'ultima versione di Layby](https://gi
 
 Oppure vai sulla pagina [Releases](https://github.com/macchinina/layby/releases/latest) e tocca **Layby.apk**.
 
-- Aspetta che il download sia **finito** (circa 8 MB) prima di aprirlo.
+- Aspetta che il download sia **finito** (circa 25 MB) prima di aprirlo.
 - Se Chrome avvisa che il file "potrebbe essere dannoso", tocca **Scarica comunque**: è l'avviso standard per tutti i file APK.
 
 ---
@@ -67,7 +67,7 @@ Oppure vai sulla pagina [Releases](https://github.com/macchinina/layby/releases/
 2. Scegli il file **Layby.apk** dalla cartella **Download**.
 3. Conferma l'installazione.
 
-Se compare **Google Play Protect** con "App non sicura" o "App sconosciuta", tocca **Altri dettagli** › **Installa comunque**. Succede con tutte le app che non arrivano dal Play Store. Layby è open source: il codice è tutto qui su GitHub.
+Se **Google Play Protect** dice "App non sicura" o "App sconosciuta", tocca **Altri dettagli** › **Installa comunque**. Succede con tutte le app che non arrivano dal Play Store. Layby è open source: il codice è tutto qui su GitHub.
 
 ---
 
@@ -76,7 +76,7 @@ Se compare **Google Play Protect** con "App non sicura" o "App sconosciuta", toc
 1. Apri le impostazioni di **Android Auto**:
    - su molti telefoni: Impostazioni › **Dispositivi connessi** › **Preferenze di connessione** › **Android Auto**;
    - su Samsung: Impostazioni › **Dispositivi connessi** › **Android Auto**;
-   - oppure cerca "Android Auto" nella barra di ricerca delle Impostazioni.
+   - oppure cerca "Android Auto" nelle Impostazioni.
 2. Scorri fino in fondo e tocca **Versione** **10 volte** di fila. Conferma con **OK** quando chiede di attivare le impostazioni sviluppatore.
 3. Tocca **⋮** in alto a destra › **Impostazioni sviluppatore**.
 4. Attiva **Origini sconosciute**.
@@ -87,20 +87,21 @@ Se compare **Google Play Protect** con "App non sicura" o "App sconosciuta", toc
 
 1. Sempre nelle impostazioni di Android Auto, tocca **Personalizza Avvio app** (o **Personalizza il launcher**).
 2. Spunta **Layby** e, se vuoi, spostala in alto.
-3. Collega il telefono all'auto (o riconnettilo se era già collegato).
+3. Collega il telefono all'auto (o ricollegalo se era già collegato).
 
 ---
 
 ## Passo 7 · Prima configurazione sul telefono
 
-Apri **Layby sul telefono** (l'app è in inglese: qui trovi i nomi dei pulsanti come li vedi):
+Apri **Layby sul telefono**. È in italiano se il telefono è in italiano; puoi cambiare lingua in **Aiuto e impostazioni** › **Lingua**.
 
-1. **Servizi di streaming:** tocca **Edit streaming services** e scegli quelli che usi.
+1. **Servizi di streaming:** la prima volta Layby mostra i servizi del tuo paese. Tocca **Aggiungi** accanto a quelli che usi (più avanti: **Modifica servizi di streaming**).
 2. **Accedi una volta sola** a ciascun servizio dal telefono: l'auto usa gli stessi accessi.
 3. Facoltativi:
-   - **Testi di Spotify in auto:** in **Help & settings** attiva **Spotify lyrics on the car** e concedi l'"accesso alle notifiche".
-   - **Video del telefono:** nella riga **Phone videos on the car** tocca **Allow** per far vedere in auto i video salvati sul telefono.
-   - **Squadre (My teams):** scegli squadre o campionati (calcio, F1, NBA…) per vedere le prossime partite in auto.
+   - **Testi di Spotify in auto:** in **Aiuto e impostazioni** attiva **Testi di Spotify in auto** e concedi l'"accesso alle notifiche".
+   - **Video del telefono in auto:** tocca **Consenti** per vedere in auto i video salvati sul telefono.
+   - **Le mie squadre:** scegli squadre o campionati (calcio, F1, NBA…) per vedere le prossime partite in auto.
+   - **Audio e video sincronizzati:** se in auto l'audio arriva prima dell'immagine, imposta un piccolo ritardo in **Aiuto e impostazioni**.
 
 Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Auto.
 
@@ -110,8 +111,9 @@ Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Au
 
 - Layby ti avvisa da sola quando esce una nuova versione.
 - Installa l'aggiornamento **con lo stesso installer** (AA Enabler, UnknownAuto o KingInstaller), sopra la versione che hai già.
-- **Non disinstallare prima**, altrimenti perdi accessi e impostazioni.
+- **Non disinstallare prima**, altrimenti perdi accessi e impostazioni. Tutte le versioni sono firmate con la stessa chiave, quindi si installano una sopra l'altra.
 - Non usare app come Obtainium per aggiornare: Android Auto poi nasconderebbe Layby.
+- Vuoi provare le novità in anteprima? Attiva **Aiuto e impostazioni** › **Versioni beta**.
 
 ---
 
@@ -119,28 +121,31 @@ Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Au
 
 **Layby non compare in Android Auto**
 - Controlla di averla spuntata in *Personalizza Avvio app* (passo 6).
-- Verifica in Layby › **Help & settings** la voce in cima: deve dire che è installata nel modo giusto.
-- Se no: disinstalla Layby, in Impostazioni › App › Android Auto › Spazio di archiviazione tocca **Svuota cache**, poi reinstalla con l'installer (passo 4).
+- In Layby › **Aiuto e impostazioni** guarda in cima: se c'è scritto **Android Auto potrebbe nascondere Layby**, non è stata installata nel modo giusto.
+- In quel caso: disinstalla Layby, vai in Impostazioni › App › Android Auto › Spazio di archiviazione e tocca **Svuota cache**, poi reinstalla con l'installer (passo 4). Se ancora non compare, prova **KingInstaller**.
 
 **"Impossibile analizzare il pacchetto" / "Android non riesce ad analizzare l'APK"**
-Il file è incompleto. Scaricalo di nuovo, aspetta che finisca (circa 8 MB) e aprilo dalla cartella Download.
+Il file è incompleto. Scaricalo di nuovo, aspetta che finisca (circa 25 MB) e aprilo dalla cartella Download.
 
 **Si sente l'audio ma lo schermo è nero**
 Apri Layby una volta sul telefono, poi ricollega l'auto.
 
-**Le immagini spariscono quando parto**
-È voluto: le immagini si vedono solo da fermi. Audio e tasti al volante continuano a funzionare.
+**L'immagine sparisce quando parto**
+È voluto: l'immagine si vede solo da fermi. Audio e tasti al volante continuano a funzionare.
 
 **Un servizio non parte o va in bassa qualità**
 Alcuni servizi limitano la riproduzione dentro le app. Non dipende da Layby.
 
+**La mia auto non ha il touchscreen (solo manopola o touchpad)**
+Per ora lo schermo di Layby in auto richiede il touchscreen. Il supporto per la manopola è in arrivo.
+
 **Layby si è chiusa da sola**
-Riaprila sul telefono: mostra l'errore con un pulsante **Copy**. Incollalo in una [segnalazione su GitHub](https://github.com/macchinina/layby/issues) (va bene anche in italiano).
+Riaprila sul telefono: mostra l'errore con il pulsante **Copia l'errore**. Incollalo in una [segnalazione su GitHub](https://github.com/macchinina/layby/issues) (va bene anche in italiano), oppure usa **Aiuto e impostazioni** › **Segnala un problema**, che compila da solo i dati del telefono.
 
 ---
 
 ## Privacy
 
-Layby è gratuita, senza pubblicità e senza account. Invia statistiche d'uso **anonime** (nessun nome, email o indirizzo IP), che puoi disattivare in **Help & settings**. I dettagli sono nella [pagina sulla privacy](PRIVACY.md) (in inglese).
+Layby è gratuita, senza pubblicità e senza account. Invia statistiche d'uso **anonime** (nessun nome, email o indirizzo IP), che puoi disattivare in **Aiuto e impostazioni**. I dettagli sono nella [pagina sulla privacy](PRIVACY.md) (in inglese).
 
 Ti piace Layby? Puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/macchinina), ma resta gratis in ogni caso.
