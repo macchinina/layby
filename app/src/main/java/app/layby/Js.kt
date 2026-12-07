@@ -112,8 +112,10 @@ object Js {
 
     const val PLAY_PAUSE = """
 (function(){ var v=Array.prototype.slice.call(document.querySelectorAll('video,audio'));
- var p=v.filter(function(x){return !x.paused;})[0];
- if(p) p.pause(); else if(v[0]) v[0].play();
+ var p=v.filter(function(x){return !x.paused;});
+ if(p.length){ p.forEach(function(x){ x.pause(); }); return; }
+ v.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
+ if(v[0]) v[0].play();
 })()"""
 
     /**
@@ -128,8 +130,16 @@ object Js {
   if(ok&&!e.readOnly&&!e.disabled){ try{ LaybyCarKeys.focused(); }catch(x){} } },true);
 })()"""
 
+    /**
+     * Resumes the page's video. Does nothing while any video or sound is already playing: during a pre-roll ad
+     * the programme's own (paused) video often sits first in the page, and starting it under the ad made
+     * DAZN stop with an error. Picks the biggest paused video otherwise.
+     */
     const val PLAY = """
-(function(){ var v=document.querySelector('video')||document.querySelector('audio'); if(v&&v.paused){ try{ v.play(); }catch(e){} } })()"""
+(function(){ var m=Array.prototype.slice.call(document.querySelectorAll('video,audio'));
+ if(!m.length || m.some(function(x){ return !x.paused && !x.ended; })) return;
+ m.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
+ try{ m[0].play(); }catch(e){} })()"""
 
     /** True while a video or sound on the page is playing (for the car's media buttons). */
     const val IS_PLAYING = """
