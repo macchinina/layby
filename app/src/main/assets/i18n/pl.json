@@ -763,5 +763,9 @@
  "My media (Plex, Jellyfin, Emby and Kodi on the car) is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium.": "Moje media (Plex, Jellyfin, Emby i Kodi w aucie) to podziękowanie za wspieranie Layby: na telefonie otwórz Layby › Pomoc i ustawienia › Layby Premium.",
  "Plex, Jellyfin, Emby and Kodi": "Plex, Jellyfin, Emby i Kodi",
  "Add your Plex, Jellyfin, Emby or Kodi below": "Dodaj poniżej Plex, Jellyfin, Emby lub Kodi",
- "Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password (Kodi has no tokens, so its password stays on this phone).": "Filmy i seriale na postoju, muzyka także w trakcie jazdy. Layby przechowuje na telefonie tylko adres serwera i token logowania, nigdy hasło (Kodi nie ma tokenów, więc jego hasło zostaje na tym telefonie)."
+ "Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password (Kodi has no tokens, so its password stays on this phone).": "Filmy i seriale na postoju, muzyka także w trakcie jazdy. Layby przechowuje na telefonie tylko adres serwera i token logowania, nigdy hasło (Kodi nie ma tokenów, więc jego hasło zostaje na tym telefonie).",
+ "Full video · hold the button to move it": "Pełne wideo · przytrzymaj przycisk, aby je przesunąć",
+ "Video on the left": "Wideo po lewej",
+ "Video on the right": "Wideo po prawej",
+ "Video in the centre": "Wideo na środku"
 }

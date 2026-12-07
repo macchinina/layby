@@ -240,13 +240,25 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         add(icon(R.drawable.ic_tv) { showTv() })
         add(icon(R.drawable.ic_back) { back() })
         add(icon(R.drawable.ic_keyboard) { CarController.openKeyboard?.invoke() })
-        add(icon(R.drawable.ic_fill) { toggleFill() })
+        add(icon(R.drawable.ic_fill) { toggleFill() }.apply { setOnLongClickListener { moveFill(); true } })
         add(icon(R.drawable.ic_reload) { if (home.visibility != VISIBLE) web.reload() })
     }
 
+    /** Fill button: the page's video fills the screen (tap again to undo). Hold it to move the picture. */
     fun toggleFill() {
-        if (home.visibility != VISIBLE) web.evaluateJavascript(Js.FILL_VIDEO, null)
+        if (home.visibility != VISIBLE) web.evaluateJavascript(Js.fillVideo("toggle", fillPos(), tr("Full video · hold the button to move it")), null)
     }
+
+    /** Hold the fill button: the filled video moves centre → left → right (for a passenger in the back). */
+    fun moveFill() {
+        if (home.visibility == VISIBLE) return
+        val next = when (fillPos()) { "center" -> "left"; "left" -> "right"; else -> "center" }
+        Prefs.sp(context).edit().putString("fill_pos", next).apply()
+        val label = when (next) { "left" -> tr("Video on the left"); "right" -> tr("Video on the right"); else -> tr("Video in the centre") }
+        web.evaluateJavascript(Js.fillVideo("move", next, label), null)
+    }
+
+    private fun fillPos() = Prefs.sp(context).getString("fill_pos", "center") ?: "center"
 
     /** Where a car swipe should start on the current screen, or null for "where the last tap was". */
     fun scrollTarget(lastX: Float, lastY: Float): android.graphics.PointF? {

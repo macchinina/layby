@@ -31,17 +31,41 @@ object Js {
 })();"""
 
     /** Makes the biggest video fill the screen; run again to undo. */
-    const val FILL_VIDEO = """
-(function(){ var s=document.getElementById('__chFill');
- if(s){ s.remove(); return 'off'; }
- var vs=Array.prototype.slice.call(document.querySelectorAll('video'));
- if(!vs.length) return 'none';
- vs.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
- vs[0].setAttribute('data-chfill','1');
- s=document.createElement('style'); s.id='__chFill';
- s.textContent='video[data-chfill]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}html,body{overflow:hidden!important}';
- document.documentElement.appendChild(s); return 'on';
-})()"""
+    /**
+     * The fill button: the page's main video fills the whole page area, over everything else.
+     * `op` is "toggle" or "move" (keep it on, at the new place). `pos` is where the picture sits when it is
+     * narrower than the screen: "center", "left" or "right" (handy to aim it at a child in the back).
+     * Works on sites whose player sits inside a transformed box (YouTube): those boxes are flattened while
+     * filled, otherwise "fixed" stays stuck inside them and the header and side space stay visible.
+     * Keeps following the site if it swaps the video element. Returns "on", "off" or "none".
+     */
+    fun fillVideo(op: String, pos: String, label: String): String = """
+(function(op,pos,label){
+ var W=window, D=document, s=D.getElementById('__chFill');
+ function off(){ if(W.__chFillT){ clearInterval(W.__chFillT); W.__chFillT=0; }
+  D.querySelectorAll('[data-chfill]').forEach(function(e){ e.removeAttribute('data-chfill'); });
+  D.querySelectorAll('[data-chfill-up]').forEach(function(e){ e.removeAttribute('data-chfill-up'); });
+  var o=D.getElementById('__chFill'); if(o) o.remove(); }
+ if(op=='toggle' && s){ off(); return 'off'; }
+ function pick(){ var vs=Array.prototype.slice.call(D.querySelectorAll('video')); if(!vs.length) return null;
+  vs.sort(function(a,b){ return (b.clientWidth*b.clientHeight+(b.paused?0:1e7)) - (a.clientWidth*a.clientHeight+(a.paused?0:1e7)); }); return vs[0]; }
+ function mark(v){ D.querySelectorAll('[data-chfill]').forEach(function(e){ if(e!==v) e.removeAttribute('data-chfill'); });
+  D.querySelectorAll('[data-chfill-up]').forEach(function(e){ e.removeAttribute('data-chfill-up'); });
+  v.setAttribute('data-chfill','1'); for(var e=v.parentElement; e && e!==D.documentElement; e=e.parentElement) e.setAttribute('data-chfill-up','1'); }
+ var v=pick(); if(!v){ off(); return 'none'; }
+ mark(v);
+ var x = pos=='left' ? 'left center' : pos=='right' ? 'right center' : 'center';
+ if(!s){ s=D.createElement('style'); s.id='__chFill'; D.documentElement.appendChild(s); }
+ s.textContent='[data-chfill-up]{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;clip-path:none!important;overflow:visible!important;z-index:2147483646!important}'
+  +'video[data-chfill]{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;object-position:'+x+'!important}'
+  +'html,body{overflow:hidden!important;background:#000!important}';
+ if(!W.__chFillT) W.__chFillT=setInterval(function(){ if(!D.getElementById('__chFill')){ clearInterval(W.__chFillT); W.__chFillT=0; return; }
+  var c=D.querySelector('video[data-chfill]'); if(!c||!c.isConnected){ var n=pick(); if(n) mark(n); } },1500);
+ if(label){ var t=D.getElementById('__chFillTip'); if(!t){ t=D.createElement('div'); t.id='__chFillTip'; D.documentElement.appendChild(t); }
+  t.textContent=label; t.style.cssText='position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:2147483647;background:rgba(0,0,0,.75);color:#fff;font:600 22px sans-serif;padding:10px 18px;border-radius:24px;pointer-events:none;transition:opacity .4s;opacity:1';
+  clearTimeout(W.__chTipT); W.__chTipT=setTimeout(function(){ t.style.opacity='0'; },1800); }
+ return 'on';
+})(${JSONObject.quote(op)},${JSONObject.quote(pos)},${JSONObject.quote(label)})"""
 
     /**
      * The song's video on the Spotify screen: the video fills its area, centred, over the rest of the page.
