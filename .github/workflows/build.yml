@@ -46,6 +46,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_B64 == ''
         run: echo "::error::LAYBY_KEYSTORE_B64 secret is missing; refusing to publish a debug-signed release" && exit 1
 
+      # The app compares its own version with the release tag to offer updates: if they differ, people who
+      # install the release get offered it again and again. So a tag must match versionName exactly.
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [[ "v$v" != "$GITHUB_REF_NAME" ]]; then echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $v in app/build.gradle.kts. Bump the version first."; exit 1; fi
+
       - name: Build APK
         env:
           LAYBY_KEYSTORE_PASSWORD: ${{ secrets.LAYBY_KEYSTORE_PASSWORD }}

@@ -383,7 +383,7 @@ function online(A, B, d) {
     if (r) {
       face(r.ch, x, u * 41, sw * 0.8);
       tx(r.name, x, u * 58, u * 3.6, '#fff', 'center', true, sw * 0.88);
-      if (i === 0) txClean('HOST', x, u * 63.5, u * 2.8, '#39ff7a', 'center', sw * 0.88, 800);
+      if (i === 0) txClean(KT.hostTag || 'HOST', x, u * 63.5, u * 2.8, '#39ff7a', 'center', sw * 0.88, 800);
     } else {
       tx('?', x, u * 41, u * 11, 'rgba(255,255,255,0.2)', 'center', false);
       txClean(KT.empty, x, u * 58, u * 3.1, '#9aa6c0', 'center', sw * 0.88, 700);
@@ -495,7 +495,7 @@ function drawHud(dt) {
   glass(bx, by, bs, bs, u * 3.2, hasIt ? '#ffd23f' : (me.roul > 0 ? '#5ff2ff' : null), hasIt || me.roul > 0);
   const ic = me.roul > 0 ? 1 + (Math.floor(clock * 14) % 4) : me.item;
   if (ic) ctx.drawImage(ART.icon[ic], bx + bs * 0.14, by + bs * 0.08, bs * 0.72, bs * 0.72);
-  else txClean('ITEM', bx + bs / 2, by + bs / 2, u * 3.1, 'rgba(255,255,255,0.22)', 'center', bs * 0.8, 800);
+  else txClean(KT.itemSlot || 'ITEM', bx + bs / 2, by + bs / 2, u * 3.1, 'rgba(255,255,255,0.22)', 'center', bs * 0.8, 800);
   if (hasIt) {
     pnl(bx + bs - u * 3.8, by - u * 2.6, u * 7.2, u * 7.2, u * 3.6, '#ffd23f', '#141826', 2);
     txClean('B', bx + bs - u * 0.2, by + u * 1.1, u * 4.4, '#141826', 'center', u * 6, 900);
