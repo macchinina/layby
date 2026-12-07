@@ -14,6 +14,7 @@
   <a href="../../releases/latest">What's new</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="docs/INSTALL.it.md">Italiano</a> ·
+  <a href="docs/INSTALL.fr.md">Français</a> ·
   <a href="docs/INSTALL.es.md">Español</a> ·
   <a href="docs/INSTALL.de.md">Deutsch</a> ·
   <a href="docs/INSTALL.pl.md">Polski</a> ·
@@ -172,7 +173,7 @@ Updates: install the new APK over the old one, **without uninstalling**. Your si
    (its Shizuku mode works on more phones).
 4. Open Layby on the phone once, then check *Customise launcher*. Install every update the same way.
 
-More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md), also in [Italiano](docs/INSTALL.it.md), [Español](docs/INSTALL.es.md), [Deutsch](docs/INSTALL.de.md) and [Polski](docs/INSTALL.pl.md).
+More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md), also in [Italiano](docs/INSTALL.it.md), [Français](docs/INSTALL.fr.md), [Español](docs/INSTALL.es.md), [Deutsch](docs/INSTALL.de.md) and [Polski](docs/INSTALL.pl.md).
 
 ## Good to know
 
