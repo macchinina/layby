@@ -1,6 +1,6 @@
 # Cómo instalar Layby
 
-**Otros idiomas:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md)
+**Otros idiomas:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md) · [Türkçe](INSTALL.tr.md) · [العربية](INSTALL.ar.md)
 
 Esta guía te acompaña paso a paso: desde preparar el móvil hasta ver Layby en la pantalla del coche. Se tarda unos 10 minutos.
 

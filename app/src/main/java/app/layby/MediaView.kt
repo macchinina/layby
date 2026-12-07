@@ -30,7 +30,7 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     private val playerView = PlayerView(ctx).apply { visibility = GONE; setBackgroundColor(Color.BLACK); controllerShowTimeoutMs = 3000 }
     private var playerOrNull: ExoPlayer? = null
     private val player: ExoPlayer get() = playerOrNull ?: MediaAudio.player(context).also { p ->
-        playerOrNull = p; playerView.player = p
+        playerOrNull = p; playerView.player = p; MediaAudio.explainSilence(p, playerView)
         p.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { report(paused = !isPlaying) }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {

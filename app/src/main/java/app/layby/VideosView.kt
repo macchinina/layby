@@ -40,7 +40,7 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     }
     private var playerOrNull: ExoPlayer? = null
     private val player: ExoPlayer
-        get() = playerOrNull ?: MediaAudio.player(context).also { playerOrNull = it; playerView.player = it }
+        get() = playerOrNull ?: MediaAudio.player(context).also { playerOrNull = it; playerView.player = it; MediaAudio.explainSilence(it, playerView) }
     private var current: Video? = null
 
     init {

@@ -1,6 +1,6 @@
 # Layby installieren
 
-**Andere Sprachen:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Polski](INSTALL.pl.md)
+**Andere Sprachen:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Polski](INSTALL.pl.md) · [Türkçe](INSTALL.tr.md) · [العربية](INSTALL.ar.md)
 
 Diese Anleitung führt dich Schritt für Schritt vom Vorbereiten des Handys bis zu Layby auf dem Bildschirm im Auto. Das dauert etwa 10 Minuten.
 

@@ -1,6 +1,6 @@
 # Installer Layby
 
-**Autres langues :** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md)
+**Autres langues :** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md) · [Türkçe](INSTALL.tr.md) · [العربية](INSTALL.ar.md)
 
 Ce guide vous accompagne pas à pas : de la préparation du téléphone jusqu'à l'affichage de Layby sur l'écran de la voiture. Comptez environ 10 minutes.
 

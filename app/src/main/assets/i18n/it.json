@@ -538,7 +538,7 @@
  "%1$s is on the car screen": "%1$s è sullo schermo dell'auto",
  "Tap to use your phone as the controller": "Tocca per usare il telefono come controller",
  "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).": "Il telefono è il controller: scegli un gioco qui, poi tocca la notifica sul telefono (oppure apri Layby › Giochi sul telefono).",
- "%1$s · English, Italiano, Français, Español, Deutsch, Polski": "%1$s · English, Italiano, Français, Español, Deutsch, Polski",
+ "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية",
  "Games · phone as controller": "Giochi · il telefono come controller",
  "Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only.": "Corsa inclinata, Duello tra carri, Forza 4, Snake sullo schermo dell'auto, giocati con questo telefono. Solo da fermo.",
  "the TV": "la TV",
@@ -777,5 +777,6 @@
  "Applies the next time Layby opens on the car": "Vale dalla prossima apertura di Layby in auto",
  "Pick what to watch on your phone; use these buttons to play and pause.": "Scegli cosa guardare dal telefono; usa questi pulsanti per riprodurre e mettere in pausa.",
  "Add your services in Layby on your phone.": "Aggiungi i tuoi servizi in Layby sul telefono.",
- "No channels yet. Add a TV playlist in Layby on your phone.": "Ancora nessun canale. Aggiungi una playlist TV in Layby sul telefono."
+ "No channels yet. Add a TV playlist in Layby on your phone.": "Ancora nessun canale. Aggiungi una playlist TV in Layby sul telefono.",
+ "This video's sound is in a format this phone can't play (for example Dolby or DTS), so it plays without sound.": "L'audio di questo video è in un formato che questo telefono non può riprodurre (per esempio Dolby o DTS), quindi viene riprodotto senza audio."
 }

@@ -11,7 +11,7 @@ import java.util.Locale
  */
 object L10n {
     /** Code to name, in the language itself. */
-    val LANGUAGES = linkedMapOf("system" to "", "en" to "English", "it" to "Italiano", "fr" to "Français", "es" to "Español", "de" to "Deutsch", "pl" to "Polski")
+    val LANGUAGES = linkedMapOf("system" to "", "en" to "English", "it" to "Italiano", "fr" to "Français", "es" to "Español", "de" to "Deutsch", "pl" to "Polski", "tr" to "Türkçe", "ar" to "العربية")
     private const val PREF = "language"
 
     @Volatile private var map: Map<String, String> = emptyMap()

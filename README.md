@@ -18,6 +18,8 @@
   <a href="docs/INSTALL.es.md">Español</a> ·
   <a href="docs/INSTALL.de.md">Deutsch</a> ·
   <a href="docs/INSTALL.pl.md">Polski</a> ·
+  <a href="docs/INSTALL.tr.md">Türkçe</a> ·
+  <a href="docs/INSTALL.ar.md">العربية</a> ·
   <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
 </p>
 <p align="center"><sub>Install it with AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide).</sub></p>
@@ -173,7 +175,7 @@ Updates: install the new APK over the old one, **without uninstalling**. Your si
    (its Shizuku mode works on more phones).
 4. Open Layby on the phone once, then check *Customise launcher*. Install every update the same way.
 
-More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md), also in [Italiano](docs/INSTALL.it.md), [Français](docs/INSTALL.fr.md), [Español](docs/INSTALL.es.md), [Deutsch](docs/INSTALL.de.md) and [Polski](docs/INSTALL.pl.md).
+More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md), also in [Italiano](docs/INSTALL.it.md), [Français](docs/INSTALL.fr.md), [Español](docs/INSTALL.es.md), [Deutsch](docs/INSTALL.de.md), [Polski](docs/INSTALL.pl.md), [Türkçe](docs/INSTALL.tr.md) and [العربية](docs/INSTALL.ar.md).
 
 ## Good to know
 
