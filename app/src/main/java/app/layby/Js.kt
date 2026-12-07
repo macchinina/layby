@@ -88,6 +88,25 @@ object Js {
  return v.paused?'paused':'playing';
 })()"""
 
+    /**
+     * Audio delay ("lip sync"): on Android Auto the picture reaches the car screen later than the sound, so
+     * the sound of the page's videos is held back by `ms` milliseconds. Only for streamed video (blob: sources,
+     * as YouTube and most streaming sites use): for a plain cross-site file, routing it through Web Audio would
+     * make it silent. A video is only rerouted once the delay is above 0; setting 0 later just removes the delay.
+     * Safe to run on every page and again whenever the setting changes.
+     */
+    fun audioDelay(ms: Int): String = """
+(function(ms){ var W=window; W.__lbADms=ms; if(!ms && !W.__lbADctx) return;
+ function hook(v){ if(v.__lbAD || !(v.currentSrc||'').startsWith('blob:')) return;
+  try{ var C=W.__lbADctx||(W.__lbADctx=new (W.AudioContext||W.webkitAudioContext)());
+   var src=C.createMediaElementSource(v), d=C.createDelay(3); d.delayTime.value=W.__lbADms/1000; src.connect(d); d.connect(C.destination);
+   v.__lbAD=d; v.addEventListener('play',function(){ if(C.state!='running') C.resume(); });
+   if(C.state!='running') C.resume(); }catch(e){ v.__lbAD=1; } }
+ function run(){ document.querySelectorAll('video').forEach(function(v){ if(W.__lbADms>0) hook(v);
+  if(v.__lbAD && v.__lbAD.delayTime) v.__lbAD.delayTime.value=W.__lbADms/1000; }); }
+ run(); if(!W.__lbADt) W.__lbADt=setInterval(run,2000);
+})($ms)"""
+
     const val PAUSE_ALL = """
 (function(){ document.querySelectorAll('video,audio').forEach(function(x){ try{ x.pause(); }catch(e){} }); })()"""
 

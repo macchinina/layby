@@ -258,6 +258,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         web.evaluateJavascript(Js.fillVideo("move", next, label), null)
     }
 
+    /** The audio delay setting changed on the phone: apply it to the page playing now, without reloading. */
+    fun applyAudioDelay(ms: Int) { web.evaluateJavascript(Js.audioDelay(ms), null) }
+
     private fun fillPos() = Prefs.sp(context).getString("fill_pos", "center") ?: "center"
 
     /** Where a car swipe should start on the current screen, or null for "where the last tap was". */

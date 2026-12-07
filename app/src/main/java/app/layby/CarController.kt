@@ -113,6 +113,7 @@ object CarController {
     fun home() = ui?.showHome()
     fun back() = ui?.back()
     fun toggleFill() = ui?.toggleFill()
+    fun applyAudioDelay(ms: Int) = ui?.applyAudioDelay(ms)
     fun typeText(text: String) = ui?.typeText(text)
 
     /** Set by the car screen: opens the Android Auto keyboard (used by the sidebar's keyboard icon). */

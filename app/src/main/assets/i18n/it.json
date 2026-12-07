@@ -767,5 +767,9 @@
  "Full video · hold the button to move it": "Video intero · tieni premuto il pulsante per spostarlo",
  "Video on the left": "Video a sinistra",
  "Video on the right": "Video a destra",
- "Video in the centre": "Video al centro"
+ "Video in the centre": "Video al centro",
+ "Sound and picture in sync": "Audio e video sincronizzati",
+ "Sound held back by %1$s ms on websites": "Audio ritardato di %1$s ms sui siti",
+ "Off · if the sound on the car comes before the picture, set a delay": "Off · se in auto l'audio arriva prima dell'immagine, imposta un ritardo",
+ "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "In auto l'immagine arriva spesso un po' dopo l'audio. Avvia un video con persone che parlano e sposta il cursore finché le labbra coincidono. Funziona sui siti come YouTube; di solito servono 100–300 ms."
 }

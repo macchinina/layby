@@ -136,6 +136,8 @@ class CarHubWebClient : WebViewClient() {
     override fun onPageFinished(view: WebView, url: String?) {
         view.evaluateJavascript(Js.WATCH_TRACKER, null)
         view.evaluateJavascript(Js.KEYBOARD_HOOK, null) // does nothing outside the car screen
+        val delay = Prefs.sp(view.context).getInt("audio_delay_ms", 0)
+        if (delay > 0) view.evaluateJavascript(Js.audioDelay(delay), null)
         CookieManager.getInstance().flush()
     }
 }

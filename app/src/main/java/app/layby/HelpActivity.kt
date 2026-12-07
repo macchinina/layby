@@ -80,6 +80,10 @@ class HelpActivity : AppCompatActivity() {
             u.pill(if (lyricsOn) tr("On") else tr("Off"), if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
                 if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access"))
             }))
+        val delay = Prefs.sp(this).getInt("audio_delay_ms", 0)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF00897B.toInt()), tr("Sound and picture in sync"),
+            if (delay > 0) tr("Sound held back by %1\$s ms on websites", delay) else tr("Off · if the sound on the car comes before the picture, set a delay"),
+            { audioDelayDialog() }, u.pill(if (delay > 0) "$delay ms" else tr("Off"), if (delay > 0) PhoneUi.GREEN else PhoneUi.MUTED, filled = delay > 0) { audioDelayDialog() }))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Block ads and trackers on websites"),
             if (AdBlock.enabled) tr("On · uses a public list of ad and tracking sites") else tr("Off · some sites may look different when on"),
             null,
@@ -187,6 +191,25 @@ class HelpActivity : AppCompatActivity() {
     }
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+    /** Audio delay: 0–1000 ms in 20 ms steps, applied live to the car screen while you adjust it. */
+    private fun audioDelayDialog() {
+        val sp = Prefs.sp(this); val start = sp.getInt("audio_delay_ms", 0)
+        val label = android.widget.TextView(this).apply { textSize = 22f; gravity = android.view.Gravity.CENTER }
+        fun show(ms: Int) { label.text = if (ms == 0) tr("Off") else "$ms ms" }
+        val bar = android.widget.SeekBar(this).apply { max = 50; progress = start / 20
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(b: android.widget.SeekBar, p: Int, user: Boolean) { val ms = p * 20; show(ms); sp.edit().putInt("audio_delay_ms", ms).apply(); CarController.applyAudioDelay(ms) }
+                override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+                override fun onStopTrackingTouch(b: android.widget.SeekBar) {}
+            }) }
+        show(start)
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0); addView(label); addView(bar) }
+        AlertDialog.Builder(this).setTitle(tr("Sound and picture in sync"))
+            .setMessage(tr("On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms."))
+            .setView(box).setPositiveButton(tr("Done")) { _, _ -> recreate() }
+            .setOnCancelListener { recreate() }.show()
+    }
 }
 
 /** Details for "Report a problem" and the install check. */
