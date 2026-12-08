@@ -84,12 +84,15 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
         CarController.requestLocation = { granted -> askLocation(granted) }
     }
 
+    private var tipShown = false
+
     private fun openMenu() { try { screenManager.push(SimpleHomeScreen(carContext)) } catch (_: Exception) {} }
 
     /**
-     * Simple controls (knob or touchpad): Layby's normal screen with a highlight. ▲ ▼ move it, ✓ opens what's
-     * highlighted, the menu button opens Android Auto's own lists. In move mode (the pan button) turning the
-     * knob moves the highlight too, nudging moves it up, down, left or right, and pressing opens.
+     * Simple controls (knob or touchpad): Layby's normal screen with a highlight. ▲ ▼ ◀ ▶ move it a row or an
+     * item at a time, ✓ opens what's highlighted, the menu button opens Android Auto's own lists. Turning the
+     * knob only goes from button to button, so in move mode (the four-arrow pan button) turning moves the
+     * highlight itself, nudging moves it up, down, left or right, and pressing opens.
      */
     private fun simpleTemplate(): Template {
         fun act(icon: Int, onClick: () -> Unit) = Action.Builder()
@@ -97,15 +100,20 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
             .setOnClickListener { onClick() }.build()
         val strip = ActionStrip.Builder()
             .addAction(act(R.drawable.ic_focus_select) { CarController.focusSelect() })
-            .addAction(act(R.drawable.ic_focus_up) { CarController.focusMove("prev") })
-            .addAction(act(R.drawable.ic_focus_down) { CarController.focusMove("next") })
+            .addAction(act(R.drawable.ic_focus_up) { CarController.focusMove("up") })
+            .addAction(act(R.drawable.ic_focus_down) { CarController.focusMove("down") })
             .addAction(act(R.drawable.ms_list) { openMenu() })
             .build()
         val map = ActionStrip.Builder()
             .addAction(Action.PAN)
-            .addAction(act(R.drawable.ic_playpause) { CarController.ui?.mediaPlayPause(null) })
+            .addAction(act(R.drawable.ic_focus_left) { CarController.focusMove("left") })
+            .addAction(act(R.drawable.ic_focus_right) { CarController.focusMove("right") })
             .addAction(act(R.drawable.ic_home) { CarController.home() })
             .build()
+        if (!tipShown) {
+            tipShown = true
+            try { CarToast.makeText(carContext, tr("Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open."), CarToast.LENGTH_LONG).show() } catch (_: Exception) {}
+        }
         return NavigationTemplate.Builder().setActionStrip(strip).setMapActionStrip(map)
             .setPanModeListener { CarController.panMode = it }.build()
     }

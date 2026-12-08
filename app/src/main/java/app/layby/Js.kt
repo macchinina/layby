@@ -181,6 +181,16 @@ object Js {
   for(var j=0;j<ok.length;j++){ var e=ok[j].e, p=e.parentElement, inner=false;
    while(p && (p=p.closest(SEL))){ if(set.has(p)){ inner=true; break; } p=p.parentElement; }
    if(inner || covered(e,ok[j].r)) continue; out.push(ok[j]); }
+  // One stop per card: a video's thumbnail, title, channel and menu links count as one item (the biggest).
+  var VA=innerWidth*innerHeight, seen=new Map(), grouped=[];
+  for(var k=0;k<out.length;k++){ var it=out[k], card=null, a=it.e.parentElement;
+   for(var lv=0; a && a!==document.body && lv<8; lv++, a=a.parentElement){ var ar=a.getBoundingClientRect();
+    if(ar.width*ar.height > VA*0.25 || ar.width > innerWidth*0.6) break; if(ar.width>=it.r.width && ar.height>=it.r.height) card=a; }
+   if(!card){ grouped.push(it); continue; }
+   var prev=seen.get(card);
+   if(!prev){ it.card=card; seen.set(card,it); grouped.push(it); }
+   else if(it.r.width*it.r.height > prev.r.width*prev.r.height){ grouped[grouped.indexOf(prev)]=it; seen.set(card,it); } }
+  out=grouped;
   out.sort(function(a,b){ var ay=a.r.top+a.r.height/2, by=b.r.top+b.r.height/2;
    if(Math.abs(ay-by) < Math.min(a.r.height,b.r.height)/2) return a.r.left-b.r.left; return ay-by; });
   return out; }
