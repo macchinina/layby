@@ -53,6 +53,28 @@ object CarController {
 
     // ---------- surface ----------
 
+    /**
+     * The car screen that owns the picture now. Reconnecting while Layby was still running from the last
+     * drive made the old screen and the new one fight: the old one's late clean-up closed the new picture,
+     * and the car screen flashed between Layby and black until Layby was force-stopped (testers' videos).
+     * A new screen takes over cleanly here, and only the owner may close it.
+     */
+    private var owner: Any? = null
+
+    fun claim(who: Any) {
+        if (owner === who) return
+        if (owner != null || display != null) release()
+        owner = who
+    }
+
+    fun isOwner(who: Any) = owner === who
+
+    fun releaseBy(who: Any) {
+        if (owner !== who) return
+        release()
+        owner = null
+    }
+
     fun attachSurface(context: Context, container: SurfaceContainer) {
         val surface = container.surface ?: return
         val newDpi = (container.dpi * Prefs.carScale(context)).toInt().coerceAtLeast(80)

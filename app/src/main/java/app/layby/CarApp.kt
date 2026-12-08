@@ -58,6 +58,7 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
     private var energyListener: OnCarDataAvailableListener<EnergyLevel>? = null
 
     init {
+        CarController.claim(this)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         CarController.leaveApp = { carContext.finishCarApp() }
         CarController.openKeyboard = { screenManager.push(TypeScreen(carContext)) }
@@ -72,11 +73,14 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 stopSpeed()
+                // A newer car screen may already have taken over (reconnected while Layby was running):
+                // then its picture and buttons are left alone.
+                if (!CarController.isOwner(this@BrowserScreen)) return
                 CarController.leaveApp = null
                 CarController.openKeyboard = null
                 CarController.requestLocation = null
                 if (simple) CarController.onPhoneOpen = null
-                CarController.release()
+                CarController.releaseBy(this@BrowserScreen)
             }
         })
         startSpeedWithPermission()
@@ -121,10 +125,14 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
     }
 
     // ---------- surface ----------
-    override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) =
+    override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
+        CarController.claim(this)
         CarController.attachSurface(carContext, surfaceContainer)
+    }
 
-    override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) = CarController.detachSurface()
+    override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
+        if (CarController.isOwner(this)) CarController.detachSurface()
+    }
     override fun onClick(x: Float, y: Float) = CarController.onClick(x, y)
     override fun onScroll(distanceX: Float, distanceY: Float) = CarController.onScroll(distanceX, distanceY)
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) = CarController.onScale(scaleFactor)
@@ -162,7 +170,7 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
             val l = OnCarDataAvailableListener<Speed> { s ->
                 val v = s.displaySpeedMetersPerSecond.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value
                     ?: s.rawSpeedMetersPerSecond.takeIf { it.status == CarValue.STATUS_SUCCESS }?.value
-                CarController.setSpeed(v)
+                if (CarController.isOwner(this@BrowserScreen)) CarController.setSpeed(v)
             }
             info.addSpeedListener(ContextCompat.getMainExecutor(carContext), l)
             speedListener = l
