@@ -20,12 +20,17 @@ object L10n {
 
     fun chosen(c: Context): String = Prefs.sp(c).getString(PREF, "system") ?: "system"
 
+    /** True when a language was picked in Help & settings, rather than following the phone. */
+    @Volatile var picked = false
+        private set
+
     /** The language actually used for a choice ("system" resolved). */
     fun resolve(choice: String): String =
         if (choice != "system") choice else Locale.getDefault().language.takeIf { it in LANGUAGES && it != "system" } ?: "en"
 
     /** Loads the language once, before any screen is drawn (Application start). */
     fun init(c: Context) {
+        picked = chosen(c) != "system"
         val l = resolve(chosen(c))
         if (l == lang && (l == "en" || map.isNotEmpty())) return
         lang = l

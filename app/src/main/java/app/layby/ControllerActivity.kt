@@ -276,12 +276,12 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
     fun startGame(g: Game) {
         if (g.mode == Game.RETRO && !Premium.unlocked(this)) {
             Toast.makeText(this, tr("The retro console is part of Layby Premium."), Toast.LENGTH_LONG).show()
-            startActivity(android.content.Intent(this, PremiumActivity::class.java))
+            startActivity(android.content.Intent(this, PremiumActivity::class.java).putExtra("thanks", true))
             return
         }
         if (g.mode != Game.RETRO && g.id != "scores" && !Premium.canPlay(this)) {
             Toast.makeText(this, tr("You've played today's free game.") + " " + tr("Unlock all games with Layby Premium."), Toast.LENGTH_LONG).show()
-            startActivity(android.content.Intent(this, PremiumActivity::class.java))
+            startActivity(android.content.Intent(this, PremiumActivity::class.java).putExtra("thanks", true))
             return
         }
         val ok = GameInput.startOnCar?.invoke(g) ?: false

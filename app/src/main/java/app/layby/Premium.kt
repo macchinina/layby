@@ -80,4 +80,50 @@ object Premium {
             Net.main.post { done(ok, msg) }
         }
     }
+
+    /**
+     * A locked part was opened on the car: a notification on the phone leads straight to the Premium page,
+     * where the Ko-fi panel takes a contribution of any amount. At most once every 30 minutes.
+     */
+    fun askOnPhone(c: Context) {
+        if (unlocked(c)) return
+        val sp = Prefs.sp(c); val now = System.currentTimeMillis()
+        if (now - sp.getLong("premium_asked", 0) < 30 * 60_000L) return
+        sp.edit().putLong("premium_asked", now).apply()
+        val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            nm.createNotificationChannel(android.app.NotificationChannel("premium", tr("Layby Premium"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = android.app.PendingIntent.getActivity(c, 7,
+            android.content.Intent(c, PremiumActivity::class.java).putExtra("thanks", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = androidx.core.app.NotificationCompat.Builder(c, "premium")
+            .setSmallIcon(R.drawable.ms_rocket)
+            .setContentTitle(tr("Thank you for using Layby!"))
+            .setContentText(tr("Premium is a thank-you for a contribution of any amount. Tap to see how."))
+            .setContentIntent(pi).setAutoCancel(true)
+            .build()
+        try { nm.notify(41, n) } catch (_: SecurityException) {}
+    }
+
+    /**
+     * Now and then, a gentle reminder on the phone: only after Layby has been opened a few times, at most every
+     * two weeks, never while the car screen is in use, never with Premium.
+     */
+    fun maybeRemind(a: android.app.Activity) {
+        if (unlocked(a)) return
+        if (CarController.ui != null) return // on the car: not the moment
+        val sp = Prefs.sp(a); val now = System.currentTimeMillis()
+        val opens = sp.getInt("premium_opens", 0) + 1
+        val first = sp.getLong("premium_first_open", 0).takeIf { it > 0 } ?: now
+        sp.edit().putInt("premium_opens", opens).putLong("premium_first_open", first).apply()
+        val last = sp.getLong("premium_reminded", 0)
+        if (opens < 5 || now - first < 3 * 86_400_000L || now - last < 14 * 86_400_000L) return
+        sp.edit().putLong("premium_reminded", now).apply()
+        android.app.AlertDialog.Builder(a)
+            .setTitle(tr("Enjoying Layby?"))
+            .setMessage(tr("Layby is free and stays free. If it's useful to you, a contribution of any amount unlocks Premium as a thank-you: games, Spaceship mode, lyrics and music videos."))
+            .setPositiveButton(tr("Support")) { _, _ -> a.startActivity(android.content.Intent(a, PremiumActivity::class.java).putExtra("thanks", true)) }
+            .setNegativeButton(tr("Not now"), null)
+            .show()
+    }
 }

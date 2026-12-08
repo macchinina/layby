@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         if (carUi == null) render()
         if (carUi == null) { showStatsNoticeOnce(); Stats.daily(this); Stats.flush(this) }
         if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
+        if (carUi == null && !Sites.isFirstRun(this)) Premium.maybeRemind(this)
     }
 
     /** Android Auto opens us on its own display; the phone screen is the default display. */

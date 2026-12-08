@@ -186,6 +186,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     fun clearLock() { if (lockMsg != null) { lockMsg = null; renderList() } }
 
     fun showLocked(msg: String) {
+        Premium.askOnPhone(context) // a tap on the phone leads straight to the Premium page
         stopGame()
         lockMsg = msg
         renderList()

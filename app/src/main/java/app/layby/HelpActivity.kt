@@ -73,8 +73,9 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
             Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
         val lyricsOn = NowPlaying.hasAccess(this)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), tr("Spotify lyrics on the car"),
-            if (lyricsOn) tr("On · the Spotify tile shows lyrics in time with the song")
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), tr("Spotify on the car"),
+            if (lyricsOn && Premium.spotifyExtrasIncluded(this)) tr("On · player, lyrics and music videos")
+            else if (lyricsOn) tr("On · player on the car. Lyrics and music videos come with Layby Premium")
             else tr("Tap to allow “notification access”, so Layby can follow what Spotify plays"),
             { if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access")) },
             u.pill(if (lyricsOn) tr("On") else tr("Off"), if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {

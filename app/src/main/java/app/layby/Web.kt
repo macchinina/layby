@@ -25,7 +25,16 @@ object WebSetup {
      * never does, and some sites' front doors turn that away (Paramount+: "403 / Error 54113"). Android's switch
      * to stop it doesn't work on every phone, so the first load also overrides it.
      */
-    fun load(web: WebView, url: String) = web.loadUrl(url, mapOf("X-Requested-With" to ""))
+    fun load(web: WebView, url: String) = web.loadUrl(url, mapOf("X-Requested-With" to "") + languageHeader())
+
+    /**
+     * When a language is picked in Help & settings (not "phone language"), websites are asked for it too, so
+     * Prime Video, YouTube and the rest open in Layby's language even on a phone set to another one.
+     */
+    fun languageHeader(): Map<String, String> =
+        if (L10n.picked && L10n.lang != "en") mapOf("Accept-Language" to "${L10n.lang},en;q=0.8")
+        else if (L10n.picked) mapOf("Accept-Language" to "en,en-US;q=0.9")
+        else emptyMap()
 
     /**
      * Chrome lists its brands in client hints together with a "fake" brand whose spelling, version and order
@@ -126,6 +135,7 @@ class CarHubWebClient : WebViewClient() {
         if (!request.isRedirect && request.method.equals("GET", ignoreCase = true)) {
             val headers = HashMap<String, String>(request.requestHeaders)
             headers["X-Requested-With"] = ""
+            headers.putAll(WebSetup.languageHeader())
             view.url?.let { headers["Referer"] = it }
             view.loadUrl(request.url.toString(), headers)
             return true
@@ -136,6 +146,8 @@ class CarHubWebClient : WebViewClient() {
     override fun onPageFinished(view: WebView, url: String?) {
         view.evaluateJavascript(Js.WATCH_TRACKER, null)
         view.evaluateJavascript(Js.KEYBOARD_HOOK, null) // does nothing outside the car screen
+        view.evaluateJavascript(Js.MEDIA_FOCUS, null)
+        if (Site.baseHost(url.orEmpty()) == "netflix.com") view.evaluateJavascript(Js.NETFLIX_NOTE, null)
         val delay = Prefs.sp(view.context).getInt("audio_delay_ms", 0)
         if (delay > 0) view.evaluateJavascript(Js.audioDelay(delay), null)
         CookieManager.getInstance().flush()
@@ -181,8 +193,50 @@ object CarKeys {
 }
 
 class WatchBridge(private val appContext: Context) {
+    /** A page's video or sound with audio started or stopped (Js.MEDIA_FOCUS). */
+    @JavascriptInterface
+    fun media(playing: Boolean) { WebFocus.set(appContext, playing) }
+
+    /** Netflix showed its "session expired" error (Js.NETFLIX_NOTE). */
+    @JavascriptInterface
+    fun netflixRefused() {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(appContext, tr("Netflix doesn't allow playback inside apps like Layby. Try Reset sign-in in Your services; if it keeps happening, it's Netflix's restriction."), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     @JavascriptInterface
     fun watching(url: String, title: String, subtitle: String, art: String, position: Int, duration: Int) {
         WatchStore.report(appContext, url, title, subtitle, art, position, duration)
+    }
+}
+
+/**
+ * Websites' sound takes audio focus like a normal media app, so Spotify or the radio pause instead of
+ * playing over the video (feedback from testers). Released when the page's sound stops.
+ */
+object WebFocus {
+    private var req: android.media.AudioFocusRequest? = null
+    @Synchronized fun set(c: Context, playing: Boolean) {
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        if (android.os.Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION")
+            if (playing) am.requestAudioFocus(null, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN)
+            else am.abandonAudioFocus(null)
+            return
+        }
+        if (playing) {
+            if (req != null) return
+            val r = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build())
+                .setOnAudioFocusChangeListener { }
+                .build()
+            if (am.requestAudioFocus(r) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) req = r
+        } else {
+            req?.let { am.abandonAudioFocusRequest(it) }
+            req = null
+        }
     }
 }

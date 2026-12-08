@@ -34,6 +34,56 @@ class PremiumActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
+    private var kofi: android.webkit.WebView? = null
+
+    /**
+     * Ko-fi's own tip panel (amount, message, pay) inside the page, so a contribution doesn't leave Layby.
+     * Payment pages that insist on a new window open in the phone's browser instead, so they always work.
+     */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun koFiPanel(): android.view.View {
+        kofi?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); return it }
+        return android.webkit.WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.setSupportMultipleWindows(true)
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            setBackgroundColor(0xFF15171F.toInt())
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: android.webkit.WebView, r: android.webkit.WebResourceRequest): Boolean {
+                    val s = r.url.scheme
+                    if (s == "http" || s == "https") return false
+                    try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: Exception) {}
+                    return true
+                }
+            }
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onCreateWindow(view: android.webkit.WebView, dialog: Boolean, gesture: Boolean, msg: android.os.Message): Boolean {
+                    // A pop-up (PayPal, card check): catch its address and open it in the browser.
+                    val probe = android.webkit.WebView(this@PremiumActivity)
+                    probe.webViewClient = object : android.webkit.WebViewClient() {
+                        override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest): Boolean {
+                            try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: Exception) {}
+                            v.destroy(); return true
+                        }
+                        override fun onPageStarted(v: android.webkit.WebView, url: String?, f: android.graphics.Bitmap?) {
+                            if (url.isNullOrEmpty() || url == "about:blank") return
+                            v.stopLoading()
+                            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+                            v.post { v.destroy() }
+                        }
+                    }
+                    (msg.obj as android.webkit.WebView.WebViewTransport).webView = probe
+                    msg.sendToTarget(); return true
+                }
+            }
+            loadUrl(Premium.KOFI + "/?hidefeed=true&widget=true&embed=true&preview=true")
+            kofi = this
+        }
+    }
+
+    override fun onDestroy() { kofi?.destroy(); kofi = null; super.onDestroy() }
+
     private fun render() {
         page.removeAllViews()
         val u = ui
@@ -46,8 +96,10 @@ class PremiumActivity : AppCompatActivity() {
             else tr("Without it: one free game a day. Spotify's player and the drive view while moving are always free, and phones that had Layby before keep Spaceship mode, lyrics and videos."), null))
         page.addView(st)
         if (!on) {
+            if (intent.getBooleanExtra("thanks", false)) page.addView(u.note(tr("Thank you for using Layby! Pick any amount below and write your email in the message: your code will be sent there.")))
             page.addView(u.section(tr("1 · Contribute")))
-            page.addView(u.bigButton(tr("Support Layby on Ko-fi"), PhoneUi.ACCENT) {
+            page.addView(koFiPanel(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, u.dp(640)))
+            page.addView(u.bigButton(tr("Open Ko-fi in the browser"), PhoneUi.ACCENT, filled = false) {
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Premium.KOFI))) } catch (_: Exception) {}
             })
             page.addView(u.note(tr("Any amount unlocks Premium: there is no set price. Important: write your email in the Ko-fi message, and your code will be sent there.")))

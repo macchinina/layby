@@ -778,5 +778,16 @@
  "Pick what to watch on your phone; use these buttons to play and pause.": "اختر ما تشاهده على هاتفك؛ استخدم هذه الأزرار للتشغيل والإيقاف المؤقت.",
  "Add your services in Layby on your phone.": "أضف خدماتك في Layby على هاتفك.",
  "No channels yet. Add a TV playlist in Layby on your phone.": "لا قنوات بعد. أضف قائمة تشغيل تلفزيونية في Layby على هاتفك.",
- "This video's sound is in a format this phone can't play (for example Dolby or DTS), so it plays without sound.": "صوت هذا الفيديو بصيغة لا يستطيع هذا الهاتف تشغيلها (مثل Dolby أو DTS)، لذا يُشغَّل بلا صوت."
+ "This video's sound is in a format this phone can't play (for example Dolby or DTS), so it plays without sound.": "صوت هذا الفيديو بصيغة لا يستطيع هذا الهاتف تشغيلها (مثل Dolby أو DTS)، لذا يُشغَّل بلا صوت.",
+ "Netflix doesn't allow playback inside apps like Layby. Try Reset sign-in in Your services; if it keeps happening, it's Netflix's restriction.": "لا يسمح Netflix بالتشغيل داخل تطبيقات مثل Layby. جرّب إعادة ضبط تسجيل الدخول في خدماتك؛ إن تكرر الأمر فهذا قيد من Netflix.",
+ "Thank you for using Layby!": "شكرًا لاستخدامك Layby!",
+ "Premium is a thank-you for a contribution of any amount. Tap to see how.": "Premium شكر على مساهمة بأي مبلغ. اضغط لترى كيف.",
+ "Enjoying Layby?": "هل يعجبك Layby؟",
+ "Layby is free and stays free. If it's useful to you, a contribution of any amount unlocks Premium as a thank-you: games, Spaceship mode, lyrics and music videos.": "Layby مجاني وسيبقى مجانيًا. إن كان مفيدًا لك، فإن مساهمة بأي مبلغ تفتح Premium كشكر: الألعاب، وضع المركبة الفضائية، الكلمات وفيديوهات الأغاني.",
+ "Support": "ادعم",
+ "Thank you for using Layby! Pick any amount below and write your email in the message: your code will be sent there.": "شكرًا لاستخدامك Layby! اختر مبلغًا أدناه واكتب بريدك الإلكتروني في الرسالة: سيُرسل رمزك إليه.",
+ "Open Ko-fi in the browser": "فتح Ko-fi في المتصفح",
+ "Spotify on the car": "Spotify على السيارة",
+ "On · player, lyrics and music videos": "مفعّل · المشغّل والكلمات وفيديوهات الأغاني",
+ "On · player on the car. Lyrics and music videos come with Layby Premium": "مفعّل · المشغّل على السيارة. الكلمات وفيديوهات الأغاني تأتي مع Layby Premium"
 }

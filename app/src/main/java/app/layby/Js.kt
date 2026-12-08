@@ -107,6 +107,26 @@ object Js {
  run(); if(!W.__lbADt) W.__lbADt=setInterval(run,2000);
 })($ms)"""
 
+    /**
+     * Tells the app when the page's audible video or sound starts and stops, so it can take audio focus
+     * (Spotify and the radio pause). Muted previews (hovering over a title) don't count.
+     */
+    const val MEDIA_FOCUS = """
+(function(){ if(window.__lbMF||!window.CarHubBridge) return; window.__lbMF=1; var on=false;
+ function audible(x){ return !x.paused && !x.ended && !x.muted && x.volume>0; }
+ function check(){ var any=Array.prototype.some.call(document.querySelectorAll('video,audio'),audible);
+  if(any!==on){ on=any; try{ CarHubBridge.media(on); }catch(e){} } }
+ ['play','playing','pause','ended','volumechange','emptied'].forEach(function(n){ document.addEventListener(n,function(){ setTimeout(check,0); },true); });
+ window.addEventListener('pagehide',function(){ if(on){ on=false; try{ CarHubBridge.media(false); }catch(e){} } });
+ check();
+})()"""
+
+    /** Netflix: when its "session expired" page (error M7111-…) shows, the app explains it once. */
+    const val NETFLIX_NOTE = """
+(function(){ if(window.__lbNF||!window.CarHubBridge) return; window.__lbNF=1; var said=false;
+ setInterval(function(){ if(said) return; var b=document.body; if(b && /M7111-\d/.test(b.innerText||'')){ said=true; try{ CarHubBridge.netflixRefused(); }catch(e){} } },3000);
+})()"""
+
     const val PAUSE_ALL = """
 (function(){ document.querySelectorAll('video,audio').forEach(function(x){ try{ x.pause(); }catch(e){} }); })()"""
 

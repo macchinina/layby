@@ -581,6 +581,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
     private fun openVideo() {
         if (!Premium.spotifyExtrasIncluded(context)) {
             showInfo(tr("Lyrics and music videos are a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium. Spotify's controls stay free."), null) {}
+            Premium.askOnPhone(context)
             return
         }
         val m = controller?.metadata ?: return

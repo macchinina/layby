@@ -35,7 +35,7 @@ class RetroLibraryActivity : AppCompatActivity() {
         page.addView(ui.note(tr("Add game files you own: NES (.nes), Game Boy (.gb), Game Boy Color (.gbc) and Game Boy Advance (.gba), or a .zip with one of them inside. ") +
             tr("Layby includes no games. Your games and saves stay on this phone.")))
         if (!Premium.unlocked(this)) page.addView(ui.bigButton(tr("The retro console is part of Layby Premium"), PhoneUi.BLUE, filled = false) {
-            startActivity(Intent(this, PremiumActivity::class.java))
+            startActivity(Intent(this, PremiumActivity::class.java).putExtra("thanks", true))
         }, ui.lp(12))
         page.addView(ui.bigButton(tr("Add games")) { pick.launch(arrayOf("*/*")) }, ui.lp(12))
         // Starts the console on the car screen and turns this phone into its controller.

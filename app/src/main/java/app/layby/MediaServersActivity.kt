@@ -25,7 +25,7 @@ class MediaServersActivity : AppCompatActivity() {
         page.addView(ui.note(tr("Your own media server on the car: continue watching, films, series and music, played in Layby's own player. ") +
             tr("Films and series play while parked; music also while driving. Layby keeps only the server address and a sign-in token on this phone, never your password (Kodi has no tokens, so its password stays on this phone).")))
         if (!Premium.unlocked(this)) page.addView(ui.bigButton(tr("My media is part of Layby Premium"), PhoneUi.BLUE, filled = false) {
-            startActivity(Intent(this, PremiumActivity::class.java))
+            startActivity(Intent(this, PremiumActivity::class.java).putExtra("thanks", true))
         }, ui.lp(12))
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, ui.lp(8))

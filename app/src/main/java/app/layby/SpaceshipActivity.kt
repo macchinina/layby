@@ -15,7 +15,7 @@ class SpaceshipActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (!Premium.shipIncluded(this)) {
             android.widget.Toast.makeText(this, tr("Spaceship mode is part of Layby Premium."), android.widget.Toast.LENGTH_LONG).show()
-            startActivity(android.content.Intent(this, PremiumActivity::class.java)); finish(); return
+            startActivity(android.content.Intent(this, PremiumActivity::class.java).putExtra("thanks", true)); finish(); return
         }
         supportActionBar?.hide()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
