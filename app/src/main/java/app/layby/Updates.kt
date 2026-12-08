@@ -37,13 +37,36 @@ object Updates {
         val p = prefs(c)
         val v = p.getString("version", null) ?: return null
         if (!newer(v, current(c))) return null
-        if (p.getString("dismissed", null) == v) return null
+        // "Later" hides the banner for a few days, not for good: many testers stayed on an old version for weeks.
+        if (p.getString("dismissed", null) == v && System.currentTimeMillis() - p.getLong("dismissed_at", 0) < SNOOZE_MS) return null
         return Release(v, p.getString("apk", PAGE)!!, p.getString("notes", "")!!)
     }
 
-    /** "Later" on the phone banner: hide it until the next version. */
+    private const val SNOOZE_MS = 3 * 24 * 60 * 60 * 1000L
+
+    /** "Later" on the phone banner: hide it for three days. */
     fun dismiss(c: Context) {
-        prefs(c).getString("version", null)?.let { prefs(c).edit().putString("dismissed", it).apply() }
+        prefs(c).getString("version", null)?.let { prefs(c).edit().putString("dismissed", it).putLong("dismissed_at", System.currentTimeMillis()).apply() }
+    }
+
+    /** A notification on the phone, once per new version, so it isn't missed when Layby is mostly used on the car. */
+    private fun notifyOnce(c: Context, r: Release) {
+        val p = prefs(c)
+        if (p.getString("notified", null) == r.version) return
+        p.edit().putString("notified", r.version).apply()
+        val nm = c.getSystemService(android.app.NotificationManager::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            nm.createNotificationChannel(android.app.NotificationChannel("updates", tr("Layby updates"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = android.app.PendingIntent.getActivity(c, 8,
+            android.content.Intent(c, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = androidx.core.app.NotificationCompat.Builder(c, "updates")
+            .setSmallIcon(R.drawable.ms_update)
+            .setContentTitle(tr("Layby %1\$s is out", r.version))
+            .setContentText(tr("You have %1\$s. Tap to see what's new and download it.", current(c)))
+            .setContentIntent(pi).setAutoCancel(true)
+            .build()
+        try { nm.notify(42, n) } catch (_: SecurityException) {}
     }
 
     /** Checks GitHub in the background if it's time; [onNew] runs on the main thread when a newer version is found. */
@@ -72,7 +95,7 @@ object Updates {
                     .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("Install") && !it.startsWith("Layby is updated") }
                     .take(3).joinToString("\n") { "• " + it.substringBefore(". ").take(110) }
                 p.edit().putString("version", v).putString("apk", apk).putString("notes", notes).apply()
-                if (newer(v, current(app))) Net.main.post { available(app)?.let(onNew) }
+                if (newer(v, current(app))) Net.main.post { available(app)?.let { notifyOnce(app, it); onNew(it) } }
             } catch (e: Exception) { p.edit().putLong("checked", 0).apply() } // try again next time
         }
     }
