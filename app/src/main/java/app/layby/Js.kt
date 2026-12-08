@@ -98,6 +98,7 @@ object Js {
     fun audioDelay(ms: Int): String = """
 (function(ms){ var W=window; W.__lbADms=ms; if(!ms && !W.__lbADctx) return;
  function hook(v){ if(v.__lbAD || !(v.currentSrc||'').startsWith('blob:')) return;
+  if(v.mediaKeys){ v.__lbAD=1; return; } // protected video (Netflix, Disney+, Prime…): rerouting its sound makes it silent
   try{ var C=W.__lbADctx||(W.__lbADctx=new (W.AudioContext||W.webkitAudioContext)());
    var src=C.createMediaElementSource(v), d=C.createDelay(3); d.delayTime.value=W.__lbADms/1000; src.connect(d); d.connect(C.destination);
    v.__lbAD=d; v.addEventListener('play',function(){ if(C.state!='running') C.resume(); });
@@ -124,7 +125,7 @@ object Js {
     /** Netflix: when its "session expired" page (error M7111-…) shows, the app explains it once. */
     const val NETFLIX_NOTE = """
 (function(){ if(window.__lbNF||!window.CarHubBridge) return; window.__lbNF=1; var said=false;
- setInterval(function(){ if(said) return; var b=document.body; if(b && /M7111-\d/.test(b.innerText||'')){ said=true; try{ CarHubBridge.netflixRefused(); }catch(e){} } },3000);
+ var n=0, t=setInterval(function(){ if(said||++n>200){ clearInterval(t); return; } var b=document.body; if(b && /M7111-\d/.test(b.textContent||'')){ said=true; clearInterval(t); try{ CarHubBridge.netflixRefused(); }catch(e){} } },3000);
 })()"""
 
     const val PAUSE_ALL = """
@@ -170,7 +171,7 @@ object Js {
     const val FOCUS_NAV = """
 (function(){ if(window.__lbNav) return;
  var SEL='a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],[tabindex]:not([tabindex="-1"]),[onclick]';
- var cur=null, box=null;
+ var cur=null, box=null, timer=0;
  function vis(e){ if(e.disabled) return null; var r=e.getBoundingClientRect(); if(r.width<6||r.height<6) return null;
   var s=getComputedStyle(e); if(s.visibility=='hidden'||s.display=='none'||parseFloat(s.opacity)==0) return null; return r; }
  function covered(e,r){ var vh=innerHeight, vw=innerWidth, x=r.left+r.width/2, y=r.top+r.height/2;
@@ -181,12 +182,16 @@ object Js {
   for(var j=0;j<ok.length;j++){ var e=ok[j].e, p=e.parentElement, inner=false;
    while(p && (p=p.closest(SEL))){ if(set.has(p)){ inner=true; break; } p=p.parentElement; }
    if(inner || covered(e,ok[j].r)) continue; out.push(ok[j]); }
-  // One stop per card: a video's thumbnail, title, channel and menu links count as one item (the biggest).
+  // One stop per card: a video's thumbnail, title and channel links count as one item (the biggest).
+  // Only links are merged: buttons (a dialog's Accept / Reject, a player's controls) stay separate stops,
+  // except small icon buttons inside a picture card (a video's "⋮" menu).
   var VA=innerWidth*innerHeight, seen=new Map(), grouped=[];
   for(var k=0;k<out.length;k++){ var it=out[k], card=null, a=it.e.parentElement;
+   var isLink=it.e.tagName=='A', small=it.r.width<=56&&it.r.height<=56;
+   if(!isLink && !small){ grouped.push(it); continue; }
    for(var lv=0; a && a!==document.body && lv<8; lv++, a=a.parentElement){ var ar=a.getBoundingClientRect();
     if(ar.width*ar.height > VA*0.25 || ar.width > innerWidth*0.6) break; if(ar.width>=it.r.width && ar.height>=it.r.height) card=a; }
-   if(!card){ grouped.push(it); continue; }
+   if(!card || (!isLink && !card.querySelector('img,video'))){ grouped.push(it); continue; }
    var prev=seen.get(card);
    if(!prev){ it.card=card; seen.set(card,it); grouped.push(it); }
    else if(it.r.width*it.r.height > prev.r.width*prev.r.height){ grouped[grouped.indexOf(prev)]=it; seen.set(card,it); } }
@@ -201,7 +206,8 @@ object Js {
   if(!box){ box=document.createElement('div');
    box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #4FC3F7;border-radius:10px;box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 18px rgba(79,195,247,.8);transition:all .12s ease-out;box-sizing:border-box';
    document.documentElement.appendChild(box);
-   addEventListener('scroll',place,true); addEventListener('resize',place); setInterval(place,600); }
+   addEventListener('scroll',place,true); addEventListener('resize',place); }
+  if(!timer) timer=setInterval(place,600);
   var r=e.getBoundingClientRect();
   if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth){ try{ e.scrollIntoView({block:'center',inline:'nearest'}); }catch(x){ e.scrollIntoView(); } }
   place(); return 'ok'; }
@@ -225,7 +231,7 @@ object Js {
  function target(){ if(!cur||!document.contains(cur)) return null; var r=cur.getBoundingClientRect(), vv=window.visualViewport;
   var x=Math.min(Math.max(r.left+r.width/2,1),innerWidth-1), y=Math.min(Math.max(r.top+r.height/2,1),innerHeight-1);
   return [x-(vv?vv.offsetLeft:0), y-(vv?vv.offsetTop:0), vv?vv.width:innerWidth]; }
- window.__lbNav={ move:move, target:target, clear:function(){ cur=null; place(); } };
+ window.__lbNav={ move:move, target:target, clear:function(){ cur=null; place(); if(timer){ clearInterval(timer); timer=0; } } };
 })()"""
 
     /**

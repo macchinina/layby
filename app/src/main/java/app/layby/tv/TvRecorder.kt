@@ -116,8 +116,11 @@ object TvRecorder {
     private fun arm(c: Context, r: Recording, at: Long) {
         val am = c.getSystemService(AlarmManager::class.java)
         val pi = alarmIntent(c, r.id)
-        if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        // The exact-alarm permission can be taken away at any moment: fall back to an inexact alarm.
+        try {
+            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        } catch (e: SecurityException) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
     }
 
     /** After a phone restart alarms are gone: set them again. */

@@ -58,7 +58,7 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
         CarController.claim(this)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         CarController.leaveApp = { carContext.finishCarApp() }
-        CarController.openKeyboard = { screenManager.push(TypeScreen(carContext)) }
+        CarController.openKeyboard = { try { screenManager.push(TypeScreen(carContext)) } catch (_: Exception) {} } // screen already gone
         carContext.onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { CarController.back() }
         })

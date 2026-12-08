@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        if (!::list.isInitialized) return // opened on the car display: no phone page to draw
         list.removeAllViews()
         val u = ui
         list.addView(u.title(tr("Layby"), tr("Sign in once here: the car uses the same sign-ins.")))
