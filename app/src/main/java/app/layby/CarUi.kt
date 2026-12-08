@@ -58,6 +58,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val ship = SpaceshipView(ctx).apply { visibility = GONE }
     private val games = GamesView(ctx).apply { visibility = GONE }
     private val expanded = HashSet<String>()
+    private lateinit var sidebar: View
 
     private var fsCallback: WebChromeClient.CustomViewCallback? = null
     private var desktop = false
@@ -108,7 +109,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(media, content())
         addView(ship, content())
         addView(games, content())
-        addView(buildSidebar(), FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
+        sidebar = buildSidebar()
+        addView(sidebar, FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -119,6 +121,19 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != lastWidth) { lastWidth = w; post { rebuildHome() } }
     }
+
+    // ---------- knob navigation (see CarFocus) ----------
+
+    val sidebarView: View get() = sidebar
+    /** The sidebar is hidden under the "driving" cover. */
+    val sidebarUsable: Boolean get() = cover.visibility != VISIBLE
+    /** The panel on top of everything, or null when the web page is what's showing. */
+    fun focusPanel(): View? {
+        if (cover.visibility == VISIBLE) return cover
+        return listOf(games, ship, media, videos, books, lyrics, saver, mirror, fullscreen, tv, home).firstOrNull { it.visibility == VISIBLE }
+    }
+    /** True when the web page is what's on screen (the highlight then moves inside the page). */
+    val webFront: Boolean get() = focusPanel() == null && web.visibility == VISIBLE && web.url != null
 
     // ---------- navigation ----------
 
@@ -136,7 +151,6 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.leave(); tv.visibility = GONE
         desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
-        if (Prefs.simpleControls(context)) webBarTitle.text = "${webBarTitle.text} · " + tr("Pick what to watch on your phone; use these buttons to play and pause.")
         WebSetup.setDesktop(web, desktop)
         WebSetup.load(web, url)
         showWeb()

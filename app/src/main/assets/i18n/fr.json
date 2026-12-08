@@ -773,7 +773,6 @@
  "Off · if the sound on the car comes before the picture, set a delay": "Désactivé · si le son arrive avant l'image sur la voiture, réglez un retard",
  "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "Sur la voiture, l'image arrive souvent un peu après le son. Lancez une vidéo où des gens parlent et faites glisser jusqu'à ce que leurs lèvres correspondent. Fonctionne sur les sites comme YouTube ; la plupart des gens ont besoin de 100 à 300 ms.",
  "Simple controls": "Commandes simples",
- "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Pour les voitures sans écran tactile (molette ou pavé tactile) : Layby utilise les menus d'Android Auto et quelques gros boutons.",
  "Applies the next time Layby opens on the car": "S'applique à la prochaine ouverture de Layby sur la voiture",
  "Pick what to watch on your phone; use these buttons to play and pause.": "Choisissez quoi regarder sur votre téléphone ; utilisez ces boutons pour lire et mettre en pause.",
  "Add your services in Layby on your phone.": "Ajoutez vos services dans Layby sur votre téléphone.",
@@ -789,5 +788,6 @@
  "Open Ko-fi in the browser": "Ouvrir Ko-fi dans le navigateur",
  "Spotify on the car": "Spotify sur la voiture",
  "On · player, lyrics and music videos": "Activé · lecteur, paroles et clips",
- "On · player on the car. Lyrics and music videos come with Layby Premium": "Activé · lecteur sur la voiture. Les paroles et les clips sont inclus dans Layby Premium"
+ "On · player on the car. Lyrics and music videos come with Layby Premium": "Activé · lecteur sur la voiture. Les paroles et les clips sont inclus dans Layby Premium",
+ "For cars with a knob or touchpad: a highlight moves across Layby and inside websites. ▲ ▼ move it, ✓ opens, the menu button shows Android Auto's own lists. In move mode, turning the knob moves it too.": "Pour les voitures avec molette ou pavé tactile : une surbrillance se déplace dans Layby et dans les sites. ▲ ▼ la déplacent, ✓ ouvre, le bouton menu affiche les listes d'Android Auto. En mode déplacement, tourner la molette la déplace aussi."
 }

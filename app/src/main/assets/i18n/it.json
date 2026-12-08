@@ -773,7 +773,6 @@
  "Off · if the sound on the car comes before the picture, set a delay": "Off · se in auto l'audio arriva prima dell'immagine, imposta un ritardo",
  "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "In auto l'immagine arriva spesso un po' dopo l'audio. Avvia un video con persone che parlano e sposta il cursore finché le labbra coincidono. Funziona sui siti come YouTube; di solito servono 100–300 ms.",
  "Simple controls": "Comandi semplici",
- "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Per le auto senza touchscreen (manopola o touchpad): Layby usa i menu di Android Auto e pochi pulsanti grandi.",
  "Applies the next time Layby opens on the car": "Vale dalla prossima apertura di Layby in auto",
  "Pick what to watch on your phone; use these buttons to play and pause.": "Scegli cosa guardare dal telefono; usa questi pulsanti per riprodurre e mettere in pausa.",
  "Add your services in Layby on your phone.": "Aggiungi i tuoi servizi in Layby sul telefono.",
@@ -789,5 +788,6 @@
  "Open Ko-fi in the browser": "Apri Ko-fi nel browser",
  "Spotify on the car": "Spotify in auto",
  "On · player, lyrics and music videos": "Attivo · player, testi e video musicali",
- "On · player on the car. Lyrics and music videos come with Layby Premium": "Attivo · player in auto. Testi e video musicali sono inclusi in Layby Premium"
+ "On · player on the car. Lyrics and music videos come with Layby Premium": "Attivo · player in auto. Testi e video musicali sono inclusi in Layby Premium",
+ "For cars with a knob or touchpad: a highlight moves across Layby and inside websites. ▲ ▼ move it, ✓ opens, the menu button shows Android Auto's own lists. In move mode, turning the knob moves it too.": "Per auto con manopola o touchpad: un riquadro evidenziato si sposta in Layby e dentro i siti. ▲ ▼ lo spostano, ✓ apre, il tasto menu mostra le liste di Android Auto. In modalità sposta, anche girare la manopola lo muove."
 }

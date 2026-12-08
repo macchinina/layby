@@ -43,12 +43,9 @@ class CarHubService : CarAppService() {
 }
 
 class CarHubSession : Session() {
-    override fun onCreateScreen(intent: Intent): Screen {
-        if (!Prefs.simpleControls(carContext)) return BrowserScreen(carContext)
-        // Simple controls: the play screen (which owns the picture) sits underneath, the menu opens on top of it.
-        carContext.getCarService(ScreenManager::class.java).push(BrowserScreen(carContext, simple = true))
-        return SimpleHomeScreen(carContext)
-    }
+    // Simple controls (cars with a knob) now open Layby's normal car screen, with a highlight the knob moves;
+    // Android Auto's own lists stay one button away (the menu button).
+    override fun onCreateScreen(intent: Intent): Screen = BrowserScreen(carContext, simple = Prefs.simpleControls(carContext))
 }
 
 class BrowserScreen(carContext: CarContext, private val simple: Boolean = false) : Screen(carContext), SurfaceCallback {
@@ -63,7 +60,7 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
         CarController.leaveApp = { carContext.finishCarApp() }
         CarController.openKeyboard = { screenManager.push(TypeScreen(carContext)) }
         carContext.onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (simple) openMenu() else CarController.back() }
+            override fun handleOnBackPressed() { CarController.back() }
         })
         if (simple) CarController.onPhoneOpen = {
             // A link sent from the phone: show the play screen, whatever menu was open.
@@ -90,21 +87,27 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
     private fun openMenu() { try { screenManager.push(SimpleHomeScreen(carContext)) } catch (_: Exception) {} }
 
     /**
-     * Simple controls: the picture with up to four buttons the car's knob can reach. Play/pause, back and
-     * forward 10 s (previous and next channel on Live TV) and the menu.
+     * Simple controls (knob or touchpad): Layby's normal screen with a highlight. ▲ ▼ move it, ✓ opens what's
+     * highlighted, the menu button opens Android Auto's own lists. In move mode (the pan button) turning the
+     * knob moves the highlight too, nudging moves it up, down, left or right, and pressing opens.
      */
     private fun simpleTemplate(): Template {
         fun act(icon: Int, onClick: () -> Unit) = Action.Builder()
             .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, icon)).build())
             .setOnClickListener { onClick() }.build()
-        val tv = CarController.simpleKind == "tv"
         val strip = ActionStrip.Builder()
-            .addAction(act(R.drawable.ic_playpause) { CarController.ui?.mediaPlayPause(null) })
-            .addAction(if (tv) act(R.drawable.ic_prev) { CarController.ui?.simpleStepTv(-1) } else act(R.drawable.ic_rewind) { CarController.ui?.simpleSeek(-10) })
-            .addAction(if (tv) act(R.drawable.ic_next) { CarController.ui?.simpleStepTv(1) } else act(R.drawable.ic_ffwd) { CarController.ui?.simpleSeek(10) })
-            .addAction(act(R.drawable.ic_home) { openMenu() })
+            .addAction(act(R.drawable.ic_focus_select) { CarController.focusSelect() })
+            .addAction(act(R.drawable.ic_focus_up) { CarController.focusMove("prev") })
+            .addAction(act(R.drawable.ic_focus_down) { CarController.focusMove("next") })
+            .addAction(act(R.drawable.ms_list) { openMenu() })
             .build()
-        return NavigationTemplate.Builder().setActionStrip(strip).build()
+        val map = ActionStrip.Builder()
+            .addAction(Action.PAN)
+            .addAction(act(R.drawable.ic_playpause) { CarController.ui?.mediaPlayPause(null) })
+            .addAction(act(R.drawable.ic_home) { CarController.home() })
+            .build()
+        return NavigationTemplate.Builder().setActionStrip(strip).setMapActionStrip(map)
+            .setPanModeListener { CarController.panMode = it }.build()
     }
 
     override fun onGetTemplate(): Template {
@@ -120,7 +123,7 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
         return NavigationTemplate.Builder()
             .setActionStrip(strip)
             .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
-            .setPanModeListener { }
+            .setPanModeListener { CarController.panMode = it } // a knob in move mode moves Layby's highlight
             .build()
     }
 
@@ -268,13 +271,12 @@ class SimpleHomeScreen(carContext: CarContext) : Screen(carContext) {
             } else if (t.key.startsWith("s:")) {
                 val s = sites.firstOrNull { it.url == t.key.removePrefix("s:") } ?: continue
                 rows += row(s.name, R.drawable.ms_web) {
-                    CarToast.makeText(c, tr("Pick what to watch on your phone; use these buttons to play and pause."), CarToast.LENGTH_LONG).show()
                     simplePlay("web") { it.open(s) }
                 }
             }
         }
         rows.take(listLimit(c)).forEach { list.addItem(it) }
-        return ListTemplate.Builder().setTitle(tr("Layby")).setHeaderAction(Action.APP_ICON).setSingleList(list.build()).build()
+        return ListTemplate.Builder().setTitle(tr("Layby")).setHeaderAction(Action.BACK).setSingleList(list.build()).build()
     }
 }
 

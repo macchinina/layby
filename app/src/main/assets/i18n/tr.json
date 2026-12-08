@@ -773,7 +773,6 @@
  "Off · if the sound on the car comes before the picture, set a delay": "Kapalı · araçta ses görüntüden önce geliyorsa bir gecikme ayarlayın",
  "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "Araçta görüntü çoğu zaman sesten biraz sonra gelir. İnsanların konuştuğu bir video oynatın ve dudakları uyana kadar kaydırın. YouTube gibi web sitelerinde çalışır; çoğu kişiye 100–300 ms gerekir.",
  "Simple controls": "Basit kontroller",
- "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Dokunmatik ekranı olmayan araçlar için (çevirmeli düğme veya dokunmatik yüzey): Layby, Android Auto'nun kendi menülerini ve birkaç büyük düğmeyi kullanır.",
  "Applies the next time Layby opens on the car": "Layby araçta bir sonraki açılışında geçerli olur",
  "Pick what to watch on your phone; use these buttons to play and pause.": "Ne izleyeceğinizi telefonunuzda seçin; oynatmak ve duraklatmak için bu düğmeleri kullanın.",
  "Add your services in Layby on your phone.": "Hizmetlerinizi telefonunuzdaki Layby'de ekleyin.",
@@ -789,5 +788,6 @@
  "Open Ko-fi in the browser": "Ko-fi'yi tarayıcıda aç",
  "Spotify on the car": "Spotify araçta",
  "On · player, lyrics and music videos": "Açık · oynatıcı, şarkı sözleri ve müzik videoları",
- "On · player on the car. Lyrics and music videos come with Layby Premium": "Açık · araçta oynatıcı. Şarkı sözleri ve müzik videoları Layby Premium ile gelir"
+ "On · player on the car. Lyrics and music videos come with Layby Premium": "Açık · araçta oynatıcı. Şarkı sözleri ve müzik videoları Layby Premium ile gelir",
+ "For cars with a knob or touchpad: a highlight moves across Layby and inside websites. ▲ ▼ move it, ✓ opens, the menu button shows Android Auto's own lists. In move mode, turning the knob moves it too.": "Döner düğmeli veya dokunmatik yüzeyli araçlar için: bir vurgu Layby'de ve web sitelerinin içinde hareket eder. ▲ ▼ onu taşır, ✓ açar, menü düğmesi Android Auto'nun kendi listelerini gösterir. Taşıma modunda düğmeyi çevirmek de onu hareket ettirir."
 }

@@ -129,6 +129,7 @@ object CarController {
             Stats.flush(u.context)
         }
         CarMedia.stop()
+        CarFocus.clear(); panMode = false
         try { ui?.leaveTv() } catch (_: Exception) {}
         finishDrag()
         try { presentation?.dismiss() } catch (_: Exception) {}
@@ -223,7 +224,36 @@ object CarController {
     private var dragMoved = 0f
     private val endDrag = Runnable { finishDrag() }
 
+    // ---------- knob (cars without a touchscreen) ----------
+    // In Android Auto's move mode (the car's "pan" button), the knob's nudges arrive as scrolls and its
+    // turning as zoom: both move Layby's highlight instead (see CarFocus).
+
+    /** True while the car is in move (pan) mode. */
+    var panMode = false
+        set(v) { field = v; if (v) CarFocus.show() }
+    private var lastNudge = 0L
+    private var lastTurn = 0L
+
+    fun focusMove(dir: String) = CarFocus.move(dir)
+    fun focusSelect() = CarFocus.select()
+
+    private fun knobNudge(dx: Float, dy: Float) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastNudge < 220 || (abs(dx) < 1f && abs(dy) < 1f)) return
+        lastNudge = now
+        CarFocus.move(if (abs(dx) > abs(dy)) (if (dx > 0) "right" else "left") else (if (dy > 0) "down" else "up"))
+    }
+
+    /** A tap that comes from Layby itself (opening what the knob highlighted). */
+    fun tapAt(x: Float, y: Float) = touch(x, y)
+
     fun onClick(x: Float, y: Float) {
+        if (panMode) { CarFocus.select(); return } // the knob's press in move mode
+        CarFocus.clear() // a real touch: the highlight goes away
+        touch(x, y)
+    }
+
+    private fun touch(x: Float, y: Float) {
         finishDrag()
         anchorX = x; anchorY = y
         tapRipple(x, y) // the car screen can't vibrate: a quick ring shows the tap landed
@@ -239,6 +269,7 @@ object CarController {
     private var lastDy = 0f
 
     fun onScroll(distanceX: Float, distanceY: Float) {
+        if (panMode) { knobNudge(distanceX, distanceY); return }
         if (!dragging) {
             dragging = true
             dragDown = SystemClock.uptimeMillis()
@@ -259,7 +290,7 @@ object CarController {
 
     /** A fast swipe: let the list or page keep going, like a flick on a phone. */
     fun onFling(velocityX: Float, velocityY: Float) {
-        if (!dragging) return
+        if (panMode || !dragging) return
         handler.removeCallbacks(endDrag)
         // Two quick steps in the swipe's direction teach the page the speed, then the finger lifts.
         var t = lastMoveAt
@@ -273,6 +304,13 @@ object CarController {
     }
 
     fun onScale(factor: Float) {
+        if (panMode) {
+            val now = SystemClock.uptimeMillis()
+            if (factor == 1f || now - lastTurn < 90) return
+            lastTurn = now
+            CarFocus.move(if (factor > 1f) "next" else "prev")
+            return
+        }
         ui?.web?.zoomBy(factor.coerceIn(0.5f, 2f))
     }
 

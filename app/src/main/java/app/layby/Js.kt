@@ -161,6 +161,63 @@ object Js {
  m.sort(function(a,b){ return b.clientWidth*b.clientHeight - a.clientWidth*a.clientHeight; });
  try{ m[0].play(); }catch(e){} })()"""
 
+    /**
+     * Knob navigation inside web pages (cars without a touchscreen): a highlight that moves between the page's
+     * links and buttons, like a smart-TV remote. Defines window.__lbNav once; the car side calls
+     * move(dir) with next / prev / up / down / left / right / first / last ("edge" when nothing is that way),
+     * target() for where to tap the highlighted item, and clear().
+     */
+    const val FOCUS_NAV = """
+(function(){ if(window.__lbNav) return;
+ var SEL='a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],[tabindex]:not([tabindex="-1"]),[onclick]';
+ var cur=null, box=null;
+ function vis(e){ if(e.disabled) return null; var r=e.getBoundingClientRect(); if(r.width<6||r.height<6) return null;
+  var s=getComputedStyle(e); if(s.visibility=='hidden'||s.display=='none'||parseFloat(s.opacity)==0) return null; return r; }
+ function covered(e,r){ var vh=innerHeight, vw=innerWidth, x=r.left+r.width/2, y=r.top+r.height/2;
+  if(x<0||y<0||x>vw||y>vh) return false; var t=document.elementFromPoint(x,y); return !!t && t!==e && !e.contains(t) && !t.contains(e); }
+ function list(){ var all=document.querySelectorAll(SEL), ok=[], set=new Set();
+  for(var i=0;i<all.length;i++){ var r=vis(all[i]); if(r){ ok.push({e:all[i],r:r}); set.add(all[i]); } }
+  var out=[];
+  for(var j=0;j<ok.length;j++){ var e=ok[j].e, p=e.parentElement, inner=false;
+   while(p && (p=p.closest(SEL))){ if(set.has(p)){ inner=true; break; } p=p.parentElement; }
+   if(inner || covered(e,ok[j].r)) continue; out.push(ok[j]); }
+  out.sort(function(a,b){ var ay=a.r.top+a.r.height/2, by=b.r.top+b.r.height/2;
+   if(Math.abs(ay-by) < Math.min(a.r.height,b.r.height)/2) return a.r.left-b.r.left; return ay-by; });
+  return out; }
+ function place(){ if(!box) return; if(!cur||!document.contains(cur)){ box.style.display='none'; return; }
+  var r=cur.getBoundingClientRect(); box.style.display='block';
+  box.style.left=(r.left-4)+'px'; box.style.top=(r.top-4)+'px'; box.style.width=(r.width+8)+'px'; box.style.height=(r.height+8)+'px'; }
+ function show(e){ cur=e;
+  if(!box){ box=document.createElement('div');
+   box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #4FC3F7;border-radius:10px;box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 18px rgba(79,195,247,.8);transition:all .12s ease-out;box-sizing:border-box';
+   document.documentElement.appendChild(box);
+   addEventListener('scroll',place,true); addEventListener('resize',place); setInterval(place,600); }
+  var r=e.getBoundingClientRect();
+  if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth){ try{ e.scrollIntoView({block:'center',inline:'nearest'}); }catch(x){ e.scrollIntoView(); } }
+  place(); return 'ok'; }
+ function inView(it){ return it.r.top>=0 && it.r.bottom<=innerHeight+2; }
+ function move(d){ var L=list(); if(!L.length) return 'edge';
+  var ci=-1; for(var i=0;i<L.length;i++) if(L[i].e===cur){ ci=i; break; }
+  if(d=='first'||d=='last'||(ci<0&&d!='prev')){ var v=L.filter(inView); if(!v.length) v=L; return show((d=='last'?v[v.length-1]:v[0]).e); }
+  if(ci<0) { var w=L.filter(inView); if(!w.length) w=L; return show(w[w.length-1].e); }
+  if(d=='next') return ci+1<L.length ? show(L[ci+1].e) : 'edge';
+  if(d=='prev') return ci>0 ? show(L[ci-1].e) : 'edge';
+  var c=L[ci].r, cx=c.left+c.width/2, cy=c.top+c.height/2, best=null, bs=1e12;
+  for(var k=0;k<L.length;k++){ if(k==ci) continue; var r=L[k].r, x=r.left+r.width/2, y=r.top+r.height/2, main, side;
+   if(d=='down'){ if(r.top<c.bottom-4) continue; main=r.top-c.bottom; side=Math.abs(x-cx); }
+   else if(d=='up'){ if(r.bottom>c.top+4) continue; main=c.top-r.bottom; side=Math.abs(x-cx); }
+   else if(d=='right'){ if(r.left<c.right-4) continue; main=r.left-c.right; side=Math.abs(y-cy); }
+   else { if(r.right>c.left+4) continue; main=c.left-r.right; side=Math.abs(y-cy); }
+   var s=Math.max(main,0)+side*2.5; if(s<bs){ bs=s; best=L[k].e; } }
+  if(best) return show(best);
+  if(d=='down'||d=='up'){ var before=scrollY; scrollBy(0,(d=='down'?1:-1)*innerHeight*0.6); return scrollY!=before?'ok':'edge'; }
+  return 'edge'; }
+ function target(){ if(!cur||!document.contains(cur)) return null; var r=cur.getBoundingClientRect(), vv=window.visualViewport;
+  var x=Math.min(Math.max(r.left+r.width/2,1),innerWidth-1), y=Math.min(Math.max(r.top+r.height/2,1),innerHeight-1);
+  return [x-(vv?vv.offsetLeft:0), y-(vv?vv.offsetTop:0), vv?vv.width:innerWidth]; }
+ window.__lbNav={ move:move, target:target, clear:function(){ cur=null; place(); } };
+})()"""
+
     /** True while a video or sound on the page is playing (for the car's media buttons). */
     const val IS_PLAYING = """
 (function(){ return Array.prototype.slice.call(document.querySelectorAll('video,audio')).some(function(x){ return !x.paused && !x.ended && x.readyState>2; }); })()"""

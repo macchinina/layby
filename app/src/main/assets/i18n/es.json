@@ -773,7 +773,6 @@
  "Off · if the sound on the car comes before the picture, set a delay": "Desactivado · si en el coche el sonido llega antes que la imagen, pon un retraso",
  "On the car the picture often arrives a little after the sound. Play a video with people talking and slide until their lips match. Works on websites like YouTube; most people need 100–300 ms.": "En el coche la imagen suele llegar un poco después que el sonido. Pon un vídeo con gente hablando y desliza hasta que los labios coincidan. Funciona en webs como YouTube; casi siempre bastan 100–300 ms.",
  "Simple controls": "Controles sencillos",
- "For cars without a touchscreen (knob or touchpad): Layby uses Android Auto's own menus and a few big buttons.": "Para coches sin pantalla táctil (mando giratorio o panel táctil): Layby usa los menús de Android Auto y unos pocos botones grandes.",
  "Applies the next time Layby opens on the car": "Se aplica la próxima vez que Layby se abra en el coche",
  "Pick what to watch on your phone; use these buttons to play and pause.": "Elige qué ver en el móvil; usa estos botones para reproducir y pausar.",
  "Add your services in Layby on your phone.": "Añade tus servicios en Layby en el móvil.",
@@ -789,5 +788,6 @@
  "Open Ko-fi in the browser": "Abrir Ko-fi en el navegador",
  "Spotify on the car": "Spotify en el coche",
  "On · player, lyrics and music videos": "Activado · reproductor, letras y videoclips",
- "On · player on the car. Lyrics and music videos come with Layby Premium": "Activado · reproductor en el coche. Las letras y los videoclips vienen con Layby Premium"
+ "On · player on the car. Lyrics and music videos come with Layby Premium": "Activado · reproductor en el coche. Las letras y los videoclips vienen con Layby Premium",
+ "For cars with a knob or touchpad: a highlight moves across Layby and inside websites. ▲ ▼ move it, ✓ opens, the menu button shows Android Auto's own lists. In move mode, turning the knob moves it too.": "Para coches con mando giratorio o touchpad: un recuadro resaltado se mueve por Layby y dentro de las webs. ▲ ▼ lo mueven, ✓ abre, el botón de menú muestra las listas de Android Auto. En modo mover, girar el mando también lo mueve."
 }
