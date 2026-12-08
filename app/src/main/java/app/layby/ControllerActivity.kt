@@ -587,6 +587,21 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val th = r.height(); val tw = r.width(); val x = r.left; val ty = r.top
         p.style = Paint.Style.FILL; p.color = color
         c.drawRoundRect(r, th * 0.16f, th * 0.16f, p)
+        if (tw < th * 2.6f) { // narrow tile (phone held upright): icon on top, then the words across the whole width
+            val pad = tw * 0.08f; val ic = th * 0.16f; val icx = x + pad + ic; val icy = ty + pad + ic
+            p.color = 0x33FFFFFF; c.drawCircle(icx, icy, ic, p)
+            t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
+            c.drawText(icon, icx, icy + ic * 0.38f, t)
+            val textW = tw - 2 * pad
+            t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.15f
+            while (t.measureText(title) > textW && t.textSize > th * 0.09f) t.textSize *= 0.93f
+            val titleY = icy + ic + th * 0.2f
+            c.drawText(title, x + pad, titleY, t)
+            t.typeface = Typeface.DEFAULT; t.textSize = th * 0.1f; t.color = 0xDDFFFFFF.toInt()
+            wrap(text, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, x + pad, titleY + th * 0.15f + k * th * 0.125f, t) }
+            t.typeface = Typeface.DEFAULT_BOLD
+            return
+        }
         val ic = th * 0.36f; val icx = x + th * 0.5f; val icy = ty + th / 2
         p.color = 0x33FFFFFF; c.drawCircle(icx, icy, ic, p)
         t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
@@ -605,7 +620,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val cols = if (land) 4 else 2
         val m = w * 0.03f; val gap = w * 0.02f
         val tw = (w - 2 * m - (cols - 1) * gap) / cols
-        val th = if (land) h * 0.16f else tw * 0.62f
+        val th = if (land) h * 0.16f else tw * 0.82f
         val headH = if (land) h * 0.065f else h * 0.04f
         // tiles (drawn first, under the fixed header)
         pickRects.clear()
@@ -613,10 +628,11 @@ class PadView(private val act: ControllerActivity) : View(act) {
         var y = pickHeader() + h * 0.01f - pickScroll
         // The flagship game, big at the top
         Games.byId("kart")?.let { g ->
-            val r = android.graphics.RectF(m, y, w - m, y + th * 1.35f)
+            val kh = if (land) th * 1.35f else tw * 0.55f
+            val r = android.graphics.RectF(m, y, w - m, y + kh)
             pickRects.add(r to g)
             tile(c, r, g.color, g.icon, g.title, g.blurb)
-            y += th * 1.35f + gap + h * 0.01f
+            y += kh + gap + h * 0.01f
         }
         // Friends: who is online, and a tile to add one
         run {
