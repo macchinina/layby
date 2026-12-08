@@ -47,6 +47,7 @@ object Games {
         Game("briscola", tr("Briscola"), tr("The Italian card game. Your hand is on the phone."), Game.CARDS, 0xFF1E6B3A.toInt(), "🪙", Game.CARD),
         Game("racer", tr("Tilt racer"), tr("Steer by turning the phone. A boost, B brake."), Game.TILT, 0xFFE94560.toInt(), "🏎️", Game.ARCADE),
         Game("tanks", tr("Tank duel"), tr("Stick to drive, A to fire. First to 5."), Game.STICK, 0xFF3C7A3A.toInt(), "💥", Game.ARCADE),
+        Game("guesswho", tr("Who is it?"), tr("Ask yes/no questions to find the other player's secret face. Against the computer or online."), Game.CARDS, 0xFF6A2C91.toInt(), "🕵️", Game.BOARD),
         Game("fourrow", tr("Four in a row"), tr("Beat the computer. ◀ ▶ and A."), Game.DPAD, 0xFF1F3FA8.toInt(), "🟡", Game.BOARD),
         Game("snake", "Snake", tr("The classic. D-pad to turn."), Game.DPAD, 0xFF1D8A4A.toInt(), "🐍", Game.ARCADE),
         Game("scores", tr("High scores"), tr("The world's best at Snake and Tilt racer: today, this week, month and year."), Game.DPAD, 0xFF8A6D00.toInt(), "🏆", Game.ARCADE),
@@ -54,7 +55,7 @@ object Games {
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
     /** Games a friend can be asked to play (online). */
-    val PINGABLE = listOf("onlinebriscola", "online", "burraco", "kart")
+    val PINGABLE = listOf("onlinebriscola", "online", "burraco", "kart", "guesswho")
 
     /** Your name in the online lobby (letters, numbers and spaces, 3–16), and a random id that never changes. */
     fun onlineName(c: Context): String = Prefs.sp(c).getString("online_name", null) ?: ("Player " + onlineId(c).takeLast(3).uppercase())

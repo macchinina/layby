@@ -1,0 +1,306 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="c"></canvas><script src="lib.js"></script><script src="net.js"></script><script>
+// "Who is it?": each player has a secret face; ask yes/no questions in turns, the faces that don't fit are
+// turned down, and the first to name the other's face wins (a wrong guess loses). Against the computer or
+// online. The board is on the car, the questions and guesses are buttons on the phone.
+// In online games each Layby answers the questions about its own secret face, so a secret never travels.
+'use strict';
+const Q = new URLSearchParams(location.search);
+if (Q.get('net')) NET.url = Q.get('net'); // tests only
+const ME = { id: Q.get('pid') || ('p' + Math.random().toString(36).slice(2, 10)), name: (Q.get('name') || 'Player').slice(0, 16) };
+const WITH = Q.get('with'), HOST = Q.get('host') === '1';
+
+// ---------- words ----------
+const TT = {
+  en: { title: 'Who is it?', vsCpu: '🤖 Against the computer', online: '🌐 Online', yourTurn: 'Your turn: ask a question or guess', theirTurn: '%s is thinking…', cpu: 'Computer', guess: '🎯 Guess who it is', back: '↩ Back', whoIsIt: 'Who is their person?', youAsked: 'You asked', theyAsked: '%s asked', yes: 'YES', no: 'NO', yourBoard: 'Your board · find their person', yourPerson: 'Your person', left: '%s has %n faces left', youLeft: 'You have %n faces left', win: 'You win! It was %p', lose: '%s wins. Theirs was %p', wrong: 'Wrong guess: it was %p', theyWrong: '%s guessed wrong: it was %p · you win!', theyRight: '%s guessed %p · they win', again: 'Play again', menu: 'Back to the menu', onPhone: 'Questions and guesses are on your phone', lobby: 'Choose who to challenge', nobody: 'Nobody else is here yet. Leave this open: players appear as they come online.', waiting: 'Waiting for %s…', cancel: 'Cancel', challenge: 'challenges you to Who is it?', accept: 'Accept', decline: 'Decline', declined: '%s said no thanks', gone: '%s left the game', wants: '%s wants a rematch', rematch: 'Rematch', toLobby: 'Back to the lobby', leave: 'Leave the game', guessed: '%s guessed', it: 'Is it %p?',
+    q: { hat: ['Hat?', 'Does your person wear a hat?'], glasses: ['Glasses?', 'Does your person wear glasses?'], beard: ['Beard?', 'Does your person have a beard?'], moustache: ['Moustache?', 'Does your person have a moustache?'], bald: ['Bald?', 'Is your person bald?'], long: ['Long hair?', 'Does your person have long hair?'], earrings: ['Earrings?', 'Does your person wear earrings?'], black: ['Black hair?', 'Does your person have black hair?'], brown: ['Brown hair?', 'Does your person have brown hair?'], blonde: ['Blonde hair?', 'Does your person have blonde hair?'], red: ['Red hair?', 'Does your person have red hair?'], white: ['White hair?', 'Does your person have white hair?'], blue: ['Blue eyes?', 'Does your person have blue eyes?'], green: ['Green eyes?', 'Does your person have green eyes?'], smile: ['Big smile?', 'Is your person smiling with teeth?'], bow: ['Bow tie?', 'Does your person wear a bow tie?'] } },
+  it: { title: 'Chi è?', vsCpu: '🤖 Contro il computer', online: '🌐 Online', yourTurn: 'Tocca a te: fai una domanda o indovina', theirTurn: '%s sta pensando…', cpu: 'Computer', guess: '🎯 Indovina chi è', back: '↩ Indietro', whoIsIt: 'Chi è il suo personaggio?', youAsked: 'Hai chiesto', theyAsked: '%s ha chiesto', yes: 'SÌ', no: 'NO', yourBoard: 'Il tuo tabellone · trova il suo personaggio', yourPerson: 'Il tuo personaggio', left: 'A %s restano %n facce', youLeft: 'Ti restano %n facce', win: 'Hai vinto! Era %p', lose: 'Vince %s. Il suo era %p', wrong: 'Sbagliato: era %p', theyWrong: '%s ha sbagliato: era %p · hai vinto!', theyRight: '%s ha indovinato %p · vince lui', again: 'Gioca ancora', menu: 'Torna al menu', onPhone: 'Domande e risposte sono sul telefono', lobby: 'Scegli chi sfidare', nobody: 'Non c\'è ancora nessuno. Lascia aperto: i giocatori compaiono appena si collegano.', waiting: 'Aspetto %s…', cancel: 'Annulla', challenge: 'ti sfida a Chi è?', accept: 'Accetta', decline: 'Rifiuta', declined: '%s ha detto no grazie', gone: '%s ha lasciato la partita', wants: '%s vuole la rivincita', rematch: 'Rivincita', toLobby: 'Torna alla lobby', leave: 'Esci dalla partita', guessed: '%s prova a indovinare', it: 'È %p?',
+    q: { hat: ['Cappello?', 'Il tuo personaggio ha il cappello?'], glasses: ['Occhiali?', 'Il tuo personaggio porta gli occhiali?'], beard: ['Barba?', 'Il tuo personaggio ha la barba?'], moustache: ['Baffi?', 'Il tuo personaggio ha i baffi?'], bald: ['Calvo?', 'Il tuo personaggio è calvo?'], long: ['Capelli lunghi?', 'Il tuo personaggio ha i capelli lunghi?'], earrings: ['Orecchini?', 'Il tuo personaggio porta gli orecchini?'], black: ['Capelli neri?', 'Il tuo personaggio ha i capelli neri?'], brown: ['Capelli castani?', 'Il tuo personaggio ha i capelli castani?'], blonde: ['Capelli biondi?', 'Il tuo personaggio ha i capelli biondi?'], red: ['Capelli rossi?', 'Il tuo personaggio ha i capelli rossi?'], white: ['Capelli bianchi?', 'Il tuo personaggio ha i capelli bianchi?'], blue: ['Occhi azzurri?', 'Il tuo personaggio ha gli occhi azzurri?'], green: ['Occhi verdi?', 'Il tuo personaggio ha gli occhi verdi?'], smile: ['Sorriso?', 'Il tuo personaggio sorride a denti scoperti?'], bow: ['Papillon?', 'Il tuo personaggio porta il papillon?'] } },
+  es: { title: '¿Quién es?', vsCpu: '🤖 Contra el ordenador', online: '🌐 Online', yourTurn: 'Tu turno: pregunta o adivina', theirTurn: '%s está pensando…', cpu: 'Ordenador', guess: '🎯 Adivinar quién es', back: '↩ Atrás', whoIsIt: '¿Quién es su personaje?', youAsked: 'Has preguntado', theyAsked: '%s ha preguntado', yes: 'SÍ', no: 'NO', yourBoard: 'Tu tablero · encuentra su personaje', yourPerson: 'Tu personaje', left: 'A %s le quedan %n caras', youLeft: 'Te quedan %n caras', win: '¡Has ganado! Era %p', lose: 'Gana %s. El suyo era %p', wrong: 'Fallaste: era %p', theyWrong: '%s ha fallado: era %p · ¡has ganado!', theyRight: '%s ha adivinado %p · gana', again: 'Jugar otra vez', menu: 'Volver al menú', onPhone: 'Las preguntas y respuestas están en el móvil', lobby: 'Elige a quién retar', nobody: 'Todavía no hay nadie. Déjalo abierto: los jugadores aparecen al conectarse.', waiting: 'Esperando a %s…', cancel: 'Cancelar', challenge: 'te reta a ¿Quién es?', accept: 'Aceptar', decline: 'Rechazar', declined: '%s ha dicho que no', gone: '%s ha salido de la partida', wants: '%s quiere la revancha', rematch: 'Revancha', toLobby: 'Volver a la sala', leave: 'Salir de la partida', guessed: '%s intenta adivinar', it: '¿Es %p?',
+    q: { hat: ['¿Sombrero?', '¿Tu personaje lleva sombrero?'], glasses: ['¿Gafas?', '¿Tu personaje lleva gafas?'], beard: ['¿Barba?', '¿Tu personaje tiene barba?'], moustache: ['¿Bigote?', '¿Tu personaje tiene bigote?'], bald: ['¿Calvo?', '¿Tu personaje es calvo?'], long: ['¿Pelo largo?', '¿Tu personaje tiene el pelo largo?'], earrings: ['¿Pendientes?', '¿Tu personaje lleva pendientes?'], black: ['¿Pelo negro?', '¿Tu personaje tiene el pelo negro?'], brown: ['¿Pelo castaño?', '¿Tu personaje tiene el pelo castaño?'], blonde: ['¿Pelo rubio?', '¿Tu personaje tiene el pelo rubio?'], red: ['¿Pelo pelirrojo?', '¿Tu personaje es pelirrojo?'], white: ['¿Pelo blanco?', '¿Tu personaje tiene el pelo blanco?'], blue: ['¿Ojos azules?', '¿Tu personaje tiene los ojos azules?'], green: ['¿Ojos verdes?', '¿Tu personaje tiene los ojos verdes?'], smile: ['¿Sonrisa?', '¿Tu personaje sonríe enseñando los dientes?'], bow: ['¿Pajarita?', '¿Tu personaje lleva pajarita?'] } },
+  de: { title: 'Wer ist es?', vsCpu: '🤖 Gegen den Computer', online: '🌐 Online', yourTurn: 'Du bist dran: frag oder rate', theirTurn: '%s denkt nach…', cpu: 'Computer', guess: '🎯 Raten, wer es ist', back: '↩ Zurück', whoIsIt: 'Wer ist die Person?', youAsked: 'Du hast gefragt', theyAsked: '%s hat gefragt', yes: 'JA', no: 'NEIN', yourBoard: 'Dein Brett · finde die andere Person', yourPerson: 'Deine Person', left: '%s hat noch %n Gesichter', youLeft: 'Du hast noch %n Gesichter', win: 'Du gewinnst! Es war %p', lose: '%s gewinnt. Es war %p', wrong: 'Falsch geraten: es war %p', theyWrong: '%s hat falsch geraten: es war %p · du gewinnst!', theyRight: '%s hat %p erraten · gewinnt', again: 'Nochmal spielen', menu: 'Zurück zum Menü', onPhone: 'Fragen und Antworten sind auf dem Handy', lobby: 'Wähle, wen du herausforderst', nobody: 'Noch ist niemand da. Lass es offen: Spieler erscheinen, sobald sie online sind.', waiting: 'Warte auf %s…', cancel: 'Abbrechen', challenge: 'fordert dich zu Wer ist es? heraus', accept: 'Annehmen', decline: 'Ablehnen', declined: '%s hat abgelehnt', gone: '%s hat das Spiel verlassen', wants: '%s will eine Revanche', rematch: 'Revanche', toLobby: 'Zurück zur Lobby', leave: 'Spiel verlassen', guessed: '%s rät', it: 'Ist es %p?',
+    q: { hat: ['Hut?', 'Trägt deine Person einen Hut?'], glasses: ['Brille?', 'Trägt deine Person eine Brille?'], beard: ['Bart?', 'Hat deine Person einen Bart?'], moustache: ['Schnurrbart?', 'Hat deine Person einen Schnurrbart?'], bald: ['Glatze?', 'Hat deine Person eine Glatze?'], long: ['Lange Haare?', 'Hat deine Person lange Haare?'], earrings: ['Ohrringe?', 'Trägt deine Person Ohrringe?'], black: ['Schwarze Haare?', 'Hat deine Person schwarze Haare?'], brown: ['Braune Haare?', 'Hat deine Person braune Haare?'], blonde: ['Blonde Haare?', 'Hat deine Person blonde Haare?'], red: ['Rote Haare?', 'Hat deine Person rote Haare?'], white: ['Weiße Haare?', 'Hat deine Person weiße Haare?'], blue: ['Blaue Augen?', 'Hat deine Person blaue Augen?'], green: ['Grüne Augen?', 'Hat deine Person grüne Augen?'], smile: ['Lächeln?', 'Lächelt deine Person mit Zähnen?'], bow: ['Fliege?', 'Trägt deine Person eine Fliege?'] } },
+  pl: { title: 'Kto to?', vsCpu: '🤖 Z komputerem', online: '🌐 Online', yourTurn: 'Twój ruch: zadaj pytanie lub zgadnij', theirTurn: '%s myśli…', cpu: 'Komputer', guess: '🎯 Zgadnij, kto to', back: '↩ Wstecz', whoIsIt: 'Kim jest ta osoba?', youAsked: 'Zapytałeś', theyAsked: '%s zapytał(a)', yes: 'TAK', no: 'NIE', yourBoard: 'Twoja plansza · znajdź jego osobę', yourPerson: 'Twoja osoba', left: '%s ma jeszcze %n twarzy', youLeft: 'Masz jeszcze %n twarzy', win: 'Wygrywasz! To był(a) %p', lose: 'Wygrywa %s. To był(a) %p', wrong: 'Źle: to był(a) %p', theyWrong: '%s nie zgadł(a): to był(a) %p · wygrywasz!', theyRight: '%s zgadł(a): %p · wygrywa', again: 'Zagraj ponownie', menu: 'Wróć do menu', onPhone: 'Pytania i odpowiedzi są w telefonie', lobby: 'Wybierz, kogo wyzwać', nobody: 'Nikogo jeszcze nie ma. Zostaw otwarte: gracze pojawią się po połączeniu.', waiting: 'Czekam na %s…', cancel: 'Anuluj', challenge: 'wyzywa Cię na Kto to?', accept: 'Akceptuj', decline: 'Odrzuć', declined: '%s odmówił(a)', gone: '%s opuścił(a) grę', wants: '%s chce rewanżu', rematch: 'Rewanż', toLobby: 'Wróć do lobby', leave: 'Opuść grę', guessed: '%s zgaduje', it: 'Czy to %p?',
+    q: { hat: ['Kapelusz?', 'Czy Twoja osoba nosi kapelusz?'], glasses: ['Okulary?', 'Czy Twoja osoba nosi okulary?'], beard: ['Broda?', 'Czy Twoja osoba ma brodę?'], moustache: ['Wąsy?', 'Czy Twoja osoba ma wąsy?'], bald: ['Łysy?', 'Czy Twoja osoba jest łysa?'], long: ['Długie włosy?', 'Czy Twoja osoba ma długie włosy?'], earrings: ['Kolczyki?', 'Czy Twoja osoba nosi kolczyki?'], black: ['Czarne włosy?', 'Czy Twoja osoba ma czarne włosy?'], brown: ['Brązowe włosy?', 'Czy Twoja osoba ma brązowe włosy?'], blonde: ['Blond włosy?', 'Czy Twoja osoba ma blond włosy?'], red: ['Rude włosy?', 'Czy Twoja osoba ma rude włosy?'], white: ['Siwe włosy?', 'Czy Twoja osoba ma siwe włosy?'], blue: ['Niebieskie oczy?', 'Czy Twoja osoba ma niebieskie oczy?'], green: ['Zielone oczy?', 'Czy Twoja osoba ma zielone oczy?'], smile: ['Uśmiech?', 'Czy Twoja osoba uśmiecha się z zębami?'], bow: ['Muszka?', 'Czy Twoja osoba nosi muszkę?'] } },
+  fr: { title: 'Qui est-ce ?', vsCpu: '🤖 Contre l’ordinateur', online: '🌐 En ligne', yourTurn: 'À vous : posez une question ou devinez', theirTurn: '%s réfléchit…', cpu: 'Ordinateur', guess: '🎯 Deviner qui c’est', back: '↩ Retour', whoIsIt: 'Qui est son personnage ?', youAsked: 'Vous avez demandé', theyAsked: '%s a demandé', yes: 'OUI', no: 'NON', yourBoard: 'Votre plateau · trouvez son personnage', yourPerson: 'Votre personnage', left: 'Il reste %n visages à %s', youLeft: 'Il vous reste %n visages', win: 'Vous gagnez ! C’était %p', lose: '%s gagne. C’était %p', wrong: 'Raté : c’était %p', theyWrong: '%s s’est trompé : c’était %p · vous gagnez !', theyRight: '%s a trouvé %p · il gagne', again: 'Rejouer', menu: 'Retour au menu', onPhone: 'Les questions et réponses sont sur votre téléphone', lobby: 'Choisissez qui défier', nobody: 'Personne d’autre n’est encore là. Laissez ouvert : les joueurs apparaissent quand ils se connectent.', waiting: 'En attente de %s…', cancel: 'Annuler', challenge: 'vous défie à Qui est-ce ?', accept: 'Accepter', decline: 'Refuser', declined: '%s a dit non merci', gone: '%s a quitté la partie', wants: '%s veut une revanche', rematch: 'Revanche', toLobby: 'Retour au salon', leave: 'Quitter la partie', guessed: '%s tente sa chance', it: 'Est-ce %p ?',
+    q: { hat: ['Chapeau ?', 'Votre personnage porte-t-il un chapeau ?'], glasses: ['Lunettes ?', 'Votre personnage porte-t-il des lunettes ?'], beard: ['Barbe ?', 'Votre personnage a-t-il une barbe ?'], moustache: ['Moustache ?', 'Votre personnage a-t-il une moustache ?'], bald: ['Chauve ?', 'Votre personnage est-il chauve ?'], long: ['Cheveux longs ?', 'Votre personnage a-t-il les cheveux longs ?'], earrings: ['Boucles d’oreilles ?', 'Votre personnage porte-t-il des boucles d’oreilles ?'], black: ['Cheveux noirs ?', 'Votre personnage a-t-il les cheveux noirs ?'], brown: ['Cheveux bruns ?', 'Votre personnage a-t-il les cheveux bruns ?'], blonde: ['Cheveux blonds ?', 'Votre personnage a-t-il les cheveux blonds ?'], red: ['Cheveux roux ?', 'Votre personnage a-t-il les cheveux roux ?'], white: ['Cheveux blancs ?', 'Votre personnage a-t-il les cheveux blancs ?'], blue: ['Yeux bleus ?', 'Votre personnage a-t-il les yeux bleus ?'], green: ['Yeux verts ?', 'Votre personnage a-t-il les yeux verts ?'], smile: ['Grand sourire ?', 'Votre personnage sourit-il en montrant les dents ?'], bow: ['Nœud papillon ?', 'Votre personnage porte-t-il un nœud papillon ?'] } },
+  tr: { title: 'Kim o?', vsCpu: '🤖 Bilgisayara karşı', online: '🌐 Çevrimiçi', yourTurn: 'Sıra sizde: soru sorun ya da tahmin edin', theirTurn: '%s düşünüyor…', cpu: 'Bilgisayar', guess: '🎯 Kim olduğunu tahmin et', back: '↩ Geri', whoIsIt: 'Onun kişisi kim?', youAsked: 'Sordunuz', theyAsked: '%s sordu', yes: 'EVET', no: 'HAYIR', yourBoard: 'Tahtanız · onun kişisini bulun', yourPerson: 'Sizin kişiniz', left: '%s için %n yüz kaldı', youLeft: 'Size %n yüz kaldı', win: 'Kazandınız! %p idi', lose: '%s kazandı. Onunki %p idi', wrong: 'Yanlış tahmin: %p idi', theyWrong: '%s yanlış tahmin etti: %p idi · kazandınız!', theyRight: '%s %p dedi · o kazandı', again: 'Yeniden oyna', menu: 'Menüye dön', onPhone: 'Sorular ve tahminler telefonunuzda', lobby: 'Kime meydan okuyacağınızı seçin', nobody: 'Henüz başka kimse yok. Bunu açık bırakın: oyuncular çevrimiçi oldukça görünür.', waiting: '%s bekleniyor…', cancel: 'İptal', challenge: 'size Kim o? için meydan okuyor', accept: 'Kabul et', decline: 'Reddet', declined: '%s hayır dedi', gone: '%s oyundan ayrıldı', wants: '%s rövanş istiyor', rematch: 'Rövanş', toLobby: 'Lobiye dön', leave: 'Oyundan çık', guessed: '%s tahmin ediyor', it: '%p mi?',
+    q: { hat: ['Şapka?', 'Kişiniz şapka takıyor mu?'], glasses: ['Gözlük?', 'Kişiniz gözlük takıyor mu?'], beard: ['Sakal?', 'Kişinizin sakalı var mı?'], moustache: ['Bıyık?', 'Kişinizin bıyığı var mı?'], bald: ['Kel?', 'Kişiniz kel mi?'], long: ['Uzun saç?', 'Kişinizin saçı uzun mu?'], earrings: ['Küpe?', 'Kişiniz küpe takıyor mu?'], black: ['Siyah saç?', 'Kişinizin saçı siyah mı?'], brown: ['Kahverengi saç?', 'Kişinizin saçı kahverengi mi?'], blonde: ['Sarı saç?', 'Kişinizin saçı sarı mı?'], red: ['Kızıl saç?', 'Kişinizin saçı kızıl mı?'], white: ['Beyaz saç?', 'Kişinizin saçı beyaz mı?'], blue: ['Mavi göz?', 'Kişinizin gözleri mavi mi?'], green: ['Yeşil göz?', 'Kişinizin gözleri yeşil mi?'], smile: ['Gülümseme?', 'Kişiniz dişlerini göstererek gülüyor mu?'], bow: ['Papyon?', 'Kişiniz papyon takıyor mu?'] } },
+  ar: { title: 'من هو؟', vsCpu: '🤖 ضد الحاسوب', online: '🌐 عبر الإنترنت', yourTurn: 'دورك: اطرح سؤالًا أو خمّن', theirTurn: '%s يفكر…', cpu: 'الحاسوب', guess: '🎯 خمّن من هو', back: '↩ رجوع', whoIsIt: 'من هي شخصيته؟', youAsked: 'سألت', theyAsked: '%s سأل', yes: 'نعم', no: 'لا', yourBoard: 'لوحتك · اعثر على شخصيته', yourPerson: 'شخصيتك', left: 'تبقى لـ %s %n وجوه', youLeft: 'تبقى لك %n وجوه', win: 'لقد فزت! كانت %p', lose: 'فاز %s. كانت شخصيته %p', wrong: 'تخمين خاطئ: كانت %p', theyWrong: 'أخطأ %s: كانت %p · لقد فزت!', theyRight: 'خمّن %s %p · فاز', again: 'العب مجددًا', menu: 'العودة إلى القائمة', onPhone: 'الأسئلة والتخمينات على هاتفك', lobby: 'اختر من تتحدى', nobody: 'لا أحد غيرك هنا بعد. اترك هذه مفتوحة: يظهر اللاعبون عند اتصالهم.', waiting: 'في انتظار %s…', cancel: 'إلغاء', challenge: 'يتحداك في من هو؟', accept: 'قبول', decline: 'رفض', declined: '%s قال لا شكرًا', gone: '%s غادر اللعبة', wants: '%s يريد إعادة المباراة', rematch: 'إعادة', toLobby: 'العودة إلى الردهة', leave: 'مغادرة اللعبة', guessed: '%s يخمّن', it: 'هل هي %p؟',
+    q: { hat: ['قبعة؟', 'هل ترتدي شخصيتك قبعة؟'], glasses: ['نظارات؟', 'هل ترتدي شخصيتك نظارات؟'], beard: ['لحية؟', 'هل لشخصيتك لحية؟'], moustache: ['شارب؟', 'هل لشخصيتك شارب؟'], bald: ['أصلع؟', 'هل شخصيتك صلعاء؟'], long: ['شعر طويل؟', 'هل شعر شخصيتك طويل؟'], earrings: ['أقراط؟', 'هل ترتدي شخصيتك أقراطًا؟'], black: ['شعر أسود؟', 'هل شعر شخصيتك أسود؟'], brown: ['شعر بني؟', 'هل شعر شخصيتك بني؟'], blonde: ['شعر أشقر؟', 'هل شعر شخصيتك أشقر؟'], red: ['شعر أحمر؟', 'هل شعر شخصيتك أحمر؟'], white: ['شعر أبيض؟', 'هل شعر شخصيتك أبيض؟'], blue: ['عيون زرقاء؟', 'هل عيون شخصيتك زرقاء؟'], green: ['عيون خضراء؟', 'هل عيون شخصيتك خضراء؟'], smile: ['ابتسامة؟', 'هل تبتسم شخصيتك وأسنانها ظاهرة؟'], bow: ['ربطة فراشة؟', 'هل ترتدي شخصيتك ربطة فراشة؟'] } },
+};
+const T = TT[L.lang] || TT.en;
+const f = (s, a) => s.replace('%s', a == null ? '' : a);
+const fp = (s, o) => s.replace('%s', o.s == null ? '' : o.s).replace('%n', o.n == null ? '' : o.n).replace('%p', o.p == null ? '' : o.p);
+
+// ---------- the 24 people (original drawings) ----------
+// hair: black brown blonde red white none · eyes: brown blue green
+const SKIN = ['#f6d3b3', '#e8b48f', '#c68a5f', '#8d5a3b'];
+const PEOPLE = [
+  ['Ada', 'red', 1, 0, 0, 0, 0, 1, 'green', 1, 0, 0], ['Bruno', 'black', 0, 1, 1, 0, 0, 0, 'brown', 0, 2, 0],
+  ['Carla', 'blonde', 1, 0, 0, 0, 1, 1, 'blue', 1, 0, 0], ['Dario', 'brown', 0, 0, 0, 1, 0, 0, 'brown', 0, 1, 1],
+  ['Elsa', 'white', 1, 1, 0, 0, 0, 0, 'blue', 0, 0, 0], ['Franco', 'none', 0, 1, 1, 1, 0, 0, 'brown', 1, 3, 0],
+  ['Gina', 'black', 1, 0, 1, 0, 0, 1, 'brown', 0, 2, 0], ['Hugo', 'red', 0, 0, 0, 0, 1, 0, 'green', 1, 0, 1],
+  ['Irene', 'brown', 1, 1, 0, 0, 0, 1, 'green', 0, 1, 0], ['Jonas', 'blonde', 0, 0, 0, 1, 0, 0, 'blue', 1, 0, 0],
+  ['Kim', 'black', 0, 1, 0, 0, 0, 1, 'brown', 1, 2, 0], ['Leo', 'none', 0, 0, 0, 0, 1, 0, 'blue', 0, 1, 1],
+  ['Mia', 'blonde', 1, 0, 1, 0, 0, 0, 'brown', 1, 0, 0], ['Nico', 'brown', 0, 0, 1, 0, 0, 0, 'green', 0, 3, 0],
+  ['Olga', 'white', 0, 0, 0, 0, 1, 1, 'brown', 1, 1, 0], ['Paolo', 'white', 0, 1, 0, 1, 0, 0, 'blue', 0, 0, 1],
+  ['Rita', 'red', 1, 0, 1, 0, 0, 0, 'blue', 0, 1, 0], ['Sam', 'black', 0, 0, 0, 0, 1, 0, 'green', 1, 3, 0],
+  ['Tina', 'brown', 1, 0, 0, 0, 1, 1, 'blue', 0, 2, 0], ['Ugo', 'red', 0, 1, 0, 0, 0, 0, 'brown', 1, 0, 1],
+  ['Vera', 'black', 1, 0, 0, 0, 0, 0, 'blue', 1, 1, 0], ['Walter', 'none', 0, 1, 0, 0, 1, 0, 'green', 0, 2, 0],
+  ['Yuki', 'black', 1, 0, 0, 1, 0, 0, 'brown', 0, 0, 0], ['Zeno', 'blonde', 0, 0, 1, 0, 0, 0, 'brown', 0, 1, 1],
+].map(([name, hair, long, glasses, hat, beard, moustache, earrings, eyes, smile, skin, bow], id) =>
+  ({ id, name, hair, long: !!long && hair !== 'none', glasses: !!glasses, hat: !!hat, beard: !!beard, moustache: !!moustache, earrings: !!earrings, eyes, smile: !!smile, skin, bow: !!bow }));
+const QS = {
+  hat: p => p.hat, glasses: p => p.glasses, beard: p => p.beard, moustache: p => p.moustache, bald: p => p.hair === 'none', long: p => p.long,
+  earrings: p => p.earrings, black: p => p.hair === 'black', brown: p => p.hair === 'brown', blonde: p => p.hair === 'blonde', red: p => p.hair === 'red',
+  white: p => p.hair === 'white', blue: p => p.eyes === 'blue', green: p => p.eyes === 'green', smile: p => p.smile, bow: p => p.bow,
+};
+const QIDS = Object.keys(QS);
+const HAIR = { black: '#1d1a1c', brown: '#6b4226', blonde: '#e8c25a', red: '#c4441c', white: '#e6e6ea' };
+const EYE = { brown: '#5a3a1e', blue: '#3a86ff', green: '#2d9a4b' };
+const rnd = n => Math.random() * n | 0;
+
+// ---------- state ----------
+// G: one game. mine = my secret id, up = ids still standing on my board, turn 'me'|'them', log = last events.
+let mode = 'menu', vsCpu = true, G = null, sub = '', toast = '', toastT = 0;
+let cpu = null; // { secret, up:[] }
+const oppName = () => vsCpu ? T.cpu : (opp ? opp.name : '');
+function newGame(first) {
+  G = { mine: rnd(24), up: PEOPLE.map(p => p.id), oppLeft: 24, turn: first, log: [], over: null, reveal: null };
+  if (vsCpu) cpu = { secret: rnd(24), up: PEOPLE.map(p => p.id) };
+  sub = ''; mode = 'playing'; phone();
+  if (vsCpu && first === 'them') setTimeout(cpuTurn, 1400);
+}
+function addLog(o) { G.log.unshift(o); G.log = G.log.slice(0, 3); }
+
+// I ask a question about their person: the answer flips my board.
+function applyAnswer(q, yes) {
+  G.up = G.up.filter(id => QS[q](PEOPLE[id]) === yes);
+  addLog({ who: 'me', q, yes }); beep(yes ? 660 : 330, 120, 'triangle');
+}
+function myAsk(q) {
+  if (!G || G.turn !== 'me' || G.over) return;
+  if (vsCpu) { applyAnswer(q, QS[q](PEOPLE[cpu.secret])); G.turn = 'them'; phone(); setTimeout(cpuTurn, 1600); }
+  else { G.turn = 'wait'; phone(); room.broadcast('ask', { q }); }
+}
+function myGuess(id) {
+  if (!G || G.turn !== 'me' || G.over) return;
+  if (vsCpu) { const ok = id === cpu.secret; end(ok ? 'win' : 'wrong', cpu.secret); }
+  else { G.turn = 'wait'; phone(); room.broadcast('guess', { id }); }
+}
+function end(how, theirs) { G.over = how; G.reveal = theirs; G.turn = 'none'; mode = 'over'; beep(how === 'win' || how === 'theyWrong' ? 880 : 220, 300, 'triangle'); L.rumble(200); phone(); }
+
+// The computer: asks the question that splits its remaining faces most evenly; guesses when one is left.
+function cpuTurn() {
+  if (!G || G.over || !vsCpu || G.turn !== 'them') return;
+  if (cpu.up.length === 1) { const g = cpu.up[0]; addLog({ who: 'them', guess: g }); end(g === G.mine ? 'theyRight' : 'theyWrong', cpu.secret); return; }
+  let best = null, bd = 99;
+  for (const q of QIDS) { const k = cpu.up.filter(id => QS[q](PEOPLE[id])).length; const d = Math.abs(k * 2 - cpu.up.length); if (k > 0 && k < cpu.up.length && d < bd) { bd = d; best = q; } }
+  if (!best) { const g = cpu.up[rnd(cpu.up.length)]; addLog({ who: 'them', guess: g }); end(g === G.mine ? 'theyRight' : 'theyWrong', cpu.secret); return; }
+  const yes = QS[best](PEOPLE[G.mine]);
+  cpu.up = cpu.up.filter(id => QS[best](PEOPLE[id]) === yes); G.oppLeft = cpu.up.length;
+  addLog({ who: 'them', q: best, yes }); G.turn = 'me'; beep(520, 90); phone();
+}
+
+// ---------- online ----------
+let players = [], invite = null, outgoing = null, room = null, opp = null, isHost = false, seen = false, goneT = null, again = { me: false, them: false }, firstNext = 'host', autoDone = false;
+let lobby = null;
+const status = s => lobby && lobby.track({ name: ME.name, status: s, v: 1 });
+function openLobby() {
+  vsCpu = false; mode = 'lobby';
+  if (!lobby) lobby = NET.channel('layby-lobby-guesswho', ME.id, {
+    onPresence(p) {
+      players = Object.entries(p).filter(([k, m]) => k !== ME.id && m && m.name).map(([k, m]) => ({ id: k, name: String(m.name).slice(0, 16), busy: m.status === 'busy' }));
+      players.sort((a, b) => a.busy - b.busy || a.name.localeCompare(b.name));
+      const fr = WITH && HOST && !autoDone && mode === 'lobby' && players.find(x => x.id === WITH && !x.busy);
+      if (fr) { autoDone = true; challenge(fr); }
+      phone();
+    },
+    onBroadcast(ev, m) {
+      if (m.to !== ME.id) return;
+      if (ev === 'invite' && WITH && !HOST && m.from === WITH && mode === 'lobby') { lobby.broadcast('reply', { to: m.from, from: ME.id, ok: true }); startRoom(m.room, { id: m.from, name: m.fromName }, false); return; }
+      if (ev === 'invite') { if (mode === 'lobby') { invite = m; mode = 'invite'; L.rumble(150); beep(660, 120, 'triangle'); phone(); } else lobby.broadcast('reply', { to: m.from, from: ME.id, ok: false }); }
+      if (ev === 'cancel' && invite && invite.from === m.from) { invite = null; mode = 'lobby'; phone(); }
+      if (ev === 'reply' && outgoing && m.from === outgoing.id) { if (m.ok) startRoom(outgoing.room, outgoing, true); else { say(f(T.declined, outgoing.name)); outgoing = null; mode = 'lobby'; phone(); } }
+    },
+  });
+  status('free'); phone();
+}
+function challenge(p) {
+  outgoing = { id: p.id, name: p.name, room: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('') };
+  mode = 'waiting'; lobby.broadcast('invite', { to: p.id, from: ME.id, fromName: ME.name, game: 'guesswho', room: outgoing.room }); phone();
+}
+function startRoom(id, other, host) {
+  gameNo = 0; mode = 'connecting'; invite = null; outgoing = null; status('busy'); isHost = host; seen = false; opp = { id: other.id, name: other.name }; again = { me: false, them: false }; firstNext = 'host';
+  room = NET.channel('layby-gw-' + id, ME.id, {
+    onJoined() { if (!isHost) room.broadcast('ready', {}); else setTimeout(() => { if (room && !G) hostStart(); }, 1500); },
+    onBroadcast(ev, m) {
+      if (ev === 'ready' && isHost) { if (!G) hostStart(); else room.broadcast('start', lastStart); }
+      if (ev === 'start' && m.n !== gameNo) { gameNo = m.n; newGame(m.first === (isHost ? 'host' : 'guest') ? 'me' : 'them'); }
+      if (ev === 'ask' && G && !G.over) { const yes = QS[m.q](PEOPLE[G.mine]); addLog({ who: 'them', q: m.q, yes }); G.oppLeft = m.left == null ? G.oppLeft : m.left; room.broadcast('ans', { q: m.q, yes }); G.turn = 'me'; beep(520, 90); phone(); }
+      if (ev === 'ans' && G && !G.over) { applyAnswer(m.q, !!m.yes); G.turn = 'them'; room.broadcast('left', { n: G.up.length }); phone(); }
+      if (ev === 'left' && G) { G.oppLeft = m.n; phone(); }
+      if (ev === 'guess' && G && !G.over) { const ok = m.id === G.mine; addLog({ who: 'them', guess: m.id }); room.broadcast('verdict', { ok, secret: G.mine }); end(ok ? 'theyRight' : 'theyWrong', null); }
+      if (ev === 'verdict' && G && !G.over) end(m.ok ? 'win' : 'wrong', m.secret);
+      if (ev === 'again') { again.them = true; if (again.me && isHost) hostStart(); else say(f(T.wants, opp.name), 6); }
+      if (ev === 'bye') oppLeft();
+    },
+    onPresence(p) {
+      if (p[opp.id]) { seen = true; clearTimeout(goneT); goneT = null; }
+      else if (seen && !goneT) goneT = setTimeout(() => { goneT = null; if (room && !room.presence[opp.id]) oppLeft(); }, 20000);
+    },
+  });
+  room.track({ name: ME.name }); phone();
+}
+let gameNo = 0, lastStart = null;
+function hostStart() { again = { me: false, them: false }; const first = firstNext; firstNext = firstNext === 'host' ? 'guest' : 'host'; gameNo++; lastStart = { first, n: gameNo }; room.broadcast('start', lastStart); newGame(first === 'host' ? 'me' : 'them'); }
+function oppLeft() { if (!room) return; say(f(T.gone, opp ? opp.name : ''), 5); leaveRoom(); }
+function leaveRoom() { clearTimeout(goneT); goneT = null; if (room) { room.broadcast('bye', {}); room.leave(); room = null; } G = null; opp = null; mode = 'lobby'; status('free'); phone(); }
+function say(s, t = 3) { toast = s; toastT = t; phone(); }
+
+// ---------- the phone: buttons ----------
+function qLabel(q) { return T.q[q][0]; }
+function phone() {
+  let m;
+  if (mode === 'menu') m = { title: T.title, items: [{ id: 'cpu', label: T.vsCpu, style: 'main' }, { id: 'online', label: T.online }] };
+  else if (mode === 'lobby') m = { title: T.lobby, note: players.length ? '' : T.nobody, items: [{ id: 'menu', label: T.back, style: 'dim' }].concat(players.slice(0, 20).map(p => ({ id: 'p:' + p.id, label: (p.busy ? '⏳ ' : '🟢 ') + p.name, style: p.busy ? 'dim' : '' }))) };
+  else if (mode === 'waiting') m = { title: f(T.waiting, outgoing ? outgoing.name : ''), items: [{ id: 'cancel', label: T.cancel, style: 'danger' }] };
+  else if (mode === 'invite') m = { title: '🕵️ ' + invite.fromName + ' ' + T.challenge, items: [{ id: 'accept', label: T.accept, style: 'main' }, { id: 'decline', label: T.decline, style: 'danger' }] };
+  else if (mode === 'connecting') m = { title: f(T.waiting, opp ? opp.name : ''), items: [{ id: 'leave', label: T.leave, style: 'danger' }] };
+  else if (mode === 'over') m = { title: overText(), note: again.them ? f(T.wants, oppName()) : '', items: vsCpu ? [{ id: 'again', label: T.again, style: 'main' }, { id: 'menu', label: T.menu }] : [{ id: 'again', label: T.rematch, style: 'main' }, { id: 'lobby', label: T.toLobby }] };
+  else if (G && G.turn === 'me' && sub === 'guess') m = { title: T.whoIsIt, items: [{ id: 'back', label: T.back, style: 'dim' }].concat(G.up.slice(0, 23).map(id => ({ id: 'g:' + id, label: PEOPLE[id].name, style: 'danger' }))) };
+  else if (G && G.turn === 'me') m = { title: T.yourTurn, note: lastLine(), items: [{ id: 'guess', label: T.guess, style: 'main' }].concat(QIDS.filter(q => { const k = G.up.filter(id => QS[q](PEOPLE[id])).length; return k > 0 && k < G.up.length; }).map(q => ({ id: 'q:' + q, label: qLabel(q) }))) };
+  else m = { title: f(T.theirTurn, oppName()), note: lastLine(), items: vsCpu ? [{ id: 'menu', label: T.menu, style: 'dim' }] : [{ id: 'leave', label: T.leave, style: 'dim' }] };
+  if (toastT > 0 && toast) m.note = toast;
+  L.toPhone({ menu: m });
+}
+function lastLine() { const e = G && G.log[0]; if (!e) return ''; return logText(e); }
+function logText(e) {
+  if (e.guess != null) return f(T.guessed, e.who === 'me' ? '' : oppName()) + ' ' + PEOPLE[e.guess].name;
+  return (e.who === 'me' ? T.youAsked : f(T.theyAsked, oppName())) + ': ' + T.q[e.q][1] + ' → ' + (e.yes ? T.yes : T.no);
+}
+function overText() {
+  const r = G && G.reveal != null ? PEOPLE[G.reveal].name : '', mine = G ? PEOPLE[G.mine].name : '';
+  switch (G && G.over) {
+    case 'win': return fp(T.win, { p: r });
+    case 'wrong': return fp(T.wrong, { p: r });
+    case 'theyRight': return fp(T.theyRight, { s: oppName(), p: mine });
+    case 'theyWrong': return fp(T.theyWrong, { s: oppName(), p: mine });
+    default: return T.title;
+  }
+}
+L.onPhone = m => {
+  const id = m.pick || ''; if (!id) return;
+  if (mode === 'menu') { if (id === 'cpu') { vsCpu = true; newGame(Math.random() < 0.5 ? 'me' : 'them'); } if (id === 'online') openLobby(); return; }
+  if (mode === 'lobby') { if (id === 'menu') { mode = 'menu'; status('free'); phone(); return; } const p = players.find(x => 'p:' + x.id === id); if (p && !p.busy) challenge(p); return; }
+  if (mode === 'waiting' && id === 'cancel') { lobby.broadcast('cancel', { to: outgoing.id, from: ME.id }); outgoing = null; mode = 'lobby'; phone(); return; }
+  if (mode === 'invite') { const inv = invite; lobby.broadcast('reply', { to: inv.from, from: ME.id, ok: id === 'accept' }); if (id === 'accept') startRoom(inv.room, { id: inv.from, name: inv.fromName }, false); else { invite = null; mode = 'lobby'; phone(); } return; }
+  if (id === 'leave') { if (vsCpu) { G = null; mode = 'menu'; phone(); } else leaveRoom(); return; }
+  if (mode === 'over') {
+    if (id === 'menu') { G = null; mode = 'menu'; phone(); return; }
+    if (id === 'lobby') { leaveRoom(); return; }
+    if (id === 'again') { if (vsCpu) newGame(Math.random() < 0.5 ? 'me' : 'them'); else { again.me = true; room.broadcast('again', {}); if (again.them && isHost) hostStart(); else phone(); } }
+    return;
+  }
+  if (id === 'menu') { G = null; mode = 'menu'; phone(); return; }
+  if (!G || G.turn !== 'me') return;
+  if (id === 'guess') { sub = 'guess'; phone(); return; }
+  if (id === 'back') { sub = ''; phone(); return; }
+  if (id.startsWith('q:')) { sub = ''; myAsk(id.slice(2)); return; }
+  if (id.startsWith('g:')) { sub = ''; myGuess(+id.slice(2)); return; }
+};
+
+// ---------- the car: drawing ----------
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function face(p, x, y, w, h, down) {
+  ctx.save();
+  rr(x, y, w, h, w * 0.1); ctx.fillStyle = down ? '#1b1f2c' : ['#ffd6a5', '#bde0fe', '#caffbf', '#ffc6ff', '#fdffb6', '#a0c4ff'][p.id % 6]; ctx.fill();
+  if (down) { ctx.strokeStyle = '#2c3246'; ctx.lineWidth = w * 0.03; ctx.stroke(); ctx.restore(); return; }
+  ctx.clip();
+  const cx = x + w / 2, cy = y + h * 0.46, r = w * 0.27, hc = HAIR[p.hair] || '#000';
+  // shoulders
+  ctx.fillStyle = ['#4361ee', '#e63946', '#2a9d8f', '#8338ec', '#f4a261', '#264653'][p.id % 6];
+  ctx.beginPath(); ctx.ellipse(cx, y + h * 1.02, w * 0.42, h * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  if (p.bow) { ctx.fillStyle = '#d00000'; ctx.beginPath(); const by = y + h * 0.77; ctx.moveTo(cx, by); ctx.lineTo(cx - w * 0.12, by - h * 0.05); ctx.lineTo(cx - w * 0.12, by + h * 0.05); ctx.closePath(); ctx.moveTo(cx, by); ctx.lineTo(cx + w * 0.12, by - h * 0.05); ctx.lineTo(cx + w * 0.12, by + h * 0.05); ctx.closePath(); ctx.fill(); }
+  // long hair behind the head
+  if (p.long) { ctx.fillStyle = hc; rr(cx - r * 1.2, cy - r * 0.6, r * 2.4, r * 2.1, r * 0.5); ctx.fill(); }
+  // head and ears
+  ctx.fillStyle = SKIN[p.skin];
+  ctx.beginPath(); ctx.arc(cx - r, cy + r * 0.05, r * 0.2, 0, Math.PI * 2); ctx.arc(cx + r, cy + r * 0.05, r * 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 1.12, 0, 0, Math.PI * 2); ctx.fill();
+  if (p.earrings) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(cx - r * 1.02, cy + r * 0.32, r * 0.1, 0, Math.PI * 2); ctx.arc(cx + r * 1.02, cy + r * 0.32, r * 0.1, 0, Math.PI * 2); ctx.fill(); }
+  // hair on top
+  if (p.hair !== 'none') { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.55, r * 1.05, r * 0.62, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(cx - r * 1.05, cy - r * 0.58, r * 0.28, r * 0.45); ctx.fillRect(cx + r * 0.77, cy - r * 0.58, r * 0.28, r * 0.45); }
+  // hat
+  if (p.hat) { ctx.fillStyle = ['#2b2d42', '#9d0208', '#386641', '#6a4c93'][p.id % 4]; rr(cx - r * 1.35, cy - r * 0.95, r * 2.7, r * 0.28, r * 0.1); ctx.fill(); rr(cx - r * 0.85, cy - r * 1.75, r * 1.7, r * 0.9, r * 0.25); ctx.fill(); }
+  // beard
+  if (p.beard) { ctx.fillStyle = p.hair === 'none' ? '#5a3a1e' : hc; ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.62, r * 0.82, r * 0.55, 0, 0, Math.PI); ctx.fill(); }
+  // eyes
+  for (const sx of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx + sx * r * 0.38, cy - r * 0.05, r * 0.2, r * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = EYE[p.eyes]; ctx.beginPath(); ctx.arc(cx + sx * r * 0.38, cy - r * 0.05, r * 0.11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + sx * r * 0.38, cy - r * 0.05, r * 0.05, 0, Math.PI * 2); ctx.fill(); }
+  // glasses
+  if (p.glasses) { ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.07; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * r * 0.38, cy - r * 0.05, r * 0.27, 0, Math.PI * 2); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(cx - r * 0.12, cy - r * 0.08); ctx.lineTo(cx + r * 0.12, cy - r * 0.08); ctx.stroke(); }
+  // nose
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.05); ctx.lineTo(cx - r * 0.08, cy + r * 0.3); ctx.lineTo(cx + r * 0.04, cy + r * 0.32); ctx.stroke();
+  // moustache
+  if (p.moustache) { ctx.fillStyle = p.hair === 'none' || p.hair === 'white' ? '#4a3020' : hc; ctx.beginPath(); ctx.ellipse(cx - r * 0.2, cy + r * 0.45, r * 0.24, r * 0.09, -0.2, 0, Math.PI * 2); ctx.ellipse(cx + r * 0.2, cy + r * 0.45, r * 0.24, r * 0.09, 0.2, 0, Math.PI * 2); ctx.fill(); }
+  // mouth
+  if (p.smile) { ctx.fillStyle = '#7a1f1f'; ctx.beginPath(); ctx.arc(cx, cy + r * 0.58, r * 0.3, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(cx - r * 0.24, cy + r * 0.58, r * 0.48, r * 0.09); }
+  else { ctx.strokeStyle = '#7a1f1f'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.arc(cx, cy + r * 0.45, r * 0.22, 0.3, Math.PI - 0.3); ctx.stroke(); }
+  ctx.restore();
+  // name
+  ctx.font = `bold ${h * 0.12}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(x + w * 0.08, y + h * 0.83, w * 0.84, h * 0.14, h * 0.05); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(p.name, cx, y + h * 0.9);
+}
+function wrapText(s, x, y, maxW, size, color, lines = 2) {
+  ctx.font = `bold ${size}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+  const words = s.split(' '); let line = '', n = 0;
+  for (let i = 0; i < words.length; i++) {
+    const t = line ? line + ' ' + words[i] : words[i];
+    if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y + n * size * 1.25); n++; line = words[i]; if (n >= lines - 1) { line = words.slice(i).join(' '); break; } } else line = t;
+  }
+  while (ctx.measureText(line).width > maxW && line.length > 3) line = line.slice(0, -2) + '…';
+  ctx.fillText(line, x, y + n * size * 1.25);
+}
+function draw() {
+  bg('#0b1022', '#1a1440');
+  const u = U();
+  if (!G || mode === 'menu' || mode === 'lobby' || mode === 'waiting' || mode === 'invite' || mode === 'connecting') {
+    txt('🕵️ ' + T.title, W / 2, H * 0.34, u * 9, '#ffd23f');
+    // a row of faces as decoration
+    const n = 6, fw = Math.min(W * 0.12, H * 0.2), fh = fw * 1.25;
+    for (let i = 0; i < n; i++) face(PEOPLE[(i * 5 + 3) % 24], W / 2 - (n * fw * 1.1) / 2 + i * fw * 1.1, H * 0.48, fw, fh, false);
+    txt(mode === 'lobby' ? T.lobby : mode === 'waiting' && outgoing ? f(T.waiting, outgoing.name) : T.onPhone, W / 2, H * 0.88, u * 3.6, '#9c9ead', 'center', false);
+    return;
+  }
+  // board: 6 x 4 on the left
+  const bw = W * 0.64, pad = u * 2, cols = 6, rows = 4;
+  const cw = Math.min((bw - pad * 2) / cols, (H - pad * 2 - u * 7) / rows / 1.22), ch = cw * 1.22, gap = cw * 0.06;
+  const ox = pad + Math.max(0, (bw - pad * 2 - cols * cw) / 2), oy = u * 7;
+  txt(T.yourBoard, ox, u * 3.6, u * 3.2, '#cfd3ff', 'left', false);
+  for (let i = 0; i < 24; i++) { const p = PEOPLE[i]; const c = i % cols, r = i / cols | 0;
+    face(p, ox + c * cw, oy + r * ch, cw - gap, ch - gap, !G.up.includes(i) && mode !== 'over'); }
+  // right panel
+  const px = W * 0.67, pw = W * 0.31;
+  txt(T.yourPerson, px + pw / 2, u * 3.6, u * 3.2, '#cfd3ff', 'center', false);
+  const sw = Math.min(pw * 0.55, H * 0.32), sh = sw * 1.22;
+  face(PEOPLE[G.mine], px + (pw - sw) / 2, u * 6.5, sw, sh, false);
+  let y = u * 6.5 + sh + u * 4;
+  const turnTxt = mode === 'over' ? overText() : G.turn === 'me' ? T.yourTurn : f(T.theirTurn, oppName());
+  wrapText(turnTxt, px, y, pw, u * 3.4, mode === 'over' ? '#ffd23f' : G.turn === 'me' ? '#7CFC9A' : '#ffb4a2', 2);
+  y += u * 9;
+  wrapText(fp(T.left, { s: oppName(), n: G.oppLeft }) + ' · ' + fp(T.youLeft, { n: G.up.length }), px, y, pw, u * 2.6, '#9c9ead', 2);
+  y += u * 7.5;
+  if (mode === 'over' && G.reveal != null) {
+    const rw = Math.min(pw * 0.45, H - y - u * 2), rh = rw * 1.22, rw2 = Math.min(rw, (H - y - u * 2) / 1.22);
+    face(PEOPLE[G.reveal], px + (pw - rw2) / 2, y, rw2, rw2 * 1.22, false);
+  } else for (const e of G.log.slice(0, 2)) { wrapText(logText(e), px, y, pw, u * 2.5, e.who === 'me' ? '#bde0fe' : '#ffd6a5', 3); y += u * 9.5; }
+}
+loop(dt => { if (toastT > 0) { toastT -= dt; if (toastT <= 0) { toast = ''; phone(); } } draw(); });
+
+// Start: with a friend's invitation go straight to the online lobby, otherwise the menu.
+if (WITH) openLobby(); else phone();
+addEventListener('beforeunload', () => { if (room) room.broadcast('bye', {}); });
+</script></body></html>
