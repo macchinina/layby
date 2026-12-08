@@ -226,10 +226,17 @@ object CarController {
     fun onClick(x: Float, y: Float) {
         finishDrag()
         anchorX = x; anchorY = y
+        tapRipple(x, y) // the car screen can't vibrate: a quick ring shows the tap landed
         val down = SystemClock.uptimeMillis()
         send(MotionEvent.ACTION_DOWN, x, y, down)
         handler.postDelayed({ send(MotionEvent.ACTION_UP, x, y, down) }, 40)
     }
+
+    /** Car screens report small scroll steps: a little more distance makes lists and pages feel less sluggish. */
+    private const val SCROLL_GAIN = 1.3f
+    private var lastMoveAt = 0L
+    private var lastDx = 0f
+    private var lastDy = 0f
 
     fun onScroll(distanceX: Float, distanceY: Float) {
         if (!dragging) {
@@ -240,12 +247,29 @@ object CarController {
             dragX = t?.x ?: anchorX; dragY = t?.y ?: anchorY; dragMoved = 0f
             send(MotionEvent.ACTION_DOWN, dragX, dragY, dragDown)
         }
-        dragX -= distanceX
-        dragY -= distanceY
+        lastDx = distanceX * SCROLL_GAIN; lastDy = distanceY * SCROLL_GAIN
+        dragX -= lastDx
+        dragY -= lastDy
         dragMoved += abs(distanceX) + abs(distanceY)
-        send(MotionEvent.ACTION_MOVE, dragX, dragY, dragDown)
+        lastMoveAt = SystemClock.uptimeMillis()
+        send(MotionEvent.ACTION_MOVE, dragX, dragY, dragDown, lastMoveAt)
         handler.removeCallbacks(endDrag)
-        handler.postDelayed(endDrag, 120)
+        handler.postDelayed(endDrag, 80)
+    }
+
+    /** A fast swipe: let the list or page keep going, like a flick on a phone. */
+    fun onFling(velocityX: Float, velocityY: Float) {
+        if (!dragging) return
+        handler.removeCallbacks(endDrag)
+        // Two quick steps in the swipe's direction teach the page the speed, then the finger lifts.
+        var t = lastMoveAt
+        for (k in 1..2) {
+            t += 8
+            dragX += velocityX * 0.008f; dragY += velocityY * 0.008f
+            send(MotionEvent.ACTION_MOVE, dragX, dragY, dragDown, t)
+        }
+        dragging = false
+        send(MotionEvent.ACTION_UP, dragX, dragY, dragDown, t + 4)
     }
 
     fun onScale(factor: Float) {
@@ -257,12 +281,39 @@ object CarController {
         dragging = false
         handler.removeCallbacks(endDrag)
         // A tiny movement must not count as a tap.
-        send(if (dragMoved < 12f) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP, dragX, dragY, dragDown)
+        if (dragMoved < 12f) { send(MotionEvent.ACTION_CANCEL, dragX, dragY, dragDown); return }
+        // Lift the finger right after the last move (not when the timer ran), so a swipe keeps its momentum.
+        val t = lastMoveAt + 12
+        dragX -= lastDx * 0.5f; dragY -= lastDy * 0.5f
+        send(MotionEvent.ACTION_MOVE, dragX, dragY, dragDown, t)
+        send(MotionEvent.ACTION_UP, dragX, dragY, dragDown, t + 4)
     }
 
-    private fun send(action: Int, x: Float, y: Float, downTime: Long) {
+    private fun tapRipple(x: Float, y: Float) {
         val root = presentation?.window?.decorView ?: return
-        val ev = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+        val d = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(0x00FFFFFF); setStroke((root.resources.displayMetrics.density * 3).toInt(), 0xCCFFFFFF.toInt())
+        }
+        root.overlay.add(d)
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 260
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                val r = (18 + 30 * f) * root.resources.displayMetrics.density
+                d.setBounds((x - r).toInt(), (y - r).toInt(), (x + r).toInt(), (y + r).toInt())
+                d.alpha = ((1f - f) * 255).toInt()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) { root.overlay.remove(d) }
+            })
+            start()
+        }
+    }
+
+    private fun send(action: Int, x: Float, y: Float, downTime: Long, at: Long = SystemClock.uptimeMillis()) {
+        val root = presentation?.window?.decorView ?: return
+        val ev = MotionEvent.obtain(downTime, at, action, x, y, 0)
         ev.source = InputDevice.SOURCE_TOUCHSCREEN
         root.dispatchTouchEvent(ev)
         ev.recycle()
