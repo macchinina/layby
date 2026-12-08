@@ -218,6 +218,18 @@ object Js {
  window.__lbNav={ move:move, target:target, clear:function(){ cur=null; place(); } };
 })()"""
 
+    /**
+     * True when a car tap at this spot (fractions of the page's width and height) lands on a playing video's
+     * bare picture, not on one of the player's buttons. Desktop players (Prime Video…) show their buttons only
+     * when the mouse moves, and pause on a click: such a tap then only "moves the mouse" (see CarController).
+     */
+    fun onPlayingVideo(fx: Float, fy: Float): String = String.format(java.util.Locale.US, """
+(function(fx,fy){ var vv=window.visualViewport, x=fx*(vv?vv.width:innerWidth)+(vv?vv.offsetLeft:0), y=fy*(vv?vv.height:innerHeight)+(vv?vv.offsetTop:0);
+ var e=document.elementFromPoint(x,y); if(!e) return false;
+ if(e.closest && e.closest('button,a,input,select,textarea,[role=button],[role=slider],[role=menuitem],[role=menu],[role=option],[role=checkbox],[role=radio]')) return false;
+ return Array.prototype.some.call(document.querySelectorAll('video'),function(v){ var r=v.getBoundingClientRect();
+  return !v.paused && r.width>200 && x>=r.left && x<=r.right && y>=r.top && y<=r.bottom; }); })(%.4f,%.4f)""", fx, fy)
+
     /** True while a video or sound on the page is playing (for the car's media buttons). */
     const val IS_PLAYING = """
 (function(){ return Array.prototype.slice.call(document.querySelectorAll('video,audio')).some(function(x){ return !x.paused && !x.ended && x.readyState>2; }); })()"""

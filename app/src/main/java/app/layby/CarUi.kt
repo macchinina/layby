@@ -132,6 +132,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (cover.visibility == VISIBLE) return cover
         return listOf(games, ship, media, videos, books, lyrics, saver, mirror, fullscreen, tv, home).firstOrNull { it.visibility == VISIBLE }
     }
+    /** The page is open as the computer version of the site. */
+    val webDesktop: Boolean get() = desktop
     /** True when the web page is what's on screen (the highlight then moves inside the page). */
     val webFront: Boolean get() = focusPanel() == null && web.visibility == VISIBLE && web.url != null
 

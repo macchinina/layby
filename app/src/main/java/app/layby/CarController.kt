@@ -253,7 +253,48 @@ object CarController {
         touch(x, y)
     }
 
+    /**
+     * Computer versions of sites (Prime Video and others) show their player's buttons (pause, skip, audio
+     * language) only while the mouse moves over the picture, and pause on a click: with taps alone the
+     * buttons never appeared (testers). Every tap on those pages first moves an invisible mouse there; a tap
+     * on the bare picture of a playing video only does that, so the buttons show without pausing. Tapping
+     * the picture again within a few seconds is a normal click (pause).
+     */
+    private var lastWake = 0L
+
     private fun touch(x: Float, y: Float) {
+        val u = ui
+        if (u != null && activityUi == null && u.webFront && u.webDesktop && u.web.width > 0 && u.web.height > 0) {
+            hover(x, y)
+            val now = SystemClock.uptimeMillis()
+            if (now - lastWake > 2500) {
+                val loc = IntArray(2); u.web.getLocationInWindow(loc)
+                val fx = (x - loc[0]) / u.web.width; val fy = (y - loc[1]) / u.web.height
+                if (fx in 0f..1f && fy in 0f..1f) {
+                    u.web.evaluateJavascript(Js.onPlayingVideo(fx, fy)) { r ->
+                        if (r == "true") { lastWake = SystemClock.uptimeMillis(); finishDrag(); anchorX = x; anchorY = y; tapRipple(x, y) } else realTap(x, y)
+                    }
+                    return
+                }
+            }
+        }
+        realTap(x, y)
+    }
+
+    /** An invisible mouse moving to this spot (a small wiggle, so the page sees movement). */
+    private fun hover(x: Float, y: Float) {
+        val root = presentation?.window?.decorView ?: return
+        val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE })
+        val t = SystemClock.uptimeMillis()
+        for ((i, dx) in listOf(-2f, 0f).withIndex()) {
+            val c = arrayOf(MotionEvent.PointerCoords().apply { this.x = x + dx; this.y = y; pressure = 0f; size = 1f })
+            val ev = MotionEvent.obtain(t, t + i, MotionEvent.ACTION_HOVER_MOVE, 1, props, c, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0)
+            try { root.dispatchGenericMotionEvent(ev) } catch (_: Exception) {}
+            ev.recycle()
+        }
+    }
+
+    private fun realTap(x: Float, y: Float) {
         finishDrag()
         anchorX = x; anchorY = y
         tapRipple(x, y) // the car screen can't vibrate: a quick ring shows the tap landed
