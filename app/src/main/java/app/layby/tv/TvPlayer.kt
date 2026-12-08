@@ -53,20 +53,20 @@ class TvPlayer(
     private var index = 0
     var channel: Channel? = null; private set
 
-    private val stallCheck = Runnable { if (player.playbackState == Player.STATE_BUFFERING) failover(tr("the stream stalled")) }
+    private val stallCheck = Runnable { if (!released && player.playbackState == Player.STATE_BUFFERING) failover(tr("the stream stalled")) }
 
     /** Why each source failed this round, for a clear message when none works. */
     private val reasons = LinkedHashMap<String, String>()
     /** Automatic retries while a playlist's account is still marked "in use" by the provider. */
     private var inUseRetries = 0
-    private val retryAll = Runnable { if (channel != null && !parked) { index = 0; reasons.clear(); start() } }
+    private val retryAll = Runnable { if (!released && channel != null && !parked) { index = 0; reasons.clear(); start() } }
 
     /**
      * Paused for over a minute, or the app was left: the stream is closed so the provider frees your
      * connection at once (many accounts allow only one). Play starts it again.
      */
     var parked = false; private set
-    private val idleStop = Runnable { if (!player.playWhenReady) park(tr("Paused for a while · stream closed to free your connection. Press play to resume…")) }
+    private val idleStop = Runnable { if (!released && !player.playWhenReady) park(tr("Paused for a while · stream closed to free your connection. Press play to resume…")) }
 
     /** When the phone changes network (Wi-Fi ↔ mobile data), start the stream again on the new one. */
     private val cm = ctx.getSystemService(ConnectivityManager::class.java)
@@ -74,12 +74,13 @@ class TvPlayer(
     private val netCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Net.main.post {
+                if (released) return@post
                 val before = lastNetwork; lastNetwork = network
                 if (before == null || before == network) return@post
                 if (channel != null && !parked && player.playWhenReady) {
                     onStatus(tr("Network changed · reconnecting…"))
                     player.stop()
-                    Net.main.postDelayed({ if (channel != null && !parked) start() }, 1500)
+                    Net.main.postDelayed({ if (!released && channel != null && !parked) start() }, 1500)
                 }
             }
         }
@@ -119,6 +120,7 @@ class TvPlayer(
     }
 
     fun play(ch: Channel) {
+        if (released) return
         channel = ch
         parked = false; inUseRetries = 0; reasons.clear()
         Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
@@ -130,6 +132,9 @@ class TvPlayer(
     }
 
     private fun start() {
+        // Late retries (network change, "account in use", a stall check) can arrive after the player was
+        // closed: touching it then crashed Layby (seen on Live TV up to 3.0.0).
+        if (released) return
         subtitles.setCues(emptyList())
         if (index >= streams.size) {
             player.stop()
@@ -155,6 +160,7 @@ class TvPlayer(
 
     private fun failover(reason: String) {
         Net.main.removeCallbacks(stallCheck)
+        if (released) return
         val failed = streams.getOrNull(index)?.first ?: return
         reasons[failed] = "$reason (${host(index)})"
         index++
@@ -248,19 +254,21 @@ class TvPlayer(
     }
 
     fun togglePause() {
+        if (released) return
         if (parked) { resume(); return }
         if (player.playWhenReady) pause() else { Net.main.removeCallbacks(idleStop); player.playWhenReady = true }
     }
 
     /** Pause; if it stays paused for a minute, the stream is closed so it doesn't hold your connection. */
     fun pause() {
+        if (released) return
         player.playWhenReady = false
         Net.main.removeCallbacks(idleStop); Net.main.postDelayed(idleStop, 60_000)
     }
 
     /** Close the stream now but remember the channel (the app was left, or another screen opened). */
     fun park(msg: String = tr("Stream closed when you left · press play to resume…")) {
-        if (channel == null) return
+        if (released || channel == null) return
         Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val wasParked = parked
         parked = true
@@ -278,6 +286,7 @@ class TvPlayer(
 
     fun stop() {
         Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
+        if (released) return
         player.stop(); player.clearMediaItems()
         TvRepo.playingSource = null; subtitles.setCues(emptyList()); channel = null; parked = false
     }
@@ -285,8 +294,9 @@ class TvPlayer(
     private var released = false
 
     fun release() {
-        released = true
+        if (released) return
         stop()
+        released = true
         try { cm?.unregisterNetworkCallback(netCallback) } catch (_: Exception) {}
         player.release()
     }
