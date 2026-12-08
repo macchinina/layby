@@ -61,6 +61,9 @@ object CarController {
             // Same session, the screen came back (e.g. after switching to Maps): keep the page playing.
             if (container.width != w || container.height != h || newDpi != dpi) vd.resize(container.width, container.height, newDpi)
             vd.surface = surface
+            // The new surface starts empty, and a still screen (no animation) wouldn't draw again by itself:
+            // returning to Layby then showed a black screen. Ask for a fresh frame now and once more shortly after.
+            presentation?.window?.decorView?.let { d -> d.post { d.requestLayout(); d.invalidate() }; d.postDelayed({ d.invalidate() }, 400) }
         } else {
             val dm = context.getSystemService(DisplayManager::class.java)
             val created = dm.createVirtualDisplay(
