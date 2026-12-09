@@ -826,5 +826,7 @@
  "Android's package installer": "el instalador de paquetes de Android",
  "Netflix doesn't play inside apps like Layby (%1$s). To watch it on the car, add the Netflix app in “Phone apps on the car”: it plays through screen sharing.": "Netflix no se reproduce dentro de apps como Layby (%1$s). Para verlo en el coche, añade la app de Netflix en “Apps del móvil en el coche”: se ve compartiendo pantalla.",
  "Your phone is locked. Unlock it and the picture comes back here.": "Tu teléfono está bloqueado. Desbloquéalo y la imagen vuelve aquí.",
- "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "Se ha detenido la pantalla compartida (el teléfono se bloqueó).\n\nToca aquí para compartirla otra vez y luego toca \"Iniciar\" en el teléfono."
+ "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "Se ha detenido la pantalla compartida (el teléfono se bloqueó).\n\nToca aquí para compartirla otra vez y luego toca \"Iniciar\" en el teléfono.",
+ "Music · Lyrics": "Música · Letras",
+ "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "No suena nada. Pon una canción en Spotify, YouTube Music o Amazon Music en el móvil."
 }

@@ -40,7 +40,7 @@ object Lyrics {
     }
 
     /** "Artist A, Artist B" or "A & B" or "A feat. B" → "Artist A". */
-    private fun mainArtist(a: String) = a.split(Regex(",|&| feat\\.? | ft\\.? | x ", RegexOption.IGNORE_CASE)).first().trim().ifEmpty { a }
+    private fun mainArtist(a0: String) = a0.removeSuffix(" - Topic").let { a -> a.split(Regex(",|&| feat\\.? | ft\\.? | x ", RegexOption.IGNORE_CASE)).first().trim().ifEmpty { a } }
 
     private fun get(url: String): String? = try {
         val conn = Net.open(url)

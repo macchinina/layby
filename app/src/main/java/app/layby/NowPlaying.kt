@@ -32,11 +32,20 @@ object NowPlaying {
 
     fun manager(c: Context): MediaSessionManager = c.getSystemService(MediaSessionManager::class.java)
 
-    /** Spotify's player if it's running; otherwise whichever app is playing music right now. */
+    /** Music apps the lyrics follow besides Spotify. */
+    val MUSIC_APPS = setOf(SPOTIFY, "com.google.android.apps.youtube.music", "com.amazon.mp3", "com.apple.android.music",
+        "deezer.android.app", "com.aspiro.tidal", "com.soundcloud.android", "com.qobuz.music")
+
+    /** For the lyrics: a music app that is playing (Spotify first, then YouTube Music, Amazon Music…);
+     *  else Spotify paused; else another app that is playing; else another music app paused. */
     fun controller(c: Context): MediaController? = try {
-        val all = manager(c).getActiveSessions(component(c))
-        all.firstOrNull { it.packageName == SPOTIFY }
-            ?: all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName }
+        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        playing.firstOrNull { it.packageName == SPOTIFY }
+            ?: playing.firstOrNull { it.packageName in MUSIC_APPS }
+            ?: all.firstOrNull { it.packageName == SPOTIFY }
+            ?: playing.firstOrNull()
+            ?: all.firstOrNull { it.packageName in MUSIC_APPS }
     } catch (e: SecurityException) { null }
 
     /** For the cockpit strip: a music app that is playing (Spotify first), else a paused Spotify. Never Layby's own TV/video. */

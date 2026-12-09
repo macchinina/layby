@@ -800,7 +800,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         gravity = Gravity.CENTER
         background = rounded(0xFF1DB954.toInt(), dp(14).toFloat())
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_lyrics); setColorFilter(Color.BLACK) }, LinearLayout.LayoutParams(dp(40), dp(40)))
-        addView(label(tr("Spotify · Lyrics"), 13f, bold = true, color = Color.BLACK).apply {
+        addView(label(tr("Music · Lyrics"), 13f, bold = true, color = Color.BLACK).apply {
             gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0)
         })
         setOnClickListener { showLyrics() }
