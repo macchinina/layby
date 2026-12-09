@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/logo.svg" width="140" alt="Layby logo: a little drive-in movie screen behind a striped kerb"></p>
 
 <h1 align="center">Layby</h1>
-<p align="center"><b>Your web players, live TV and a screensaver on the Android Auto screen, for when you're parked.</b></p>
+<p align="center"><b>Your streaming services, live TV, your own media, games and Spotify lyrics on the Android Auto screen, for when you're parked.</b></p>
 
 <p align="center">
   <a href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk"><img src="docs/download-button.svg" width="360" alt="Download the latest Layby APK"></a>
@@ -33,8 +33,12 @@
 > useful to someone else. Expect rough edges, and feel free to open an issue.
 
 Layby turns your car's Android Auto display into a big screen for the moments you're stopped: waiting
-for someone, charging, or taking a break. You sign in to your services once on the phone, and the car
-screen uses the same sign-ins.
+for someone, charging, or taking a break. Watch your streaming services' own websites, live TV from your
+playlists, your Plex, Jellyfin, Emby or Kodi library, or the videos on your phone; follow Spotify with lyrics
+in time with the song; listen to free audiobooks with the text following along; play games with your phone
+as the controller, alone or online with friends; or just look at a calm screensaver or one of 17 Spaceship
+cockpits. You sign in to your services once on the phone, and the car screen uses the same sign-ins.
+Free and open source, in five languages (eight in the beta), for cars with a touchscreen or, in the beta, a knob or touchpad.
 
 > **Parked use only.** Layby hides videos and web pages as soon as the car moves (the sound keeps playing).
 > There is no setting to turn this off, by design. The only thing shown while moving is Spaceship mode's calm
