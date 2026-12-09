@@ -811,5 +811,8 @@
  "Add %1$s to your services": "Ajouter %1$s à vos services",
  "Search the web": "Rechercher sur le web",
  "Streaming data: TMDB and JustWatch": "Données streaming : TMDB et JustWatch",
- "Not on your services · on %1$s. Add it in Layby on your phone.": "Pas sur vos services · sur %1$s. Ajoutez-le dans Layby sur le téléphone."
+ "Not on your services · on %1$s. Add it in Layby on your phone.": "Pas sur vos services · sur %1$s. Ajoutez-le dans Layby sur le téléphone.",
+ "Country for search": "Pays de recherche",
+ "Country for search: %1$s": "Pays de recherche : %1$s",
+ "Automatic (%1$s)": "Automatique (%1$s)"
 }

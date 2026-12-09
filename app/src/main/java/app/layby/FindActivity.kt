@@ -20,6 +20,7 @@ class FindActivity : AppCompatActivity() {
     private lateinit var col: LinearLayout
     private lateinit var box: EditText
     private var asked = ""
+    private lateinit var countryLine: android.widget.TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,8 +42,30 @@ class FindActivity : AppCompatActivity() {
         page.addView(ui.bigButton("🔎  " + tr("Search")) { go() }, ui.lp(10))
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, ui.lp(8))
-        page.addView(ui.note(tr("Where it streams in your country. Streaming data: TMDB and JustWatch.")), ui.lp(12))
+        countryLine = (ui.note("") as android.widget.TextView).apply { setOnClickListener { pickCountry() }; setTextColor(PhoneUi.ACCENT) }
+        page.addView(countryLine, ui.lp(12))
+        showCountry()
+        page.addView(ui.note(tr("Where it streams in your country. Streaming data: TMDB and JustWatch.")), ui.lp(6))
         intent.getStringExtra("q")?.let { box.setText(it); go() } ?: box.requestFocus()
+    }
+
+    private fun showCountry() {
+        val chosen = WhereToWatch.chosenCountry(this)
+        val name = if (chosen.isEmpty()) tr("Automatic (%1\$s)", WhereToWatch.countryName(WhereToWatch.autoCountry(this)))
+                   else WhereToWatch.countryName(chosen)
+        countryLine.text = "🌍 " + tr("Country for search: %1\$s", name) + "  ▾"
+    }
+
+    private fun pickCountry() {
+        val auto = WhereToWatch.autoCountry(this)
+        val codes = listOf("") + WhereToWatch.COUNTRIES.sortedBy { WhereToWatch.countryName(it) }
+        val names = codes.map { if (it.isEmpty()) tr("Automatic (%1\$s)", WhereToWatch.countryName(auto)) else WhereToWatch.countryName(it) }
+        val cur = codes.indexOf(WhereToWatch.chosenCountry(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle(tr("Country for search"))
+            .setSingleChoiceItems(names.toTypedArray(), cur) { d, i ->
+                WhereToWatch.setCountry(this, codes[i]); d.dismiss(); showCountry()
+                if (asked.isNotEmpty()) go()
+            }.show()
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }

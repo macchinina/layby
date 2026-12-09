@@ -811,5 +811,8 @@
  "Add %1$s to your services": "%1$s hizmetini ekle",
  "Search the web": "Web'de ara",
  "Streaming data: TMDB and JustWatch": "Yayın verileri: TMDB ve JustWatch",
- "Not on your services · on %1$s. Add it in Layby on your phone.": "Hizmetlerinizde yok · %1$s üzerinde. Telefondaki Layby'den ekleyin."
+ "Not on your services · on %1$s. Add it in Layby on your phone.": "Hizmetlerinizde yok · %1$s üzerinde. Telefondaki Layby'den ekleyin.",
+ "Country for search": "Arama ülkesi",
+ "Country for search: %1$s": "Arama ülkesi: %1$s",
+ "Automatic (%1$s)": "Otomatik (%1$s)"
 }

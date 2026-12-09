@@ -24,7 +24,19 @@ object WhereToWatch {
         val elsewhere: List<Provider> get() = providers.filter { it.mine == null }
     }
 
-    fun country(c: Context): String {
+    /** Countries offered in the "Country for search" choice (the catalogs JustWatch covers that people use most). */
+    val COUNTRIES = listOf("IT", "FR", "ES", "PT", "DE", "AT", "CH", "BE", "NL", "GB", "IE", "PL", "CZ", "GR", "TR",
+        "SE", "NO", "DK", "FI", "US", "CA", "MX", "BR", "AR", "AU", "SA", "AE", "EG", "MA", "JP")
+
+    /** The country picked by hand, or "" for automatic. */
+    fun chosenCountry(c: Context): String = Prefs.sp(c).getString("wtw_country", "") ?: ""
+    fun setCountry(c: Context, cc: String) = Prefs.sp(c).edit().putString("wtw_country", cc).apply()
+    fun countryName(cc: String): String = Locale("", cc).getDisplayCountry(Locale(L10n.lang.ifBlank { Locale.getDefault().language })).ifBlank { cc }
+
+    /** The country whose catalogs the search uses: the one picked by hand, else the phone's mobile network, else its region. */
+    fun country(c: Context): String = chosenCountry(c).ifBlank { autoCountry(c) }
+
+    fun autoCountry(c: Context): String {
         val tm = c.getSystemService(android.telephony.TelephonyManager::class.java)
         val net = try { tm?.networkCountryIso } catch (_: Exception) { null }
         return (net?.takeIf { it.length == 2 } ?: Locale.getDefault().country.takeIf { it.length == 2 } ?: "IT").uppercase()

@@ -811,5 +811,8 @@
  "Add %1$s to your services": "أضف %1$s إلى خدماتك",
  "Search the web": "ابحث في الويب",
  "Streaming data: TMDB and JustWatch": "بيانات البث: TMDB وJustWatch",
- "Not on your services · on %1$s. Add it in Layby on your phone.": "ليس في خدماتك · متاح على %1$s. أضفه في Layby على الهاتف."
+ "Not on your services · on %1$s. Add it in Layby on your phone.": "ليس في خدماتك · متاح على %1$s. أضفه في Layby على الهاتف.",
+ "Country for search": "بلد البحث",
+ "Country for search: %1$s": "بلد البحث: %1$s",
+ "Automatic (%1$s)": "تلقائي (%1$s)"
 }
