@@ -85,6 +85,16 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF00897B.toInt()), tr("Sound and picture in sync"),
             if (delay > 0) tr("Sound held back by %1\$s ms on websites", delay) else tr("Off · if the sound on the car comes before the picture, set a delay"),
             { audioDelayDialog() }, u.pill(if (delay > 0) "$delay ms" else tr("Off"), if (delay > 0) PhoneUi.GREEN else PhoneUi.MUTED, filled = delay > 0) { audioDelayDialog() }))
+        val miles = Prefs.miles(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF283593.toInt()), tr("Speed and distances"),
+            tr("In Spaceship mode. Tap to switch."), { Prefs.setMiles(this, !miles); render() },
+            u.pill(if (miles) "mph" else "km/h", PhoneUi.BLUE, filled = true) { Prefs.setMiles(this, !miles); render() }))
+        val inst = installer()
+        val fromPlay = inst == "com.android.vending"
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_update, bg = if (fromPlay) 0xFF2E7D32.toInt() else 0xFFC62828.toInt()), tr("Installed by"),
+            if (fromPlay) tr("Google Play: Android Auto will show Layby.")
+            else tr("%1\$s: Android Auto may not show Layby. Install it again with one of the installers in the guide.", installerName(inst)),
+            null))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Block ads and trackers on websites"),
             if (AdBlock.enabled) tr("On · uses a public list of ad and tracking sites") else tr("Off · some sites may look different when on"),
             null,
@@ -201,6 +211,18 @@ class HelpActivity : AppCompatActivity() {
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
     /** Audio delay: 0–1000 ms in 20 ms steps, applied live to the car screen while you adjust it. */
+    /** The app that installed Layby: Android Auto lists sideloaded apps only when this is Google Play. */
+    private fun installer(): String? = try {
+        if (android.os.Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
+        else @Suppress("DEPRECATION") packageManager.getInstallerPackageName(packageName)
+    } catch (_: Exception) { null }
+
+    private fun installerName(pkg: String?): String {
+        if (pkg.isNullOrBlank()) return tr("Unknown")
+        if (pkg.endsWith(".packageinstaller")) return tr("Android's package installer")
+        return try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { pkg }
+    }
+
     private fun audioDelayDialog() {
         val sp = Prefs.sp(this); val start = sp.getInt("audio_delay_ms", 0)
         val label = android.widget.TextView(this).apply { textSize = 22f; gravity = android.view.Gravity.CENTER }

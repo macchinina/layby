@@ -125,7 +125,7 @@ object Js {
     /** Netflix: when its "session expired" page (error M7111-…) shows, the app explains it once. */
     const val NETFLIX_NOTE = """
 (function(){ if(window.__lbNF||!window.CarHubBridge) return; window.__lbNF=1; var said=false;
- var n=0, t=setInterval(function(){ if(said||++n>200){ clearInterval(t); return; } var b=document.body; if(b && /M7111-\d/.test(b.textContent||'')){ said=true; clearInterval(t); try{ CarHubBridge.netflixRefused(); }catch(e){} } },3000);
+ var n=0, t=setInterval(function(){ if(said||++n>200){ clearInterval(t); return; } var b=document.body, m=b && /M7111-\d+|M770\d-\d+|\bE100\b/.exec(b.textContent||''); if(m){ said=true; clearInterval(t); try{ CarHubBridge.netflixRefused(m[0]); }catch(e){} } },3000);
 })()"""
 
     const val PAUSE_ALL = """

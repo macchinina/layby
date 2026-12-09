@@ -199,9 +199,11 @@ class WatchBridge(private val appContext: Context) {
 
     /** Netflix showed its "session expired" error (Js.NETFLIX_NOTE). */
     @JavascriptInterface
-    fun netflixRefused() {
+    fun netflixRefused(code: String) {
         android.os.Handler(android.os.Looper.getMainLooper()).post {
-            android.widget.Toast.makeText(appContext, tr("Netflix doesn't allow playback inside apps like Layby. Try Reset sign-in in Your services; if it keeps happening, it's Netflix's restriction."), android.widget.Toast.LENGTH_LONG).show()
+            val msg = if (code.startsWith("M7111")) tr("Netflix doesn't allow playback inside apps like Layby. Try Reset sign-in in Your services; if it keeps happening, it's Netflix's restriction.")
+                      else tr("Netflix doesn't play inside apps like Layby (%1\$s). To watch it on the car, add the Netflix app in “Phone apps on the car”: it plays through screen sharing.", code)
+            android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

@@ -30,7 +30,7 @@
     g: 1, gPeak: 0, lx: 0, ly: 0, trail: [],
     alt: null, press: null, lux: null, mag: null, rot: 0, batt: null,
     odo: null, fuel: null, range: null, trip: 0, driveMin: 0,
-    driving: driveParam, np: null, wx: null,
+    driving: driveParam, np: null, wx: null, units: 'kmh',
     theme: urlTheme || 'ship',
     brand: urlBrand === 'real' ? 'real' : 'inspired',
   };
@@ -102,6 +102,7 @@
   let lastTheme = null;
   const C = {
     update(o) {
+      if (o.units && o.units !== D.units) cacheKey = '';
       Object.assign(D, o);
       if (D.theme !== lastTheme) { lastTheme = D.theme; cacheKey = ''; }
     },
@@ -115,6 +116,20 @@
     },
   };
   window.C = C;
+
+  // Miles: Layby already sends speed, distances and wind converted; here only the unit words the looks draw
+  // change (KM/H -> MPH, km -> mi), whatever look and wherever it writes them.
+  (function () {
+    const P = CanvasRenderingContext2D.prototype, fill = P.fillText, stroke = P.strokeText, measure = P.measureText;
+    const conv = (t) => {
+      if (D.units !== 'mph' || typeof t !== 'string') return t;
+      return t.replace(/KM\/H/g, 'MPH').replace(/km\/h/g, 'mph').replace(/\bKPH\b/g, 'MPH')
+        .replace(/(\d|\b)( ?)KM\b/g, '$1$2MI').replace(/(\d|\b)( ?)km\b/g, '$1$2mi');
+    };
+    P.fillText = function (t, ...r) { return fill.call(this, conv(t), ...r); };
+    P.strokeText = function (t, ...r) { return stroke.call(this, conv(t), ...r); };
+    P.measureText = function (t) { return measure.call(this, conv(t)); };
+  })();
 
   function fit() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);

@@ -34,9 +34,22 @@ object CarMedia {
         if (session != null) return
         session = MediaSession(c.applicationContext, "Layby").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { CarController.ui?.mediaPlayPause(wantPlaying = true) }
-                override fun onPause() { CarController.ui?.mediaPlayPause(wantPlaying = false) }
-                override fun onStop() { CarController.ui?.mediaPlayPause(wantPlaying = false) }
+                override fun onPlay() { carPausedAt = 0L; CarController.ui?.mediaPlayPause(wantPlaying = true) }
+                override fun onPause() { carPaused(); CarController.ui?.mediaPlayPause(wantPlaying = false) }
+                override fun onStop() { carPaused(); CarController.ui?.mediaPlayPause(wantPlaying = false) }
+                // Some cars' mute button pauses on the first press but sends only a "mute" key on the second
+                // (feedback: Dacia Jogger). If the car paused the video, that second key plays it again.
+                override fun onMediaButtonEvent(i: android.content.Intent): Boolean {
+                    val k = (if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(android.content.Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
+                             else @Suppress("DEPRECATION") i.getParcelableExtra<android.view.KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)) ?: return super.onMediaButtonEvent(i)
+                    val mute = k.keyCode == android.view.KeyEvent.KEYCODE_MUTE || k.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_MUTE
+                    if (!mute) return super.onMediaButtonEvent(i)
+                    if (k.action == android.view.KeyEvent.ACTION_UP) {
+                        if (lastPlaying) onPause()
+                        else if (carPausedAt != 0L && System.currentTimeMillis() - carPausedAt < 30 * 60_000L) onPlay()
+                    }
+                    return true
+                }
                 override fun onSkipToNext() { CarController.ui?.mediaSkip(forward = true) }
                 override fun onSkipToPrevious() { CarController.ui?.mediaSkip(forward = false) }
                 override fun onFastForward() { CarController.ui?.mediaSkip(forward = true) }
@@ -44,6 +57,10 @@ object CarMedia {
             })
         }
     }
+
+    /** When the car (not a tap on the screen) last paused the page; 0 = it didn't. */
+    @Volatile private var carPausedAt = 0L
+    private fun carPaused() { if (lastPlaying) carPausedAt = System.currentTimeMillis() }
 
     fun stop() {
         handler.removeCallbacks(poll)

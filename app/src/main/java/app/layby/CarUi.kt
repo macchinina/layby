@@ -1104,8 +1104,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     private fun updateMirrorHint() {
-        if (Mirror.isRunning) { mirrorHint.visibility = GONE; return }
+        mirrorHint.setOnClickListener(null); mirrorHint.isClickable = false
+        if (Mirror.isRunning && !Mirror.locked) { mirrorHint.visibility = GONE; return }
         mirrorHint.visibility = VISIBLE
+        if (Mirror.isRunning) { mirrorHint.text = tr("Your phone is locked. Unlock it and the picture comes back here."); return }
+        if (Mirror.endedAt > 0 && System.currentTimeMillis() - Mirror.endedAt < 30 * 60_000L) {
+            mirrorHint.text = tr("Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.")
+            mirrorHint.setOnClickListener { Mirror.start(context.applicationContext, Mirror.lastApp) }
+            return
+        }
         mirrorHint.text = tr("Look at your phone: tap \"Start\" to share the screen (one app or the entire screen).\n\n") +
             tr("Then open the app you want on the phone, for example a game-streaming app with a Bluetooth controller.\n\n") +
             tr("Nothing on the phone? Open Layby on the phone and tap \"Phone screen on the car\".")

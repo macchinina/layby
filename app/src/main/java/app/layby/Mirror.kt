@@ -38,11 +38,27 @@ object Mirror {
 
     val isRunning get() = projection != null
 
+    /** The phone's screen is off or locked while sharing: the car shows a hint instead of a black picture. */
+    @Volatile var locked = false; internal set
+    /** When sharing last ended while it was running (0 = never), and the app it was showing, to offer a restart. */
+    @Volatile var endedAt = 0L; private set
+    @Volatile var lastApp: String? = null; private set
+
+    internal fun notifyListeners() { Net.main.post { listeners.forEach { it(isRunning) } } }
+
+    /** After the phone is unlocked: points the picture at the car screen again (some phones leave it frozen). */
+    @Synchronized
+    internal fun kick() {
+        val d = display ?: return
+        try { d.surface = null; d.resize(w, h, dpi); d.surface = surface } catch (_: Exception) {}
+    }
+
     /** Set by the service so it can end itself when mirroring stops. */
     internal var serviceStop: (() -> Unit)? = null
 
     /** Opens the phone-side step: Android asks permission to share the screen. */
     fun start(c: Context, openApp: String? = null): Boolean = try {
+        lastApp = openApp
         c.startActivity(Intent(c, MirrorActivity::class.java).putExtra("open", openApp).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
     } catch (e: Exception) { false }
 
@@ -56,7 +72,7 @@ object Mirror {
 
     @Synchronized
     internal fun started(p: MediaProjection) {
-        projection = p
+        projection = p; endedAt = 0L; locked = false
         p.registerCallback(object : MediaProjection.Callback() {
             // Only for this session: a late "stopped" from an earlier session must not end the new one.
             override fun onStop() {
@@ -84,12 +100,15 @@ object Mirror {
     @Synchronized
     fun stop() {
         val p = projection
+        endedAt = -1L
         if (p != null) try { p.stop() } catch (e: Exception) {}
         stopped()
     }
 
     @Synchronized
     private fun stopped() {
+        if (projection != null && endedAt != -1L) endedAt = System.currentTimeMillis()
+        locked = false
         try { display?.release() } catch (e: Exception) {}
         display = null
         projection = null
@@ -157,6 +176,45 @@ class MirrorService : Service() {
         if (p == null) { stopSelf(); return START_NOT_STICKY }
         Mirror.serviceStop = { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf() }
         Mirror.started(p)
+        keepAwake()
         return START_NOT_STICKY
+    }
+
+    // While sharing, the phone's screen stays on (dimmed) so it doesn't lock by itself: newer Android ends
+    // screen sharing when the phone locks. If it is locked anyway, the car says so and recovers on unlock.
+    private var wake: android.os.PowerManager.WakeLock? = null
+    private var screen: android.content.BroadcastReceiver? = null
+
+    private fun keepAwake() {
+        if (wake == null) try {
+            @Suppress("DEPRECATION")
+            wake = getSystemService(android.os.PowerManager::class.java)
+                .newWakeLock(android.os.PowerManager.SCREEN_DIM_WAKE_LOCK, "Layby:mirror").apply { acquire(4 * 3600_000L) }
+        } catch (_: Exception) {}
+        if (screen == null) {
+            screen = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    when (i.action) {
+                        Intent.ACTION_SCREEN_OFF -> { Mirror.locked = true; Mirror.notifyListeners() }
+                        Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_ON -> {
+                            val km = getSystemService(android.app.KeyguardManager::class.java)
+                            if (i.action == Intent.ACTION_USER_PRESENT || km?.isKeyguardLocked == false) {
+                                Mirror.locked = false; Mirror.kick(); Mirror.notifyListeners()
+                            }
+                        }
+                    }
+                }
+            }
+            val f = android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }
+            try { registerReceiver(screen, f) } catch (_: Exception) { screen = null }
+        }
+    }
+
+    override fun onDestroy() {
+        try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
+        wake = null
+        screen?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        screen = null
+        super.onDestroy()
     }
 }

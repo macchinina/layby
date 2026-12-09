@@ -816,5 +816,15 @@
  "Country for search: %1$s": "Kraj wyszukiwania: %1$s",
  "Automatic (%1$s)": "Automatycznie (%1$s)",
  "%1$s platforms available": "Dostępne platformy: %1$s",
- "Back": "Wstecz"
+ "Back": "Wstecz",
+ "Speed and distances": "Prędkość i odległości",
+ "In Spaceship mode. Tap to switch.": "W Trybie statku kosmicznego. Dotknij, aby zmienić.",
+ "Installed by": "Zainstalowane przez",
+ "Google Play: Android Auto will show Layby.": "Google Play: Android Auto pokaże Layby.",
+ "%1$s: Android Auto may not show Layby. Install it again with one of the installers in the guide.": "%1$s: Android Auto może nie pokazać Layby. Zainstaluj ją ponownie jednym z instalatorów z poradnika.",
+ "Unknown": "Nieznany",
+ "Android's package installer": "instalator pakietów Androida",
+ "Netflix doesn't play inside apps like Layby (%1$s). To watch it on the car, add the Netflix app in “Phone apps on the car”: it plays through screen sharing.": "Netflix nie odtwarza się w aplikacjach takich jak Layby (%1$s). Aby oglądać go w aucie, dodaj aplikację Netflix w „Aplikacje telefonu w aucie”: działa przez udostępnianie ekranu.",
+ "Your phone is locked. Unlock it and the picture comes back here.": "Telefon jest zablokowany. Odblokuj go, a obraz tu wróci.",
+ "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "Udostępnianie ekranu zostało zatrzymane (telefon się zablokował).\n\nDotknij tutaj, aby udostępnić go ponownie, a potem dotknij \"Rozpocznij\" w telefonie."
 }

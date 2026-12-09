@@ -176,8 +176,11 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
 
     private fun pushNow() {
         val (kmh, src) = speed()
+        val mi = Prefs.miles(context)
+        val k = if (mi) 0.621371 else 1.0   // km -> miles when the user drives in miles
         val o = JSONObject()
-            .put("speed", num(kmh?.toDouble()?.coerceAtLeast(0.0))).put("src", src).put("hasLoc", CockpitData.hasLocation(context))
+            .put("units", if (mi) "mph" else "kmh")
+            .put("speed", num(kmh?.toDouble()?.coerceAtLeast(0.0)?.times(k))).put("src", src).put("hasLoc", CockpitData.hasLocation(context))
             .put("pitch", num(pitch)).put("roll", num(roll)).put("heading", num(heading))
             .put("g", num(sqrt(gX * gX + gY * gY + gZ * gZ))).put("gPeak", num(gPeak))
             .put("lx", num(lateralX())).put("ly", num(lateralY()))
@@ -187,16 +190,16 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             .put("lux", if (lux.isNaN()) JSONObject.NULL else lux.toDouble())
             .put("mag", if (magField.isNaN()) JSONObject.NULL else magField.toDouble())
             .put("rot", num(rotRate)).put("batt", if (battery < 0) JSONObject.NULL else battery)
-            .put("odo", CarController.odometerMeters?.let { it / 1000.0 } ?: JSONObject.NULL)
+            .put("odo", CarController.odometerMeters?.let { it / 1000.0 * k } ?: JSONObject.NULL)
             .put("fuel", CarController.energyPercent?.toDouble() ?: JSONObject.NULL)
-            .put("range", CarController.rangeMeters?.let { it / 1000.0 } ?: JSONObject.NULL)
-            .put("trip", tripMeters / 1000.0).put("driveMin", (System.currentTimeMillis() - departed) / 60000)
+            .put("range", CarController.rangeMeters?.let { it / 1000.0 * k } ?: JSONObject.NULL)
+            .put("trip", tripMeters / 1000.0 * k).put("driveMin", (System.currentTimeMillis() - departed) / 60000)
             .put("driving", driving)
             .put("theme", Prefs.sp(context).getString("cockpit_theme", "ship"))
         nowPlaying(SystemClock.uptimeMillis())?.let { (l, t) -> o.put("np", JSONObject().put("label", l).put("time", t)) } ?: o.put("np", JSONObject.NULL)
         CockpitData.weather?.let { w ->
             o.put("wx", JSONObject().put("icon", w.icon).put("temp", num(w.tempC)).put("sky", w.sky).put("hum", w.humidity)
-                .put("press", num(w.pressureHpa)).put("wind", num(w.windKmh))
+                .put("press", num(w.pressureHpa)).put("wind", num(w.windKmh * k))
                 .put("aqi", w.aqi ?: JSONObject.NULL).put("pm25", num(w.pm25)))
         } ?: o.put("wx", JSONObject.NULL)
         web.evaluateJavascript("window.C&&C.update($o)", null)
