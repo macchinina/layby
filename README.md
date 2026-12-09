@@ -8,10 +8,12 @@
 </p>
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/macchinina/layby?label=latest&style=flat-square" alt="Latest version"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/macchinina/layby?include_prereleases&label=beta&color=8E44AD&style=flat-square" alt="Latest beta version"></a>
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/macchinina/layby/total?style=flat-square" alt="Total downloads"></a>
 </p>
 <p align="center">
   <a href="../../releases/latest">What's new</a> ·
+  <a href="#beta-versions">Try the beta</a> ·
   <a href="docs/INSTALL.md">Install guide</a> ·
   <a href="docs/INSTALL.it.md">Italiano</a> ·
   <a href="docs/INSTALL.fr.md">Français</a> ·
@@ -66,7 +68,11 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 | ![Online Briscola with a friend](docs/screenshots/17-briscola-online.png) | ![Burraco with a partner against two computer players](docs/screenshots/18-burraco.png) |
 | **Briscola** against the computer or a friend online; your cards stay on your phone | **Burraco** with a partner, against the computer or online |
 | ![High scores for today, this week, this month and this year](docs/screenshots/19-high-scores.png) | ![Snake](docs/screenshots/20-snake.png) |
-| **High scores** by day, week, month and year | **Snake,** Four in a row, Tanks, Racer and more |
+| **High scores** by day, week, month and year | **Snake** |
+| ![Who is it? Your board of faces, your secret person and the questions asked so far](docs/screenshots/25-who-is-it.png) | ![Four in a row against the computer](docs/screenshots/26-four-in-a-row.png) |
+| **Who is it?** (beta): ask yes/no questions on the phone to find the other player's secret face, against the computer or online | **Four in a row** against the computer |
+| ![Tanks: two tanks in an arena with walls](docs/screenshots/27-tanks.png) | ![Racer: dodge the traffic on a highway at speed](docs/screenshots/28-racer.png) |
+| **Tanks:** a duel in an arena with walls | **Racer:** dodge the traffic, with a boost on A |
 
 **On the phone:** sign in once, pick your services, teams and extras; the car uses the same settings.
 
@@ -76,6 +82,11 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 |---|---|---|---|
 | <img src="docs/screenshots/21-phone-vpn.png" alt="VPN for Layby: only Layby's pages and Live TV go through your VPN; WireGuard, SOCKS5 or HTTP providers" width="200"> | <img src="docs/screenshots/22-phone-my-media.png" alt="My media: add your Plex, Jellyfin, Emby or Kodi server" width="200"> | <img src="docs/screenshots/23-phone-settings.png" alt="Help and settings: Premium, language, VPN, Spotify lyrics, sound and picture in sync, ad blocking" width="200"> | <img src="docs/screenshots/24-phone-screensaver.png" alt="Screensaver videos: day, sunset and night drives, plus your own videos" width="200"> |
 | Only Layby's pages and Live TV go through your VPN (WireGuard, SOCKS5 or HTTP) | Your own Plex, Jellyfin, Emby or Kodi on the car | Language, VPN, Spotify lyrics, sound and picture in sync, ad blocking | Calm driving videos by the clock, or your own |
+
+| Layby Premium | Settings in the beta | Beta versions |
+|---|---|---|
+| <img src="docs/screenshots/30-phone-premium.png" alt="Layby Premium: a thank-you for a contribution of any amount on Ko-fi" width="200"> | <img src="docs/screenshots/31-phone-settings-beta.png" alt="Help and settings in the beta: eight languages and the Simple controls switch for cars with a knob or touchpad" width="200"> | <img src="docs/screenshots/29-phone-beta-versions.png" alt="The Beta versions switch, All versions, backup and restore" width="200"> |
+| A thank-you for a contribution of any amount on Ko-fi; Layby stays free | Eight languages and *Simple controls* for knob or touchpad cars | One switch to get every beta as an update |
 
 ## Features
 
@@ -113,6 +124,10 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **Driving mode.** When the car moves, the picture is replaced by big *Play/Pause* controls and a
   shortcut to Spotify, if installed.
 - **Phone app** to sign in, manage services and playlists, and watch Live TV on the phone itself.
+- **In your language.** The app and the games are in English, Italian, Spanish, German and Polish (French,
+  Turkish and Arabic too in the beta), set in *Help & settings › Language*. The install guide is in all eight.
+- **Update notice.** Layby tells you when a new version is out (on the phone and on the car's home screen);
+  installing always happens on the phone.
 
 **New in 2.0**
 
@@ -128,13 +143,6 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **My media** (Premium): your own Plex, Jellyfin, Emby or Kodi library on the car, played in Layby's player, with Continue watching kept in step.
 - **World high scores** for Snake and Tilt racer: today, this week, this month and this year.
 
-## Privacy
-
-Layby has no ads of its own and no advertising tracking. From 2.1 it sends **anonymous usage statistics**
-(which features and built-in services are used, car session length, crashes, versions), on by default with a
-switch to turn them off. It never sends web addresses, what you watch, sign-ins, what you type or your
-location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
-
 **New in 3.0**
 
 - **17 cockpits in Spaceship mode:** futuristic, classic GT and cartoon looks, with a picker on the car screen.
@@ -144,9 +152,36 @@ location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 - **VPN for Layby:** send only Layby's pages and Live TV through your own VPN (WireGuard, SOCKS5 or HTTP); the rest of the phone is untouched.
 - **Layby Premium:** a thank-you for a contribution of any amount on Ko-fi. Layby itself stays free and open source.
 
+### Beta versions
+
+<a href="../../releases"><img src="https://img.shields.io/github/v/release/macchinina/layby?include_prereleases&label=latest%20beta&color=8E44AD&style=flat-square" alt="Latest beta version"></a>
+
+Test versions of the next release come out often, sometimes several a day. To get them, turn on
+*Help & settings › Beta versions* in Layby's phone app: Layby then offers each new beta as an update. Or
+download one yourself from the [**Releases**](../../releases) page: betas are the ones marked *Pre-release*,
+at the top of the list. Install a beta over your current Layby like any update; to go back, turn the switch
+off and install the latest finished version over it. Betas can have rough edges: please
+[open an issue](../../issues/new) if something breaks.
+
 **In beta (3.1)**
 
-- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*) and Layby on the car uses Android Auto's own menus: a list of your services, Live TV and Phone videos, and four buttons while playing (Play/Pause, back 10 s, forward 10 s, Menu; on Live TV, previous and next channel). On websites you pick what to watch on the phone and share it to the car. Games and Spaceship mode still need a touchscreen. To get it, turn on *Help & settings › Beta versions*.
+- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*) and Layby on the car uses Android Auto's own menus: a list of your services, Live TV and Phone videos, and four buttons while playing (Play/Pause, back 10 s, forward 10 s, Menu; on Live TV, previous and next channel). On websites you pick what to watch on the phone and share it to the car. Games and Spaceship mode still need a touchscreen.
+- **Knob navigation with a highlight:** on cars with a rotary knob, a highlight moves across Layby's own screens and inside web pages, one stop per card or button; ▲ ▼ move a row, ◀ ▶ move sideways.
+- **Who is it?**, a new board game: ask yes/no questions (hat? glasses? red hair?) to find the other player's secret face, against the computer or online. 24 original faces; the board is on the car, the questions and guesses on the phone.
+- **Smoother touch on the car screen:** swipes keep their momentum, scroll a bit further, and a ring shows where you tapped.
+- **Computer-version players** (Prime Video and others): a tap first shows the player's buttons instead of pausing.
+- **Web video pauses Spotify or the radio** when it starts, and websites open in Layby's language where they can.
+- **French, Turkish and Arabic** for the app, the games and the install guides.
+- **A clear message when a video's sound can't be played** by the phone (for example Dolby or DTS in downloaded films) instead of silent playback.
+- **A more visible update notice:** a phone notification once per new version; *Later* hides it for 3 days.
+- Fixes: a Live TV crash after closing the player, a black or flashing car screen when reconnecting, silent protected video with lip sync on, and more.
+
+## Privacy
+
+Layby has no ads of its own and no advertising tracking. From 2.1 it sends **anonymous usage statistics**
+(which features and built-in services are used, car session length, crashes, versions), on by default with a
+switch to turn them off. It never sends web addresses, what you watch, sign-ins, what you type or your
+location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Requirements
 
