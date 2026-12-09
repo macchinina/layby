@@ -24,7 +24,10 @@ class HelpActivity : AppCompatActivity() {
     private lateinit var page: android.widget.LinearLayout
 
     private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) toast(if (Backup.export(this, uri)) tr("Settings saved") else tr("Couldn't save the backup"))
+        if (uri != null) {
+            toast(tr("Saving the backup…"))
+            Backup.exportAll(this, uri) { ok -> toast(if (ok) tr("Backup saved") else tr("Couldn't save the backup")) }
+        }
     }
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) confirmRestore(uri)
@@ -160,10 +163,10 @@ class HelpActivity : AppCompatActivity() {
         // ---- Backup ----
         page.addView(u.section(tr("Backup")))
         val bk = u.card()
-        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Back up my settings"),
-            tr("Services, tiles, teams, TV sources and the rest, in one file. Sign-ins aren't included."),
-            { saveBackup.launch("Layby-settings.zip") }, u.chevron()))
-        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore settings"), tr("From a backup file. Layby restarts afterwards."),
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Back up everything"),
+            tr("Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included."),
+            { saveBackup.launch("Layby-backup.zip") }, u.chevron()))
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore a backup"), tr("From a backup file. Layby restarts afterwards."),
             { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
         page.addView(bk)
         // ---- About ----
@@ -189,12 +192,13 @@ class HelpActivity : AppCompatActivity() {
 
     private fun confirmRestore(uri: Uri) {
         AlertDialog.Builder(this).setTitle(tr("Restore these settings?"))
-            .setMessage(tr("Your current settings are replaced by the ones in the file. Sign-ins stay as they are."))
+            .setMessage(tr("Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are."))
             .setPositiveButton(tr("Restore")) { _, _ ->
-                if (Backup.import(this, uri)) {
-                    toast(tr("Restored. Layby is restarting…"))
-                    Backup.restart(this)
-                } else toast(tr("That file isn't a Layby backup"))
+                toast(tr("Restoring…"))
+                Backup.importAll(this, uri) { ok ->
+                    if (ok) { toast(tr("Restored. Layby is restarting…")); page.postDelayed({ Backup.restart(this) }, 600) }
+                    else toast(tr("That file isn't a Layby backup"))
+                }
             }
             .setNegativeButton(tr("Cancel"), null).show()
     }
@@ -281,10 +285,78 @@ object Backup {
     private fun keep(name: String) = name.endsWith(".xml") && name != "updates.xml" && name != "vpn.xml" && name != "stats.xml" &&
         !name.startsWith("WebView") && !name.startsWith("com.google") && !name.startsWith("androidx")
 
-    fun export(c: Context, uri: Uri): Boolean = try {
+    // ---- Games: retro game files and saves (in Layby's files), and the other games' progress and records,
+    // which they keep in their pages' browser storage (one store per address: the games' files, the retro console).
+    private val STORES = mapOf("games" to "file:///android_asset/games/", "retro" to "${RetroClient.ORIGIN}/assets/games/retro/")
+    private val FILE_DIRS = listOf("roms", "rom-states")
+
+    /** Reads one store's browser storage with an invisible page at its address; null if it couldn't. */
+    private fun readStore(a: android.app.Activity, base: String, done: (String?) -> Unit) = withPage(a, base,
+        "(function(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k);}return JSON.stringify(o);})()") { r ->
+        done(r?.let { try { org.json.JSONArray("[$it]").optString(0, null) } catch (_: Exception) { null } }?.takeIf { it != "null" && it.startsWith("{") })
+    }
+
+    private fun writeStore(a: android.app.Activity, base: String, json: String, done: () -> Unit) = withPage(a, base,
+        "(function(o){for(var k in o){try{localStorage.setItem(k,o[k]);}catch(e){}}return 1;})(" + json + ")") { done() }
+
+    private fun withPage(a: android.app.Activity, base: String, js: String, done: (String?) -> Unit) {
+        val w = android.webkit.WebView(a)
+        var finished = false
+        fun end(r: String?) { if (finished) return; finished = true; done(r); try { w.destroy() } catch (_: Exception) {} }
+        w.settings.javaScriptEnabled = true
+        w.settings.domStorageEnabled = true
+        @Suppress("DEPRECATION") run { w.settings.allowFileAccess = true; w.settings.allowFileAccessFromFileURLs = true }
+        w.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(v: android.webkit.WebView, url: String?) { v.evaluateJavascript(js) { end(it) } }
+        }
+        w.postDelayed({ end(null) }, 8000)
+        w.loadDataWithBaseURL(base, "<html><body></body></html>", "text/html", "utf-8", null)
+    }
+
+    /** Settings, games and saves, in the background (game files can be large); [done] runs on the main thread. */
+    fun exportAll(a: android.app.Activity, uri: Uri, done: (Boolean) -> Unit) {
+        val stores = HashMap<String, String>()
+        val keys = STORES.keys.toList()
+        fun next(i: Int) {
+            if (i == keys.size) {
+                Thread {
+                    val ok = export(a, uri, stores)
+                    a.runOnUiThread { done(ok) }
+                }.start(); return
+            }
+            readStore(a, STORES.getValue(keys[i])) { r -> if (r != null) stores[keys[i]] = r; next(i + 1) }
+        }
+        next(0)
+    }
+
+    fun importAll(a: android.app.Activity, uri: Uri, done: (Boolean) -> Unit) {
+        Thread {
+            val stores = HashMap<String, String>()
+            val ok = import(a, uri, stores)
+            a.runOnUiThread {
+                if (!ok) { done(false); return@runOnUiThread }
+                val keys = stores.keys.filter { it in STORES }
+                fun next(i: Int) {
+                    if (i == keys.size) { done(true); return }
+                    writeStore(a, STORES.getValue(keys[i]), stores.getValue(keys[i])) { next(i + 1) }
+                }
+                next(0)
+            }
+        }.start()
+    }
+
+    private fun safeName(n: String) = n.isNotEmpty() && '/' !in n && '\\' !in n && !n.startsWith(".")
+
+    fun export(c: Context, uri: Uri, stores: Map<String, String> = emptyMap()): Boolean = try {
         c.contentResolver.openOutputStream(uri)!!.use { out ->
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry("layby-backup.txt")); zip.write("Layby ${Updates.current(c)}".toByteArray()); zip.closeEntry()
+                FILE_DIRS.forEach { d ->
+                    File(c.filesDir, d).listFiles()?.filter { it.isFile }?.forEach { f ->
+                        zip.putNextEntry(ZipEntry("$d/${f.name}")); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+                    }
+                }
+                stores.forEach { (k, v) -> zip.putNextEntry(ZipEntry("storage/$k.json")); zip.write(v.toByteArray(Charsets.UTF_8)); zip.closeEntry() }
                 dir(c).listFiles { f -> keep(f.name) }?.forEach { f ->
                     zip.putNextEntry(ZipEntry("prefs/" + f.name))
                     // My media sign-ins (tokens, Kodi's password) stay on the phone, like the VPN logins.
@@ -296,7 +368,7 @@ object Backup {
         true
     } catch (e: Exception) { false }
 
-    fun import(c: Context, uri: Uri): Boolean = try {
+    fun import(c: Context, uri: Uri, stores: MutableMap<String, String> = HashMap()): Boolean = try {
         val files = HashMap<String, ByteArray>()
         var marked = false
         c.contentResolver.openInputStream(uri)!!.use { inp ->
@@ -304,13 +376,20 @@ object Backup {
                 while (true) {
                     val e = zip.nextEntry ?: break
                     if (e.name == "layby-backup.txt") marked = true
+                    // Retro games and their saves: written straight into place (they can be large).
+                    val d = e.name.substringBefore('/'); val n = e.name.substringAfter('/', "")
+                    if (d in FILE_DIRS && safeName(n)) {
+                        val dir = File(c.filesDir, d).apply { mkdirs() }
+                        File(dir, n).outputStream().use { zip.copyTo(it) }; continue
+                    }
+                    if (d == "storage" && n.endsWith(".json")) { stores[n.removeSuffix(".json")] = zip.readBytes().toString(Charsets.UTF_8); continue }
                     val name = e.name.removePrefix("prefs/")
                     // Only plain setting files: no folders, no "../" tricks.
                     if (e.name.startsWith("prefs/") && keep(name) && '/' !in name && !name.startsWith(".")) files[name] = zip.readBytes()
                 }
             }
         }
-        if (!marked || files.isEmpty()) false else {
+        if (!marked || (files.isEmpty() && stores.isEmpty())) false else {
             dir(c).mkdirs()
             // Each phone keeps its own online player ID (friend code): two phones with the same one could never see each other.
             val myId = Prefs.sp(c).getString("online_id", null)

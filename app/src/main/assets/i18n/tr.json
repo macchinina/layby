@@ -832,5 +832,12 @@
  "Music on the car": "Araçta müzik",
  "On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos": "Açık · Spotify oynatıcı, Spotify, YouTube Music, Amazon Music… için şarkı sözleri, müzik videoları",
  "On · Spotify player on the car. Lyrics and music videos come with Layby Premium": "Açık · araçta Spotify oynatıcı. Şarkı sözleri ve müzik videoları Layby Premium ile gelir",
- "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Layby'nin Spotify, YouTube Music veya Amazon Music'te ne çaldığını izleyebilmesi için “bildirim erişimi”ne izin vermek üzere dokunun"
+ "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Layby'nin Spotify, YouTube Music veya Amazon Music'te ne çaldığını izleyebilmesi için “bildirim erişimi”ne izin vermek üzere dokunun",
+ "Saving the backup…": "Yedek kaydediliyor…",
+ "Backup saved": "Yedek kaydedildi",
+ "Back up everything": "Her şeyi yedekle",
+ "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "Ayarlar, servisler, kutucuklar, takımlar, TV kaynakları, retro oyunlar ve kayıtları, oyun ilerlemesi ve rekorlar, tek bir dosyada. Oturum açma bilgileri dahil değildir.",
+ "Restore a backup": "Yedeği geri yükle",
+ "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Mevcut ayarlarınız dosyadakilerle değiştirilir, oyunları ve kayıtları eklenir. Oturum açma bilgileri olduğu gibi kalır.",
+ "Restoring…": "Geri yükleniyor…"
 }

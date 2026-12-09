@@ -832,5 +832,12 @@
  "Music on the car": "Musica sull'auto",
  "On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos": "Attivo · player Spotify, testi per Spotify, YouTube Music, Amazon Music…, video musicali",
  "On · Spotify player on the car. Lyrics and music videos come with Layby Premium": "Attivo · player Spotify sull'auto. Testi e video musicali sono inclusi in Layby Premium",
- "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Tocca per consentire l'“accesso alle notifiche”, così Layby può seguire cosa suona Spotify, YouTube Music o Amazon Music"
+ "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Tocca per consentire l'“accesso alle notifiche”, così Layby può seguire cosa suona Spotify, YouTube Music o Amazon Music",
+ "Saving the backup…": "Salvataggio del backup…",
+ "Backup saved": "Backup salvato",
+ "Back up everything": "Fai il backup di tutto",
+ "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "Impostazioni, servizi, riquadri, squadre, fonti TV, giochi retro con i loro salvataggi, progressi e record dei giochi, in un solo file. Gli accessi non sono inclusi.",
+ "Restore a backup": "Ripristina un backup",
+ "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Le impostazioni attuali vengono sostituite da quelle del file, e i suoi giochi e salvataggi vengono aggiunti. Gli accessi restano come sono.",
+ "Restoring…": "Ripristino…"
 }
