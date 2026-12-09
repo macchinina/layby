@@ -320,9 +320,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** The search shown on the home screen: query, results (null while searching), and whether it failed. */
     private var find: Triple<String, List<WhereToWatch.Title>?, Boolean>? = null
+    /** A title on more than one of your services: the services to choose from are shown instead of the posters. */
+    private var findPick: WhereToWatch.Title? = null
 
     fun startFind(q: String) {
-        find = Triple(q, null, false)
+        find = Triple(q, null, false); findPick = null
         rebuildHome(); home.scrollTo(0, 0)
         Stats.track(context, "feature_open", mapOf("feature" to "where_to_watch"))
         val c = context.applicationContext
@@ -341,13 +343,14 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             gravity = Gravity.CENTER_VERTICAL
             addView(sectionTitle("🔎 " + f.first), LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(pill(tr("Search the web")) { find = null; open("https://www.google.com/search?q=" + URLEncoder.encode(f.first, "UTF-8"), desktop) })
-            addView(pill("✕") { find = null; rebuildHome() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
+            addView(pill("✕") { find = null; findPick = null; rebuildHome() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         val list = f.second
         when {
             list == null -> homeContent.addView(label(tr("Looking on all streaming services…"), 15f, color = 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
             f.third -> homeContent.addView(label(tr("The search isn't reachable right now. Try again in a moment."), 15f, color = 0xFFFFB4A2.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
             list.isEmpty() -> homeContent.addView(label(tr("Nothing found. Try another title."), 15f, color = 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
+            findPick != null -> pickSection(c, findPick!!)
             else -> {
                 val row = LinearLayout(c)
                 list.forEach { row.addView(findTile(it)) }
@@ -356,6 +359,27 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 homeContent.addView(label(tr("Streaming data: TMDB and JustWatch"), 11f, color = 0xFF777777.toInt()).apply { setPadding(0, dp(4), 0, 0) })
             }
         }
+    }
+
+    /** One big button per service that has the title; the first row goes back to the posters. */
+    private fun pickSection(c: android.content.Context, t: WhereToWatch.Title) {
+        homeContent.addView(label("▶ " + t.title + if (t.year.isNotEmpty()) " (${t.year})" else "", 18f, bold = true).apply { setPadding(0, dp(8), 0, dp(4)) })
+        val row = LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL }
+        row.addView(pill("‹ " + tr("Back")) { findPick = null; rebuildHome() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(12) })
+        t.mine.forEach { p ->
+            val site = p.mine!!
+            row.addView(LinearLayout(c).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                background = rounded(0xFF2E3242.toInt(), dp(14).toFloat())
+                setPadding(dp(14), dp(10), dp(20), dp(10))
+                addView(siteIcon(site, 40), LinearLayout.LayoutParams(dp(40), dp(40)))
+                addView(label(site.name, 18f, bold = true).apply { setPadding(dp(12), 0, 0, 0) })
+                isClickable = true
+                setOnClickListener { findPick = null; openFound(t, site) }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(12) })
+        }
+        homeContent.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(row) },
+            LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
     }
 
     private fun pill(t: String, onClick: () -> Unit) = label(t, 14f, bold = true).apply {
@@ -380,13 +404,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(frame, LinearLayout.LayoutParams(w, h))
             addView(label(t.title + if (t.year.isNotEmpty()) " (${t.year})" else "", 13f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
             val status = when {
+                mine.size > 1 -> "▶ " + tr("%1\$s platforms available", mine.size.toString())
                 mine.isNotEmpty() -> "✓ " + mine.joinToString(", ") { it.mine!!.name }
                 t.elsewhere.isNotEmpty() -> tr("Not on your services · on %1\$s. Add it in Layby on your phone.", t.elsewhere.take(2).joinToString(", ") { it.name })
                 t.more -> tr("Only to rent or buy")
                 else -> tr("Not streaming here")
             }
             addView(label(status, 12f, color = if (mine.isNotEmpty()) 0xFF7CFC9A.toInt() else 0xFFAAAAAA.toInt()).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END })
-            if (mine.isNotEmpty()) setOnClickListener { openFound(t, mine.first().mine!!) }
+            if (mine.size > 1) setOnClickListener { findPick = t; rebuildHome(); home.scrollTo(0, 0) }
+            else if (mine.isNotEmpty()) setOnClickListener { openFound(t, mine.first().mine!!) }
         }
     }
 

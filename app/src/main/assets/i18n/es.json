@@ -814,5 +814,7 @@
  "Not on your services · on %1$s. Add it in Layby on your phone.": "No está en tus servicios · está en %1$s. Añádelo en Layby en el móvil.",
  "Country for search": "País de búsqueda",
  "Country for search: %1$s": "País de búsqueda: %1$s",
- "Automatic (%1$s)": "Automático (%1$s)"
+ "Automatic (%1$s)": "Automático (%1$s)",
+ "%1$s platforms available": "%1$s plataformas disponibles",
+ "Back": "Atrás"
 }
