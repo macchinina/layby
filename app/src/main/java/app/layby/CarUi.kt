@@ -38,6 +38,23 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     // Declared before the init block that registers it (Kotlin sets properties in order).
     private val watchListener: () -> Unit = { if (home.visibility == VISIBLE) rebuildHome() }
     private val fullscreen = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK); visibility = GONE }
+    /** Small "back" button over a full-screen video (the sidebar is hidden then, issue #11); fades after a few seconds. */
+    private val fsExit by lazy {
+        ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_back)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = rounded(0x99000000.toInt(), dp(24).toFloat())
+            visibility = GONE
+            setOnClickListener { fsCallback?.onCustomViewHidden(); hideFullscreen() }
+        }
+    }
+    private val fadeFsExit = Runnable { fsExit.animate().alpha(0f).setDuration(400).start() }
+    private fun pokeFsExit() {
+        if (fullscreen.visibility != VISIBLE) return
+        fsExit.animate().cancel(); fsExit.alpha = 1f
+        removeCallbacks(fadeFsExit); postDelayed(fadeFsExit, 3000)
+    }
     private val nowPlaying = TextView(ctx)
     private val spotifyCard = buildSpotifyCard() // must be created before the cover that contains it
     private val cover = buildDrivingCover()
@@ -111,6 +128,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(games, content())
         sidebar = buildSidebar()
         addView(sidebar, FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
+        addView(fsExit, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP or Gravity.START).apply { setMargins(dp(8), dp(8), 0, 0) })
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -126,7 +144,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     val sidebarView: View get() = sidebar
     /** The sidebar is hidden under the "driving" cover. */
-    val sidebarUsable: Boolean get() = cover.visibility != VISIBLE
+    val sidebarUsable: Boolean get() = cover.visibility != VISIBLE && sidebar.visibility == VISIBLE
     /** The panel on top of everything, or null when the web page is what's showing. */
     fun focusPanel(): View? {
         if (cover.visibility == VISIBLE) return cover
@@ -318,14 +336,29 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private fun showFullscreen(view: View, cb: WebChromeClient.CustomViewCallback) {
         fullscreen.removeAllViews()
         fullscreen.addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Real full screen (issue #11): the video takes the whole car screen, sidebar included.
+        (fullscreen.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin = 0; fullscreen.layoutParams = it }
+        sidebar.visibility = GONE
         fullscreen.visibility = VISIBLE
+        fsExit.visibility = VISIBLE
         fsCallback = cb
+        pokeFsExit()
     }
 
     private fun hideFullscreen() {
         fullscreen.removeAllViews()
         fullscreen.visibility = GONE
+        (fullscreen.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin = dp(SIDEBAR_DP); fullscreen.layoutParams = it }
+        removeCallbacks(fadeFsExit)
+        fsExit.visibility = GONE
+        sidebar.visibility = VISIBLE
         fsCallback = null
+    }
+
+    /** A tap on a full-screen video brings the back button up again for a few seconds. */
+    override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) pokeFsExit()
+        return super.onInterceptTouchEvent(ev)
     }
 
     // ---------- driving ----------
