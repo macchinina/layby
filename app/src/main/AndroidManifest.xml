@@ -129,6 +129,7 @@
             android:name=".tv.PhoneTvActivity"
             android:exported="false" />
 
+        <activity android:name=".FindActivity" android:exported="false" android:windowSoftInputMode="stateVisible" />
         <activity
             android:name=".ServicesActivity"
             android:exported="false"

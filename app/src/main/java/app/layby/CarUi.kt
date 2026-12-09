@@ -311,7 +311,91 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             t.startsWith("http://") || t.startsWith("https://") -> open(t, desktop)
             !t.contains(' ') && t.contains('.') -> open("https://$t", desktop)
             (web.url ?: "").contains("youtube.") -> open("https://m.youtube.com/results?search_query=$q", false)
+            home.visibility == VISIBLE -> startFind(t) // on the home screen: films and series across your services
             else -> open("https://www.google.com/search?q=$q", desktop)
+        }
+    }
+
+    // ---------- where to watch (films and series across services) ----------
+
+    /** The search shown on the home screen: query, results (null while searching), and whether it failed. */
+    private var find: Triple<String, List<WhereToWatch.Title>?, Boolean>? = null
+
+    fun startFind(q: String) {
+        find = Triple(q, null, false)
+        rebuildHome(); home.scrollTo(0, 0)
+        Stats.track(context, "feature_open", mapOf("feature" to "where_to_watch"))
+        val c = context.applicationContext
+        Net.io.execute {
+            val r = try { WhereToWatch.search(c, q) } catch (e: Exception) { null }
+            Net.main.post {
+                if (find?.first != q) return@post
+                find = Triple(q, r ?: emptyList(), r == null)
+                if (home.visibility == VISIBLE) rebuildHome()
+            }
+        }
+    }
+
+    private fun findSection(c: android.content.Context, f: Triple<String, List<WhereToWatch.Title>?, Boolean>) {
+        homeContent.addView(LinearLayout(c).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(sectionTitle("🔎 " + f.first), LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(pill(tr("Search the web")) { find = null; open("https://www.google.com/search?q=" + URLEncoder.encode(f.first, "UTF-8"), desktop) })
+            addView(pill("✕") { find = null; rebuildHome() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
+        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+        val list = f.second
+        when {
+            list == null -> homeContent.addView(label(tr("Looking on all streaming services…"), 15f, color = 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
+            f.third -> homeContent.addView(label(tr("The search isn't reachable right now. Try again in a moment."), 15f, color = 0xFFFFB4A2.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
+            list.isEmpty() -> homeContent.addView(label(tr("Nothing found. Try another title."), 15f, color = 0xFFAAAAAA.toInt()).apply { setPadding(0, dp(8), 0, dp(8)) })
+            else -> {
+                val row = LinearLayout(c)
+                list.forEach { row.addView(findTile(it)) }
+                homeContent.addView(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(row) },
+                    LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+                homeContent.addView(label(tr("Streaming data: TMDB and JustWatch"), 11f, color = 0xFF777777.toInt()).apply { setPadding(0, dp(4), 0, 0) })
+            }
+        }
+    }
+
+    private fun pill(t: String, onClick: () -> Unit) = label(t, 14f, bold = true).apply {
+        background = rounded(0xFF2E3242.toInt(), dp(16).toFloat())
+        setPadding(dp(14), dp(7), dp(14), dp(7))
+        setOnClickListener { onClick() }
+    }
+
+    private fun findTile(t: WhereToWatch.Title): View {
+        val c = context
+        val w = dp(132); val h = dp(196)
+        val mine = t.mine
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(w, WRAP).apply { rightMargin = dp(12) }
+            val frame = FrameLayout(c).apply { background = rounded(0xFF2A2A3A.toInt(), dp(10).toFloat()); clipToOutline = true }
+            frame.addView(label(t.title, 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }, FrameLayout.LayoutParams(MATCH, MATCH))
+            frame.addView(ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; Images.load(t.poster, this) }, FrameLayout.LayoutParams(MATCH, MATCH))
+            mine.firstOrNull()?.mine?.let { site ->
+                frame.addView(siteIcon(site, 30), FrameLayout.LayoutParams(dp(30), dp(30), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(6), dp(6)) })
+            }
+            addView(frame, LinearLayout.LayoutParams(w, h))
+            addView(label(t.title + if (t.year.isNotEmpty()) " (${t.year})" else "", 13f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
+            val status = when {
+                mine.isNotEmpty() -> "✓ " + mine.joinToString(", ") { it.mine!!.name }
+                t.elsewhere.isNotEmpty() -> tr("Not on your services · on %1\$s. Add it in Layby on your phone.", t.elsewhere.take(2).joinToString(", ") { it.name })
+                t.more -> tr("Only to rent or buy")
+                else -> tr("Not streaming here")
+            }
+            addView(label(status, 12f, color = if (mine.isNotEmpty()) 0xFF7CFC9A.toInt() else 0xFFAAAAAA.toInt()).apply { maxLines = 3; ellipsize = TextUtils.TruncateAt.END })
+            if (mine.isNotEmpty()) setOnClickListener { openFound(t, mine.first().mine!!) }
+        }
+    }
+
+    /** Opens the title on one of the user's services: a deep link when there is one, else the service's search. */
+    private fun openFound(t: WhereToWatch.Title, site: Site) {
+        val c = context.applicationContext
+        Net.io.execute {
+            val link = try { WhereToWatch.linkFor(c, t, site) } catch (_: Exception) { site.url }
+            Net.main.post { open(link, site.desktop) }
         }
     }
 
@@ -518,6 +602,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             addView(label(tr("Layby"), 22f, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
         })
+
+        if (find == null) homeContent.addView(pill("🔎  " + tr("Find a film or series")) { CarController.openKeyboard?.invoke() },
+            LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
+        find?.let { findSection(c, it) }
 
         // A new version is out: a short note (installing happens on the phone, not while driving)
         Updates.check(c) { if (home.visibility == VISIBLE) rebuildHome() }

@@ -795,5 +795,21 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "Consiglio manopola: seleziona il pulsante sposta (quattro frecce) e premilo, poi gira la manopola per muovere il riquadro e premi per aprire.",
  "Who is it?": "Chi è?",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "Fai domande sì/no per scoprire il personaggio segreto dell'altro. Contro il computer o online.",
- "Exit full screen": "Esci da schermo intero"
+ "Exit full screen": "Esci da schermo intero",
+ "Find a film or series": "Trova un film o una serie",
+ "Which of your services has it, or which other one does": "Quale dei tuoi servizi ce l'ha, o quale altro",
+ "Title, e.g. Ted Lasso": "Titolo, es. Ted Lasso",
+ "Where it streams in your country. Streaming data: TMDB and JustWatch.": "Dove si vede nel tuo paese. Dati streaming: TMDB e JustWatch.",
+ "Looking on all streaming services…": "Cerco su tutti i servizi streaming…",
+ "The search isn't reachable right now. Try again in a moment.": "La ricerca non è raggiungibile ora. Riprova tra poco.",
+ "Nothing found. Try another title.": "Nessun risultato. Prova un altro titolo.",
+ "On your %1$s": "Sul tuo %1$s",
+ "Not on your services · on %1$s": "Non è sui tuoi servizi · è su %1$s",
+ "Only to rent or buy": "Solo a noleggio o in vendita",
+ "Not streaming here": "Non è in streaming qui",
+ "Watch on %1$s": "Guarda su %1$s",
+ "Add %1$s to your services": "Aggiungi %1$s ai tuoi servizi",
+ "Search the web": "Cerca sul web",
+ "Streaming data: TMDB and JustWatch": "Dati streaming: TMDB e JustWatch",
+ "Not on your services · on %1$s. Add it in Layby on your phone.": "Non è sui tuoi servizi · è su %1$s. Aggiungilo in Layby sul telefono."
 }

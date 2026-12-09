@@ -45,6 +45,7 @@ class ServicesActivity : AppCompatActivity() {
         page.addView(search, ui.lp(8))
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(col, ui.lp(0))
+        intent.getStringExtra("q")?.let { search.setText(it) } // from "Add … to your services" in Find
         render()
     }
 

@@ -112,6 +112,8 @@ class MainActivity : AppCompatActivity() {
         // Streaming services
         list.addView(u.section(tr("Streaming services")))
         val svc = u.card()
+        u.addRow(svc, u.row(u.icon(emoji = "🔎"), tr("Find a film or series"), tr("Which of your services has it, or which other one does"),
+            { startActivity(Intent(this, FindActivity::class.java)) }, u.chevron()))
         Sites.load(this).forEach { s ->
             u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.shownHost(s.url), null,
                 u.pill(tr("Sign in"), PhoneUi.BLUE) { openOnPhone(s) },

@@ -795,5 +795,21 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "نصيحة: اختر زر التحريك (أربعة أسهم) واضغطه، ثم أدِر المقبض لتحريك الإطار واضغط للفتح.",
  "Who is it?": "من هو؟",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "اطرح أسئلة بنعم أو لا لتكتشف الوجه السري للاعب الآخر. ضد الحاسوب أو عبر الإنترنت.",
- "Exit full screen": "الخروج من ملء الشاشة"
+ "Exit full screen": "الخروج من ملء الشاشة",
+ "Find a film or series": "ابحث عن فيلم أو مسلسل",
+ "Which of your services has it, or which other one does": "أيّ من خدماتك يعرضه، أو أي خدمة أخرى",
+ "Title, e.g. Ted Lasso": "العنوان، مثل Ted Lasso",
+ "Where it streams in your country. Streaming data: TMDB and JustWatch.": "أين يُعرض في بلدك. بيانات البث: TMDB وJustWatch.",
+ "Looking on all streaming services…": "جارٍ البحث في كل خدمات البث…",
+ "The search isn't reachable right now. Try again in a moment.": "البحث غير متاح الآن. حاول بعد قليل.",
+ "Nothing found. Try another title.": "لا نتائج. جرّب عنوانًا آخر.",
+ "On your %1$s": "على %1$s لديك",
+ "Not on your services · on %1$s": "ليس في خدماتك · متاح على %1$s",
+ "Only to rent or buy": "للاستئجار أو الشراء فقط",
+ "Not streaming here": "غير متاح للبث هنا",
+ "Watch on %1$s": "شاهد على %1$s",
+ "Add %1$s to your services": "أضف %1$s إلى خدماتك",
+ "Search the web": "ابحث في الويب",
+ "Streaming data: TMDB and JustWatch": "بيانات البث: TMDB وJustWatch",
+ "Not on your services · on %1$s. Add it in Layby on your phone.": "ليس في خدماتك · متاح على %1$s. أضفه في Layby على الهاتف."
 }
