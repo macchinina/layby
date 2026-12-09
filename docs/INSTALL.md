@@ -137,7 +137,7 @@ That's on purpose: the picture only shows while parked. Sound and the steering-w
 Some services restrict playback inside apps. It doesn't depend on Layby.
 
 **My car has no touchscreen (knob or touchpad only)**
-Turn on **Help & settings** › **Simple controls** in Layby on the phone, then reopen Layby on the car: it then uses Android Auto's own menus and four big buttons that the knob can reach. This is new in the 3.1 beta, so first turn on **Help & settings** › **Beta versions** and update. Games and Spaceship mode still need a touchscreen.
+Turn on **Help & settings** › **Simple controls** in Layby on the phone (Layby 3.1 or newer), then reopen Layby on the car. A blue highlight moves across Layby's buttons and inside websites: **▲ ▼** move it a row, **◀ ▶** sideways, **✓** opens what's highlighted, and the list button shows Android Auto's own lists (Live TV, Phone videos). To move it just by turning the knob, first choose the move button (four arrows) and press it. Games and Spaceship mode still need a touchscreen.
 
 **Layby closed by itself**
 Open it on the phone: it shows the error with a **Copy error** button. Paste it into a [GitHub issue](https://github.com/macchinina/layby/issues), or use **Help & settings** › **Report a problem**, which fills in your phone's details for you.

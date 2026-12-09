@@ -137,7 +137,7 @@ C'est voulu : l'image ne s'affiche qu'à l'arrêt. Le son et les boutons du vola
 Certains services limitent la lecture dans les applis. Cela ne dépend pas de Layby.
 
 **Ma voiture n'a pas d'écran tactile (molette ou pavé tactile uniquement)**
-Activez **Aide et réglages** › **Commandes simples** dans Layby sur le téléphone, puis rouvrez Layby sur la voiture : elle utilise alors les menus d'Android Auto et quatre gros boutons accessibles avec la molette. C'est une nouveauté de la bêta 3.1 : activez d'abord **Aide et réglages** › **Versions bêta** et mettez à jour. Les jeux et le Mode vaisseau spatial nécessitent toujours un écran tactile.
+Activez **Aide et réglages** › **Commandes simples** dans Layby sur le téléphone (Layby 3.1 ou plus récent), puis rouvrez Layby sur la voiture. Une surbrillance bleue se déplace sur les boutons de Layby et dans les sites : **▲ ▼** la déplacent d'une ligne, **◀ ▶** sur le côté, **✓** ouvre ce qui est en surbrillance et le bouton liste affiche les listes d'Android Auto (TV en direct, Vidéos du téléphone). Pour la déplacer simplement en tournant la molette, choisissez d'abord le bouton déplacer (quatre flèches) et appuyez dessus. Les jeux et le Mode vaisseau spatial nécessitent toujours un écran tactile.
 
 **Layby s'est fermée toute seule**
 Ouvrez-la sur le téléphone : elle affiche l'erreur avec un bouton **Copier l'erreur**. Collez-la dans un [ticket GitHub](https://github.com/macchinina/layby/issues) (le français convient), ou utilisez **Aide et réglages** › **Signaler un problème**, qui remplit pour vous les informations du téléphone.

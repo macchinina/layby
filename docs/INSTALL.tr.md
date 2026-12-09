@@ -137,7 +137,7 @@ Bu bilerek yapılmıştır: görüntü yalnızca park halindeyken gösterilir. S
 Bazı hizmetler uygulamaların içinde oynatmayı sınırlar. Bu Layby'ye bağlı değildir.
 
 **Aracımda dokunmatik ekran yok (yalnızca çevirmeli düğme veya dokunmatik yüzey)**
-Telefondaki Layby'de **Yardım ve ayarlar** › **Basit kontroller**'i açın, sonra Layby'yi araçta yeniden açın: Android Auto'nun kendi menülerini ve düğmeyle ulaşılabilen dört büyük düğmeyi kullanır. Bu, 3.1 beta ile gelen bir yeniliktir: önce **Yardım ve ayarlar** › **Beta sürümler**'i açıp güncelleyin. Oyunlar ve Uzay gemisi modu hâlâ dokunmatik ekran gerektirir.
+Telefondaki Layby'de **Yardım ve ayarlar** › **Basit kontroller**'i açın (Layby 3.1 veya daha yenisi), sonra Layby'yi araçta yeniden açın. Mavi bir vurgu Layby'nin düğmelerinde ve web sitelerinin içinde hareket eder: **▲ ▼** onu bir satır, **◀ ▶** yana taşır, **✓** vurgulananı açar ve liste düğmesi Android Auto'nun kendi listelerini gösterir (Canlı TV, Telefon videoları). Onu yalnızca düğmeyi çevirerek taşımak için önce taşıma düğmesini (dört ok) seçip basın. Oyunlar ve Uzay gemisi modu hâlâ dokunmatik ekran gerektirir.
 
 **Layby kendiliğinden kapandı**
 Telefonda açın: hatayı **Hatayı kopyala** düğmesiyle gösterir. Bir [GitHub kaydına](https://github.com/macchinina/layby/issues) yapıştırın (Türkçe yazabilirsiniz) veya telefon bilgilerinizi sizin için dolduran **Yardım ve ayarlar** › **Sorun bildir**'i kullanın.

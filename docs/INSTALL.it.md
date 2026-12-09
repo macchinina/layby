@@ -137,7 +137,7 @@ Apri Layby una volta sul telefono, poi ricollega l'auto.
 Alcuni servizi limitano la riproduzione dentro le app. Non dipende da Layby.
 
 **La mia auto non ha il touchscreen (solo manopola o touchpad)**
-Attiva **Aiuto e impostazioni** › **Comandi semplici** in Layby sul telefono, poi riapri Layby in auto: userà i menu di Android Auto e quattro pulsanti grandi raggiungibili con la manopola. È una novità della beta 3.1: prima attiva **Aiuto e impostazioni** › **Versioni beta** e aggiorna. Giochi e Modalità astronave richiedono ancora il touchscreen.
+Attiva **Aiuto e impostazioni** › **Comandi semplici** in Layby sul telefono (Layby 3.1 o successiva), poi riapri Layby in auto. Un riquadro azzurro si sposta sui pulsanti di Layby e dentro i siti: **▲ ▼** lo spostano di una riga, **◀ ▶** di lato, **✓** apre ciò che è evidenziato e il pulsante elenco mostra le liste di Android Auto (TV in diretta, Video del telefono). Per spostarlo semplicemente girando la manopola, scegli prima il pulsante sposta (quattro frecce) e premilo. Giochi e Modalità astronave richiedono ancora il touchscreen.
 
 **Layby si è chiusa da sola**
 Riaprila sul telefono: mostra l'errore con il pulsante **Copia l'errore**. Incollalo in una [segnalazione su GitHub](https://github.com/macchinina/layby/issues) (va bene anche in italiano), oppure usa **Aiuto e impostazioni** › **Segnala un problema**, che compila da solo i dati del telefono.

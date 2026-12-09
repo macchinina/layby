@@ -169,8 +169,8 @@ off and install the latest finished version over it. Betas can have rough edges:
 
 **In beta (3.1)**
 
-- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*) and Layby on the car uses Android Auto's own menus: a list of your services, Live TV and Phone videos, and four buttons while playing (Play/Pause, back 10 s, forward 10 s, Menu; on Live TV, previous and next channel). On websites you pick what to watch on the phone and share it to the car. Games and Spaceship mode still need a touchscreen.
-- **Knob navigation with a highlight:** on cars with a rotary knob, a highlight moves across Layby's own screens and inside web pages, one stop per card or button; ▲ ▼ move a row, ◀ ▶ move sideways.
+- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*): Layby on the car keeps its normal screens, and a blue highlight moves across Layby's buttons and inside web pages, one stop per card or button. **▲ ▼** move a row, **◀ ▶** move sideways, **✓** opens; the list button shows Android Auto's own lists (Live TV, Phone videos). In move mode (the four-arrow button) turning the knob moves the highlight. Games and Spaceship mode still need a touchscreen.
+- **Real full screen for web video:** when a site goes full screen, the sidebar steps aside; a small ✕ or the car's back button brings it back.
 - **Who is it?**, a new board game: ask yes/no questions (hat? glasses? red hair?) to find the other player's secret face, against the computer or online. 24 original faces; the board is on the car, the questions and guesses on the phone.
 - **Smoother touch on the car screen:** swipes keep their momentum, scroll a bit further, and a ring shows where you tapped.
 - **Computer-version players** (Prime Video and others): a tap first shows the player's buttons instead of pausing.
@@ -190,7 +190,7 @@ location. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 ## Requirements
 
 - An Android phone with Android 8 or newer and Android Auto.
-- A car or head unit with Android Auto. A touchscreen is best; for knob or touchpad cars there is *Simple controls* (in beta).
+- A car or head unit with Android Auto. A touchscreen is best; for knob or touchpad cars there is *Simple controls* (from 3.1).
 - **A way to install apps that Android Auto will show** (see below). Layby isn't on the Play Store:
   Google currently doesn't allow video and web apps on Android Auto in phones' Play Store listings.
 

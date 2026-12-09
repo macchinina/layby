@@ -137,7 +137,7 @@ To celowe: obraz widać tylko na postoju. Dźwięk i przyciski na kierownicy dzi
 Niektóre serwisy ograniczają odtwarzanie w aplikacjach. To nie zależy od Layby.
 
 **Mój samochód nie ma ekranu dotykowego (tylko pokrętło lub touchpad)**
-Włącz **Pomoc i ustawienia** › **Proste sterowanie** w Layby na telefonie i otwórz Layby w samochodzie ponownie: użyje wtedy menu Android Auto i czterech dużych przycisków dostępnych z pokrętła. To nowość w wersji beta 3.1: najpierw włącz **Pomoc i ustawienia** › **Wersje beta** i zaktualizuj. Gry i Tryb statku kosmicznego nadal wymagają ekranu dotykowego.
+Włącz **Pomoc i ustawienia** › **Proste sterowanie** w Layby na telefonie (Layby 3.1 lub nowszy) i otwórz Layby w samochodzie ponownie. Niebieskie podświetlenie przesuwa się po przyciskach Layby i wewnątrz stron: **▲ ▼** przesuwają je o wiersz, **◀ ▶** w bok, **✓** otwiera to, co podświetlone, a przycisk listy pokazuje listy Android Auto (TV na żywo, Filmy z telefonu). Aby przesuwać je samym obracaniem pokrętła, najpierw wybierz przycisk przesuwania (cztery strzałki) i naciśnij go. Gry i Tryb statku kosmicznego nadal wymagają ekranu dotykowego.
 
 **Layby sama się zamknęła**
 Otwórz ją na telefonie: pokaże błąd z przyciskiem **Kopiuj błąd**. Wklej go w [zgłoszenie na GitHubie](https://github.com/macchinina/layby/issues) albo użyj **Pomoc i ustawienia** › **Zgłoś problem**, które samo uzupełni dane telefonu.
