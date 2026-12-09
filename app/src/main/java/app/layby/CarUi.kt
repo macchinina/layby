@@ -126,7 +126,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     val sidebarView: View get() = sidebar
     /** The sidebar is hidden under the "driving" cover. */
-    val sidebarUsable: Boolean get() = cover.visibility != VISIBLE
+    val sidebarUsable: Boolean get() = cover.visibility != VISIBLE && sidebar.visibility == VISIBLE
     /** The panel on top of everything, or null when the web page is what's showing. */
     fun focusPanel(): View? {
         if (cover.visibility == VISIBLE) return cover
@@ -315,9 +315,19 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
+    // A site's own full screen (YouTube's ⛶ button…) really fills the car screen: the sidebar steps aside and
+    // a small faint button in the corner brings it back (the car's back button does too).
     private fun showFullscreen(view: View, cb: WebChromeClient.CustomViewCallback) {
         fullscreen.removeAllViews()
         fullscreen.addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
+        fullscreen.addView(TextView(context).apply {
+            text = "✕"; textSize = 18f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; alpha = 0.45f
+            background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
+            contentDescription = tr("Exit full screen")
+            setOnClickListener { fsCallback?.onCustomViewHidden(); hideFullscreen() }
+        }, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply { leftMargin = dp(10); topMargin = dp(10) })
+        (fullscreen.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin = 0; fullscreen.layoutParams = it }
+        sidebar.visibility = GONE
         fullscreen.visibility = VISIBLE
         fsCallback = cb
     }
@@ -325,6 +335,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private fun hideFullscreen() {
         fullscreen.removeAllViews()
         fullscreen.visibility = GONE
+        (fullscreen.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin = dp(SIDEBAR_DP); fullscreen.layoutParams = it }
+        sidebar.visibility = VISIBLE
         fsCallback = null
     }
 
