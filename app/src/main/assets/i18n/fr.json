@@ -828,5 +828,9 @@
  "Your phone is locked. Unlock it and the picture comes back here.": "Votre téléphone est verrouillé. Déverrouillez-le et l'image revient ici.",
  "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "Le partage d'écran s'est arrêté (le téléphone s'est verrouillé).\n\nTouchez ici pour le partager à nouveau, puis touchez \"Commencer\" sur le téléphone.",
  "Music · Lyrics": "Musique · Paroles",
- "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "Rien n'est en lecture. Lancez un morceau dans Spotify, YouTube Music ou Amazon Music sur le téléphone."
+ "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "Rien n'est en lecture. Lancez un morceau dans Spotify, YouTube Music ou Amazon Music sur le téléphone.",
+ "Music on the car": "Musique dans la voiture",
+ "On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos": "Activé · lecteur Spotify, paroles pour Spotify, YouTube Music, Amazon Music…, clips",
+ "On · Spotify player on the car. Lyrics and music videos come with Layby Premium": "Activé · lecteur Spotify dans la voiture. Les paroles et les clips sont inclus dans Layby Premium",
+ "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Touchez pour autoriser l'« accès aux notifications », afin que Layby suive ce que jouent Spotify, YouTube Music ou Amazon Music"
 }

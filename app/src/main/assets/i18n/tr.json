@@ -828,5 +828,9 @@
  "Your phone is locked. Unlock it and the picture comes back here.": "Telefonunuz kilitli. Kilidini açın, görüntü buraya geri gelir.",
  "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "Ekran paylaşımı durdu (telefon kilitlendi).\n\nYeniden paylaşmak için buraya dokunun, sonra telefonda \"Başlat\"a dokunun.",
  "Music · Lyrics": "Müzik · Şarkı sözleri",
- "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "Hiçbir şey çalmıyor. Telefonda Spotify, YouTube Music veya Amazon Music'te bir şarkı açın."
+ "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "Hiçbir şey çalmıyor. Telefonda Spotify, YouTube Music veya Amazon Music'te bir şarkı açın.",
+ "Music on the car": "Araçta müzik",
+ "On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos": "Açık · Spotify oynatıcı, Spotify, YouTube Music, Amazon Music… için şarkı sözleri, müzik videoları",
+ "On · Spotify player on the car. Lyrics and music videos come with Layby Premium": "Açık · araçta Spotify oynatıcı. Şarkı sözleri ve müzik videoları Layby Premium ile gelir",
+ "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "Layby'nin Spotify, YouTube Music veya Amazon Music'te ne çaldığını izleyebilmesi için “bildirim erişimi”ne izin vermek üzere dokunun"
 }

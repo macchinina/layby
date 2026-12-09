@@ -828,5 +828,9 @@
  "Your phone is locked. Unlock it and the picture comes back here.": "هاتفك مقفل. افتح قفله وستعود الصورة إلى هنا.",
  "Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.": "توقفت مشاركة الشاشة (قُفل الهاتف).\n\nاضغط هنا لمشاركتها مجددًا، ثم اضغط \"بدء\" على الهاتف.",
  "Music · Lyrics": "موسيقى · كلمات",
- "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "لا شيء قيد التشغيل. شغّل أغنية في Spotify أو YouTube Music أو Amazon Music على الهاتف."
+ "Nothing is playing. Play a song in Spotify, YouTube Music or Amazon Music on the phone.": "لا شيء قيد التشغيل. شغّل أغنية في Spotify أو YouTube Music أو Amazon Music على الهاتف.",
+ "Music on the car": "الموسيقى في السيارة",
+ "On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos": "مفعّل · مشغّل Spotify، كلمات لـ Spotify وYouTube Music وAmazon Music…، فيديوهات موسيقية",
+ "On · Spotify player on the car. Lyrics and music videos come with Layby Premium": "مفعّل · مشغّل Spotify في السيارة. الكلمات والفيديوهات الموسيقية متاحة مع Layby Premium",
+ "Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays": "اضغط للسماح بـ«الوصول إلى الإشعارات» ليتمكن Layby من متابعة ما يُشغَّل في Spotify أو YouTube Music أو Amazon Music"
 }
