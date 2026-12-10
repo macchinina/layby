@@ -35,6 +35,9 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
     private var nowBar: ProgressBar? = null
     private var nowPlayBtn: ImageView? = null
     private var lastArt: String? = null
+    private var nowExtras: LinearLayout? = null
+    private var nowSource: TextView? = null
+    private var extrasKey = ""
     /** Told whenever the car connects, parks or drives (MainActivity hides its tabs while driving). */
     var onState: ((connected: Boolean, driving: Boolean) -> Unit)? = null
 
@@ -63,6 +66,7 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
     private fun build(ui: CarUi?) {
         removeAllViews()
         nowTitle = null; nowSub = null; nowArt = null; nowBar = null; nowPlayBtn = null; lastArt = null
+        nowExtras = null; nowSource = null; extrasKey = ""
         val driving = ui != null && CarController.isDriving
         // Header: name and the car's state
         addView(LinearLayout(a).apply {
@@ -166,6 +170,8 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
                 addView(art, LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
                 addView(LinearLayout(a).apply {
                     orientation = VERTICAL
+                    nowSource = text("", 12f, p.muted, bold = true).apply { maxLines = 1 }
+                    addView(nowSource)
                     nowTitle = text("", 18f, p.text, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
                     nowSub = text("", 14f, p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
                     addView(nowTitle); addView(nowSub)
@@ -183,6 +189,9 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
                 addView(nowPlayBtn, LayoutParams(dp(72), dp(72)).apply { leftMargin = dp(24); rightMargin = dp(24) })
                 addView(roundButton(R.drawable.ms_next, tr("Next"), p.card2, p.text, 56) { mediaSkip(true) })
             }, lp(top = 14))
+            // The music app's own buttons (shuffle, repeat, smart shuffle, like…), as the app offers them
+            nowExtras = LinearLayout(a).apply { gravity = Gravity.CENTER }
+            addView(nowExtras, lp(top = 12))
         }, lp(top = 12))
 
         // Passenger actions
@@ -216,14 +225,51 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
                 nowBar?.progress = if (dur > 0 && st != null) ((st.position * 1000) / dur).toInt().coerceIn(0, 1000) else 0
                 (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { nowArt?.setImageBitmap(it); lastArt = "ext" }
                 setPlaying(st?.state == PlaybackState.STATE_PLAYING)
+                nowSource?.text = PhoneApps.info(a, ext.packageName)?.label ?: ""
+                renderExtras(ext, st)
                 return@soundSource
             }
+            nowSource?.text = if (own != null) "Layby" else ""
+            renderExtras(null, null)
             val n = own
             if (n == null) { t.text = tr("Nothing playing"); nowSub?.text = tr("Pick a music app below"); nowBar?.progress = 0; setPlaying(false); return@soundSource }
             t.text = n.title; nowSub?.text = n.subtitle
             nowBar?.progress = if (n.durationMs > 0) ((n.positionMs * 1000) / n.durationMs).toInt().coerceIn(0, 1000) else 0
             if (n.art != lastArt) { lastArt = n.art; nowArt?.let { Images.load(n.art, it) } }
             setPlaying(n.playing)
+        }
+    }
+
+    /**
+     * The app's own buttons from its media session: Spotify's shuffle, smart shuffle, repeat and like, or whatever
+     * YouTube Music, Amazon Music, Tidal, Deezer… offer. Each with the app's icon and name. A video in Layby has none:
+     * play, pause, back and forward are enough there.
+     */
+    private fun renderExtras(c: android.media.session.MediaController?, st: PlaybackState?) {
+        val row = nowExtras ?: return
+        val acts = st?.customActions.orEmpty().take(6)
+        val key = (c?.packageName ?: "") + acts.joinToString { it.action + it.icon + it.name }
+        if (key == extrasKey) return
+        extrasKey = key
+        row.removeAllViews()
+        if (c == null || acts.isEmpty()) { row.visibility = GONE; return }
+        row.visibility = VISIBLE
+        val pkgCtx = try { a.createPackageContext(c.packageName, 0) } catch (_: Exception) { null }
+        acts.forEach { act ->
+            row.addView(LinearLayout(a).apply {
+                orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                addView(ImageView(a).apply {
+                    try { setImageDrawable(pkgCtx?.getDrawable(act.icon)) } catch (_: Exception) { setImageResource(R.drawable.ms_music) }
+                    imageTintList = ColorStateList.valueOf(p.text)
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    setPadding(dp(11), dp(11), dp(11), dp(11)); background = round(p.card2, 99)
+                }, LayoutParams(dp(48), dp(48)))
+                addView(text(act.name.toString(), 11f, p.muted).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) },
+                    LayoutParams(dp(64), WRAP))
+                contentDescription = act.name
+                isClickable = true; isFocusable = true
+                setOnClickListener { try { c.transportControls.sendCustomAction(act, null) } catch (_: Exception) {}; postDelayed({ extrasKey = ""; refresh() }, 500) }
+            }, LayoutParams(0, WRAP, 1f))
         }
     }
 
