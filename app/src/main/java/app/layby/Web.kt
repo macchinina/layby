@@ -201,9 +201,10 @@ class WatchBridge(private val appContext: Context, private val web: android.webk
     private var lastWatch = 0L
 
     /** The site part of an address ("netflix.com" for "www.netflix.com"), to compare a report with the open page. */
-    private fun site(u: String?): String? = try {
-        android.net.Uri.parse(u ?: return null).host?.lowercase()?.split('.')?.takeLast(2)?.joinToString(".")
-    } catch (_: Exception) { null }
+    private fun site(u: String?): String? {
+        if (u == null) return null
+        return try { android.net.Uri.parse(u).host?.lowercase()?.split('.')?.takeLast(2)?.joinToString(".") } catch (_: Exception) { null }
+    }
     private fun httpOk(u: String) = u.length <= 2048 && (u.startsWith("https://") || u.startsWith("http://"))
 
     /** A page's video or sound with audio started or stopped (Js.MEDIA_FOCUS). */
