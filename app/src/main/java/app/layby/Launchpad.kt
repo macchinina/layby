@@ -143,7 +143,7 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
 
         // Every tile of the car's home
         addView(section(tr("Launchpad")))
-        grid(Tiles.visible(a).map { it.key to it.label }, cols = 3) { key, label -> launchTile(key, label) }
+        grid(Tiles.visible(a).map { it.key to it.label }, cols = 3) { (key, label) -> launchTile(key, label) }
     }
 
     // ---------- driving ----------
