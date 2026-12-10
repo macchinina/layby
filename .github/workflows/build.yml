@@ -68,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: Layby-apk, path: 'Layby*.apk' }
 
-  # Opens the APK on a real Android system (an emulator) and fails if Layby closes. A release is published
+  # Opens the APK on real Android systems (emulators, Android 15 and 11) and fails if Layby closes. A release is published
   # only after this passes: 3.1.2 built fine but closed at start on every phone.
   smoke:
     needs: build
@@ -91,10 +91,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash .github/scripts/smoke.sh
-      - name: Start Layby on Android 8 (the oldest supported)
+      # Android 11: the oldest emulator image that can run Layby's ARM-only part (the VPN library) on a PC.
+      - name: Start Layby on Android 11
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 26
+          api-level: 30
           target: google_apis
           arch: x86_64
           disable-animations: true
