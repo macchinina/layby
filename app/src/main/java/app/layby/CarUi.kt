@@ -144,6 +144,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
+    /** The cockpit (Spaceship mode or the drive view) is what's on the car screen. */
+    val cockpitOnScreen: Boolean get() = ship.visibility == VISIBLE
+    /** The cockpit's trip in km, for the team radio. */
+    val cockpitTripKm: Double get() = ship.tripKm
+
     // ---------- night mode (see Night) ----------
 
     private var night: Boolean? = null

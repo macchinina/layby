@@ -41,6 +41,8 @@ object CarController {
     private var dpi = 0
 
     private var driving = false
+    /** The car is moving (the picture is hidden). */
+    val isDriving: Boolean get() = driving
     private var speedUnknown = true
 
     /** A link shared from the phone ("Share › Layby") while Layby wasn't on the car yet. */
@@ -107,6 +109,7 @@ object CarController {
             )
             display = created
             sessionStart = System.currentTimeMillis()
+            TeamRadio.newSession()
             Hub.acquire(context, "car")
             startDrivingWatch(context)
             Stats.track(context, "car_session_start", mapOf("width" to container.width, "height" to container.height))
@@ -259,6 +262,7 @@ object CarController {
             evaluateDriving()
             if (++n % 60 == 0) appContext?.let { Perf.save(it) } // once a minute: kept for the performance report
             if (n % 60 == 1) appContext?.let { c -> ui?.setNight(Night.isNight(c)) } // night mode, checked every minute
+            if (n % 60 == 30) appContext?.let { c -> radioTick(c) }
             handler.postDelayed(this, 1000)
         }
     }
@@ -268,6 +272,16 @@ object CarController {
         // GPS backup only if location is already allowed: no new permission request for this.
         if (!gpsStarted && CockpitData.hasLocation(c)) { CockpitData.start(c.applicationContext, weather = false); gpsStarted = true }
         handler.removeCallbacks(watch); handler.post(watch)
+    }
+
+    /** Team radio, about once a minute while an F1 cockpit is on the car screen. */
+    private fun radioTick(c: Context) {
+        val u = ui ?: return
+        if (!u.cockpitOnScreen || !TeamRadio.f1Look(c)) return
+        val w = CockpitData.weather
+        val trip = u.cockpitTripKm.let { if (Prefs.miles(c)) it * 0.621371 else it }
+        TeamRadio.tick(c, energyPercent, if (sessionStart > 0) (System.currentTimeMillis() - sessionStart) / 60000 else 0,
+            trip, Night.isNight(c), (w?.precipMm ?: 0.0) > 0.2)
     }
 
     private fun stopDrivingWatch() {

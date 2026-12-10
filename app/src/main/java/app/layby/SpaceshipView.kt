@@ -59,6 +59,7 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
     private var lux = Float.NaN; private var magField = Float.NaN
     private var battery = -1
     private var tripMeters = 0.0
+    val tripKm: Double get() = tripMeters / 1000.0
     private var lastSpeedAt = 0L
     private val departed = System.currentTimeMillis()
     private var bootAt = 0L

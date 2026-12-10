@@ -98,6 +98,28 @@ class MainActivity : AppCompatActivity() {
             list.addView(card, u.lp(4))
         }
 
+        // Team radio: a soundboard while a Formula One cockpit is chosen
+        if (TeamRadio.f1Look(this)) {
+            list.addView(u.section(tr("Team radio")))
+            val rc = u.card()
+            val m = TeamRadio.mode(this)
+            u.addRow(rc, u.row(u.icon(emoji = "🎧"), tr("F1 team radio"),
+                when (m) { TeamRadio.AUTO -> tr("Messages now and then on the car, and these buttons"); TeamRadio.BUTTONS -> tr("Only when you press a button"); else -> tr("Off") },
+                null, u.pill(when (m) { TeamRadio.AUTO -> tr("Auto"); TeamRadio.BUTTONS -> tr("Buttons"); else -> tr("Off") }, PhoneUi.BLUE, filled = m != TeamRadio.OFF) {
+                    TeamRadio.setMode(this, (m + 2) % 3); render() // Auto → Buttons → Off
+                }))
+            if (m != TeamRadio.OFF) TeamRadio.BOARD.chunked(2).forEach { pair ->
+                u.addRow(rc, LinearLayout(this).apply {
+                    setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(4))
+                    pair.forEach { l ->
+                        addView(u.pill("▶ " + l.text, PhoneUi.ACCENT) { TeamRadio.press(this@MainActivity, l)?.let { toast(it) } },
+                            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(u.dp(4), 0, u.dp(4), 0) })
+                    }
+                })
+            }
+            list.addView(rc)
+        }
+
         // Live TV
         list.addView(u.section(tr("Live TV")))
         val tvCard = u.card()
