@@ -164,19 +164,26 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
             text = tr("Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).")
             textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); setPadding(0, dp(4), 0, dp(10))
         })
-        Games.ALL.chunked(2).forEach { pair ->
+        // Compact tiles, three to a row: the game's icon and name (the rules are shown when it starts).
+        val cols = 3
+        Games.ALL.chunked(cols).forEach { group ->
             val row = LinearLayout(context)
-            pair.forEach { g ->
+            group.forEach { g ->
                 row.addView(LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
                     background = GradientDrawable().apply { setColor(g.color); cornerRadius = dp(14).toFloat() }
-                    addView(TextView(context).apply { text = g.title; textSize = 18f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
-                    addView(TextView(context).apply { text = g.blurb; textSize = 12f; setTextColor(0xDDFFFFFF.toInt()) })
+                    addView(TextView(context).apply { text = g.icon; textSize = 24f; gravity = Gravity.CENTER },
+                        LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(8) })
+                    addView(TextView(context).apply {
+                        text = g.title; textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
+                        maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                    })
+                    contentDescription = g.title + ". " + g.blurb
                     setOnClickListener { play(g) }
-                }, LinearLayout.LayoutParams(0, dp(86), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
+                }, LinearLayout.LayoutParams(0, dp(62), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) })
             }
-            if (pair.size == 1) row.addView(android.view.View(context), LinearLayout.LayoutParams(0, dp(86), 1f))
+            repeat(cols - group.size) { row.addView(android.view.View(context), LinearLayout.LayoutParams(0, dp(62), 1f)) }
             list.addView(row)
         }
     }

@@ -853,5 +853,13 @@
  "Drive view": "Sürüş görünümü",
  "Music · you can switch while driving": "Müzik · sürerken de değiştirebilirsin",
  "Video, Live TV and games open when you're parked.": "Video, canlı TV ve oyunlar park halindeyken açılır.",
- "No music apps on this phone.": "Bu telefonda müzik uygulaması yok."
+ "No music apps on this phone.": "Bu telefonda müzik uygulaması yok.",
+ "Playlists and library": "Çalma listeleri ve kitaplık",
+ "Open in %1$s  ›": "%1$s içinde aç  ›",
+ "To control your music here, on the phone open Layby › Help & settings › Music on the car and allow access.": "Müziğini buradan kontrol etmek için telefonda Layby › Yardım ve ayarlar › Arabada müzik bölümünü aç ve erişime izin ver.",
+ "Pick a music app below to start listening.": "Dinlemeye başlamak için aşağıdan bir müzik uygulaması seç.",
+ "Back to the player": "Oynatıcıya dön",
+ "Opening the library…": "Kitaplık açılıyor…",
+ "%1$s doesn't share its library with other apps. Open it to choose a playlist:": "%1$s kitaplığını diğer uygulamalarla paylaşmıyor. Bir çalma listesi seçmek için aç:",
+ "Library": "Kitaplık"
 }

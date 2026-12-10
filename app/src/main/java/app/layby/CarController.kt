@@ -186,6 +186,16 @@ object CarController {
         handler.postDelayed({ leaveApp?.invoke() }, 900)
     }
 
+    /** On the driving screen: start [pkg] and stay, so its player here (progress, buttons, playlists) takes over. */
+    fun playMusicHere(pkg: String) {
+        val u = ui ?: return
+        u.pauseAll()
+        MusicApps.play(u.context.applicationContext, pkg)
+    }
+
+    /** "Open in …": hand over to the music app's own player in Android Auto (it keeps playing). */
+    fun openMusicApp(@Suppress("UNUSED_PARAMETER") pkg: String) { leaveApp?.invoke() }
+
     // ---------- Simple controls (cars without a touchscreen) ----------
 
     /** What the car's play screen shows in Simple controls: "web", "tv", "video" or "other". */

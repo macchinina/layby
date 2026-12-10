@@ -1,0 +1,351 @@
+package app.layby
+
+import android.annotation.SuppressLint
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadata
+import android.media.browse.MediaBrowser
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Bundle
+import android.os.SystemClock
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+
+/**
+ * The player on the driving screen: what plays now (Layby's own sound, or Spotify, YouTube Music, Amazon Music,
+ * Tidal, Deezer…), with its picture, progress, previous / play-pause / next, the app's own extra buttons
+ * (shuffle, repeat, like…), and its library (playlists, albums) when the app shares it.
+ * "Open in …" hands over to the app's own player in Android Auto for everything else.
+ */
+@SuppressLint("ViewConstructor")
+class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
+
+    private val player = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+    private val art = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(0xFF22263A.toInt(), 14); clipToOutline = true }
+    private val source = TextView(ctx)
+    private val title = TextView(ctx)
+    private val artist = TextView(ctx)
+    private val seek = SeekBar(ctx)
+    private val timeL = TextView(ctx)
+    private val timeR = TextView(ctx)
+    private val playBtn = ImageView(ctx)
+    private val extras = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val libraryBtn = TextView(ctx)
+    private val openBtn = TextView(ctx)
+    private val message = TextView(ctx)
+    private val library = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+    private val libraryScroll = ScrollView(ctx).apply { addView(library); visibility = GONE }
+
+    private var controller: MediaController? = null
+    private var own: NowInfo? = null          // Layby's own sound, when that's what plays
+    private var seeking = false
+
+    init {
+        build()
+        addView(player, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(libraryScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(message.apply { textSize = 16f; setTextColor(0xFFB8B8C8.toInt()); gravity = Gravity.CENTER; visibility = GONE; setPadding(dp(24), 0, dp(24), 0) },
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private fun icon(res: Int, sizeDp: Int, onClick: () -> Unit) = ImageView(context).apply {
+        setImageResource(res); scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(0xFF22263A.toInt(), 999)
+        setColorFilter(Color.WHITE)
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { setMargins(dp(6), 0, dp(6), 0) }
+    }
+
+    private fun pill(t: String, onClick: () -> Unit) = TextView(context).apply {
+        text = t; textSize = 14f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+        background = rounded(0xFF2E3242.toInt(), 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+        setOnClickListener { onClick() }
+    }
+
+    private fun build() {
+        player.addView(art, LinearLayout.LayoutParams(dp(150), dp(150)).apply { rightMargin = dp(20) })
+        val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(source.apply { textSize = 12f; setTextColor(0xFF9C9EAD.toInt()); maxLines = 1 })
+        col.addView(title.apply { textSize = 22f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        col.addView(artist.apply { textSize = 15f; setTextColor(0xFFCCCCDD.toInt()); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        // Progress: a bar you can drag (when the app allows it) with the times either side.
+        col.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(timeL.apply { textSize = 12f; setTextColor(0xFF9C9EAD.toInt()) })
+            addView(seek.apply {
+                max = 1000
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(b: SeekBar, p: Int, user: Boolean) {}
+                    override fun onStartTrackingTouch(b: SeekBar) { seeking = true }
+                    override fun onStopTrackingTouch(b: SeekBar) {
+                        seeking = false
+                        val c = controller ?: return
+                        val d = c.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
+                        if (d > 0) c.transportControls.seekTo(d * b.progress / 1000)
+                    }
+                })
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(timeR.apply { textSize = 12f; setTextColor(0xFF9C9EAD.toInt()) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        // Buttons: previous, play/pause, next, then the app's own (shuffle, repeat, like…), library and "Open in".
+        col.addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(icon(R.drawable.ms_prev, 56) { prev() })
+            addView(playBtn.apply {
+                setImageResource(R.drawable.ms_play); scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(14), dp(14), dp(14), dp(14)); background = rounded(0xFF1DB954.toInt(), 999); setColorFilter(Color.BLACK)
+                setOnClickListener { playPause() }
+            }, LinearLayout.LayoutParams(dp(68), dp(68)).apply { setMargins(dp(6), 0, dp(6), 0) })
+            addView(icon(R.drawable.ms_next, 56) { next() })
+            addView(extras, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        col.addView(LinearLayout(context).apply {
+            addView(libraryBtn.apply {
+                text = tr("Playlists and library"); textSize = 14f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+                background = rounded(0xFF2E3242.toInt(), 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { openLibrary() }
+            })
+            addView(openBtn.apply {
+                textSize = 13f; setTextColor(0xFFB8B8C8.toInt()); setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { controller?.packageName?.let { CarController.openMusicApp(it) } }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        player.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    // ---------- following what plays ----------
+
+    private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }
+    private val cb = object : MediaController.Callback() {
+        override fun onMetadataChanged(m: MediaMetadata?) { render() }
+        override fun onPlaybackStateChanged(s: PlaybackState?) { render() }
+        override fun onSessionDestroyed() { refresh() }
+    }
+    private val tick = object : Runnable {
+        override fun run() { refresh(); postDelayed(this, 1000) }
+    }
+    private var running = false
+
+    /** Shown: follow the music. Hidden: stop following. */
+    fun setActive(on: Boolean) {
+        if (on == running) return
+        running = on
+        if (on) { NowPlaying.addSessionsListener(context, sessions); post(tick) }
+        else { removeCallbacks(tick); NowPlaying.removeSessionsListener(context, sessions); attach(null); closeLibrary() }
+    }
+
+    override fun onDetachedFromWindow() { setActive(false); super.onDetachedFromWindow() }
+
+    /** Layby's own sound first (a page, Live TV, a book…); otherwise the music app that plays (or last played). */
+    private fun refresh() {
+        ui.nowInfo { n ->
+            if (!running) return@nowInfo
+            own = n.takeIf { it.playing && it.title.isNotBlank() }
+            attach(if (own != null) null else NowPlaying.controller(context))
+            render()
+        }
+    }
+
+    private fun attach(c: MediaController?) {
+        if (c?.sessionToken == controller?.sessionToken) return
+        try { controller?.unregisterCallback(cb) } catch (_: Exception) {}
+        controller = c
+        try { c?.registerCallback(cb, Net.main) } catch (_: Exception) {}
+    }
+
+    private fun appName(pkg: String) = PhoneApps.info(context, pkg)?.label ?: pkg
+
+    private fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
+
+    private var artKey: Any? = null
+
+    private fun render() {
+        if (libraryScroll.visibility == VISIBLE) return
+        val o = own
+        val c = controller
+        if (o == null && c == null) {
+            player.visibility = GONE; message.visibility = VISIBLE
+            message.text = if (!NowPlaying.hasAccess(context))
+                tr("To control your music here, on the phone open Layby › Help & settings › Music on the car and allow access.")
+            else tr("Pick a music app below to start listening.")
+            return
+        }
+        player.visibility = VISIBLE; message.visibility = GONE
+        if (o != null) {
+            source.text = "Layby"
+            title.text = o.title; artist.text = o.subtitle
+            setProgress(o.positionMs, o.durationMs); seek.isEnabled = false
+            playBtn.setImageResource(if (o.playing) R.drawable.ms_pause else R.drawable.ms_play)
+            extras.removeAllViews(); libraryBtn.visibility = GONE; openBtn.visibility = GONE
+            if (artKey != o.art) { artKey = o.art; art.setImageDrawable(null); o.art?.let { u -> Images.load(u, art) } }
+            return
+        }
+        c!!
+        val m = c.metadata
+        val st = c.playbackState
+        source.text = appName(c.packageName)
+        title.text = m?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: m?.description?.title ?: ""
+        artist.text = m?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m?.description?.subtitle ?: ""
+        val dur = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
+        var pos = st?.position ?: 0
+        if (st?.state == PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0)
+            pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+        setProgress(pos, dur)
+        seek.isEnabled = dur > 0 && (st?.actions ?: 0) and PlaybackState.ACTION_SEEK_TO != 0L
+        playBtn.setImageResource(if (st?.state == PlaybackState.STATE_PLAYING) R.drawable.ms_pause else R.drawable.ms_play)
+        libraryBtn.visibility = VISIBLE
+        openBtn.visibility = VISIBLE; openBtn.text = tr("Open in %1\$s  ›", appName(c.packageName))
+        val bmp: Bitmap? = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m?.description?.iconBitmap
+        val key = bmp ?: m?.description?.iconUri
+        if (key != artKey) {
+            artKey = key
+            if (bmp != null) art.setImageBitmap(bmp)
+            else art.setImageDrawable(null)
+        }
+        renderExtras(c, st)
+    }
+
+    private fun setProgress(pos: Long, dur: Long) {
+        if (!seeking) seek.progress = if (dur > 0) (pos * 1000 / dur).toInt().coerceIn(0, 1000) else 0
+        timeL.text = if (dur > 0) fmt(pos) + "  " else ""
+        timeR.text = if (dur > 0) "  " + fmt(dur) else ""
+    }
+
+    private var extrasKey = ""
+
+    /** The app's own buttons (Spotify: shuffle, repeat, like…), with the app's own icons. At most four. */
+    private fun renderExtras(c: MediaController, st: PlaybackState?) {
+        val acts = st?.customActions.orEmpty().take(4)
+        val key = c.packageName + acts.joinToString { it.action + it.icon }
+        if (key == extrasKey) return
+        extrasKey = key
+        extras.removeAllViews()
+        val pkgCtx = try { context.createPackageContext(c.packageName, 0) } catch (_: Exception) { null }
+        acts.forEach { a ->
+            extras.addView(ImageView(context).apply {
+                try { setImageDrawable(pkgCtx?.getDrawable(a.icon)) } catch (_: Exception) {}
+                contentDescription = a.name
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(0xFF22263A.toInt(), 999)
+                setColorFilter(Color.WHITE)
+                setOnClickListener { try { c.transportControls.sendCustomAction(a, null) } catch (_: Exception) {} }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { setMargins(dp(4), 0, dp(4), 0) })
+        }
+    }
+
+    // ---------- buttons ----------
+
+    private fun playPause() {
+        if (own != null) { ui.mediaPlayPause(null); post { refresh() }; return }
+        val c = controller ?: return
+        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
+    }
+
+    private fun next() { if (own != null) ui.mediaSkip(true) else controller?.transportControls?.skipToNext() }
+    private fun prev() { if (own != null) ui.mediaSkip(false) else controller?.transportControls?.skipToPrevious() }
+
+    // ---------- library (playlists, albums) through the app's own media service ----------
+
+    private var browser: MediaBrowser? = null
+    private val path = ArrayList<Pair<String, String>>()
+
+    private fun openLibrary() {
+        val c = controller ?: return
+        val pkg = c.packageName
+        player.visibility = GONE; libraryScroll.visibility = VISIBLE
+        library.removeAllViews()
+        library.addView(libraryRow("‹  " + tr("Back to the player"), null) { closeLibrary() })
+        library.addView(note(tr("Opening the library…")))
+        try { browser?.disconnect() } catch (_: Exception) {}
+        val svc = context.packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(pkg), 0).firstOrNull()
+        if (svc == null) { showLibraryError(pkg); return }
+        browser = MediaBrowser(context, ComponentName(pkg, svc.serviceInfo.name), object : MediaBrowser.ConnectionCallback() {
+            override fun onConnected() {
+                val b = browser ?: return
+                path.clear(); path += b.root to tr("Library")
+                load()
+            }
+            override fun onConnectionFailed() { showLibraryError(pkg) }
+        }, Bundle())
+        try { browser?.connect() } catch (_: Exception) { showLibraryError(pkg) }
+    }
+
+    private fun showLibraryError(pkg: String) {
+        library.removeAllViews()
+        library.addView(libraryRow("‹  " + tr("Back to the player"), null) { closeLibrary() })
+        library.addView(note(tr("%1\$s doesn't share its library with other apps. Open it to choose a playlist:", appName(pkg))))
+        library.addView(libraryRow(tr("Open in %1\$s  ›", appName(pkg)), null) { CarController.openMusicApp(pkg) })
+    }
+
+    private fun load() {
+        val b = browser ?: return
+        val id = path.lastOrNull()?.first ?: return
+        try {
+            b.subscribe(id, object : MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) {
+                    if (path.lastOrNull()?.first != parentId) return
+                    try { b.unsubscribe(parentId) } catch (_: Exception) {}
+                    library.removeAllViews()
+                    library.addView(libraryRow("‹  " + if (path.size > 1) path[path.size - 2].second else tr("Back to the player"), null) {
+                        if (path.size > 1) { path.removeAt(path.size - 1); load() } else closeLibrary()
+                    })
+                    library.addView(note(path.last().second))
+                    if (children.isEmpty()) library.addView(note(tr("Nothing here.")))
+                    children.take(60).forEach { item ->
+                        val d = item.description
+                        library.addView(libraryRow(d.title?.toString().orEmpty(), d.iconBitmap) {
+                            when {
+                                item.isBrowsable && !item.isPlayable -> { path += (item.mediaId ?: return@libraryRow) to d.title.toString(); load() }
+                                item.mediaId != null -> {
+                                    val c = controller ?: MediaController(context, b.sessionToken)
+                                    c.transportControls.playFromMediaId(item.mediaId, Bundle())
+                                    closeLibrary()
+                                }
+                            }
+                        })
+                    }
+                }
+                override fun onError(parentId: String) { showLibraryError(controller?.packageName ?: "") }
+            })
+        } catch (_: Exception) { showLibraryError(controller?.packageName ?: "") }
+    }
+
+    private fun closeLibrary() {
+        try { browser?.disconnect() } catch (_: Exception) {}
+        browser = null
+        libraryScroll.visibility = GONE
+        if (running) render()
+    }
+
+    private fun note(t: String) = TextView(context).apply { text = t; textSize = 14f; setTextColor(0xFF9C9EAD.toInt()); setPadding(dp(8), dp(10), dp(8), dp(6)) }
+
+    /** A big row (easy to hit while driving): a small picture and a name. */
+    private fun libraryRow(t: String, icon: Bitmap?, onClick: () -> Unit): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = rounded(0xFF1E2230.toInt(), 12)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        if (icon != null) addView(ImageView(context).apply { setImageBitmap(icon); scaleType = ImageView.ScaleType.CENTER_CROP },
+            LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
+        addView(TextView(context).apply { text = t; textSize = 17f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        minimumHeight = dp(60)
+        isClickable = true
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) }
+    }
+}

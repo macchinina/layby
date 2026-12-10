@@ -43,6 +43,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val nowPlaying = TextView(ctx)
     /** The music apps row on the driving screen (filled in when driving starts). */
     private val musicRow = LinearLayout(ctx).apply { gravity = Gravity.CENTER }
+    /** The music player on the driving screen (created before the screen that holds it). */
+    private val driveMusic = DriveMusicView(ctx, this)
     private val cover = buildDrivingCover()
     private val banner = TextView(ctx)
     /**
@@ -496,7 +498,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         // The drive view is free while moving; once parked, the full cockpit needs Premium (or an earlier Layby).
         if (!driving && ship.visibility == VISIBLE && !Premium.shipIncluded(context)) showShip()
         if (driving) hideGames() // games are for when you're parked
-        cover.visibility = if (driving && ship.visibility != VISIBLE) VISIBLE else GONE
+        setCover(driving && ship.visibility != VISIBLE)
     }
 
     private var bannerShown = false
@@ -512,90 +514,62 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /**
      * The screen while the car is moving (and where Home leads while moving).
-     * Top: the clock, what's playing here with Play/Pause, and the drive view (cockpit).
-     * Bottom: your music apps, which can be chosen while driving (sound only). Video, Live TV and games
-     * stay for when you're parked.
+     * Top: the clock and the drive view (cockpit). Middle: a music player for what plays (Layby's own sound, or
+     * Spotify, YouTube Music, Amazon Music, Tidal, Deezer…): picture, progress, buttons, playlists.
+     * Bottom: your music apps, to switch while driving (sound only). Video, Live TV and games wait until parked.
      */
     private fun buildDrivingCover(): View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(Color.BLACK)
         isClickable = true // swallow taps so the page underneath can't be used
         visibility = GONE
+        setPadding(dp(20), dp(10), dp(20), dp(10))
 
-        // --- top: what plays here ---
         addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
             addView(TextClock(context).apply {
                 format24Hour = "HH:mm"; format12Hour = "HH:mm"
-                textSize = 44f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            })
-            addView(nowPlaying.apply {
-                textSize = 18f; setTextColor(0xFFDDDDDD.toInt()); gravity = Gravity.CENTER
-                maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(24), dp(2), dp(24), dp(2))
+                textSize = 26f; setTextColor(Color.WHITE)
             })
             addView(TextView(context).apply {
                 text = tr("Picture hidden while driving — sound keeps playing")
-                textSize = 12f; setTextColor(0xFF888888.toInt()); gravity = Gravity.CENTER
+                textSize = 12f; setTextColor(0xFF888888.toInt()); setPadding(dp(16), 0, dp(8), 0)
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(Button(context).apply {
+                text = tr("Drive view"); textSize = 15f; isAllCaps = false
+                setTextColor(Color.WHITE)
+                background = rounded(0xFF26304A.toInt(), dp(14).toFloat())
+                setPadding(dp(20), dp(6), dp(20), dp(6))
+                setOnClickListener { showShip(); setDriving(isDriving) }
             })
-            addView(LinearLayout(context).apply {
-                gravity = Gravity.CENTER
-                addView(Button(context).apply {
-                    text = tr("▶❚❚  Play / Pause"); textSize = 18f; isAllCaps = false
-                    setTextColor(Color.WHITE)
-                    background = rounded(0xFF2A2A3A.toInt(), dp(14).toFloat())
-                    setPadding(dp(26), dp(12), dp(26), dp(12))
-                    setOnClickListener { mediaPlayPause(null) }
-                })
-                addView(Button(context).apply {
-                    text = tr("Drive view"); textSize = 18f; isAllCaps = false
-                    setTextColor(Color.WHITE)
-                    background = rounded(0xFF26304A.toInt(), dp(14).toFloat())
-                    setPadding(dp(26), dp(12), dp(26), dp(12))
-                    setOnClickListener { showShip(); setDriving(isDriving) }
-                }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(12) })
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
-        }, LinearLayout.LayoutParams(MATCH, 0, 1.1f))
-
-        // --- bottom: music apps (sound only, allowed while driving) ---
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            addView(TextView(context).apply {
-                text = tr("Music · you can switch while driving")
-                textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); gravity = Gravity.CENTER
-            })
-            addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(musicRow) },
-                LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
-            addView(TextView(context).apply {
-                text = tr("Video, Live TV and games open when you're parked.")
-                textSize = 12f; setTextColor(0xFF777777.toInt()); gravity = Gravity.CENTER
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
-        }, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
+        })
+        addView(driveMusic, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { topMargin = dp(8); bottomMargin = dp(8) })
+        addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(musicRow) }, LinearLayout.LayoutParams(MATCH, WRAP))
     }
 
-    /** One big button per installed music app: its own icon and name. */
+    /** Shows or hides the driving screen, and lets its player follow the music only while it's up. */
+    private fun setCover(on: Boolean) {
+        cover.visibility = if (on) VISIBLE else GONE
+        driveMusic.setActive(on)
+    }
+
+    /** A compact button per installed music app (its own icon and name): tap to play it here. */
     private fun fillMusicRow() {
         musicRow.removeAllViews()
-        val apps = MusicApps.installed(context)
-        if (apps.isEmpty()) {
-            musicRow.addView(TextView(context).apply { text = tr("No music apps on this phone."); textSize = 14f; setTextColor(0xFFAAAAAA.toInt()) })
-            return
-        }
-        apps.forEach { a ->
+        MusicApps.installed(context).forEach { a ->
             musicRow.addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                background = rounded(0xFF1E2230.toInt(), dp(16).toFloat())
-                setPadding(dp(12), dp(12), dp(12), dp(10))
-                addView(ImageView(context).apply { setImageDrawable(a.icon) }, LinearLayout.LayoutParams(dp(56), dp(56)))
+                gravity = Gravity.CENTER_VERTICAL
+                background = rounded(0xFF1E2230.toInt(), dp(14).toFloat())
+                setPadding(dp(10), dp(8), dp(16), dp(8))
+                addView(ImageView(context).apply { setImageDrawable(a.icon) }, LinearLayout.LayoutParams(dp(36), dp(36)))
                 addView(TextView(context).apply {
-                    text = a.label; textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    text = a.label; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(10), 0, 0, 0)
                     maxLines = 1; ellipsize = TextUtils.TruncateAt.END
-                }, LinearLayout.LayoutParams(dp(96), WRAP).apply { topMargin = dp(6) })
+                })
                 isClickable = true
-                setOnClickListener { CarController.switchToMusic(a.pkg) }
-            }, LinearLayout.LayoutParams(dp(120), WRAP).apply { setMargins(dp(6), 0, dp(6), 0) })
+                setOnClickListener { CarController.playMusicHere(a.pkg) }
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(10) })
         }
     }
 
@@ -997,7 +971,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (ship.visibility != VISIBLE) return
         ship.setActive(false)
         ship.visibility = GONE
-        if (isDriving) cover.visibility = VISIBLE // leaving the drive view while moving: back to the cover
+        if (isDriving) setCover(true) // leaving the drive view while moving: back to the driving screen
     }
 
     fun showVideos() {

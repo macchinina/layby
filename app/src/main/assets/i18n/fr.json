@@ -853,5 +853,13 @@
  "Drive view": "Vue conduite",
  "Music · you can switch while driving": "Musique · tu peux en changer en roulant",
  "Video, Live TV and games open when you're parked.": "Vidéos, TV en direct et jeux s'ouvrent quand tu es garé.",
- "No music apps on this phone.": "Aucune appli de musique sur ce téléphone."
+ "No music apps on this phone.": "Aucune appli de musique sur ce téléphone.",
+ "Playlists and library": "Playlists et bibliothèque",
+ "Open in %1$s  ›": "Ouvrir dans %1$s  ›",
+ "To control your music here, on the phone open Layby › Help & settings › Music on the car and allow access.": "Pour contrôler ta musique ici, sur le téléphone ouvre Layby › Aide et réglages › Musique dans la voiture et autorise l'accès.",
+ "Pick a music app below to start listening.": "Choisis une appli de musique ci-dessous pour commencer à écouter.",
+ "Back to the player": "Retour au lecteur",
+ "Opening the library…": "Ouverture de la bibliothèque…",
+ "%1$s doesn't share its library with other apps. Open it to choose a playlist:": "%1$s ne partage pas sa bibliothèque avec d'autres applis. Ouvre-la pour choisir une playlist :",
+ "Library": "Bibliothèque"
 }
