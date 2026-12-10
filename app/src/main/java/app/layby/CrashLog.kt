@@ -50,14 +50,16 @@ object CrashLog {
     }
 
     // A quoted Java method signature ('void android.view.View.setVisibility(int)') is kept: it names code, not people.
-    private val SIGNATURE = Regex("""^[\w$.<>\[\]]+(?: [\w$.<>\[\]]+)?\([\w$.<>\[\], ]*\)$""")
-    private val QUOTED = Regex("""("[^"]*"|'[^']*')""")
-    private val SCRUBS = listOf(
-        Regex("""\{.*}""") to "<data>",                                       // JSON and other {…} blobs
-        Regex("""\[[^\]]{12,}]""") to "<data>",
-        Regex("""(?U)[a-zA-Z][a-zA-Z0-9+.-]*://.*""") to "<url>",               // a web address, to the end (it may hold spaces)
-        Regex("""(?U)[\w.+-]+@[\w-]+(?:\.[\w-]+)+""") to "<email>",
-        Regex("""(?U)(?:/[^/:\n\u0001]+){2,}/?""") to "<path>",               // file paths, names with spaces and accents too
+    // Built on first use, never at app start, and never able to crash Layby: Android's regex engine differs from
+    // the desktop one (3.1.2 and 3.2.0-beta10/11 closed at start because of a flag Android doesn't support).
+    private val SIGNATURE by lazy { Regex("""^[\w$.<>\[\]]+(?: [\w$.<>\[\]]+)?\([\w$.<>\[\], ]*\)$""") }
+    private val QUOTED by lazy { Regex("""("[^"]*"|'[^']*')""") }
+    private val SCRUBS by lazy { listOf(
+        Regex("""\{.*\}""") to "<data>",                                       // JSON and other {…} blobs
+        Regex("""\[[^\]]{12,}\]""") to "<data>",
+        Regex("""[a-zA-Z][a-zA-Z0-9+.-]*://.*""") to "<url>",               // a web address, to the end (it may hold spaces)
+        Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""") to "<email>",
+        Regex("""(?:/[^/:\n\u0001]+){2,}/?""") to "<path>",               // file paths, names with spaces and accents too
         Regex("""\b\d{1,3}(?:\.\d{1,3}){3}\b""") to "<ip>",
         Regex("""\b[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{0,4}){3,}\b""") to "<ip>",
         Regex("""-?\d{1,3}\.\d{3,}""") to "<n>",                                // coordinates
@@ -66,13 +68,15 @@ object CrashLog {
         Regex("""(?<![\w.$-])[\w.-]+:\d{2,5}\b\S*""") to "<host>",           // a LAN server and its port
         Regex("""\+?\d[\d \-]{6,}\d""") to "<n>",                              // phone numbers
         Regex("""\d{5,}""") to "<n>",
-    )
+    ) }
 
     /**
      * Web addresses, host names, IP addresses, e-mail addresses, file paths, quoted text, data blobs, coordinates and
      * long numbers are replaced, so no personal data goes out (see PRIVACY.md).
      */
-    internal fun scrub(t: String): String {
+    internal fun scrub(t: String): String = try { scrubOrThrow(t) } catch (e: Throwable) { "<removed>" }
+
+    private fun scrubOrThrow(t: String): String {
         val kept = mutableListOf<String>()
         var s = QUOTED.replace(t) { m ->
             val inner = m.value.substring(1, m.value.length - 1)
@@ -84,13 +88,13 @@ object CrashLog {
     }
 
     /** A stack line that is only a code location ("at pkg.Class.method(File.kt:12)"); anything else isn't sent. */
-    private val FRAME = Regex("""^at [\w.$<>-]+\((?:[\w.$-]+(?::\d+)?|Native Method|Unknown Source(?::\d+)?)\)$""")
+    private val FRAME by lazy { Regex("""^at [\w.$<>-]+\((?:[\w.$-]+(?::\d+)?|Native Method|Unknown Source(?::\d+)?)\)$""") }
 
     /** What the crash event carries (see PRIVACY.md). */
     internal fun crashProps(text: String): Map<String, Any?> {
         val lines = text.lines().drop(2)
         val head = lines.firstOrNull().orEmpty()
-        val frames = lines.map { it.trim() }.filter { FRAME.matches(it) }.map { it.removePrefix("at ").take(140) }
+        val frames = lines.map { it.trim() }.filter { try { FRAME.matches(it) } catch (e: Throwable) { false } }.map { it.removePrefix("at ").take(140) }
         val cause = lines.lastOrNull { it.startsWith("Caused by:") }?.removePrefix("Caused by: ")
         return mapOf(
             "error" to head.substringBefore(':').take(120),
