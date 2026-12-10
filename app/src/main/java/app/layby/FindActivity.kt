@@ -125,8 +125,11 @@ class FindActivity : AppCompatActivity() {
         Net.io.execute {
             val link = try { WhereToWatch.linkFor(app, t, site) } catch (_: Exception) { site.url }
             runOnUiThread {
-                if (CarController.openFromPhone(link, site.desktop)) {
+                val why = CarController.openFromPhone(link, site.desktop)
+                if (why == null) {
                     Toast.makeText(this, tr("Opened on the car screen"), Toast.LENGTH_SHORT).show()
+                } else if (CarController.ui != null) {
+                    Toast.makeText(this, why, Toast.LENGTH_SHORT).show() // the car is moving: nothing opens
                 } else {
                     startActivity(Intent(this, PhoneWebActivity::class.java).putExtra("url", link).putExtra("name", site.name).putExtra("desktop", site.desktop))
                 }

@@ -93,6 +93,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         return NowInfo(p.isPlaying, b.title, b.author, b.cover.ifBlank { null }, null, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { it > 0 } ?: 0)
     }
     fun playPause() { if (isPlaying) player.pause() else if (book != null) player.play() }
+    fun setPlaying(on: Boolean) { if (on != isPlaying) playPause() }
 
     /** Car media buttons: next or previous chapter of the book that's open. */
     fun skip(forward: Boolean) {

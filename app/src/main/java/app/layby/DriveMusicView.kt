@@ -171,7 +171,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
         try { c?.registerCallback(cb, Net.main) } catch (_: Exception) {}
     }
 
-    private fun appName(pkg: String) = PhoneApps.info(context, pkg)?.label ?: pkg
+    private fun appName(pkg: String) = PhoneApps.label(context, pkg)
 
     private fun fmt(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
 
@@ -194,7 +194,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
             title.text = o.title; artist.text = o.subtitle
             setProgress(o.positionMs, o.durationMs); seek.isEnabled = false
             playBtn.setImageResource(if (o.playing) R.drawable.ms_pause else R.drawable.ms_play)
-            extras.removeAllViews(); libraryBtn.visibility = GONE; openBtn.visibility = GONE
+            extras.removeAllViews(); extrasKey = ""; libraryBtn.visibility = GONE; openBtn.visibility = GONE
             if (artKey != o.art) { artKey = o.art; art.setImageDrawable(null); o.art?.let { u -> Images.load(u, art) } }
             return
         }
@@ -213,12 +213,12 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
         playBtn.setImageResource(if (st?.state == PlaybackState.STATE_PLAYING) R.drawable.ms_pause else R.drawable.ms_play)
         libraryBtn.visibility = VISIBLE
         openBtn.visibility = VISIBLE; openBtn.text = tr("Open in %1\$s  ›", appName(c.packageName))
-        val bmp: Bitmap? = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m?.description?.iconBitmap
-        val key = bmp ?: m?.description?.iconUri
+        // The picture only when the song changes (fetching it every second is slow on the car's screen).
+        val key = "ext:" + c.packageName + title.text + artist.text + dur
         if (key != artKey) {
             artKey = key
-            if (bmp != null) art.setImageBitmap(bmp)
-            else art.setImageDrawable(null)
+            val bmp: Bitmap? = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m?.description?.iconBitmap
+            if (bmp != null) art.setImageBitmap(bmp) else art.setImageDrawable(null)
         }
         renderExtras(c, st)
     }
@@ -234,7 +234,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
     /** The app's own buttons (Spotify: shuffle, repeat, like…), with the app's own icons. At most four. */
     private fun renderExtras(c: MediaController, st: PlaybackState?) {
         val acts = st?.customActions.orEmpty().take(4)
-        val key = c.packageName + acts.joinToString { it.action + it.icon }
+        val key = c.packageName + c.sessionToken.hashCode() + acts.joinToString { it.action + it.icon }
         if (key == extrasKey) return
         extrasKey = key
         extras.removeAllViews()

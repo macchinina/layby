@@ -43,6 +43,14 @@ object PhoneApps {
         App(pkg, pm.getApplicationLabel(ai).toString(), pm.getApplicationIcon(ai))
     } catch (e: PackageManager.NameNotFoundException) { null }
 
+    private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Just the app's name (cached): for players that update every second. */
+    fun label(c: Context, pkg: String): String = labels[pkg] ?: try {
+        val pm = c.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().also { labels[pkg] = it }
+    } catch (e: PackageManager.NameNotFoundException) { pkg }
+
     fun launch(c: Context, pkg: String): Boolean = try {
         val i = c.packageManager.getLaunchIntentForPackage(pkg) ?: return false
         c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true

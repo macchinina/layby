@@ -2,10 +2,11 @@
 const L = {
   x: 0, y: 0, a: false, b: false,        // stick or tilt (-1..1), buttons
   _a: false, _b: false, _dir: '', _dirAt: 0,
-  input(x, y, a, b) { this.x = x; this.y = y; this.a = a; this.b = b; },
-  // true once per press
-  tapA() { const t = this.a && !this._a; this._a = this.a; return t; },
-  tapB() { const t = this.b && !this._b; this._b = this.b; return t; },
+  _pa: false, _pb: false,                // a press seen since the last tapA()/tapB(), even if already released
+  input(x, y, a, b) { if (a && !this.a) this._pa = true; if (b && !this.b) this._pb = true; this.x = x; this.y = y; this.a = a; this.b = b; },
+  // true once per press (a tap quicker than one frame still counts)
+  tapA() { const t = this._pa || (this.a && !this._a); this._pa = false; this._a = this.a; return t; },
+  tapB() { const t = this._pb || (this.b && !this._b); this._pb = false; this._b = this.b; return t; },
   // D-pad style direction from the stick: 'l','r','u','d' once per push, repeating while held
   dir(repeatMs = 160) {
     let d = '';

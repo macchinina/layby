@@ -917,5 +917,7 @@
  "Parked": "Park halinde",
  "Your phone is your remote": "Telefonunuz kumandanızdır",
  "Open Layby on the phone: tap a tile there and it opens here.": "Layby'yi telefonda açın: oradaki bir kutucuğa dokunun, burada açılsın.",
- "Pick music or a video below": "Aşağıdan müzik veya video seçin"
+ "Pick music or a video below": "Aşağıdan müzik veya video seçin",
+ "Speed not available": "Hız bilgisi yok",
+ "It opens on the car once you're parked": "Park ettiğinizde araçta açılır"
 }

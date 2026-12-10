@@ -74,11 +74,21 @@ class MainActivity : AppCompatActivity() {
 
     private var userPicked = false
 
+    /** On the Settings tab the launchpad doesn't tick: this checks once a second whether the car started moving. */
+    private val drivingWatch = object : Runnable {
+        override fun run() {
+            if (!onPad && CarController.ui != null && CarController.isDriving) { showTab(true); pad?.refresh() }
+            else window.decorView.postDelayed(this, 1000)
+        }
+    }
+
     private fun showTab(launchpad: Boolean) {
         onPad = launchpad
         padScroll?.visibility = if (launchpad) android.view.View.VISIBLE else android.view.View.GONE
         settingsScroll?.visibility = if (launchpad) android.view.View.GONE else android.view.View.VISIBLE
         if (launchpad) pad?.start() else pad?.stop()
+        window.decorView.removeCallbacks(drivingWatch)
+        if (!launchpad && carUi == null) window.decorView.postDelayed(drivingWatch, 1000)
         styleNav()
     }
 
@@ -105,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
         if (carUi == null) render()
         if (carUi == null && onPad) pad?.start()
+        if (carUi == null && !onPad) { window.decorView.removeCallbacks(drivingWatch); window.decorView.post(drivingWatch) }
         if (carUi == null) { showStatsNoticeOnce(); Stats.daily(this); Stats.flush(this) }
         if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
         if (carUi == null && !Sites.isFirstRun(this)) Premium.maybeRemind(this)
@@ -130,6 +141,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         pad?.stop()
+        window.decorView.removeCallbacks(drivingWatch)
         super.onPause()
     }
 
@@ -209,8 +221,7 @@ class MainActivity : AppCompatActivity() {
             u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.shownHost(s.url), null,
                 u.pill(tr("Sign in"), PhoneUi.BLUE) { openOnPhone(s) },
                 u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) {
-                    val ok = CarController.openFromPhone(s.url, s.desktop)
-                    toast(if (ok) tr("Opened on the car screen") else tr("Open Layby on the car screen first"))
+                    toast(CarController.openFromPhone(s.url, s.desktop) ?: tr("Opened on the car screen"))
                 }))
         }
         u.addRow(svc, u.row(u.icon(res = app.layby.R.drawable.ms_edit), tr("Edit streaming services"), tr("Add, remove or reorder"),

@@ -55,6 +55,20 @@ object NowPlaying {
         playing.firstOrNull { it.packageName == SPOTIFY } ?: playing.firstOrNull() ?: all.firstOrNull { it.packageName == SPOTIFY }
     } catch (e: SecurityException) { null }
 
+    /**
+     * For the players and the steering wheel: whatever is playing (Spotify, then the other music apps, then any app:
+     * a podcast, an audiobook, the radio); if nothing plays, the app that played last. A paused Spotify never wins
+     * over another app that is playing.
+     */
+    fun soundController(c: Context): MediaController? = try {
+        val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName && it.metadata != null }
+        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        playing.firstOrNull { it.packageName == SPOTIFY }
+            ?: playing.firstOrNull { it.packageName in MUSIC_APPS }
+            ?: playing.firstOrNull()
+            ?: all.firstOrNull() // most recently active first
+    } catch (e: SecurityException) { null }
+
     fun addSessionsListener(c: Context, l: MediaSessionManager.OnActiveSessionsChangedListener) = try {
         manager(c).addOnActiveSessionsChangedListener(l, component(c), Net.main); true
     } catch (e: SecurityException) { false }

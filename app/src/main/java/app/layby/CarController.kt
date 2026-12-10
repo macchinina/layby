@@ -44,6 +44,12 @@ object CarController {
     /** The car is moving (the picture is hidden). */
     val isDriving: Boolean get() = driving
     private var speedUnknown = true
+    /** True when neither the car nor the phone's GPS gives a speed now (video stays allowed, with a note). */
+    val isSpeedUnknown: Boolean get() = speedUnknown
+    /** A dropped connection while moving: the next session starts as "driving" if it comes back soon. */
+    private var carryDriving = false
+    private var releasedAt = 0L
+    private var watchStartedAt = 0L
 
     /** A link shared from the phone ("Share › Layby") while Layby wasn't on the car yet. */
     var pendingLink: Pair<String, Boolean>? = null
@@ -139,6 +145,7 @@ object CarController {
     fun release() {
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
         pendingUi = null; simpleKind = "web"
+        carryDriving = driving; releasedAt = SystemClock.elapsedRealtime()
         driving = false; speedUnknown = true // a car that doesn't share its speed must not start behind the "driving" cover
         stopDrivingWatch()
         // Ending the session must not depend on the car screen's view still being there.
@@ -213,12 +220,16 @@ object CarController {
         if (u != null) { pendingUi = null; block(u) } else pendingUi = block
     }
 
-    /** From the phone's "On car" button. */
-    fun openFromPhone(url: String, desktop: Boolean): Boolean {
+    /**
+     * A page sent from the phone (the "On car" button, Find, Share › Layby). Null when it opened, else the reason
+     * to show on the phone. While moving nothing opens: pages wait until parked.
+     */
+    fun openFromPhone(url: String, desktop: Boolean): String? {
+        val u = ui ?: return tr("Open Layby on the car screen first")
+        if (driving) return tr("When parked")
         onPhoneOpen?.invoke()
-        val u = ui ?: return false
         u.open(url, desktop)
-        return true
+        return null
     }
 
     // ---------- speed ----------
@@ -269,6 +280,11 @@ object CarController {
 
     private fun startDrivingWatch(c: Context) {
         appContext = c.applicationContext
+        watchStartedAt = SystemClock.elapsedRealtime()
+        // Back within a minute of a drop while moving (a wireless Android Auto hiccup): still driving until a
+        // fresh reading says stopped.
+        if (carryDriving && watchStartedAt - releasedAt < 60_000) driving = true
+        carryDriving = false
         // GPS backup only if location is already allowed: no new permission request for this.
         if (!gpsStarted && CockpitData.hasLocation(c)) { CockpitData.start(c.applicationContext, weather = false); gpsStarted = true }
         handler.removeCallbacks(watch); handler.post(watch)
@@ -299,7 +315,10 @@ object CarController {
         }
         val wasDriving = driving; val wasUnknown = speedUnknown
         if (moving) driving = true else if (stopped) driving = false               // otherwise: keep the last state
-        speedUnknown = !carSharesSpeed && gps == null && !gpsStarted
+        // Unknown whenever there is no fresh speed at all: a car that never shares it and no GPS reading (location
+        // off, only approximate location, no fix). The GPS gets a few seconds to warm up first.
+        val warming = gpsStarted && SystemClock.elapsedRealtime() - watchStartedAt < 15_000
+        speedUnknown = !carSharesSpeed && gps == null && !warming
         if (driving != wasDriving || speedUnknown != wasUnknown) applyDriving()    // the car screen only on a change
     }
 

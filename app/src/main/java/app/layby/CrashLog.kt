@@ -34,23 +34,63 @@ object CrashLog {
         } catch (x: Exception) { }
     }
 
-    /** The last crash we know about (shown or not), for "Report a problem". */
+    /** The last crash we know about (shown or not), for "Report a problem": its header and error line, scrubbed. */
     fun last(c: Context): String? = listOf("last_crash.txt", "last_crash_seen.txt").map { File(c.filesDir, it) }
-        .firstOrNull { it.exists() }?.let { try { it.readText().lines().getOrNull(2)?.let { l -> it.readText().lines().first() + " · " + l } } catch (e: Exception) { null } }
+        .firstOrNull { it.exists() }?.let {
+            try {
+                val lines = it.readText().lines()
+                lines.getOrNull(2)?.let { l -> lines.first() + " · " + scrubLine(l) }
+            } catch (e: Exception) { null }
+        }
 
-    /** Web addresses, e-mail addresses, long numbers and file paths are replaced, so no personal data goes out. */
-    private fun scrub(t: String): String = t
-        .replace(Regex("""[a-zA-Z][a-zA-Z0-9+.-]*://\S+"""), "<url>")
-        .replace(Regex("""[\w.+-]+@[\w-]+\.[\w.]+"""), "<email>")
-        .replace(Regex("""(/[\w.-]+){2,}"""), "<path>")
-        .replace(Regex("""\d{5,}"""), "<n>")
-        .take(200)
+    /** An "Error: message" line with the message scrubbed. */
+    internal fun scrubLine(l: String): String {
+        val msg = l.substringAfter(':', "").trim()
+        return l.substringBefore(':').take(120) + if (msg.isEmpty()) "" else ": " + scrub(msg)
+    }
+
+    // A quoted Java method signature ('void android.view.View.setVisibility(int)') is kept: it names code, not people.
+    private val SIGNATURE = Regex("""^[\w$.<>\[\]]+(?: [\w$.<>\[\]]+)?\([\w$.<>\[\], ]*\)$""")
+    private val QUOTED = Regex("""("[^"]*"|'[^']*')""")
+    private val SCRUBS = listOf(
+        Regex("""\{.*}""") to "<data>",                                       // JSON and other {…} blobs
+        Regex("""\[[^\]]{12,}]""") to "<data>",
+        Regex("""(?U)[a-zA-Z][a-zA-Z0-9+.-]*://.*""") to "<url>",               // a web address, to the end (it may hold spaces)
+        Regex("""(?U)[\w.+-]+@[\w-]+(?:\.[\w-]+)+""") to "<email>",
+        Regex("""(?U)(?:/[^/:\n\u0001]+){2,}/?""") to "<path>",               // file paths, names with spaces and accents too
+        Regex("""\b\d{1,3}(?:\.\d{1,3}){3}\b""") to "<ip>",
+        Regex("""\b[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{0,4}){3,}\b""") to "<ip>",
+        Regex("""-?\d{1,3}\.\d{3,}""") to "<n>",                                // coordinates
+        // Host names and addresses without "http://" (code names such as java.lang.X or app.layby.Y are kept).
+        Regex("""(?<![\w.$-])(?!(?:java|javax|android|androidx|kotlin|kotlinx|dalvik|libcore|org\.json|app\.layby|com\.android|com\.google\.android)\.)(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w$])(?:[/?#]\S*|:\d+\S*)?""") to "<host>",
+        Regex("""(?<![\w.$-])[\w.-]+:\d{2,5}\b\S*""") to "<host>",           // a LAN server and its port
+        Regex("""\+?\d[\d \-]{6,}\d""") to "<n>",                              // phone numbers
+        Regex("""\d{5,}""") to "<n>",
+    )
+
+    /**
+     * Web addresses, host names, IP addresses, e-mail addresses, file paths, quoted text, data blobs, coordinates and
+     * long numbers are replaced, so no personal data goes out (see PRIVACY.md).
+     */
+    internal fun scrub(t: String): String {
+        val kept = mutableListOf<String>()
+        var s = QUOTED.replace(t) { m ->
+            val inner = m.value.substring(1, m.value.length - 1)
+            if (SIGNATURE.matches(inner)) { kept += m.value; "\u0001${kept.size - 1}\u0001" } else "<text>"
+        }
+        SCRUBS.forEach { (re, to) -> s = re.replace(s, to) }
+        kept.forEachIndexed { i, k -> s = s.replace("\u0001$i\u0001", k) }
+        return s.take(200)
+    }
+
+    /** A stack line that is only a code location ("at pkg.Class.method(File.kt:12)"); anything else isn't sent. */
+    private val FRAME = Regex("""^at [\w.$<>-]+\((?:[\w.$-]+(?::\d+)?|Native Method|Unknown Source(?::\d+)?)\)$""")
 
     /** What the crash event carries (see PRIVACY.md). */
     internal fun crashProps(text: String): Map<String, Any?> {
         val lines = text.lines().drop(2)
         val head = lines.firstOrNull().orEmpty()
-        val frames = lines.map { it.trim() }.filter { it.startsWith("at ") }.map { it.removePrefix("at ").take(140) }
+        val frames = lines.map { it.trim() }.filter { FRAME.matches(it) }.map { it.removePrefix("at ").take(140) }
         val cause = lines.lastOrNull { it.startsWith("Caused by:") }?.removePrefix("Caused by: ")
         return mapOf(
             "error" to head.substringBefore(':').take(120),

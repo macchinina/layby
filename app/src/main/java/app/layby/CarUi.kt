@@ -203,6 +203,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     // ---------- navigation ----------
 
     fun open(url: String, desktopMode: Boolean) {
+        lastOwn = null // something new takes over the players
         Stats.track(context, "service_open", mapOf("service" to Stats.serviceName(url)))
         exitFullscreen()
         hideSaver()
@@ -225,6 +226,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Live TV section. Pauses any web video so the two don't play at once. */
     fun showTv() {
+        lastOwn = null // something new takes over the players
         if (isDriving) { showHome(); return } // Live TV is for when you're parked: the driving screen instead
         Stats.track(context, "feature_open", mapOf("feature" to "live_tv"))
         exitFullscreen()
@@ -566,12 +568,18 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (!driving && ship.visibility == VISIBLE && !Premium.shipIncluded(context)) showShip()
         if (driving) hideGames() // games are for when you're parked
         setCover(driving && ship.visibility != VISIBLE)
+        // A link sent from the phone while moving opens once parked.
+        if (!driving) CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
     }
 
     private var bannerShown = false
 
     /** Shows the "speed not available" note once for 8 seconds, instead of covering the page. */
+    /** Neither the car nor the phone gives a speed now: the home says so instead of "Parked". */
+    private var speedUnknown = false
+
     fun setSpeedUnknown(unknown: Boolean) {
+        if (unknown != speedUnknown) { speedUnknown = unknown; if (home.visibility == VISIBLE) rebuildHome() }
         if (!unknown) { banner.visibility = GONE; return }
         if (bannerShown) return
         bannerShown = true
@@ -648,11 +656,14 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Play/pause what's on screen. [wantPlaying] null = toggle. */
     fun mediaPlayPause(wantPlaying: Boolean?) {
         when {
-            lyrics.visibility == VISIBLE -> lyrics.playPause()
+            lyrics.visibility == VISIBLE -> if (wantPlaying == null) lyrics.playPause() else lyrics.setPlaying(wantPlaying)
+            lastOwn == "videos" && !videos.isPlaying && !media.isPlaying && videos.nowInfo != null -> if (wantPlaying == null) videos.playPause() else videos.setPlaying(wantPlaying)
+            lastOwn == "media" && !videos.isPlaying && !media.isPlaying && media.nowInfo != null -> if (wantPlaying == null) media.playPause() else media.setPlaying(wantPlaying)
+            lastOwn == "books" && !videos.isPlaying && !media.isPlaying && books.nowInfo != null -> if (wantPlaying == null) books.playPause() else books.setPlaying(wantPlaying)
             videos.visibility == VISIBLE || videos.isPlaying -> if (wantPlaying == null) videos.playPause() else videos.setPlaying(wantPlaying)
             media.visibility == VISIBLE || media.isPlaying -> if (wantPlaying == null) media.playPause() else media.setPlaying(wantPlaying)
-            tv.visibility == VISIBLE && tv.isPlaying -> tv.playPause()
-            books.isPlaying || books.visibility == VISIBLE -> books.playPause()
+            tv.visibility == VISIBLE && tv.isPlaying -> if (wantPlaying == null) tv.playPause() else tv.setPlaying(wantPlaying)
+            books.isPlaying || books.visibility == VISIBLE -> if (wantPlaying == null) books.playPause() else books.setPlaying(wantPlaying)
             else -> web.evaluateJavascript(when (wantPlaying) { true -> Js.PLAY; false -> Js.PAUSE_ALL; null -> Js.PLAY_PAUSE }, null)
         }
     }
@@ -661,6 +672,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun mediaSkip(forward: Boolean) {
         when {
             lyrics.visibility == VISIBLE -> lyrics.skipVideo(forward) // the song video, if it's up
+            lastOwn == "videos" && !videos.isPlaying && !media.isPlaying && videos.nowInfo != null -> videos.seekBy(if (forward) 30_000 else -10_000)
+            lastOwn == "media" && !videos.isPlaying && !media.isPlaying && media.nowInfo != null -> media.seekBy(if (forward) 30_000 else -10_000)
+            lastOwn == "books" && !videos.isPlaying && !media.isPlaying && books.nowInfo != null -> books.skip(forward)
             videos.visibility == VISIBLE || videos.isPlaying -> videos.seekBy(if (forward) 30_000 else -10_000)
             media.visibility == VISIBLE || media.isPlaying -> media.seekBy(if (forward) 30_000 else -10_000)
             books.isPlaying || books.visibility == VISIBLE -> books.skip(forward)
@@ -677,16 +691,22 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         when {
             lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(NowInfo(true, tr("Song video")))
             lyrics.visibility == VISIBLE -> cb(NowInfo.NONE) // Spotify (or the music app) has its own card
-            videos.isPlaying -> cb(videos.nowInfo ?: NowInfo(true, videos.title))
-            media.isPlaying -> cb(media.nowInfo ?: NowInfo(true, media.title))
-            tv.visibility == VISIBLE && tv.isPlaying -> cb(tv.nowInfo ?: NowInfo(true, tr("Live TV")))
-            books.isPlaying -> cb(books.nowInfo ?: NowInfo(true, "Audiobook"))
+            videos.isPlaying -> { lastOwn = "videos"; cb(videos.nowInfo ?: NowInfo(true, videos.title)) }
+            media.isPlaying -> { lastOwn = "media"; cb(media.nowInfo ?: NowInfo(true, media.title)) }
+            tv.visibility == VISIBLE && tv.isPlaying -> { lastOwn = "tv"; cb(tv.nowInfo ?: NowInfo(false, tr("Live TV"))) }
+            books.isPlaying -> { lastOwn = "books"; cb(books.nowInfo ?: NowInfo(true, "Audiobook")) }
+            // Paused, but it was the last of Layby's own to play: it stays the one to start again.
+            lastOwn == "videos" && videos.nowInfo != null -> cb(videos.nowInfo!!)
+            lastOwn == "media" && media.nowInfo != null -> cb(media.nowInfo!!)
+            lastOwn == "books" && books.nowInfo != null -> cb(books.nowInfo!!)
             web.url == null -> cb(NowInfo.NONE)
             else -> {
                 val site = webBarTitle.text?.toString().orEmpty()
                 web.evaluateJavascript(Js.NOW_INFO) { r ->
                     val o = try { org.json.JSONArray("[$r]").optString(0, null)?.takeIf { it.startsWith("{") }?.let { org.json.JSONObject(it) } } catch (_: Exception) { null }
-                    if (o == null) { cb(NowInfo(false, web.title.orEmpty(), site)); return@evaluateJavascript }
+                    // A page with nothing to play (a menu, a sign-in page) isn't a sound to control.
+                    if (o == null) { cb(NowInfo.NONE); return@evaluateJavascript }
+                    if (o.optBoolean("p")) lastOwn = "web"
                     val artist = o.optString("a")
                     cb(NowInfo(
                         playing = o.optBoolean("p"),
@@ -746,7 +766,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         homeContent.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(label(tr("Layby"), 26f, bold = true, color = hp.text))
-            addView(label(if (isDriving) tr("Driving") else tr("Parked"), 13f, bold = true, color = if (isDriving) hp.drivingFg else hp.parkedFg).apply {
+            addView(label(if (isDriving) tr("Driving") else if (speedUnknown) tr("Speed not available") else tr("Parked"), 13f, bold = true, color = if (isDriving) hp.drivingFg else hp.parkedFg).apply {
                 setPadding(dp(12), dp(5), dp(12), dp(5)); background = rounded(if (isDriving) hp.drivingBg else hp.parkedBg, dp(99).toFloat())
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(14) })
             addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
@@ -905,7 +925,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         val row = homeNowExtras ?: return
         val p = homeP
         val acts = st?.customActions.orEmpty().take(3)
-        val key = (c?.packageName ?: "") + acts.joinToString { it.action + it.icon }
+        val key = (c?.packageName ?: "") + (c?.sessionToken?.hashCode() ?: 0) + acts.joinToString { it.action + it.icon }
         if (key == homeNowExtrasKey) return
         homeNowExtrasKey = key
         row.removeAllViews()
@@ -923,7 +943,12 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
-    private fun musicController() = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null
+    private fun musicController() = if (NowPlaying.hasAccess(context)) NowPlaying.soundController(context) else null
+
+    /** Which of Layby's own players played last ("videos", "media", "books", "tv", "web"): a paused one stays in charge. */
+    private var lastOwn: String? = null
+    /** Who played last, Layby ("own") or a music app ("app"): when both are paused, that one stays in the players. */
+    private var lastSound: String? = null
 
     /**
      * Which sound the players (driving screen, home card, phone launchpad) control. Layby's own (a video whose picture
@@ -934,7 +959,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         val ext = musicController()
         val extPlaying = ext?.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
         nowInfo { n ->
-            val own = n.takeIf { it.title.isNotBlank() && (it.playing || !extPlaying) }
+            val mine = n.takeIf { it.title.isNotBlank() }
+            if (mine?.playing == true) lastSound = "own" else if (extPlaying) lastSound = "app"
+            val own = when {
+                mine == null -> null
+                mine.playing -> mine
+                extPlaying -> null
+                lastSound == "app" && ext?.metadata != null -> null
+                else -> mine
+            }
             cb(own, if (own != null) null else ext?.takeIf { it.metadata != null })
         }
     }
@@ -983,8 +1016,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             if (own == null && ext != null && m != null) {
                 show(m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(), m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
                     ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING)
-                (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { homeNowArt?.setImageBitmap(it); homeNowArtUrl = "ext" }
-                homeNowSrc?.text = PhoneApps.info(context, ext.packageName)?.label ?: ""
+                // The picture only when the song changes (fetching it every second is slow on the car's screen).
+                val artKey = "ext:" + ext.packageName + m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) + m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
+                if (artKey != homeNowArtUrl) {
+                    homeNowArtUrl = artKey
+                    homeNowArt?.let { v -> (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { v.setImageBitmap(it) } ?: v.setImageDrawable(null) }
+                }
+                homeNowSrc?.text = PhoneApps.label(context, ext.packageName)
                 homeExtras(ext, ext.playbackState)
             } else {
                 homeNowSrc?.text = if (own != null) "Layby" else ""
@@ -1105,6 +1143,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     fun showLyrics() {
+        lastOwn = null // something new takes over the players
         Stats.track(context, "feature_open", mapOf("feature" to "spotify"))
         exitFullscreen()
         hideMirror()
@@ -1213,6 +1252,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         ambient.visibility = GONE
         ship.visibility = VISIBLE
         ship.setActive(true)
+        if (isDriving) setCover(false) // the drive view replaces the driving screen (as its own "Drive view" button does)
     }
 
     private fun hideShip() {
@@ -1400,7 +1440,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()
         // A link shared from the phone before Layby was on the car.
-        CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
+        if (!isDriving) CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
         // Simple controls: something picked in the car's menus before this screen existed.
         CarController.pendingUi?.let { a -> CarController.pendingUi = null; post { a(this) } }
     }

@@ -57,7 +57,7 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
     fun refresh() {
         p = Look.of(a)
         val ui = CarController.ui
-        val state = when { ui == null -> "off"; CarController.isDriving -> "driving"; else -> "parked" } + p.dark
+        val state = when { ui == null -> "off"; CarController.isDriving -> "driving"; CarController.isSpeedUnknown -> "unknown"; else -> "parked" } + p.dark
         (parent as? View)?.setBackgroundColor(p.bg)
         if (state != shown) { shown = state; build(ui); onState?.invoke(ui != null, ui != null && CarController.isDriving) }
         updateNow(ui)
@@ -75,6 +75,7 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             val (label, bg, fg) = when {
                 ui == null -> Triple(tr("Car not connected"), p.lockedBg, p.lockedFg)
                 driving -> Triple(tr("Driving"), p.drivingBg, p.drivingFg)
+                CarController.isSpeedUnknown -> Triple(tr("Speed not available"), p.lockedBg, p.lockedFg)
                 else -> Triple(tr("Car connected · parked"), p.parkedBg, p.parkedFg)
             }
             addView(text(label, 13f, fg, bold = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); background = round(bg, 99) })
@@ -223,9 +224,13 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
                 nowSub?.text = m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
                 val dur = m.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
                 nowBar?.progress = if (dur > 0 && st != null) ((st.position * 1000) / dur).toInt().coerceIn(0, 1000) else 0
-                (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { nowArt?.setImageBitmap(it); lastArt = "ext" }
+                val artKey = "ext:" + ext.packageName + t.text + nowSub?.text
+                if (artKey != lastArt) {
+                    lastArt = artKey
+                    nowArt?.let { v -> (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { v.setImageBitmap(it) } ?: v.setImageDrawable(null) }
+                }
                 setPlaying(st?.state == PlaybackState.STATE_PLAYING)
-                nowSource?.text = PhoneApps.info(a, ext.packageName)?.label ?: ""
+                nowSource?.text = PhoneApps.label(a, ext.packageName)
                 renderExtras(ext, st)
                 return@soundSource
             }
@@ -248,7 +253,7 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
     private fun renderExtras(c: android.media.session.MediaController?, st: PlaybackState?) {
         val row = nowExtras ?: return
         val acts = st?.customActions.orEmpty().take(6)
-        val key = (c?.packageName ?: "") + acts.joinToString { it.action + it.icon + it.name }
+        val key = (c?.packageName ?: "") + (c?.sessionToken?.hashCode() ?: 0) + acts.joinToString { it.action + it.icon + it.name }
         if (key == extrasKey) return
         extrasKey = key
         row.removeAllViews()
@@ -259,7 +264,8 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             row.addView(LinearLayout(a).apply {
                 orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 addView(ImageView(a).apply {
-                    try { setImageDrawable(pkgCtx?.getDrawable(act.icon)) } catch (_: Exception) { setImageResource(R.drawable.ms_music) }
+                    val d = try { pkgCtx?.getDrawable(act.icon) } catch (_: Exception) { null }
+                    if (d != null) setImageDrawable(d) else setImageResource(R.drawable.ms_music)
                     imageTintList = ColorStateList.valueOf(p.text)
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                     setPadding(dp(11), dp(11), dp(11), dp(11)); background = round(p.card2, 99)

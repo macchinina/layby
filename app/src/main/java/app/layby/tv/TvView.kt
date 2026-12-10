@@ -136,7 +136,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val ch = player?.channel ?: return null
         if (!isPlaying) return null
         val prog = try { Epg.now(ch)?.title } catch (_: Exception) { null }
-        return app.layby.NowInfo(true, prog ?: ch.name, if (prog != null) ch.name else app.layby.tr("Live TV"), ch.logo.ifBlank { null })
+        return app.layby.NowInfo(player?.isPaused == false, prog ?: ch.name, if (prog != null) ch.name else app.layby.tr("Live TV"), ch.logo.ifBlank { null })
     }
 
     /** Returns false when there is nothing to go back to inside TV. */
@@ -162,6 +162,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     fun stepChannel(delta: Int) = step(delta)
 
     fun playPause() { player?.togglePause() }
+    /** Explicit play or pause from the car (a toggle would start what the car asked to stop). */
+    fun setPlaying(on: Boolean) { val p = player ?: return; if (p.isPaused == on) p.togglePause() }
     fun pause() { player?.pause() }
 
     /** Live TV was left (another screen, the app closed, the car disconnected): close the stream for real. */

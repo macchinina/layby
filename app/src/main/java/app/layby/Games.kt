@@ -152,6 +152,12 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     private var pending = false
     private var lastButtons = 0
     private val push = Runnable { pending = false; sendInput() }
+    /** The game page has answered once (its helper exists): before that, a "no" only means it is still loading. */
+    private var pageReady = false
+    private var startedAt = 0L
+    private var lastOk: Boolean? = null
+    /** This view's way for the phone to start a game here; cleared on detach only if it is still ours. */
+    private var startFn: ((Game) -> Boolean)? = null
     private val inputListener: () -> Unit = {
         GameDiag.inputs++
         // A button press or release goes to the game at once (a quick tap must never be lost); stick and tilt
@@ -169,7 +175,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     init {
         setBackgroundColor(0xFF070A14.toInt())
         addView(android.widget.ScrollView(ctx).apply { addView(list) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        GameInput.startOnCar = { g -> post { play(g) }; true }
+        startFn = { g: Game -> post { play(g) }; true }.also { GameInput.startOnCar = it }
         renderList()
     }
 
@@ -244,7 +250,12 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
             v.settings.domStorageEnabled = true
             v.settings.mediaPlaybackRequiresUserGesture = false
             v.webViewClient = RetroClient(context) { web = null; stopGame(); lockMsg = tr("The game stopped because the phone ran low on memory. Pick it again to carry on."); renderList() }
-            v.webChromeClient = WebChromeClient()
+            v.webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) GameDiag.jsErrors++
+                    return false
+                }
+            }
             v.addJavascriptInterface(Bridge, "LaybyGame")
             v.setBackgroundColor(Color.BLACK)
             addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -253,9 +264,13 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         w.visibility = VISIBLE
         GameInput.setPhoneState(null)
         GameDiag.reset()
+        pageReady = false; lastOk = null; startedAt = android.os.SystemClock.uptimeMillis()
         GameInput.owner = this
         // The games declare their helper with `const L`, which is NOT window.L: call it by name.
-        GameInput.sendToCar = { json -> Net.main.post { GameDiag.fromPhone++; web?.evaluateJavascript("typeof L!=='undefined'&&L.fromPhone&&L.fromPhone($json)", null) } }
+        GameInput.sendToCar = { json -> Net.main.post {
+            GameDiag.fromPhone++
+            web?.evaluateJavascript("(typeof L!=='undefined'&&L.fromPhone)?(L.fromPhone($json),true):false") { r -> answered(r) }
+        } }
         val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
         val with = GameInput.playWith?.let { (id, host) -> "&with=${enc(id)}&host=${if (host) 1 else 0}" } ?: ""
         GameInput.playWith = null
@@ -282,10 +297,12 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     fun stopGame() {
         removeCallbacks(chargeFree)
         // Online games say goodbye first, so the other player isn't left waiting.
-        web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; postDelayed({ if (!playing) w.loadUrl("about:blank") }, 250) }
+        // On the main looper, not the view's queue: after a detach the view's queue never runs.
+        web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; Net.main.postDelayed({ if (web !== w || !playing) try { w.loadUrl("about:blank") } catch (_: Exception) {} }, 250) }
         GameInput.listeners -= inputListener
         Net.main.removeCallbacks(push); pending = false
-        diag.visibility = GONE
+        diag.visibility = GONE; lastOk = null
+        Net.main.removeCallbacks(diagOff)
         if (GameInput.owner !== this) return // another car view runs the game now: leave its links alone
         GameInput.owner = null
         GameInput.sendToCar = null
@@ -299,10 +316,21 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         lastPush = android.os.SystemClock.uptimeMillis()
         lastButtons = (if (GameInput.a) 1 else 0) or (if (GameInput.b) 2 else 0) or (GameInput.k shl 2)
         val w = web ?: return
-        w.evaluateJavascript("(typeof L!=='undefined'&&L.input)?(L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k}),true):false") { r ->
-            if (r == "true") { GameDiag.delivered++; GameDiag.lastDeliveredAt = android.os.SystemClock.uptimeMillis() } else GameDiag.notReady++
-            showDiag()
+        w.evaluateJavascript("(typeof L!=='undefined'&&L.input)?(L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k}),true):false") { r -> answered(r) }
+    }
+
+    /** The page's answer to an input or a tap: true = it reached the game. */
+    private fun answered(r: String?) {
+        when (r) {
+            "true" -> { pageReady = true; GameDiag.delivered++; GameDiag.lastDeliveredAt = android.os.SystemClock.uptimeMillis() }
+            "false" -> {
+                // While the page is still loading a "no" is normal: say nothing (the probe checks again later).
+                if (!pageReady && android.os.SystemClock.uptimeMillis() - startedAt < LOAD_GRACE_MS) return
+                GameDiag.notReady++
+            }
+            else -> { GameDiag.jsErrors++; return } // the game threw: counted for the report, not shown as "not ready"
         }
+        showDiag()
     }
 
     /** Small light on the game screen: green while the phone's buttons reach the game, red if the game page isn't ready. */
@@ -314,8 +342,11 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     private fun showDiag() {
         if (!playing) return
         if (diag.parent == null) addView(diag, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
+        val ok = pageReady || GameDiag.delivered > 0
+        // Busy games send ~60 inputs a second: redraw the light only when it changes or comes back from dim.
+        if (ok == lastOk && diag.visibility == VISIBLE && diag.alpha == 1f) { Net.main.removeCallbacks(diagOff); Net.main.postDelayed(diagOff, 3000); return }
+        lastOk = ok
         diag.bringToFront(); diag.visibility = VISIBLE; diag.alpha = 1f
-        val ok = GameDiag.notReady == 0 || GameDiag.delivered > 0
         diag.text = if (ok) "📱 " + tr("Controller connected") else "📱 " + tr("The game isn't ready for the controller")
         (diag.background as? GradientDrawable)?.setColor(if (ok) 0xCC1E7A46.toInt() else 0xCCB0303A.toInt())
         Net.main.removeCallbacks(diagOff); Net.main.postDelayed(diagOff, 3000)
@@ -324,7 +355,14 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     /** Checks once that the game page can talk to the phone (kept for the Performance report). */
     private fun probePage() {
         if (!playing) return
-        web?.evaluateJavascript("(typeof L)+':'+(typeof LaybyGame)") { r -> GameDiag.probe = r.trim('"') }
+        web?.evaluateJavascript("(typeof L)+':'+(typeof LaybyGame)") { r ->
+            GameDiag.probe = r.trim('"')
+            if (!playing) return@evaluateJavascript
+            if (GameDiag.probe.startsWith("object")) pageReady = true
+            else if (android.os.SystemClock.uptimeMillis() - startedAt < LOAD_GRACE_MS) { Net.main.postDelayed({ probePage() }, 1500); return@evaluateJavascript }
+            else GameDiag.notReady++
+            showDiag()
+        }
     }
 
     /** The car session is over for good: free the game page. */
@@ -332,14 +370,16 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     override fun onDetachedFromWindow() {
         stopGame()
-        if (GameInput.startOnCar != null) GameInput.startOnCar = null
+        if (GameInput.startOnCar === startFn) GameInput.startOnCar = null
         super.onDetachedFromWindow()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        GameInput.startOnCar = { g -> post { (parent as? CarUi)?.showGames(); if (visibility == VISIBLE) play(g) }; true }
+        startFn = { g: Game -> post { (parent as? CarUi)?.showGames(); if (visibility == VISIBLE) play(g) }; true }.also { GameInput.startOnCar = it }
     }
+
+    private companion object { const val LOAD_GRACE_MS = 8000L }
 
     private object Bridge {
         @Volatile var app: Context? = null
