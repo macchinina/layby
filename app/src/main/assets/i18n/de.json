@@ -888,5 +888,8 @@
  "F1 team radio": "F1-Teamfunk",
  "Messages now and then on the car, and these buttons": "Ab und zu Nachrichten im Auto, und diese Tasten",
  "Only when you press a button": "Nur wenn du eine Taste drückst",
- "Buttons": "Tasten"
+ "Buttons": "Tasten",
+ "Controller": "Controller",
+ "Controller connected": "Controller verbunden",
+ "The game isn't ready for the controller": "Das Spiel ist für den Controller nicht bereit"
 }

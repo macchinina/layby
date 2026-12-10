@@ -888,5 +888,8 @@
  "F1 team radio": "F1 takım telsizi",
  "Messages now and then on the car, and these buttons": "Arada bir arabada mesajlar ve bu düğmeler",
  "Only when you press a button": "Yalnızca bir düğmeye bastığında",
- "Buttons": "Düğmeler"
+ "Buttons": "Düğmeler",
+ "Controller": "Kumanda",
+ "Controller connected": "Kumanda bağlandı",
+ "The game isn't ready for the controller": "Oyun kumanda için hazır değil"
 }

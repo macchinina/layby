@@ -76,6 +76,8 @@ object GameInput {
     @Volatile var a = false; @Volatile var b = false
     /** Retro pad's other buttons: X 1, Y 2, L 4, R 8, Start 16, Select 32. */
     @Volatile var k = 0
+    /** The car game view that runs the current game: only it may clear the links below (an old, detached view can't). */
+    @Volatile var owner: Any? = null
     /** The game on the car screen (null = none). The controller follows it. */
     @Volatile var current: Game? = null
         private set
@@ -107,6 +109,20 @@ object GameInput {
     }
 }
 
+/**
+ * Controller health, kept on this phone only: shown as a small light on the car's game screen and listed in
+ * Help › Performance report (shared only by the user). No game content is kept.
+ */
+object GameDiag {
+    @Volatile var inputs = 0; @Volatile var delivered = 0; @Volatile var notReady = 0
+    @Volatile var toPhone = 0; @Volatile var fromPhone = 0; @Volatile var jsErrors = 0
+    @Volatile var lastDeliveredAt = 0L
+    @Volatile var probe = ""
+    fun reset() { inputs = 0; delivered = 0; notReady = 0; toPhone = 0; fromPhone = 0; jsErrors = 0; lastDeliveredAt = 0L; probe = "" }
+    fun summary() = "game ${GameInput.current?.id ?: "none"}, page '$probe', phone→car $inputs (delivered $delivered, page not ready $notReady), " +
+        "taps→car $fromPhone, car→phone $toPhone, page errors $jsErrors, listeners ${GameInput.listeners.size}"
+}
+
 /** "Your phone is the controller": a notification that opens the controller when a game starts on the car. */
 object GameNotify {
     private const val CH = "games"
@@ -133,12 +149,21 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     private val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(14), dp(20), dp(14)) }
     private var web: WebView? = null
     private var lastPush = 0L
-    private val push = Runnable { sendInput() }
+    private var pending = false
+    private var lastButtons = 0
+    private val push = Runnable { pending = false; sendInput() }
     private val inputListener: () -> Unit = {
-        // At most ~60 updates a second to the game; the last value always gets through.
-        val now = System.currentTimeMillis()
-        removeCallbacks(push)
-        if (now - lastPush > 16) post(push) else postDelayed(push, 16)
+        GameDiag.inputs++
+        // A button press or release goes to the game at once (a quick tap must never be lost); stick and tilt
+        // movements at most ~60 times a second, always ending with the latest value. On the main looper, not the
+        // view's queue: a view's queue waits while the view isn't attached to a window.
+        val buttons = (if (GameInput.a) 1 else 0) or (if (GameInput.b) 2 else 0) or (GameInput.k shl 2)
+        if (buttons != lastButtons && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            Net.main.removeCallbacks(push); pending = false; sendInput()
+        } else if (!pending) {
+            pending = true
+            Net.main.postDelayed(push, (16 - (android.os.SystemClock.uptimeMillis() - lastPush)).coerceIn(0L, 16L))
+        }
     }
 
     init {
@@ -227,7 +252,10 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         }
         w.visibility = VISIBLE
         GameInput.setPhoneState(null)
-        GameInput.sendToCar = { json -> post { web?.evaluateJavascript("window.L&&L.fromPhone($json)", null) } }
+        GameDiag.reset()
+        GameInput.owner = this
+        // The games declare their helper with `const L`, which is NOT window.L: call it by name.
+        GameInput.sendToCar = { json -> Net.main.post { GameDiag.fromPhone++; web?.evaluateJavascript("typeof L!=='undefined'&&L.fromPhone&&L.fromPhone($json)", null) } }
         val enc = { s: String -> java.net.URLEncoder.encode(s, "UTF-8") }
         val with = GameInput.playWith?.let { (id, host) -> "&with=${enc(id)}&host=${if (host) 1 else 0}" } ?: ""
         GameInput.playWith = null
@@ -239,6 +267,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         GameInput.listeners += inputListener
         GameInput.setGame(g)
         GameNotify.show(context, g)
+        Net.main.postDelayed({ probePage() }, 2500)
         Stats.track(context, "game_start", mapOf("game" to g.id))
     }
 
@@ -255,6 +284,10 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         // Online games say goodbye first, so the other player isn't left waiting.
         web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; postDelayed({ if (!playing) w.loadUrl("about:blank") }, 250) }
         GameInput.listeners -= inputListener
+        Net.main.removeCallbacks(push); pending = false
+        diag.visibility = GONE
+        if (GameInput.owner !== this) return // another car view runs the game now: leave its links alone
+        GameInput.owner = null
         GameInput.sendToCar = null
         GameInput.setPhoneState(null)
         Hub.setBusy(false)
@@ -263,9 +296,35 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun sendInput() {
-        lastPush = System.currentTimeMillis()
+        lastPush = android.os.SystemClock.uptimeMillis()
+        lastButtons = (if (GameInput.a) 1 else 0) or (if (GameInput.b) 2 else 0) or (GameInput.k shl 2)
         val w = web ?: return
-        w.evaluateJavascript("window.L&&L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k})", null)
+        w.evaluateJavascript("(typeof L!=='undefined'&&L.input)?(L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k}),true):false") { r ->
+            if (r == "true") { GameDiag.delivered++; GameDiag.lastDeliveredAt = android.os.SystemClock.uptimeMillis() } else GameDiag.notReady++
+            showDiag()
+        }
+    }
+
+    /** Small light on the game screen: green while the phone's buttons reach the game, red if the game page isn't ready. */
+    private val diag = TextView(context).apply {
+        textSize = 12f; setTextColor(Color.WHITE); setPadding(dp(10), dp(4), dp(10), dp(4)); visibility = GONE
+        background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(0x99000000.toInt()) }
+    }
+    private val diagOff = Runnable { if (playing) { diag.text = "📱 " + tr("Controller"); diag.alpha = 0.55f } }
+    private fun showDiag() {
+        if (!playing) return
+        if (diag.parent == null) addView(diag, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
+        diag.bringToFront(); diag.visibility = VISIBLE; diag.alpha = 1f
+        val ok = GameDiag.notReady == 0 || GameDiag.delivered > 0
+        diag.text = if (ok) "📱 " + tr("Controller connected") else "📱 " + tr("The game isn't ready for the controller")
+        (diag.background as? GradientDrawable)?.setColor(if (ok) 0xCC1E7A46.toInt() else 0xCCB0303A.toInt())
+        Net.main.removeCallbacks(diagOff); Net.main.postDelayed(diagOff, 3000)
+    }
+
+    /** Checks once that the game page can talk to the phone (kept for the Performance report). */
+    private fun probePage() {
+        if (!playing) return
+        web?.evaluateJavascript("(typeof L)+':'+(typeof LaybyGame)") { r -> GameDiag.probe = r.trim('"') }
     }
 
     /** The car session is over for good: free the game page. */
@@ -289,7 +348,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         @JavascriptInterface fun saveState(file: String, b64: String) { app?.let { Retro.saveState(it, file, b64) } }
         @JavascriptInterface fun loadState(file: String): String = app?.let { Retro.loadState(it, file) } ?: ""
         @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
-        @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameInput.setPhoneState(json) } }
+        @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameDiag.toPhone++; GameInput.setPhoneState(json) } }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

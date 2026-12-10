@@ -83,6 +83,7 @@ object Perf {
         appendLine("Layby performance report")
         appendLine("- phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
         appendLine("- WebView: ${Diagnostics.webViewVersion()}")
+        appendLine("- games controller: ${GameDiag.summary()}")
         appendLine()
         block("Now:", snapshot(c))
         c.getSharedPreferences("perf", Context.MODE_PRIVATE).getString("last", null)?.let {
