@@ -744,7 +744,7 @@
   // Geometry of the top-right theme chip (so titles can be fitted to stop short of it)
   function chipBox(theme, topY = H * 0.024) {
     const h = H * 0.056;
-    const label = D.driving ? labelFor(theme) : `☰  ${labelFor(theme)}`;
+    const label = D.driving ? `▸  ${labelFor(theme)}` : `☰  ${labelFor(theme)}`;
     const size = h * 0.40;
     const maxTextW = W * 0.34 - h * 1.45;
     const f = fitInfo(ctx, label, size, maxTextW, { font: F.sans, weight: '800' });
@@ -1091,8 +1091,18 @@
   // ---------------- Touch / Click Handling ----------------
   const taps = [];
   cv.addEventListener('click', e => {
-    if (D.driving) return;
     const x = e.clientX * DPR, y = e.clientY * DPR;
+    const onChip = chipRect && x >= chipRect.x - 14 && x <= chipRect.x + chipRect.w + 14 && y >= chipRect.y - 14 && y <= chipRect.y + chipRect.h + 14;
+    // While driving: no picker (too much to read), but one tap on the chip moves to the next look,
+    // so you can try them on the road and keep the one that works best.
+    if (D.driving) {
+      S.pickerOpen = false;
+      if (onChip) {
+        const ids = REGISTRY.map(t => t.id), i = ids.indexOf(D.theme);
+        C.setTheme(ids[(i + 1) % ids.length]);
+      }
+      return;
+    }
     if (S.pickerOpen) {
       for (const h of pickerHits) {
         if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
@@ -1105,7 +1115,7 @@
       S.pickerOpen = false;
       return;
     }
-    if (chipRect && x >= chipRect.x - 14 && x <= chipRect.x + chipRect.w + 14 && y >= chipRect.y - 14 && y <= chipRect.y + chipRect.h + 14) {
+    if (onChip) {
       S.pickerOpen = true;
       return;
     }

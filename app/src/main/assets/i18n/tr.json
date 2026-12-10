@@ -848,5 +848,10 @@
  "If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it.": "Layby arabada yavaşlar veya donarsa: son sürüşten bellek, yavaş kareler ve ekran değişiklikleri. Sen paylaşmadıkça hiçbir şey gönderilmez.",
  "Share": "Paylaş",
  "Copy": "Kopyala",
- "Copied": "Kopyalandı"
+ "Copied": "Kopyalandı",
+ "▶❚❚  Play / Pause": "▶❚❚  Oynat / Duraklat",
+ "Drive view": "Sürüş görünümü",
+ "Music · you can switch while driving": "Müzik · sürerken de değiştirebilirsin",
+ "Video, Live TV and games open when you're parked.": "Video, canlı TV ve oyunlar park halindeyken açılır.",
+ "No music apps on this phone.": "Bu telefonda müzik uygulaması yok."
 }

@@ -175,11 +175,14 @@ object CarController {
     var leaveApp: (() -> Unit)? = null
 
     /** "Switch to Spotify": pause the page, start Spotify, then step out of the way. */
-    fun switchToSpotify() {
+    fun switchToSpotify() = switchToMusic(NowPlaying.SPOTIFY)
+
+    /** A music app picked on the car (also while driving): pause Layby's own sound, start it, then step aside for its player. */
+    fun switchToMusic(pkg: String) {
         val u = ui ?: return
         u.pauseAll()
-        Spotify.play(u.context.applicationContext)
-        // Give Spotify a moment to start, then close CarHub on the car screen.
+        MusicApps.play(u.context.applicationContext, pkg)
+        // Give the app a moment to start, then close Layby on the car screen: Android Auto shows that app's player.
         handler.postDelayed({ leaveApp?.invoke() }, 900)
     }
 

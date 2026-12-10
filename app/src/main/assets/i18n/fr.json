@@ -848,5 +848,10 @@
  "If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it.": "Si Layby ralentit ou se fige dans la voiture : mémoire, images lentes et changements d'écran du dernier trajet. Rien n'est envoyé sauf si tu le partages.",
  "Share": "Partager",
  "Copy": "Copier",
- "Copied": "Copié"
+ "Copied": "Copié",
+ "▶❚❚  Play / Pause": "▶❚❚  Lecture / Pause",
+ "Drive view": "Vue conduite",
+ "Music · you can switch while driving": "Musique · tu peux en changer en roulant",
+ "Video, Live TV and games open when you're parked.": "Vidéos, TV en direct et jeux s'ouvrent quand tu es garé.",
+ "No music apps on this phone.": "Aucune appli de musique sur ce téléphone."
 }
