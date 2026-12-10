@@ -36,6 +36,7 @@ const L = {
       pl: { win: 'Wygrywasz!', cpuWins: 'Wygrywa komputer', draw: 'Remis', again: 'A, aby zagrać ponownie', yourTurn: 'Twój ruch: ◀ ▶ potem A', thinking: 'Komputer myśli…', score: 'Wynik', best: 'Rekord', gameOver: 'Koniec gry', you: 'TY', cpu: 'CPU', duelWin: 'Wygrywasz pojedynek!', duelLose: 'Wygrywa komputer' },
       fr: { win: 'Vous gagnez !', cpuWins: 'L’ordinateur gagne', draw: 'Match nul', again: 'A pour rejouer', yourTurn: 'À vous : ◀ ▶ puis A', thinking: 'L’ordinateur réfléchit…', score: 'Score', best: 'Record', gameOver: 'Partie terminée', you: 'VOUS', cpu: 'CPU', duelWin: 'Vous gagnez le duel !', duelLose: 'L’ordinateur gagne' },
       tr: { win: 'Kazandınız!', cpuWins: 'Bilgisayar kazandı', draw: 'Berabere', again: 'Yeniden oynamak için A', yourTurn: 'Sıra sizde: ◀ ▶ sonra A', thinking: 'Bilgisayar düşünüyor…', score: 'Skor', best: 'En iyi', gameOver: 'Oyun bitti', you: 'SİZ', cpu: 'CPU', duelWin: 'Düelloyu kazandınız!', duelLose: 'Bilgisayar kazandı' },
+      zh: { win: '你赢了！', cpuWins: '电脑赢了', draw: '平局', again: '按 A 再玩一次', yourTurn: '轮到你：◀ ▶ 然后 A', thinking: '电脑正在思考…', score: '得分', best: '最高', gameOver: '游戏结束', you: '你', cpu: '电脑', duelWin: '你赢得了对决！', duelLose: '电脑赢了' },
       ar: { win: 'لقد فزت!', cpuWins: 'فاز الحاسوب', draw: 'تعادل', again: 'A للعب مجددًا', yourTurn: 'دورك: ◀ ▶ ثم A', thinking: 'الحاسوب يفكر…', score: 'النتيجة', best: 'الأفضل', gameOver: 'انتهت اللعبة', you: 'أنت', cpu: 'CPU', duelWin: 'فزت بالمبارزة!', duelLose: 'فاز الحاسوب' },
     };
     return (D[this.lang] || D.en)[k] || D.en[k] || k;

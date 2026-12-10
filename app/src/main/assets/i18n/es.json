@@ -538,7 +538,6 @@
  "%1$s is on the car screen": "%1$s está en la pantalla del coche",
  "Tap to use your phone as the controller": "Toca para usar el móvil como mando",
  "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).": "El móvil es el mando: elige un juego aquí y luego toca la notificación en el móvil (o abre Layby › Juegos en el móvil).",
- "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية",
  "Games · phone as controller": "Juegos · el móvil como mando",
  "Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only.": "Carrera inclinada, Duelo de tanques, Cuatro en raya, Snake en la pantalla del coche, con este móvil como mando. Solo con el coche parado.",
  "the TV": "la TV",
@@ -919,5 +918,6 @@
  "Open Layby on the phone: tap a tile there and it opens here.": "Abre Layby en el teléfono: toca un recuadro allí y se abre aquí.",
  "Pick music or a video below": "Elige música o un vídeo abajo",
  "Speed not available": "Velocidad no disponible",
- "It opens on the car once you're parked": "Se abre en el coche cuando estés aparcado"
+ "It opens on the car once you're parked": "Se abre en el coche cuando estés aparcado",
+ "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文"
 }

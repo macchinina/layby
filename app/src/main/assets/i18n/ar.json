@@ -538,7 +538,6 @@
  "%1$s is on the car screen": "%1$s على شاشة السيارة",
  "Tap to use your phone as the controller": "اضغط لاستخدام هاتفك كذراع تحكم",
  "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).": "هاتفك هو ذراع التحكم: اختر لعبة هنا، ثم اضغط على الإشعار في الهاتف (أو افتح Layby › الألعاب على الهاتف).",
- "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية",
  "Games · phone as controller": "الألعاب · الهاتف كذراع تحكم",
  "Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only.": "سباق الإمالة، مبارزة الدبابات، أربعة في صف، Snake على شاشة السيارة، تُلعب بهذا الهاتف. أثناء التوقف فقط.",
  "the TV": "التلفزيون",
@@ -919,5 +918,6 @@
  "Open Layby on the phone: tap a tile there and it opens here.": "افتح Layby على الهاتف: المس مربعًا هناك فيُفتح هنا.",
  "Pick music or a video below": "اختر موسيقى أو فيديو بالأسفل",
  "Speed not available": "السرعة غير متاحة",
- "It opens on the car once you're parked": "سيُفتح في السيارة عندما تركن"
+ "It opens on the car once you're parked": "سيُفتح في السيارة عندما تركن",
+ "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文"
 }

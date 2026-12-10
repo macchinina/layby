@@ -172,7 +172,9 @@ object TvRecorder {
             out.use { o ->
                 var i = 0
                 while (System.currentTimeMillis() < endAt && running[id] == true) {
-                    val url = streams[i % streams.size].second
+                    val link = streams[i % streams.size].second
+                    headers.set(TvLink.split(link).second)
+                    val url = TvLink.bare(link).let { if (!TvLink.needsResolve(it)) it else try { TvLink.bare(TvLink.resolve(link).url) } catch (_: Exception) { it } }
                     val before = bytes
                     try {
                         val counter: (Int) -> Unit = { n ->
@@ -202,12 +204,18 @@ object TvRecorder {
         update(c, id) { it.copy(status = status, message = msg, bytes = if (bytes >= 0) bytes else it.bytes) }
     }
 
+    /** The playlist's headers for the stream being recorded (each recording runs on its own thread). */
+    private val headers = ThreadLocal<Map<String, String>>()
+
     private fun conn(url: String, timeout: Int): HttpURLConnection {
-        var u = URL(url)
+        val (bare, own) = TvLink.split(url)
+        val hdr = own.ifEmpty { headers.get().orEmpty() }
+        var u = URL(bare)
         repeat(5) {
             val h = (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 12_000; readTimeout = timeout; instanceFollowRedirects = false
                 setRequestProperty("User-Agent", TvNet.UA)
+                hdr.forEach { (k, v) -> setRequestProperty(k, v) }
             }
             val code = h.responseCode
             if (code in 300..399) { val loc = h.getHeaderField("Location"); h.disconnect(); u = URL(u, loc); return@repeat }

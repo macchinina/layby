@@ -48,6 +48,8 @@ object TvLoader {
         TvNet.open(s.url, 120_000) { input ->
             var info: String? = null
             var groupFromExtgrp = ""
+            // Request headers the playlist asks for, VLC style (#EXTVLCOPT:http-user-agent=…), for the next link.
+            val opts = LinkedHashMap<String, String>()
             input.bufferedReader().forEachLine { raw ->
                 val line = raw.trim()
                 when {
@@ -55,7 +57,20 @@ object TvLoader {
                         val attrs = ATTR.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                         epg = (attrs["url-tvg"] ?: attrs["x-tvg-url"] ?: "").split(',').firstOrNull()?.trim().orEmpty()
                     }
-                    line.startsWith("#EXTINF") -> info = line
+                    line.startsWith("#EXTINF") -> { info = line; opts.clear() }
+                    line.startsWith("#EXTVLCOPT:", true) -> {
+                        val kv = line.substringAfter(':')
+                        val k = kv.substringBefore('=').trim().lowercase(); val v = kv.substringAfter('=', "").trim()
+                        when (k) {
+                            "http-user-agent" -> opts["User-Agent"] = v
+                            "http-referrer", "http-referer" -> opts["Referer"] = v
+                            "http-origin" -> opts["Origin"] = v
+                        }
+                    }
+                    line.startsWith("#EXTHTTP:", true) -> try {
+                        val o = JSONObject(line.substringAfter(':'))
+                        o.keys().forEach { k -> o.optString(k).takeIf { it.isNotBlank() }?.let { opts[k] = it } }
+                    } catch (_: Exception) {}
                     line.startsWith("#EXTGRP:") -> groupFromExtgrp = line.removePrefix("#EXTGRP:").trim()
                     line.isEmpty() || line.startsWith("#") -> {}
                     else -> {
@@ -67,9 +82,13 @@ object TvLoader {
                             // Skip films/series libraries: this section is for live channels.
                             val isVod = Regex("(?i)/(movie|series)/").containsMatchIn(line) ||
                                 Regex("\\.(mkv|mp4|avi)$", RegexOption.IGNORE_CASE).containsMatchIn(line)
-                            if (!isVod) out += RawChannel(s.id, title, attrs["tvg-logo"].orEmpty(), attrs["tvg-id"].orEmpty(), group, line)
+                            // Some lines carry the next entry glued on ("…m3u8#EXTINF:-1,Name"): keep the link only.
+                            val link = TvLink.withHeaders(line.substringBefore("#EXTINF").trim(), opts.toMap())
+                            if (!isVod) out += RawChannel(s.id, title, attrs["tvg-logo"].orEmpty(), attrs["tvg-id"].orEmpty(), group, link)
                         }
-                        info = null; groupFromExtgrp = ""
+                        // A glued next entry starts here.
+                        info = line.substringAfter("#EXTINF", "").takeIf { it.isNotEmpty() }?.let { "#EXTINF$it" }
+                        groupFromExtgrp = ""; opts.clear()
                     }
                 }
             }

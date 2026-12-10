@@ -141,11 +141,32 @@ class TvPlayer(
             allFailed()
             return
         }
-        val url = streams[index].second
+        val link = streams[index].second
         TvRepo.playingSource = streams[index].first
+        // A link that doesn't say what it is (Rai's "relinkerServlet.htm?cont=…") is a redirect: find the real
+        // stream first, off the main thread, then play it.
+        if (TvLink.needsResolve(link)) {
+            val ch = channel; val at = index
+            onStatus(tr("Connecting…"))
+            Net.io.execute {
+                val r = try { TvLink.resolve(link) } catch (_: Exception) { TvLink.Resolved(link, null) }
+                Net.main.post { if (!released && channel === ch && index == at && !parked) startWith(r.url, r.mime) }
+            }
+            return
+        }
+        startWith(link, null)
+    }
+
+    private fun startWith(link: String, knownMime: String?) {
+        if (released) return
+        // Headers the playlist asks for (its user agent, referrer…): Mediaset's DASH links want "HbbTV/1.6.1".
+        val (url, headers) = TvLink.split(link)
+        http.setUserAgent(headers["User-Agent"] ?: TvNet.UA)
+        http.setDefaultRequestProperties(headers.filterKeys { it != "User-Agent" })
         val item = MediaItem.Builder().setUri(url).apply {
             // DASH (.mpd) streams too, e.g. Mediaset in many Italian playlists (issue #15): they failed before.
-            if (url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
+            if (knownMime != null) setMimeType(knownMime)
+            else if (url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
             else if (url.contains(".mpd", true)) setMimeType(MimeTypes.APPLICATION_MPD)
         }.build()
         // A late retry (network change, "account in use") can arrive after the player was closed: skip it
@@ -202,14 +223,14 @@ class TvPlayer(
         }
     }
 
-    private fun host(i: Int) = streams.getOrNull(i)?.second?.let { android.net.Uri.parse(it).host } ?: "?"
+    private fun host(i: Int) = streams.getOrNull(i)?.second?.let { android.net.Uri.parse(TvLink.bare(it)).host } ?: "?"
     private fun label(i: Int) = tr("playlist %1\$s (%2\$s)", streams.getOrNull(i)?.first?.let { TvSources.letter(ctx, it) } ?: "?", host(i))
 
     /** The link that is playing now (for casting or another player app). */
-    fun currentUrl(): String? = streams.getOrNull(index)?.second
+    fun currentUrl(): String? = streams.getOrNull(index)?.second?.let { TvLink.bare(it) }
 
     /** Quality of the link playing now. */
-    fun currentQuality(): String = channel?.variants?.firstOrNull { it.url == currentUrl() }?.quality ?: ""
+    fun currentQuality(): String = channel?.variants?.firstOrNull { it.url == streams.getOrNull(index)?.second }?.quality ?: ""
 
     /** Rough stream speed in Mbit/s, from what the stream says about itself or from the picture size. */
     fun mbps(): Double {

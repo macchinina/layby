@@ -11,7 +11,7 @@ import java.util.Locale
  */
 object L10n {
     /** Code to name, in the language itself. */
-    val LANGUAGES = linkedMapOf("system" to "", "en" to "English", "it" to "Italiano", "fr" to "Français", "es" to "Español", "de" to "Deutsch", "pl" to "Polski", "tr" to "Türkçe", "ar" to "العربية")
+    val LANGUAGES = linkedMapOf("system" to "", "en" to "English", "it" to "Italiano", "fr" to "Français", "es" to "Español", "de" to "Deutsch", "pl" to "Polski", "tr" to "Türkçe", "ar" to "العربية", "zh" to "简体中文")
     private const val PREF = "language"
 
     @Volatile private var map: Map<String, String> = emptyMap()
@@ -25,8 +25,16 @@ object L10n {
         private set
 
     /** The language actually used for a choice ("system" resolved). */
-    fun resolve(choice: String): String =
-        if (choice != "system") choice else Locale.getDefault().language.takeIf { it in LANGUAGES && it != "system" } ?: "en"
+    fun resolve(choice: String): String {
+        if (choice != "system") return choice
+        val loc = Locale.getDefault()
+        // Layby has Simplified Chinese only: phones set to Traditional (Taiwan, Hong Kong, Macau) stay in English.
+        if (loc.language == "zh") {
+            val traditional = loc.script == "Hant" || (loc.script.isEmpty() && loc.country in setOf("TW", "HK", "MO"))
+            return if (traditional) "en" else "zh"
+        }
+        return loc.language.takeIf { it in LANGUAGES && it != "system" } ?: "en"
+    }
 
     /** Loads the language once, before any screen is drawn (Application start). */
     fun init(c: Context) {

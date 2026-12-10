@@ -538,7 +538,6 @@
  "%1$s is on the car screen": "%1$s araç ekranında",
  "Tap to use your phone as the controller": "Telefonunuzu kumanda olarak kullanmak için dokunun",
  "Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).": "Telefonunuz kumandadır: burada bir oyun seçin, sonra telefondaki bildirime dokunun (veya telefonda Layby › Oyunlar'ı açın).",
- "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية",
  "Games · phone as controller": "Oyunlar · telefon kumanda olarak",
  "Tilt racer, Tank duel, Four in a row, Snake on the car screen, played with this phone. Parked only.": "Eğimli yarış, Tank düellosu, Dörtlü sıra, Snake araç ekranında, bu telefonla oynanır. Yalnızca park halindeyken.",
  "the TV": "TV",
@@ -919,5 +918,6 @@
  "Open Layby on the phone: tap a tile there and it opens here.": "Layby'yi telefonda açın: oradaki bir kutucuğa dokunun, burada açılsın.",
  "Pick music or a video below": "Aşağıdan müzik veya video seçin",
  "Speed not available": "Hız bilgisi yok",
- "It opens on the car once you're parked": "Park ettiğinizde araçta açılır"
+ "It opens on the car once you're parked": "Park ettiğinizde araçta açılır",
+ "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文": "%1$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文"
 }
