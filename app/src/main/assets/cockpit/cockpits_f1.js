@@ -33,6 +33,34 @@
     return '#' + ch(16) + ch(8) + ch(0);
   }
 
+  /**
+   * Race "effects" worked out from real movement, not from the car's engine (which Layby can't see):
+   *  - acceleration from how the speed changes (works whatever way the phone is mounted);
+   *  - ERS store: fills while you slow down (harvest, like MGU-K under braking), empties while you speed up (deploy);
+   *  - DRS: opens on a straight, i.e. steady heading for 5 s above 80 km/h (50 mph), closes on braking or turning.
+   * Shared by the eleven liveries; nothing flashes.
+   */
+  const FX = { ers: 50, t: 0, sp: null, acc: 0, hdg: null, yaw: 0, straight: 0, drs: false, mode: '' };
+  function stepFx(D, S) {
+    const now = performance.now(), dt = FX.t ? Math.min(0.5, (now - FX.t) / 1000) : 0;
+    FX.t = now;
+    const sp = D.src === 'none' ? null : Math.max(0, S.speed || 0);
+    if (!dt || sp == null) { FX.sp = sp; FX.mode = ''; FX.drs = false; return; }
+    const kmh = D.units === 'mph' ? 1.609 : 1;
+    if (FX.sp != null) FX.acc += ((sp - FX.sp) * kmh / dt - FX.acc) * Math.min(1, dt * 2.5); // km/h per second, smoothed
+    FX.sp = sp;
+    if (D.heading != null) {
+      if (FX.hdg != null) { let d = D.heading - FX.hdg; d = ((d + 540) % 360) - 180; FX.yaw += (Math.abs(d) / dt - FX.yaw) * Math.min(1, dt * 2); }
+      FX.hdg = D.heading;
+    }
+    if (FX.acc < -3) { FX.mode = 'HARVEST'; FX.ers = Math.min(100, FX.ers + -FX.acc * dt * 0.6); }
+    else if (FX.acc > 2) { FX.mode = 'DEPLOY'; FX.ers = Math.max(0, FX.ers - FX.acc * dt * 0.5); }
+    else FX.mode = '';
+    const fast = sp * kmh >= 80, steady = FX.yaw < 3 && FX.acc > -3;
+    FX.straight = fast && steady ? FX.straight + dt : 0;
+    FX.drs = FX.straight >= 5;
+  }
+
   /** Narrow (800×480) and wide (1920×720) layouts, blended by the screen's shape. */
   const L = {
     wheel: [[.025, .15, .95, .70], [.045, .15, .91, .70]],
@@ -124,6 +152,21 @@
         });
         col(left, box('left', W, H), 'left');
         col(right, box('right', W, H), 'right');
+
+        // Race effects row at the bottom of the screen: DRS lamp, ERS store, harvest / deploy.
+        stepFx(D, S);
+        const ry = lc.y + lc.h * 0.905, rh = H * (drive ? 0.04 : 0.035);
+        const dW = rh * 2.6, dx = lc.x + lc.w * 0.05;
+        rrect(c, dx, ry - rh / 2, dW, rh, rh * 0.25, FX.drs ? (nt ? '#15803d' : '#22c55e') : null, FX.drs ? null : sh.ink2, 1.5);
+        txt(c, 'DRS', dx + dW / 2, ry, rh * 0.62, FX.drs ? '#04140a' : sh.ink2, { base: 'middle', font: F.mono, weight: '900' });
+        const bx = dx + dW + lc.w * 0.06, bw = lc.w * 0.47, segs = 20, g2 = bw * 0.006, s2 = (bw - g2 * (segs - 1)) / segs;
+        txt(c, 'ERS', bx - lc.w * 0.008, ry, rh * 0.55, sh.ink2, { align: 'right', base: 'middle', font: F.mono, weight: '800' });
+        const on = Math.round(FX.ers / 100 * segs);
+        for (let i = 0; i < segs; i++) rrect(c, bx + lc.w * 0.02 + i * (s2 + g2) - lc.w * 0.02, ry - rh * 0.32, s2, rh * 0.64, rh * 0.1, i < on ? (nt ? dim('#38bdf8', 0.75) : '#38bdf8') : sh.off);
+        txt(c, `${Math.round(FX.ers)}%`, bx + bw + lc.w * 0.012, ry, rh * 0.62, INK, { align: 'left', base: 'middle', font: F.mono, weight: '800' });
+        const mx = lc.x + lc.w * 0.95;
+        if (FX.mode) txt(c, (FX.mode === 'HARVEST' ? '▼ ' : '▲ ') + FX.mode, mx, ry, rh * 0.6, FX.mode === 'HARVEST' ? '#38bdf8' : A, { align: 'right', base: 'middle', font: F.mono, weight: '800' });
+        else txt(c, 'MGU-K', mx, ry, rh * 0.55, sh.ink2, { align: 'right', base: 'middle', font: F.mono, weight: '700' });
 
         drawNowPlayingDock(c, { y: H * 0.937, w: W * 0.4, bg: sh.lcd, border: M, ink: INK, accent: A, font: F.mono });
         drawThemeChip(c, this, { bg: sh.lcd, border: M, ink: INK, accent: A });
