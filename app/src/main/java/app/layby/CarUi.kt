@@ -875,6 +875,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(art, LinearLayout.LayoutParams(dp(76), dp(76)).apply { rightMargin = dp(14) })
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            homeNowSrc = label("", 12f, bold = true, color = p.muted).apply { maxLines = 1 }
+            addView(homeNowSrc)
             homeNowTitle = label("", 17f, bold = true, color = p.text).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
             homeNowSub = label("", 14f, color = p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
             addView(homeNowTitle); addView(homeNowSub)
@@ -889,6 +891,36 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         homeNowPlay = btn(R.drawable.ms_play, tr("Play/Pause"), p.accentStrong, Color.WHITE) { homePlayPause() }
         addView(homeNowPlay, LinearLayout.LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(10); rightMargin = dp(10) })
         addView(btn(R.drawable.ms_next, tr("Next"), p.card2, p.text) { homeSkip(true) }, LinearLayout.LayoutParams(dp(56), dp(56)))
+        // The music app's own buttons (shuffle, repeat, like…), up to three
+        homeNowExtras = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        homeNowExtrasKey = ""
+        addView(homeNowExtras, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(6) })
+    }
+
+    private var homeNowSrc: TextView? = null
+    private var homeNowExtras: LinearLayout? = null
+    private var homeNowExtrasKey = ""
+
+    private fun homeExtras(c: android.media.session.MediaController?, st: android.media.session.PlaybackState?) {
+        val row = homeNowExtras ?: return
+        val p = homeP
+        val acts = st?.customActions.orEmpty().take(3)
+        val key = (c?.packageName ?: "") + acts.joinToString { it.action + it.icon }
+        if (key == homeNowExtrasKey) return
+        homeNowExtrasKey = key
+        row.removeAllViews()
+        if (c == null) return
+        val pkgCtx = try { context.createPackageContext(c.packageName, 0) } catch (_: Exception) { null }
+        acts.forEach { a ->
+            row.addView(ImageView(context).apply {
+                try { setImageDrawable(pkgCtx?.getDrawable(a.icon)) } catch (_: Exception) {}
+                imageTintList = android.content.res.ColorStateList.valueOf(p.text)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(12), dp(12), dp(12), dp(12)); background = rounded(p.card2, dp(99).toFloat())
+                contentDescription = a.name; isFocusable = true
+                setOnClickListener { try { c.transportControls.sendCustomAction(a, null) } catch (_: Exception) {}; postDelayed({ homeNowExtrasKey = ""; updateHomeNow() }, 500) }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(8) })
+        }
     }
 
     private fun musicController() = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null
@@ -907,6 +939,25 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
+
+    /**
+     * The car's own media buttons (steering wheel, Android Auto's media card) reach Layby's session. They act on the
+     * same sound the players show: a music app playing under Layby gets its own next / previous / play / pause,
+     * Layby's own video or book its pause and 30 s / 10 s jumps.
+     */
+    fun carKey(play: Boolean? = null, skip: Int = 0) = soundSource { own, ext ->
+        if (own == null && ext != null) {
+            val t = ext.transportControls
+            when {
+                skip > 0 -> t.skipToNext()
+                skip < 0 -> t.skipToPrevious()
+                play == true -> t.play()
+                play == false -> t.pause()
+                ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING -> t.pause()
+                else -> t.play()
+            }
+        } else if (skip != 0) mediaSkip(skip > 0) else mediaPlayPause(play)
+    }
 
     private fun homePlayPause() = soundSource { own, ext ->
         if (own == null && ext != null) {
@@ -933,7 +984,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 show(m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(), m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
                     ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING)
                 (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { homeNowArt?.setImageBitmap(it); homeNowArtUrl = "ext" }
+                homeNowSrc?.text = PhoneApps.info(context, ext.packageName)?.label ?: ""
+                homeExtras(ext, ext.playbackState)
             } else {
+                homeNowSrc?.text = if (own != null) "Layby" else ""
+                homeExtras(null, null)
                 val n = own ?: NowInfo.NONE
                 show(n.title, n.subtitle, n.playing)
                 if (n.art != homeNowArtUrl) { homeNowArtUrl = n.art; homeNowArt?.let { if (n.art != null) Images.load(n.art, it) else it.setImageDrawable(null) } }

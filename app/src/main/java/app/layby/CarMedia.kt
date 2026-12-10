@@ -37,9 +37,9 @@ object CarMedia {
         if (session != null) return
         session = MediaSession(c.applicationContext, "Layby").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { carPausedAt = 0L; CarController.ui?.mediaPlayPause(wantPlaying = true) }
-                override fun onPause() { carPaused(); CarController.ui?.mediaPlayPause(wantPlaying = false) }
-                override fun onStop() { carPaused(); CarController.ui?.mediaPlayPause(wantPlaying = false) }
+                override fun onPlay() { carPausedAt = 0L; CarController.ui?.carKey(play = true) }
+                override fun onPause() { carPaused(); CarController.ui?.carKey(play = false) }
+                override fun onStop() { carPaused(); CarController.ui?.carKey(play = false) }
                 // Some cars' mute button pauses on the first press but sends only a "mute" key on the second
                 // (feedback: Dacia Jogger). If the car paused the video, that second key plays it again.
                 override fun onMediaButtonEvent(i: android.content.Intent): Boolean {
@@ -53,10 +53,10 @@ object CarMedia {
                     }
                     return true
                 }
-                override fun onSkipToNext() { CarController.ui?.mediaSkip(forward = true) }
-                override fun onSkipToPrevious() { CarController.ui?.mediaSkip(forward = false) }
-                override fun onFastForward() { CarController.ui?.mediaSkip(forward = true) }
-                override fun onRewind() { CarController.ui?.mediaSkip(forward = false) }
+                override fun onSkipToNext() { CarController.ui?.carKey(skip = 1) }
+                override fun onSkipToPrevious() { CarController.ui?.carKey(skip = -1) }
+                override fun onFastForward() { CarController.ui?.carKey(skip = 1) }
+                override fun onRewind() { CarController.ui?.carKey(skip = -1) }
             })
         }
     }
