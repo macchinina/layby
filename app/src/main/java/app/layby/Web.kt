@@ -78,7 +78,7 @@ object WebSetup {
         } catch (e: Throwable) {}
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        web.addJavascriptInterface(WatchBridge(appContext), "CarHubBridge")
+        web.addJavascriptInterface(WatchBridge(appContext, web), "CarHubBridge")
     }
 
     /** Streaming sites block the in-app browser's default identity, so we look like normal Chrome. */
@@ -192,7 +192,20 @@ object CarKeys {
     }
 }
 
-class WatchBridge(private val appContext: Context) {
+/**
+ * What pages may tell Layby. Every page (and frame) can call these, so each input is checked: sizes, formats,
+ * how often, and for "continue watching", that the report comes from the site actually open.
+ */
+class WatchBridge(private val appContext: Context, private val web: android.webkit.WebView? = null) {
+    private var lastToast = 0L
+    private var lastWatch = 0L
+
+    /** The site part of an address ("netflix.com" for "www.netflix.com"), to compare a report with the open page. */
+    private fun site(u: String?): String? = try {
+        android.net.Uri.parse(u ?: return null).host?.lowercase()?.split('.')?.takeLast(2)?.joinToString(".")
+    } catch (_: Exception) { null }
+    private fun httpOk(u: String) = u.length <= 2048 && (u.startsWith("https://") || u.startsWith("http://"))
+
     /** A page's video or sound with audio started or stopped (Js.MEDIA_FOCUS). */
     @JavascriptInterface
     fun media(playing: Boolean) { WebFocus.set(appContext, playing) }
@@ -200,7 +213,11 @@ class WatchBridge(private val appContext: Context) {
     /** Netflix showed its "session expired" error (Js.NETFLIX_NOTE). */
     @JavascriptInterface
     fun netflixRefused(code: String) {
+        if (!Regex("""^(M\d{4}-\d{1,5}|E\d{3})$""").matches(code)) return
         android.os.Handler(android.os.Looper.getMainLooper()).post {
+            val now = System.currentTimeMillis()
+            if (now - lastToast < 60_000) return@post   // once a minute at most
+            lastToast = now
             val msg = if (code.startsWith("M7111")) tr("Netflix doesn't allow playback inside apps like Layby. Try Reset sign-in in Your services; if it keeps happening, it's Netflix's restriction.")
                       else tr("Netflix doesn't play inside apps like Layby (%1\$s). To watch it on the car, add the Netflix app in “Phone apps on the car”: it plays through screen sharing.", code)
             android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_LONG).show()
@@ -209,7 +226,16 @@ class WatchBridge(private val appContext: Context) {
 
     @JavascriptInterface
     fun watching(url: String, title: String, subtitle: String, art: String, position: Int, duration: Int) {
-        WatchStore.report(appContext, url, title, subtitle, art, position, duration)
+        if (!httpOk(url) || title.length > 300 || subtitle.length > 300 || (art.isNotEmpty() && !httpOk(art))) return
+        if (position < 0 || duration < 0 || position > 1_000_000 || duration > 1_000_000) return
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            val now = System.currentTimeMillis()
+            if (now - lastWatch < 2000) return@post
+            // Only the site that is open may report what's playing (not an ad or another site in a frame).
+            if (web != null && site(web.url) != site(url)) return@post
+            lastWatch = now
+            Net.io.execute { WatchStore.report(appContext, url, title, subtitle, art, position, duration) }
+        }
     }
 }
 

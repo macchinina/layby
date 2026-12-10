@@ -839,5 +839,6 @@
  "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "Ajustes, servicios, mosaicos, equipos, fuentes de TV, juegos retro y sus partidas guardadas, progreso y récords de los juegos, en un solo archivo. Los inicios de sesión no se incluyen.",
  "Restore a backup": "Restaurar una copia",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Tus ajustes actuales se sustituyen por los del archivo, y se añaden sus juegos y partidas guardadas. Los inicios de sesión se quedan como están.",
- "Restoring…": "Restaurando…"
+ "Restoring…": "Restaurando…",
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "No se ha podido iniciar la pantalla compartida en este teléfono.\n\nToca aquí para volver a intentarlo."
 }

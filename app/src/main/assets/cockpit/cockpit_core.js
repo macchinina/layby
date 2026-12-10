@@ -837,10 +837,10 @@
     drawWxIcon(c, wx.icon, ix + box / 2, headY + headH * 0.5, box, ink);
     const tx = ix + box + Math.max(4, box * 0.2), tw = X + w - padX - tx;
     const tSize = Math.min(headH * 0.62, tw * 0.3);
-    txt(c, `${Math.round(wx.temp)}°C`, tx, headY + headH * 0.36, tSize, ink, { align: 'left', base: 'middle', font, weight: '800', stroke, strokeW, maxW: tw });
+    txt(c, `${r0(wx.temp)}°C`, tx, headY + headH * 0.36, tSize, ink, { align: 'left', base: 'middle', font, weight: '800', stroke, strokeW, maxW: tw });
     txt(c, wx.sky || '', tx, headY + headH * 0.86, Math.min(headH * 0.23, tw * 0.1), muted, { align: 'left', base: 'middle', font, weight: '800', maxW: tw });
     // Stats row
-    const cols = [['HUM', `${wx.hum}%`], ['WIND', `${Math.round(wx.wind)} km/h`], ['BARO', `${Math.round(wx.press)} hPa`]];
+    const cols = [['HUM', (wx.hum == null ? '–' : `${wx.hum}%`)], ['WIND', `${r0(wx.wind)} km/h`], ['BARO', `${r0(wx.press)} hPa`]];
     const cw = iw / 3, cellW = cw - Math.max(4, cw * 0.1);
     cols.forEach(([k, v], i) => {
       const cx = ix + i * cw;
@@ -865,7 +865,7 @@
     if (!wx) { txt(c, opts.empty || 'WEATHER · --', cx, cy, size, col, Object.assign({ base: 'middle', maxW }, opts)); return; }
     const box = size * 1.5, gap = size * 0.45;
     const o = Object.assign({ weight: '800' }, opts, { align: 'left', base: 'middle' });
-    const f = fitInfo(c, `${Math.round(wx.temp)}°C · ${wx.sky || ''}`, size, maxW - box - gap, o);
+    const f = fitInfo(c, `${r0(wx.temp)}°C · ${wx.sky || ''}`, size, maxW - box - gap, o);
     const x0 = cx - (box + gap + f.w) / 2;
     drawWxIcon(c, wx.icon, x0 + box / 2, cy, box, col);
     txt(c, f.s, x0 + box + gap, cy + size * 0.04, f.px, col, o);
@@ -1117,11 +1117,13 @@
     }
   });
 
+  /** A rounded number, or a dash when the value is missing (never a made-up 0). */
+  const r0 = v => (v == null || !isFinite(v)) ? '–' : Math.round(v);
   /** Gear and revs as text: invented values only in the demo, a dash in live mode (they aren't measured). */
   const gearTxt = () => demoMode ? (S.gear ? String(S.gear) : 'N') : '–';
   const rpmTxt = () => demoMode ? `RPM ${S.rpm | 0}` : 'RPM –';
   const CK = {
-    gearTxt, rpmTxt,
+    gearTxt, rpmTxt, r0,
     register, REGISTRY, BY_ID, F, rnd, clamp, lerp, deg, compass, aqiBand,
     lin, rad, circle, line, rrect, hexPath, chamfRect, txt,
     textW, ellipsize, fitInfo, fitText, twoLines, drawWxIcon, drawWeatherLine, chipBox, titleMaxW,

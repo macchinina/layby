@@ -136,7 +136,7 @@
       circle(c, x5, y1, rOut * 0.97, rad(c, x5, cy, rOut * 0.1, rOut, ['#1a1c20', '#0a0b0d']));
       if (D.wx) {
         drawWxIcon(c, D.wx.icon, x5, y1 - rOut * 0.40, rOut * 0.52);
-        txt(c, `${Math.round(D.wx.temp)}°C`, x5, y1 + rOut * 0.24, rOut * 0.30, '#ffffff', { font: F.mono, weight: '800', maxW: rOut * 1.35 });
+        txt(c, `${(D.wx.temp == null ? '–' : Math.round(D.wx.temp))}°C`, x5, y1 + rOut * 0.24, rOut * 0.30, '#ffffff', { font: F.mono, weight: '800', maxW: rOut * 1.35 });
         txt(c, `ALT ${D.alt == null ? '—' : (D.alt | 0) + ' m'}`, x5, y1 + rOut * 0.52, rOut * 0.14, '#9aa2ac', { font: F.mono, maxW: rOut * 1.2 });
       } else {
         txt(c, 'EXT TEMP', x5, y1 - rOut * 0.1, rOut * 0.16, '#9aa2ac', { maxW: rOut * 1.4 });

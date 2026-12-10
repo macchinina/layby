@@ -368,28 +368,80 @@ object Backup {
         true
     } catch (e: Exception) { false }
 
-    fun import(c: Context, uri: Uri, stores: MutableMap<String, String> = HashMap()): Boolean = try {
+    // Limits for a restore: a damaged or hostile zip must not fill the phone or run out of memory.
+    private const val MAX_ENTRIES = 3000
+    private const val MAX_SETTING_BYTES = 2L * 1024 * 1024         // one settings or game-progress file
+    private const val MAX_GAME_BYTES = 64L * 1024 * 1024           // one retro game or save (the import limit)
+    private const val MAX_TOTAL_BYTES = 2L * 1024 * 1024 * 1024    // everything together
+
+    private class TooBig : Exception()
+
+    /** Copies at most [max] bytes of the current zip entry; more = the restore stops. */
+    private fun readLimited(zip: ZipInputStream, max: Long, total: LongArray, out: java.io.OutputStream) {
+        val buf = ByteArray(64 * 1024)
+        var n = 0L
+        while (true) {
+            val r = zip.read(buf); if (r < 0) break
+            n += r; total[0] += r
+            if (n > max || total[0] > MAX_TOTAL_BYTES) throw TooBig()
+            out.write(buf, 0, r)
+        }
+    }
+
+    /**
+     * Restores in two steps: everything is first unpacked into a private temporary folder, with size limits, and
+     * checked (it must be a Layby backup); only then are games and saves moved into place and settings written.
+     * Anything wrong, and nothing on the phone has changed.
+     */
+    fun import(c: Context, uri: Uri, stores: MutableMap<String, String> = HashMap()): Boolean {
+        val tmp = File(c.cacheDir, "restore-${System.currentTimeMillis()}").apply { mkdirs() }
+        return try { importStaged(c, uri, stores, tmp) } catch (e: Exception) { false } finally { tmp.deleteRecursively() }
+    }
+
+    private fun importStaged(c: Context, uri: Uri, stores: MutableMap<String, String>, tmp: File): Boolean {
         val files = HashMap<String, ByteArray>()
+        val staged = ArrayList<Pair<File, File>>()   // temporary file -> its final place
         var marked = false
+        val total = LongArray(1)
+        var entries = 0
         c.contentResolver.openInputStream(uri)!!.use { inp ->
             ZipInputStream(inp).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
-                    if (e.name == "layby-backup.txt") marked = true
-                    // Retro games and their saves: written straight into place (they can be large).
+                    if (++entries > MAX_ENTRIES) return false
+                    if (e.isDirectory) continue
+                    if (e.name == "layby-backup.txt") { marked = true; continue }
                     val d = e.name.substringBefore('/'); val n = e.name.substringAfter('/', "")
-                    if (d in FILE_DIRS && safeName(n)) {
-                        val dir = File(c.filesDir, d).apply { mkdirs() }
-                        File(dir, n).outputStream().use { zip.copyTo(it) }; continue
+                    // Retro games and their saves: unpacked to the temporary folder first (they can be large).
+                    if (d in FILE_DIRS && safeName(n) && n.length <= 160) {
+                        val t = File(tmp, "$d-${staged.size}")
+                        t.outputStream().use { readLimited(zip, MAX_GAME_BYTES, total, it) }
+                        staged += t to File(File(c.filesDir, d), n)
+                        continue
                     }
-                    if (d == "storage" && n.endsWith(".json")) { stores[n.removeSuffix(".json")] = zip.readBytes().toString(Charsets.UTF_8); continue }
+                    if (d == "storage" && n.endsWith(".json") && safeName(n) && n.removeSuffix(".json") in STORES) {
+                        val b = java.io.ByteArrayOutputStream(); readLimited(zip, MAX_SETTING_BYTES, total, b)
+                        val txt = b.toString("UTF-8")
+                        if (txt.trimStart().startsWith("{")) stores[n.removeSuffix(".json")] = txt
+                        continue
+                    }
                     val name = e.name.removePrefix("prefs/")
                     // Only plain setting files: no folders, no "../" tricks.
-                    if (e.name.startsWith("prefs/") && keep(name) && '/' !in name && !name.startsWith(".")) files[name] = zip.readBytes()
+                    if (e.name.startsWith("prefs/") && keep(name) && '/' !in name && !name.startsWith(".")) {
+                        val b = java.io.ByteArrayOutputStream(); readLimited(zip, MAX_SETTING_BYTES, total, b)
+                        files[name] = b.toByteArray()
+                    }
                 }
             }
         }
-        if (!marked || (files.isEmpty() && stores.isEmpty())) false else {
+        if (!marked || (files.isEmpty() && stores.isEmpty() && staged.isEmpty())) return false
+        // Enough room for the games? (they are moved within the same storage, but keep a margin)
+        if (staged.isNotEmpty() && c.filesDir.usableSpace < staged.sumOf { it.first.length() } + 50L * 1024 * 1024) return false
+        staged.forEach { (from, to) ->
+            to.parentFile?.mkdirs()
+            if (!from.renameTo(to)) { from.copyTo(to, overwrite = true); from.delete() }
+        }
+        return run {
             dir(c).mkdirs()
             // Each phone keeps its own online player ID (friend code): two phones with the same one could never see each other.
             val myId = Prefs.sp(c).getString("online_id", null)
@@ -411,7 +463,7 @@ object Backup {
             }
             true
         }
-    } catch (e: Exception) { false }
+    }
 
     /** Settings are kept in memory while Layby runs: start it again so it reads the restored files. */
     fun restart(c: Context) {

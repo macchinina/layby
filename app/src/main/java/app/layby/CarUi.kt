@@ -1108,6 +1108,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (Mirror.isRunning && !Mirror.locked) { mirrorHint.visibility = GONE; return }
         mirrorHint.visibility = VISIBLE
         if (Mirror.isRunning) { mirrorHint.text = tr("Your phone is locked. Unlock it and the picture comes back here."); return }
+        if (Mirror.failed && !Mirror.isRunning) {
+            mirrorHint.text = tr("Screen sharing couldn't start on this phone.\n\nTap here to try again.")
+            mirrorHint.setOnClickListener { Mirror.start(context.applicationContext, Mirror.lastApp) }
+            return
+        }
         if (Mirror.endedAt > 0 && System.currentTimeMillis() - Mirror.endedAt < 30 * 60_000L) {
             mirrorHint.text = tr("Screen sharing stopped (the phone locked).\n\nTap here to share it again, then tap \"Start\" on the phone.")
             mirrorHint.setOnClickListener { Mirror.start(context.applicationContext, Mirror.lastApp) }

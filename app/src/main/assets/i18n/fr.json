@@ -839,5 +839,6 @@
  "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "Réglages, services, tuiles, équipes, sources TV, jeux rétro et leurs sauvegardes, progression et records des jeux, dans un seul fichier. Les connexions ne sont pas incluses.",
  "Restore a backup": "Restaurer une sauvegarde",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Vos réglages actuels sont remplacés par ceux du fichier, et ses jeux et sauvegardes sont ajoutés. Les connexions restent telles quelles.",
- "Restoring…": "Restauration…"
+ "Restoring…": "Restauration…",
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Le partage d'écran n'a pas pu démarrer sur ce téléphone.\n\nTouchez ici pour réessayer."
 }

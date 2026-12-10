@@ -43,6 +43,9 @@ object Mirror {
     /** When sharing last ended while it was running (0 = never), and the app it was showing, to offer a restart. */
     @Volatile var endedAt = 0L; private set
     @Volatile var lastApp: String? = null; private set
+    /** The last attempt got permission but couldn't create the picture. */
+    @Volatile var failed = false; private set
+    internal fun markFailed() { failed = true; notifyListeners() }
 
     internal fun notifyListeners() { Net.main.post { listeners.forEach { it(isRunning) } } }
 
@@ -80,6 +83,14 @@ object Mirror {
             }
         }, Net.main)
         attach()
+        if (display == null) {
+            // Android gave permission but the picture couldn't be created: say so on the car instead of a black screen.
+            failed = true
+            try { p.stop() } catch (_: Exception) {}
+            stopped()
+            return
+        }
+        failed = false
         Net.main.post { listeners.forEach { it(true) } }
     }
 
@@ -163,7 +174,9 @@ class MirrorService : Service() {
             .addAction(0, "Stop", stop)
             .setOngoing(true)
             .build()
-        ServiceCompat.startForeground(this, 4343, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
+        try {
+            ServiceCompat.startForeground(this, 4343, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
+        } catch (e: Exception) { Mirror.markFailed(); stopSelf(); return START_NOT_STICKY }
 
         val code = i?.getIntExtra("code", 0) ?: 0
         @Suppress("DEPRECATION")
@@ -172,11 +185,11 @@ class MirrorService : Service() {
         // Starting again while sharing: end the old session without letting it stop this service.
         Mirror.serviceStop = null
         Mirror.stop()
-        val p = getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)
-        if (p == null) { stopSelf(); return START_NOT_STICKY }
+        val p = try { getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data) } catch (e: Exception) { null }
+        if (p == null) { Mirror.markFailed(); stopSelf(); return START_NOT_STICKY }
         Mirror.serviceStop = { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf() }
         Mirror.started(p)
-        keepAwake()
+        if (Mirror.isRunning) keepAwake()
         return START_NOT_STICKY
     }
 
@@ -211,6 +224,9 @@ class MirrorService : Service() {
     }
 
     override fun onDestroy() {
+        // Ended by Android (not by Mirror.stop): the sharing must not go on without its service.
+        Mirror.serviceStop = null
+        if (Mirror.isRunning) try { Mirror.stop() } catch (_: Exception) {}
         try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         wake = null
         screen?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }

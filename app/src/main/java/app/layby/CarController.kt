@@ -95,6 +95,7 @@ object CarController {
             display = created
             sessionStart = System.currentTimeMillis()
             Hub.acquire(context, "car")
+            startDrivingWatch(context)
             Stats.track(context, "car_session_start", mapOf("width" to container.width, "height" to container.height))
             try {
                 val p = CarPresentation(context.applicationContext, created.display)
@@ -122,12 +123,15 @@ object CarController {
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
         pendingUi = null; simpleKind = "web"
         driving = false; speedUnknown = true // a car that doesn't share its speed must not start behind the "driving" cover
-        ui?.let { u ->
-            if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
-            sessionStart = 0
+        stopDrivingWatch()
+        // Ending the session must not depend on the car screen's view still being there.
+        val ctx = ui?.context ?: appContext
+        if (sessionStart > 0) {
+            ctx?.let { Stats.track(it, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000)) }
             Hub.release("car")
-            Stats.flush(u.context)
+            ctx?.let { Stats.flush(it) }
         }
+        sessionStart = 0
         CarMedia.stop()
         CarFocus.clear(); panMode = false
         try { ui?.leaveTv() } catch (_: Exception) {}
@@ -204,12 +208,48 @@ object CarController {
     fun setSpeed(metersPerSecond: Float?) {
         lastSpeed = metersPerSecond
         lastSpeedAt = if (metersPerSecond != null) android.os.SystemClock.elapsedRealtime() else 0L
-        speedUnknown = metersPerSecond == null
-        if (metersPerSecond != null) {
-            if (metersPerSecond > 2.0f) driving = true          // above ~7 km/h
-            else if (metersPerSecond < 0.3f) driving = false    // stopped
+        if (metersPerSecond == null) carSharesSpeed = false else carSharesSpeed = true
+        evaluateDriving()
+    }
+
+    // ---------- driving state (the picture is hidden while moving) ----------
+    // Sources: the car's speed, and the phone's GPS as a backup when location is already allowed.
+    // Moving if either says so. Back to "parked" only on a fresh reading that says stopped: a car that
+    // stops sending its speed never unlocks the picture by itself. With no source at all (the car doesn't
+    // share speed and no location), video stays allowed with the "watch only when parked" note (owner's choice).
+
+    /** Whether the car has said it shares speed (false = it doesn't, or the permission was refused). */
+    private var carSharesSpeed = false
+    private var appContext: Context? = null
+    private var gpsStarted = false
+    private val watch = object : Runnable {
+        override fun run() { evaluateDriving(); handler.postDelayed(this, 1000) }
+    }
+
+    private fun startDrivingWatch(c: Context) {
+        appContext = c.applicationContext
+        // GPS backup only if location is already allowed: no new permission request for this.
+        if (!gpsStarted && CockpitData.hasLocation(c)) { CockpitData.start(c.applicationContext, weather = false); gpsStarted = true }
+        handler.removeCallbacks(watch); handler.post(watch)
+    }
+
+    private fun stopDrivingWatch() {
+        handler.removeCallbacks(watch)
+        if (gpsStarted) { CockpitData.stop(weather = false); gpsStarted = false }
+    }
+
+    private fun evaluateDriving() {
+        val car = freshCarSpeed()
+        val gps = CockpitData.freshGpsSpeed()
+        val moving = (car != null && car > 2.0f) || (gps != null && gps > 2.5f)   // ~7 / ~9 km/h (GPS is noisier)
+        val stopped = when {
+            car != null -> car < 0.3f && (gps == null || gps < 1.0f)               // the car says stopped, GPS doesn't disagree
+            else -> gps != null && gps < 0.5f && !carSharesSpeed                    // GPS only for cars that don't share speed
         }
-        applyDriving()
+        val wasDriving = driving; val wasUnknown = speedUnknown
+        if (moving) driving = true else if (stopped) driving = false               // otherwise: keep the last state
+        speedUnknown = !carSharesSpeed && gps == null && !gpsStarted
+        if (driving != wasDriving || speedUnknown != wasUnknown) applyDriving()    // the car screen only on a change
     }
 
     private fun applyDriving() {

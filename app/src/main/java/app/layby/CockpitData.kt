@@ -23,10 +23,15 @@ import java.util.Locale
  */
 object CockpitData {
     data class Weather(
-        val tempC: Double, val humidity: Int, val pressureHpa: Double, val windKmh: Double,
+        val tempC: Double, val humidity: Int?, val pressureHpa: Double, val windKmh: Double,
         val code: Int, val isDay: Boolean, val aqi: Int?, val pm25: Double?, val at: Long,
         /** The provider's valid time for these values (ISO, GMT), not when we fetched them. */
         val validTime: String? = null, val aqiValidTime: String? = null,
+        // Area data (Open-Meteo model estimates for about 1 km around): null when the provider doesn't give it.
+        val windFromDeg: Double? = null, val gustKmh: Double? = null, val feelsC: Double? = null, val dewC: Double? = null,
+        val precipMm: Double? = null, val cloudPct: Int? = null, val visibilityM: Double? = null, val uv: Double? = null,
+        val pm10: Double? = null, val no2: Double? = null, val ozone: Double? = null,
+        val sunrise: String? = null, val sunset: String? = null,
     ) {
         val icon get() = when (code) {
             0 -> if (isDay) "☀️" else "🌙"
@@ -61,11 +66,14 @@ object CockpitData {
     /** A GPS altitude in metres with good vertical accuracy (≤ 15 m), and when it came; null = none yet. */
     @Volatile var gpsAltitude: Double? = null; private set
     @Volatile private var gpsAltitudeAt = 0L
+    /** True when gpsAltitude is above mean sea level (Android 14+); false = GPS ellipsoid height, which can differ by tens of metres. */
+    @Volatile var gpsAltitudeIsMsl = false; private set
     fun freshGpsAltitude(maxAgeMs: Long = 60_000): Double? = gpsAltitude?.takeIf { SystemClock.elapsedRealtime() - gpsAltitudeAt < maxAgeMs }
     @Volatile private var lastFix: Location? = null
     @Volatile private var weatherAt = 0L
     private var lm: LocationManager? = null
     private var users = 0
+    private var weatherUsers = 0
 
     fun hasLocation(c: Context) =
         ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -87,7 +95,11 @@ object CockpitData {
                 val vAcc = if (android.os.Build.VERSION.SDK_INT >= 26 && l.hasVerticalAccuracy()) l.verticalAccuracyMeters else Float.NaN
                 // Above sea level where Android gives it (14+); else GPS altitude, which can differ by tens of metres.
                 val msl = if (android.os.Build.VERSION.SDK_INT >= 34 && l.hasMslAltitude()) l.mslAltitudeMeters else null
-                if (!vAcc.isNaN() && vAcc <= 15f) { gpsAltitude = msl ?: l.altitude; gpsAltitudeAt = SystemClock.elapsedRealtime() }
+                if (!vAcc.isNaN() && vAcc <= 15f) {
+                    gpsAltitude = msl ?: l.altitude
+                    gpsAltitudeIsMsl = msl != null
+                    gpsAltitudeAt = if (l.elapsedRealtimeNanos > 0) l.elapsedRealtimeNanos / 1_000_000 else SystemClock.elapsedRealtime()
+                }
             }
             maybeFetchWeather()
         }
@@ -97,9 +109,11 @@ object CockpitData {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(c: Context) {
+    /** [weather]: this user shows the area weather (Spaceship mode); the driving-state backup only needs GPS speed. */
+    fun start(c: Context, weather: Boolean = true) {
         users++
-        if (users > 1) { maybeFetchWeather(); return }
+        if (weather) weatherUsers++
+        if (lm != null) { maybeFetchWeather(); return }
         if (!hasLocation(c)) return
         val m = c.applicationContext.getSystemService(LocationManager::class.java) ?: return
         lm = m
@@ -112,37 +126,66 @@ object CockpitData {
         maybeFetchWeather()
     }
 
-    fun stop() {
+    fun stop(weather: Boolean = true) {
         users = (users - 1).coerceAtLeast(0)
+        if (weather) weatherUsers = (weatherUsers - 1).coerceAtLeast(0)
         if (users > 0) return
         try { lm?.removeUpdates(listener) } catch (_: Exception) {}
         lm = null; gpsSpeed = null
+        // Nobody needs the position any more: don't keep it in memory.
+        lastFix = null; gpsAltitude = null; gpsAltitudeAt = 0L
     }
 
-    /** At most every 15 minutes, and only with a position. */
+    /** Layby's own service, which asks Open-Meteo (paid plan, key kept on the server) and shares answers per area. */
+    private const val AREA_FN = "https://lbxoiugztewxuozsrwda.supabase.co/functions/v1/area-data"
+    @Volatile private var fetching = false
+    @Volatile private var fetchedLat = Double.NaN
+    @Volatile private var fetchedLon = Double.NaN
+    @Volatile private var failures = 0
+
+    /**
+     * Area weather and air: every 15 minutes, or sooner after moving more than 10 km; one request at a time;
+     * only with a recent position (2 minutes); after a failure it waits 2, 4, 8… minutes (at most 15).
+     */
     private fun maybeFetchWeather() {
+        if (weatherUsers == 0) return   // nobody is showing it: no network call
         val l = lastFix ?: return
+        val fixAge = if (l.elapsedRealtimeNanos > 0) SystemClock.elapsedRealtime() - l.elapsedRealtimeNanos / 1_000_000 else 0L
+        if (fixAge > 2 * 60_000L || fetching) return
         val now = System.currentTimeMillis()
-        if (now - weatherAt < 15 * 60_000L) return
-        weatherAt = now
+        val moved = if (fetchedLat.isNaN()) Float.MAX_VALUE else FloatArray(1).also {
+            Location.distanceBetween(fetchedLat, fetchedLon, l.latitude, l.longitude, it) }[0]
+        val due = now - weatherAt >= 15 * 60_000L || (moved > 10_000f && now - weatherAt >= 60_000L)
+        if (!due) return
+        weatherAt = now; fetching = true
         val lat = "%.2f".format(Locale.ROOT, l.latitude); val lon = "%.2f".format(Locale.ROOT, l.longitude)
         Net.io.execute {
             try {
-                val w = JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,weather_code,is_day&wind_speed_unit=kmh")).getJSONObject("current")
-                val a = try {
-                    JSONObject(get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=european_aqi,pm2_5")).getJSONObject("current")
-                } catch (_: Exception) { null }
+                val r = JSONObject(get("$AREA_FN?lat=$lat&lon=$lon"))
+                val w = r.getJSONObject("weather")
+                val a = r.optJSONObject("air")
+                val d = r.optJSONObject("daily")
+                fun JSONObject?.num(k: String): Double? = this?.takeIf { it.has(k) && !it.isNull(k) }?.optDouble(k)?.takeIf { !it.isNaN() }
                 weather = Weather(
-                    tempC = w.optDouble("temperature_2m"), humidity = w.optInt("relative_humidity_2m"),
-                    pressureHpa = w.optDouble("surface_pressure"), windKmh = w.optDouble("wind_speed_10m"),
-                    code = w.optInt("weather_code", -1), isDay = w.optInt("is_day", 1) == 1,
-                    aqi = a?.takeIf { it.has("european_aqi") && !it.isNull("european_aqi") }?.optInt("european_aqi"),
-                    pm25 = a?.takeIf { it.has("pm2_5") && !it.isNull("pm2_5") }?.optDouble("pm2_5"),
+                    tempC = w.num("temperature_2m") ?: Double.NaN, humidity = w.num("relative_humidity_2m")?.toInt(),
+                    pressureHpa = w.num("surface_pressure") ?: Double.NaN, windKmh = w.num("wind_speed_10m") ?: Double.NaN,
+                    code = w.num("weather_code")?.toInt() ?: -1, isDay = (w.num("is_day") ?: 1.0) == 1.0,
+                    aqi = a.num("european_aqi")?.toInt(), pm25 = a.num("pm2_5"),
                     at = System.currentTimeMillis(),
                     validTime = w.optString("time").ifBlank { null }, aqiValidTime = a?.optString("time")?.ifBlank { null },
+                    windFromDeg = w.num("wind_direction_10m"), gustKmh = w.num("wind_gusts_10m"), feelsC = w.num("apparent_temperature"),
+                    dewC = w.num("dew_point_2m"), precipMm = w.num("precipitation"), cloudPct = w.num("cloud_cover")?.toInt(),
+                    visibilityM = w.num("visibility"), uv = w.num("uv_index") ?: a.num("uv_index"),
+                    pm10 = a.num("pm10"), no2 = a.num("nitrogen_dioxide"), ozone = a.num("ozone"),
+                    sunrise = d?.optString("sunrise")?.ifBlank { null }, sunset = d?.optString("sunset")?.ifBlank { null },
                 )
-            } catch (_: Exception) { weatherAt = 0L.coerceAtLeast(System.currentTimeMillis() - 13 * 60_000L) } // retry in ~2 min
+                fetchedLat = l.latitude; fetchedLon = l.longitude; failures = 0
+            } catch (_: Exception) {
+                // Try again after 2, 4, 8 minutes… (never more often than every 2, never waiting more than 15).
+                failures++
+                val wait = (2 * 60_000L shl (failures - 1).coerceAtMost(3)).coerceAtMost(15 * 60_000L)
+                weatherAt = System.currentTimeMillis() - 15 * 60_000L + wait
+            } finally { fetching = false }
         }
     }
 

@@ -839,5 +839,6 @@
  "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "الإعدادات والخدمات والمربعات والفرق ومصادر التلفاز وألعاب الريترو وحفظها وتقدّم الألعاب والأرقام القياسية، في ملف واحد. لا تُضمَّن بيانات تسجيل الدخول.",
  "Restore a backup": "استعادة نسخة احتياطية",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "تُستبدل إعداداتك الحالية بإعدادات الملف، وتُضاف ألعابه وحفظها. تبقى بيانات تسجيل الدخول كما هي.",
- "Restoring…": "جارٍ الاستعادة…"
+ "Restoring…": "جارٍ الاستعادة…",
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "تعذّر بدء مشاركة الشاشة على هذا الهاتف.\n\nاضغط هنا للمحاولة مرة أخرى."
 }

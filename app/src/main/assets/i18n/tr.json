@@ -839,5 +839,6 @@
  "Settings, services, tiles, teams, TV sources, retro games and their saves, game progress and records, in one file. Sign-ins aren't included.": "Ayarlar, servisler, kutucuklar, takımlar, TV kaynakları, retro oyunlar ve kayıtları, oyun ilerlemesi ve rekorlar, tek bir dosyada. Oturum açma bilgileri dahil değildir.",
  "Restore a backup": "Yedeği geri yükle",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Mevcut ayarlarınız dosyadakilerle değiştirilir, oyunları ve kayıtları eklenir. Oturum açma bilgileri olduğu gibi kalır.",
- "Restoring…": "Geri yükleniyor…"
+ "Restoring…": "Geri yükleniyor…",
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Bu telefonda ekran paylaşımı başlatılamadı.\n\nTekrar denemek için buraya dokunun."
 }
