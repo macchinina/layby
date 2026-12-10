@@ -16,7 +16,7 @@ about it, and turning it off also deletes anything not yet sent.
 - car sessions: when one starts, how many minutes it lasts, and the car screen's size;
 - a daily "active" ping with a few counts (how many services, TV channels, teams and phone apps you set up);
 - links shared to the car (only the built-in service's name, or "custom");
-- crashes (the type of error and where in Layby's code it happened);
+- crashes: the type of error, its message with web addresses, e-mail addresses, file paths and long numbers removed, the cause, and the code locations where it happened (from Layby 3.2.0-beta7);
 - Layby version, Android version, phone model, and the phone's language setting (e.g. `it-IT`).
 
 **What is never sent**
