@@ -5,7 +5,7 @@
 (function (CK) {
   const { F, rnd, clamp, deg, compass, lin, rad, circle, line, rrect, txt,
     draw7Seg, drawDmd, drawHorizon, drawGMeter, tripPairs, drawTripGrid, drawThemeChip,
-    drawNowPlayingDock, drawWeatherCompact, titleFor } = CK;
+    drawNowPlayingDock, drawWeatherCompact, titleFor, gearTxt } = CK;
 
   // Hand-carved irregular rock slab helper
   function rockSlab(c, X, Y, w, h, seed = 11, col1 = '#b8ae9e', col2 = '#7c7366') {
@@ -589,7 +589,7 @@
       const dw = rBig * 1.3, dh = rBig * 0.72;
       rrect(c, cx - dw / 2, cy - dh / 2, dw, dh, 10 * u, '#120600', '#ff8a00', 3.5);
       drawDmd(c, D.src === 'none' ? '---' : String(S.speed | 0), cx, cy + dh * 0.16, dh * 0.56, '#ff8a00', 'center', dw * 0.84);
-      drawDmd(c, `KM/H  G${S.gear || 'N'}`, cx, cy + dh * 0.41, dh * 0.17, '#ffd000', 'center', dw * 0.84);
+      drawDmd(c, `KM/H  G${gearTxt()}`, cx, cy + dh * 0.41, dh * 0.17, '#ffd000', 'center', dw * 0.84);
 
       // 2. Left Illuminated Bumper + DMD Trip Scoreboard (every row fitted to the panel width)
       rrect(c, lx, H * 0.15, lw, H * 0.69, 14 * u, '#100602', '#ff2a6d', 3);

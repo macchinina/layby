@@ -7,7 +7,7 @@
     fillCarbon, fillLeather, fillWalnut, fillBrushedMetal, fillEngineTurned, drawStitching,
     drawBezel, drawGlassGlare, drawNeedle, drawOdoDrums, drawHorizon, drawGMeter,
     drawShiftLights, drawAnalogClock, tripPairs, drawTripGrid, drawThemeChip, drawNowPlayingDock,
-    drawWeatherCompact, titleFor, textW, fitText, drawWxIcon, drawWeatherLine, titleMaxW } = CK;
+    drawWeatherCompact, titleFor, textW, fitText, drawWxIcon, drawWeatherLine, titleMaxW, gearTxt } = CK;
 
   // Helper: Draw realistic analog dial ticks & numbers.
   // Number size is chosen by measuring: neighbouring numerals never touch each other
@@ -175,7 +175,7 @@
       line(c, split, bxy + bxh * 0.18, split, bxy + bxh * 0.82, 'rgba(255,255,255,.16)', 1.2, 'butt');
       txt(c, D.src === 'none' ? '---' : String(S.speed | 0), (bxx + split) / 2, bxy + bxh * 0.40, R * 0.2, '#ffffff', { base: 'middle', font: F.mono, weight: '800', maxW: bxw * 0.58 });
       txt(c, 'km/h', (bxx + split) / 2, bxy + bxh * 0.82, R * 0.065, '#9aa2ac', { base: 'middle', maxW: bxw * 0.5 });
-      txt(c, S.gear ? String(S.gear) : 'N', (split + bxx + bxw) / 2, bxy + bxh * 0.42, R * 0.19, '#ff6a1a', { base: 'middle', font: F.mono, weight: '800', maxW: bxw * 0.26 });
+      txt(c, gearTxt(), (split + bxx + bxw) / 2, bxy + bxh * 0.42, R * 0.19, '#ff6a1a', { base: 'middle', font: F.mono, weight: '800', maxW: bxw * 0.26 });
       txt(c, 'GEAR', (split + bxx + bxw) / 2, bxy + bxh * 0.82, R * 0.055, '#9aa2ac', { base: 'middle', maxW: bxw * 0.28 });
       // Sweeping orange tach needle
       drawNeedle(c, cx, cy, sweepA(S.rpm / 8000), R * 0.80, R * 0.18, R * 0.044, '#ff6a1a');
@@ -277,7 +277,7 @@
       txt(c, D.src === 'none' ? '---' : String(S.speed | 0), sMid, wy + wh * 0.40, rBig * 0.2, '#ffffff', { base: 'middle', font: F.mono, weight: '800', maxW: (gx - wx0) * 0.84 });
       txt(c, 'KM/H', sMid, wy + wh * 0.82, rBig * 0.068, '#ffd000', { base: 'middle', weight: '800', maxW: (gx - wx0) * 0.7 });
       rrect(c, gx, wy + wh * 0.14, gw, wh * 0.72, 6 * u, '#c9121a');
-      txt(c, S.gear ? String(S.gear) : 'N', gx + gw / 2, wy + wh * 0.52, rBig * 0.18, '#ffffff', { base: 'middle', font: F.sans, weight: '900', italic: true, maxW: gw * 0.8 });
+      txt(c, gearTxt(), gx + gw / 2, wy + wh * 0.52, rBig * 0.18, '#ffffff', { base: 'middle', font: F.sans, weight: '900', italic: true, maxW: gw * 0.8 });
       // Sweeping Crimson Needle
       drawNeedle(c, cx, cy, sweepA(S.rpm / 9000), rBig * 0.80, rBig * 0.20, rBig * 0.048, '#d4121a', '#141414', false);
       drawGlassGlare(c, cx, cy, rBig, 0.22);
@@ -356,7 +356,7 @@
       c.restore();
       // Gear (left of the slash) and speed (right of it): each has its own measured zone
       const divX = cx - hRx * 0.26;
-      txt(c, S.gear ? String(S.gear) : 'N', cx - hRx * 0.50, hCy + hRy * 0.26, hRy * 0.72, '#ff8000', { font: F.sans, weight: '900', italic: true, maxW: hRx * 0.34 });
+      txt(c, gearTxt(), cx - hRx * 0.50, hCy + hRy * 0.26, hRy * 0.72, '#ff8000', { font: F.sans, weight: '900', italic: true, maxW: hRx * 0.34 });
       line(c, divX + hRx * 0.05, hCy - hRy * 0.5, divX - hRx * 0.05, hCy + hRy * 0.5, 'rgba(255,128,0,.4)', 2.5);
       const sMid = cx + hRx * 0.24;
       txt(c, D.src === 'none' ? '---' : String(S.speed | 0), sMid, hCy + hRy * 0.16, hRy * 0.62, '#ffffff', { font: F.sans, weight: '900', italic: true, maxW: hRx * 0.84 });
@@ -450,7 +450,7 @@
       circle(c, tx, cy, rBig * 0.96, rad(c, tx, cy, rBig * 0.1, rBig, ['#f9f2df', '#e3d5b3']));
       drawScale(c, tx, cy, rBig * 0.92, { min: 0, max: 7000, majorStep: 1000, minorDiv: 4, redFrom: 5800, ink: '#1a1712', redCol: '#a61c1c', font: F.serif, numScale: 1000 });
       txt(c, 'RPM × 1000', tx, cy + rBig * 0.34, rBig * 0.085, '#3a3225', { font: F.serif, weight: '700', maxW: rBig * 0.5 });
-      txt(c, `GEAR ${S.gear || 'N'}`, tx, cy + rBig * 0.62, rBig * 0.13, '#0b4d34', { font: F.serif, weight: '800', maxW: rBig * 0.7 });
+      txt(c, `GEAR ${gearTxt()}`, tx, cy + rBig * 0.62, rBig * 0.13, '#0b4d34', { font: F.serif, weight: '800', maxW: rBig * 0.7 });
       drawNeedle(c, tx, cy, deg(135 + 270 * clamp(S.rpm / 7000, 0, 1)), rBig * 0.78, rBig * 0.2, rBig * 0.036, '#a61c1c', '#b8912e', false);
       drawGlassGlare(c, tx, cy, rBig, 0.22);
 
@@ -524,7 +524,7 @@
       circle(c, tx, cy, rBig * 0.92, '#0a0b0d');
       drawScale(c, tx, cy, rBig * 0.89, { min: 0, max: 7000, majorStep: 1000, minorDiv: 4, redFrom: 5500, ink: '#ffffff', redCol: '#ff3b1f', font: F.cond, numScale: 1000 });
       txt(c, 'HEMI · RPM', tx, cy + rBig * 0.35, rBig * 0.09, '#ff801a', { weight: '900', maxW: rBig * 0.48 });
-      txt(c, `GEAR ${S.gear || 'N'}`, tx, cy + rBig * 0.61, rBig * 0.14, '#ffffff', { font: F.mono, weight: '900', maxW: rBig * 0.7 });
+      txt(c, `GEAR ${gearTxt()}`, tx, cy + rBig * 0.61, rBig * 0.14, '#ffffff', { font: F.mono, weight: '900', maxW: rBig * 0.7 });
       drawNeedle(c, tx, cy, deg(135 + 270 * clamp(S.rpm / 7000, 0, 1)), rBig * 0.76, rBig * 0.18, rBig * 0.052, '#ff6a00');
       drawGlassGlare(c, tx, cy, rBig * 0.94, 0.2);
 
@@ -602,7 +602,7 @@
       circle(c, rx, cy, rBig * 0.96, '#0d0f13');
       drawScale(c, rx, cy, rBig * 0.93, Object.assign({ min: 0, max: 8000, majorStep: 1000, minorDiv: 4, redFrom: 6800, ink: '#edf1f5', redCol: '#ff4e1a', numScale: 1000 }, SW240));
       drawNeedle(c, rx, cy, sweepA(S.rpm / 8000), rBig * 0.78, rBig * 0.15, rBig * 0.032, '#ff4e1a');
-      txt(c, S.gear ? `M${S.gear}` : 'N', rx, cy + rBig * 0.60, rBig * 0.27, '#ff4e1a', { font: F.sans, weight: '700', maxW: rBig * 0.8 });
+      txt(c, (S.gear ? `M${S.gear}` : gearTxt()), rx, cy + rBig * 0.60, rBig * 0.27, '#ff4e1a', { font: F.sans, weight: '700', maxW: rBig * 0.8 });
       txt(c, '1/min × 1000', rx, cy + rBig * 0.76, rBig * 0.088, '#8c949e', { maxW: rBig * 0.74 });
       drawGlassGlare(c, rx, cy, rBig, 0.14);
 
@@ -678,7 +678,7 @@
       txt(c, D.src === 'none' ? '---' : String(S.speed | 0), sMid, wy + wh * 0.40, rBig * 0.21, '#ffd200', { base: 'middle', font: F.mono, weight: '900', maxW: (gx - wx0) * 0.84 });
       txt(c, 'KM/H', sMid, wy + wh * 0.82, rBig * 0.068, '#ffffff', { base: 'middle', weight: '800', maxW: (gx - wx0) * 0.7 });
       rrect(c, gx, wy + wh * 0.12, gw, wh * 0.76, 6 * u, '#e30613');
-      txt(c, S.gear ? String(S.gear) : 'N', gx + gw / 2, wy + wh * 0.53, rBig * 0.2, '#ffffff', { base: 'middle', font: F.mono, weight: '900', maxW: gw * 0.8 });
+      txt(c, gearTxt(), gx + gw / 2, wy + wh * 0.53, rBig * 0.2, '#ffffff', { base: 'middle', font: F.mono, weight: '900', maxW: gw * 0.8 });
       drawNeedle(c, cx, cy, sweepA(S.rpm / 9000), rBig * 0.80, rBig * 0.18, rBig * 0.048, '#e30613', '#111', false);
       drawGlassGlare(c, cx, cy, rBig, 0.18);
 

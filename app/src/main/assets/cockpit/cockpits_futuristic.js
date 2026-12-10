@@ -4,7 +4,7 @@
 (function (CK) {
   const { F, rnd, clamp, deg, compass, lin, rad, circle, line, rrect, chamfRect, txt,
     fillCarbon, fillBrushedMetal, draw7Seg, drawHorizon, drawGMeter, drawShiftLights,
-    tripPairs, drawTripGrid, drawThemeChip, drawNowPlayingDock, drawWeatherCompact, titleFor } = CK;
+    tripPairs, drawTripGrid, drawThemeChip, drawNowPlayingDock, drawWeatherCompact, titleFor, gearTxt, rpmTxt } = CK;
 
   // =========================================================================
   // 1. STARFIGHTER FLIGHT DECK (ship)
@@ -209,7 +209,7 @@
       chamfRect(c, ccX, boxY + H * 0.015, ccW, boxH - H * 0.015, 14 * u, 'rgba(8,12,22,.88)', 'rgba(255,46,154,.45)', 1.8);
       const now = new Date();
       const tStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      txt(c, 'CHRONOMETER · GEAR ' + (S.gear || 'N'), W * 0.5, boxY + H * 0.052, H * 0.016, '#ff6ec7', { font: F.mono, weight: '700', maxW: ccW * 0.84 });
+      txt(c, 'CHRONOMETER · GEAR ' + gearTxt(), W * 0.5, boxY + H * 0.052, H * 0.016, '#ff6ec7', { font: F.mono, weight: '700', maxW: ccW * 0.84 });
       draw7Seg(c, tStr, W * 0.5, boxY + H * 0.168, Math.min(H * 0.086, ccW * 0.84 / 3.2), '#2ef2ff', 'center', 'rgba(46,242,255,.08)');
       txt(c, `PITCH ${S.pitch | 0}° · ROLL ${S.roll | 0}° · ALT ${D.alt == null ? '—' : (D.alt | 0) + 'm'}`, W * 0.5, boxY + H * 0.215, H * 0.016, '#79d9e8', { font: F.mono, maxW: ccW * 0.84 });
 
@@ -473,7 +473,7 @@
       circle(c, fcx, fcy, 8 * u, '#ffffff');
       c.restore();
       txt(c, `${'G-FORCE'} · ${(D.g || 1).toFixed(2)} G`, fcx, by + bh * 0.13, H * 0.02, '#ffd319', { base: 'middle', font: F.mono, weight: '800', maxW: W * 0.26 });
-      txt(c, `RPM ${S.rpm | 0} · GEAR ${S.gear || 'N'}`, fcx, by + bh * 0.9, H * 0.019, '#2bd2ff', { base: 'middle', font: F.mono, weight: '700', maxW: W * 0.26 });
+      txt(c, `${rpmTxt()} · GEAR ${gearTxt()}`, fcx, by + bh * 0.9, H * 0.019, '#2bd2ff', { base: 'middle', font: F.mono, weight: '700', maxW: W * 0.26 });
 
       // Right Weather CRT
       rrect(c, W * 0.665, by, W * 0.30, bh, 10 * u, '#0a0710', '#2bd2ff', 2);
@@ -567,7 +567,7 @@
       txt(c, 'KM/H · 速度', tx, ty + tr * 0.36, tr * 0.11, '#ff2bd6', { font: F.sans, weight: '800', maxW: tr * 1.0 });
       // Gear badge
       rrect(c, tx - tr * 0.2, ty + tr * 0.45, tr * 0.4, tr * 0.28, 8 * u, '#160628', '#ffe600', 2);
-      txt(c, S.gear ? String(S.gear) : 'N', tx, ty + tr * 0.60, tr * 0.2, '#ffe600', { base: 'middle', font: F.mono, weight: '900', maxW: tr * 0.32 });
+      txt(c, gearTxt(), tx, ty + tr * 0.60, tr * 0.2, '#ffe600', { base: 'middle', font: F.mono, weight: '900', maxW: tr * 0.32 });
 
       // 2. Center Iconic R34 MFD (Multi-Function Display)
       rrect(c, mX, mY, mW, mH, 12 * u, '#060812', '#00f0ff', 2.5);

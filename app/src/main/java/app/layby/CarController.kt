@@ -189,6 +189,11 @@ object CarController {
     /** The car's last reported speed in m/s (null = the car doesn't say), for Spaceship mode. */
     var lastSpeed: Float? = null
         private set
+    /** When the car last sent its speed (SystemClock.elapsedRealtime), 0 = never. */
+    @Volatile var lastSpeedAt = 0L
+        private set
+    /** The car's speed if it arrived in the last 3 s, else null (then Spaceship mode falls back to GPS). */
+    fun freshCarSpeed(): Float? = lastSpeed?.takeIf { android.os.SystemClock.elapsedRealtime() - lastSpeedAt < 3000 }
     /** Set by the car session: asks for the phone's location (GPS speed and weather in Spaceship mode), then runs the callback if granted. */
     var requestLocation: ((() -> Unit) -> Unit)? = null
     /** From the car, where it shares them (else null): odometer, fuel/battery %, range left. */
@@ -198,6 +203,7 @@ object CarController {
 
     fun setSpeed(metersPerSecond: Float?) {
         lastSpeed = metersPerSecond
+        lastSpeedAt = if (metersPerSecond != null) android.os.SystemClock.elapsedRealtime() else 0L
         speedUnknown = metersPerSecond == null
         if (metersPerSecond != null) {
             if (metersPerSecond > 2.0f) driving = true          // above ~7 km/h

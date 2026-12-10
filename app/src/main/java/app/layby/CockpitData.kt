@@ -25,6 +25,8 @@ object CockpitData {
     data class Weather(
         val tempC: Double, val humidity: Int, val pressureHpa: Double, val windKmh: Double,
         val code: Int, val isDay: Boolean, val aqi: Int?, val pm25: Double?, val at: Long,
+        /** The provider's valid time for these values (ISO, GMT), not when we fetched them. */
+        val validTime: String? = null, val aqiValidTime: String? = null,
     ) {
         val icon get() = when (code) {
             0 -> if (isDay) "☀️" else "🌙"
@@ -56,6 +58,10 @@ object CockpitData {
     @Volatile var gpsSpeed: Float? = null; private set     // m/s
     @Volatile private var gpsAt = 0L
     @Volatile var weather: Weather? = null; private set
+    /** A GPS altitude in metres with good vertical accuracy (≤ 15 m), and when it came; null = none yet. */
+    @Volatile var gpsAltitude: Double? = null; private set
+    @Volatile private var gpsAltitudeAt = 0L
+    fun freshGpsAltitude(maxAgeMs: Long = 60_000): Double? = gpsAltitude?.takeIf { SystemClock.elapsedRealtime() - gpsAltitudeAt < maxAgeMs }
     @Volatile private var lastFix: Location? = null
     @Volatile private var weatherAt = 0L
     private var lm: LocationManager? = null
@@ -74,7 +80,14 @@ object CockpitData {
             if (l.provider == LocationManager.GPS_PROVIDER && l.hasSpeed()) {
                 // Standing still, GPS wanders a little: below ~2 km/h count it as 0.
                 gpsSpeed = if (l.speed < 0.6f) 0f else l.speed
-                gpsAt = SystemClock.elapsedRealtime()
+                // The fix's own time, not when it reached us: a late or cached fix counts as old.
+                gpsAt = if (l.elapsedRealtimeNanos > 0) l.elapsedRealtimeNanos / 1_000_000 else SystemClock.elapsedRealtime()
+            }
+            if (l.provider == LocationManager.GPS_PROVIDER && l.hasAltitude()) {
+                val vAcc = if (android.os.Build.VERSION.SDK_INT >= 26 && l.hasVerticalAccuracy()) l.verticalAccuracyMeters else Float.NaN
+                // Above sea level where Android gives it (14+); else GPS altitude, which can differ by tens of metres.
+                val msl = if (android.os.Build.VERSION.SDK_INT >= 34 && l.hasMslAltitude()) l.mslAltitudeMeters else null
+                if (!vAcc.isNaN() && vAcc <= 15f) { gpsAltitude = msl ?: l.altitude; gpsAltitudeAt = SystemClock.elapsedRealtime() }
             }
             maybeFetchWeather()
         }
@@ -127,6 +140,7 @@ object CockpitData {
                     aqi = a?.takeIf { it.has("european_aqi") && !it.isNull("european_aqi") }?.optInt("european_aqi"),
                     pm25 = a?.takeIf { it.has("pm2_5") && !it.isNull("pm2_5") }?.optDouble("pm2_5"),
                     at = System.currentTimeMillis(),
+                    validTime = w.optString("time").ifBlank { null }, aqiValidTime = a?.optString("time")?.ifBlank { null },
                 )
             } catch (_: Exception) { weatherAt = 0L.coerceAtLeast(System.currentTimeMillis() - 13 * 60_000L) } // retry in ~2 min
         }

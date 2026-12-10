@@ -38,7 +38,24 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
     private val trail = ArrayDeque<Pair<Float, Float>>()
     private var pitch = 0f; private var roll = 0f; private var heading = 0f
     private var rotRate = 0f
-    private var pressure = Float.NaN; private var altitude = Float.NaN
+    private var pressure = Float.NaN; private var baroAltitude = Float.NaN
+    /** Barometer altitude minus a good GPS altitude, learnt while both are there: the barometer then follows changes smoothly. */
+    private var baroOffset = Float.NaN
+
+    /** Altitude in metres: GPS-anchored barometer, else good GPS, else the barometer alone (standard atmosphere, approximate); NaN = none. */
+    private fun altitude(): Float {
+        val gps = CockpitData.freshGpsAltitude()?.toFloat()
+        val justIn = CockpitData.freshGpsAltitude(1500)?.toFloat()   // only a new fix moves the anchor
+        if (justIn != null && !baroAltitude.isNaN()) {
+            val off = justIn - baroAltitude
+            baroOffset = if (baroOffset.isNaN()) off else baroOffset + (off - baroOffset) * 0.02f   // slow: GPS altitude is noisy
+        }
+        return when {
+            !baroAltitude.isNaN() && !baroOffset.isNaN() -> baroAltitude + baroOffset
+            gps != null -> gps
+            else -> baroAltitude
+        }
+    }
     private var lux = Float.NaN; private var magField = Float.NaN
     private var battery = -1
     private var tripMeters = 0.0
@@ -143,7 +160,7 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             }
             Sensor.TYPE_PRESSURE -> {
                 pressure = e.values[0]
-                altitude = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure)
+                baroAltitude = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressure)
             }
             Sensor.TYPE_LIGHT -> lux = e.values[0]
             Sensor.TYPE_MAGNETIC_FIELD -> magField = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
@@ -157,11 +174,13 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
 
     /** Speed in km/h and where it came from: the car's if it shares it, else the phone's GPS. Also adds up the trip. */
     private fun speed(): Pair<Float?, String> {
-        val car = CarController.lastSpeed
+        // The car's speed only while it keeps arriving (3 s), else the phone's GPS (5 s); none = no speed, not 0.
+        val car = CarController.freshCarSpeed()
         val gps = CockpitData.freshGpsSpeed()
-        val (ms, src) = when { car != null -> car to "car"; gps != null -> gps to "gps"; else -> return null to "none" }
-        val now = SystemClock.uptimeMillis()
-        if (lastSpeedAt != 0L && now - lastSpeedAt < 5000) tripMeters += ms * (now - lastSpeedAt) / 1000.0
+        val now = SystemClock.elapsedRealtime()   // keeps counting while the phone sleeps, unlike uptimeMillis
+        val (ms, src) = when { car != null -> car to "car"; gps != null -> gps to "gps"; else -> { lastSpeedAt = 0L; return null to "none" } }
+        // The trip adds speed × time between valid readings; a gap (no speed, > 5 s) is not bridged.
+        if (lastSpeedAt != 0L && now - lastSpeedAt in 1L..5000L) tripMeters += ms * (now - lastSpeedAt) / 1000.0
         lastSpeedAt = now
         return ms * 3.6f to src
     }
@@ -185,7 +204,7 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             .put("g", num(sqrt(gX * gX + gY * gY + gZ * gZ))).put("gPeak", num(gPeak))
             .put("lx", num(lateralX())).put("ly", num(lateralY()))
             .put("trail", JSONArray(trail.filter { it.first.isFinite() && it.second.isFinite() }.map { JSONArray(listOf(it.first.toDouble(), it.second.toDouble())) }))
-            .put("alt", if (altitude.isNaN()) JSONObject.NULL else altitude.toDouble())
+            .put("alt", altitude().let { if (it.isNaN()) JSONObject.NULL else it.toDouble() })
             .put("press", if (pressure.isNaN()) JSONObject.NULL else pressure.toDouble())
             .put("lux", if (lux.isNaN()) JSONObject.NULL else lux.toDouble())
             .put("mag", if (magField.isNaN()) JSONObject.NULL else magField.toDouble())
@@ -200,7 +219,9 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
         CockpitData.weather?.let { w ->
             o.put("wx", JSONObject().put("icon", w.icon).put("temp", num(w.tempC)).put("sky", w.sky).put("hum", w.humidity)
                 .put("press", num(w.pressureHpa)).put("wind", num(w.windKmh * k))
-                .put("aqi", w.aqi ?: JSONObject.NULL).put("pm25", num(w.pm25)))
+                .put("aqi", w.aqi ?: JSONObject.NULL).put("pm25", num(w.pm25))
+                .put("validTime", w.validTime ?: JSONObject.NULL).put("aqiValidTime", w.aqiValidTime ?: JSONObject.NULL)
+                .put("ageMin", (System.currentTimeMillis() - w.at) / 60000))
         } ?: o.put("wx", JSONObject.NULL)
         web.evaluateJavascript("window.C&&C.update($o)", null)
     }

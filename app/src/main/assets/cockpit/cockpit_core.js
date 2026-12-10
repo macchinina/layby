@@ -1018,8 +1018,10 @@
     const frac = clamp((v - low) / Math.max(1, high - low), 0, 1);
     const baseRpm = v < 2 ? 850 : (2100 + frac * 5900);
     const accelKick = clamp((D.ly || 0) * 1400, -500, 1200);
-    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : clamp(baseRpm + accelKick, 800, 8800);
-    S.gear = v < 1.5 && !demoMode ? 0 : gear;
+    // Revs and gear aren't measured (Android Auto doesn't share them): outside the demo they stay at rest,
+    // and only the start-up needle sweep moves the rev dial.
+    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : demoMode ? clamp(baseRpm + accelKick, 800, 8800) : 0;
+    S.gear = demoMode ? gear : 0;
     S.rpm = lerp(S.rpm, goalRpm, k);
     S.boost = lerp(S.boost, clamp((S.rpm - 2200) / 5500, 0, 1), k);
   }
@@ -1115,7 +1117,11 @@
     }
   });
 
+  /** Gear and revs as text: invented values only in the demo, a dash in live mode (they aren't measured). */
+  const gearTxt = () => demoMode ? (S.gear ? String(S.gear) : 'N') : '–';
+  const rpmTxt = () => demoMode ? `RPM ${S.rpm | 0}` : 'RPM –';
   const CK = {
+    gearTxt, rpmTxt,
     register, REGISTRY, BY_ID, F, rnd, clamp, lerp, deg, compass, aqiBand,
     lin, rad, circle, line, rrect, hexPath, chamfRect, txt,
     textW, ellipsize, fitInfo, fitText, twoLines, drawWxIcon, drawWeatherLine, chipBox, titleMaxW,
