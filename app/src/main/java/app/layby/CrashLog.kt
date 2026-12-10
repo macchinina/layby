@@ -38,14 +38,39 @@ object CrashLog {
     fun last(c: Context): String? = listOf("last_crash.txt", "last_crash_seen.txt").map { File(c.filesDir, it) }
         .firstOrNull { it.exists() }?.let { try { it.readText().lines().getOrNull(2)?.let { l -> it.readText().lines().first() + " · " + l } } catch (e: Exception) { null } }
 
+    /** Web addresses, e-mail addresses, long numbers and file paths are replaced, so no personal data goes out. */
+    private fun scrub(t: String): String = t
+        .replace(Regex("""[a-zA-Z][a-zA-Z0-9+.-]*://\S+"""), "<url>")
+        .replace(Regex("""[\w.+-]+@[\w-]+\.[\w.]+"""), "<email>")
+        .replace(Regex("""(/[\w.-]+){2,}"""), "<path>")
+        .replace(Regex("""\d{5,}"""), "<n>")
+        .take(200)
+
+    /** What the crash event carries (see PRIVACY.md). */
+    internal fun crashProps(text: String): Map<String, Any?> {
+        val lines = text.lines().drop(2)
+        val head = lines.firstOrNull().orEmpty()
+        val frames = lines.map { it.trim() }.filter { it.startsWith("at ") }.map { it.removePrefix("at ").take(140) }
+        val cause = lines.lastOrNull { it.startsWith("Caused by:") }?.removePrefix("Caused by: ")
+        return mapOf(
+            "error" to head.substringBefore(':').take(120),
+            "message" to head.substringAfter(':', "").trim().takeIf { it.isNotEmpty() }?.let(::scrub),
+            "at" to frames.firstOrNull { it.startsWith("app.") }?.let { "at $it" },
+            "stack" to frames.take(8).joinToString("\n").takeIf { it.isNotEmpty() },
+            "cause" to cause?.substringBefore(':')?.take(120),
+            "cause_message" to cause?.substringAfter(':', "")?.trim()?.takeIf { it.isNotEmpty() }?.let(::scrub),
+            "thread" to text.lines().firstOrNull()?.substringAfter("thread ", "")?.take(40)?.takeIf { it.isNotEmpty() },
+        )
+    }
+
     /** If the last run crashed, show what happened. */
     fun showIfAny(a: Activity) {
         val f = File(a.filesDir, "last_crash.txt")
         if (!f.exists()) return
         val text = try { f.readText() } catch (e: Exception) { return }
-        // Anonymous crash count: only the error's type and the first line of where it happened.
-        Stats.track(a, "crash", mapOf("error" to text.lines().drop(2).firstOrNull()?.substringBefore(':')?.take(120),
-            "at" to text.lines().firstOrNull { it.trim().startsWith("at app.") }?.trim()?.take(160)))
+        // Anonymous crash report: the error's type, its message with anything personal removed, where it happened
+        // in Layby, and the top of the stack (code locations only), so crashes outside Layby's own code can be traced too.
+        Stats.track(a, "crash", crashProps(text))
         // Keep a copy for "Report a problem", then don't show it again.
         try { f.copyTo(File(a.filesDir, "last_crash_seen.txt"), overwrite = true) } catch (e: Exception) {}
         f.delete()
