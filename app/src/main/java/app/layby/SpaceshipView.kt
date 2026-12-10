@@ -68,9 +68,9 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
     private var driving = false
     fun setDriving(on: Boolean) { if (on != driving) { driving = on; push() } }
 
-    private var web = newWeb()
+    private var web: WebView = newWeb()
 
-    private fun newWeb() = WebView(context).apply {
+    private fun newWeb(): WebView = WebView(context).apply {
         setBackgroundColor(Color.BLACK)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
