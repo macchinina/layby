@@ -798,5 +798,7 @@
  "Exit full screen": "الخروج من ملء الشاشة",
  "Controller": "وحدة التحكم",
  "Controller connected": "وحدة التحكم متصلة",
- "The game isn't ready for the controller": "اللعبة ليست جاهزة لوحدة التحكم"
+ "The game isn't ready for the controller": "اللعبة ليست جاهزة لوحدة التحكم",
+ "When parked": "عند التوقف",
+ "It opens on the car once you're parked": "سيُفتح في السيارة عندما تركن"
 }

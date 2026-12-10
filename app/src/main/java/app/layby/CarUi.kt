@@ -354,6 +354,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (!driving && ship.visibility == VISIBLE && !Premium.shipIncluded(context)) showShip()
         if (driving) hideGames() // games are for when you're parked
         cover.visibility = if (driving && ship.visibility != VISIBLE) VISIBLE else GONE
+        // A link sent from the phone while moving opens once parked.
+        if (!driving) CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
     }
 
     private var bannerShown = false
@@ -439,11 +441,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     /** Play/pause what's on screen. [wantPlaying] null = toggle. */
     fun mediaPlayPause(wantPlaying: Boolean?) {
         when {
-            lyrics.visibility == VISIBLE -> lyrics.playPause()
+            lyrics.visibility == VISIBLE -> if (wantPlaying == null) lyrics.playPause() else lyrics.setPlaying(wantPlaying)
             videos.visibility == VISIBLE || videos.isPlaying -> if (wantPlaying == null) videos.playPause() else videos.setPlaying(wantPlaying)
             media.visibility == VISIBLE || media.isPlaying -> if (wantPlaying == null) media.playPause() else media.setPlaying(wantPlaying)
-            tv.visibility == VISIBLE && tv.isPlaying -> tv.playPause()
-            books.isPlaying || books.visibility == VISIBLE -> books.playPause()
+            tv.visibility == VISIBLE && tv.isPlaying -> if (wantPlaying == null) tv.playPause() else tv.setPlaying(wantPlaying)
+            books.isPlaying || books.visibility == VISIBLE -> if (wantPlaying == null) books.playPause() else books.setPlaying(wantPlaying)
             else -> web.evaluateJavascript(when (wantPlaying) { true -> Js.PLAY; false -> Js.PAUSE_ALL; null -> Js.PLAY_PAUSE }, null)
         }
     }
@@ -984,7 +986,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()
         // A link shared from the phone before Layby was on the car.
-        CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
+        if (!isDriving) CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
         // Simple controls: something picked in the car's menus before this screen existed.
         CarController.pendingUi?.let { a -> CarController.pendingUi = null; post { a(this) } }
     }

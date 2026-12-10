@@ -42,6 +42,9 @@ object CarController {
 
     private var driving = false
     private var speedUnknown = true
+    /** A dropped connection while moving: the next session starts as "driving" if it comes back soon. */
+    private var carryDriving = false
+    private var releasedAt = 0L
 
     /** A link shared from the phone ("Share › Layby") while Layby wasn't on the car yet. */
     var pendingLink: Pair<String, Boolean>? = null
@@ -108,6 +111,10 @@ object CarController {
         }
         w = container.width; h = container.height; dpi = newDpi
         anchorX = w / 2f; anchorY = h / 2f
+        // Back within a minute of a drop while moving (a wireless Android Auto hiccup): still driving until the car
+        // says it stopped.
+        if (carryDriving && SystemClock.elapsedRealtime() - releasedAt < 60_000) { driving = true; speedUnknown = false }
+        carryDriving = false
         applyDriving()
         CarMedia.start(context) // steering-wheel buttons for what plays on the car screen
     }
@@ -121,6 +128,7 @@ object CarController {
     fun release() {
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
         pendingUi = null; simpleKind = "web"
+        carryDriving = driving; releasedAt = SystemClock.elapsedRealtime()
         driving = false; speedUnknown = true // a car that doesn't share its speed must not start behind the "driving" cover
         ui?.let { u ->
             if (sessionStart > 0) Stats.track(u.context, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000))
@@ -175,12 +183,16 @@ object CarController {
         if (u != null) { pendingUi = null; block(u) } else pendingUi = block
     }
 
-    /** From the phone's "On car" button. */
-    fun openFromPhone(url: String, desktop: Boolean): Boolean {
+    /**
+     * A page sent from the phone (the "On car" button, Share › Layby). Null when it opened, else the reason to show
+     * on the phone. While moving nothing opens: pages wait until parked.
+     */
+    fun openFromPhone(url: String, desktop: Boolean): String? {
+        val u = ui ?: return tr("Open Layby on the car screen first")
+        if (driving) return tr("When parked")
         onPhoneOpen?.invoke()
-        val u = ui ?: return false
         u.open(url, desktop)
-        return true
+        return null
     }
 
     // ---------- speed ----------

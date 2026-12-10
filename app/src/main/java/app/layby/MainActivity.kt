@@ -116,8 +116,7 @@ class MainActivity : AppCompatActivity() {
             u.addRow(svc, u.row(u.icon(url = Sites.iconUrl(s)), s.name, Site.shownHost(s.url), null,
                 u.pill(tr("Sign in"), PhoneUi.BLUE) { openOnPhone(s) },
                 u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) {
-                    val ok = CarController.openFromPhone(s.url, s.desktop)
-                    toast(if (ok) tr("Opened on the car screen") else tr("Open Layby on the car screen first"))
+                    toast(CarController.openFromPhone(s.url, s.desktop) ?: tr("Opened on the car screen"))
                 }))
         }
         u.addRow(svc, u.row(u.icon(res = app.layby.R.drawable.ms_edit), tr("Edit streaming services"), tr("Add, remove or reorder"),

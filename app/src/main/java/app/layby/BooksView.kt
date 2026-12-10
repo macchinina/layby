@@ -85,6 +85,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     fun pause() { if (playerOrNull?.isPlaying == true) playerOrNull?.pause(); save() }
     val isPlaying get() = playerOrNull?.isPlaying == true
     fun playPause() { if (isPlaying) player.pause() else if (book != null) player.play() }
+    fun setPlaying(on: Boolean) { if (on != isPlaying) playPause() }
 
     /** Car media buttons: next or previous chapter of the book that's open. */
     fun skip(forward: Boolean) {

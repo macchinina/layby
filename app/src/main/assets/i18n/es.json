@@ -798,5 +798,7 @@
  "Exit full screen": "Salir de pantalla completa",
  "Controller": "Mando",
  "Controller connected": "Mando conectado",
- "The game isn't ready for the controller": "El juego no está listo para el mando"
+ "The game isn't ready for the controller": "El juego no está listo para el mando",
+ "When parked": "Al aparcar",
+ "It opens on the car once you're parked": "Se abre en el coche cuando estés aparcado"
 }

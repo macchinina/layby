@@ -253,6 +253,9 @@ class TvPlayer(
         player.trackSelectionParameters = b.build()
     }
 
+    /** Paused, closed or parked: nothing is playing now. */
+    val isPaused: Boolean get() = released || parked || channel == null || !player.playWhenReady
+
     fun togglePause() {
         if (released) return
         if (parked) { resume(); return }

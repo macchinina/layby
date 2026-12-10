@@ -154,6 +154,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     fun stepChannel(delta: Int) = step(delta)
 
     fun playPause() { player?.togglePause() }
+    /** Explicit play or pause from the car (a toggle would start what the car asked to stop). */
+    fun setPlaying(on: Boolean) { val p = player ?: return; if (p.isPaused == on) p.togglePause() }
     fun pause() { player?.pause() }
 
     /** Live TV was left (another screen, the app closed, the car disconnected): close the stream for real. */

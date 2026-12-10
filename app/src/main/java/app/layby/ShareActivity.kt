@@ -24,8 +24,12 @@ class ShareActivity : Activity() {
         } else {
             val (u, desktop) = ShareLinks.forCar(this, url)
             Stats.track(this, "share_to_car", mapOf("service" to Stats.serviceName(u), "car_connected" to (CarController.ui != null)))
-            if (CarController.openFromPhone(u, desktop)) {
+            val why = CarController.openFromPhone(u, desktop)
+            if (why == null) {
                 Toast.makeText(this, tr("Opened on the car screen"), Toast.LENGTH_SHORT).show()
+            } else if (CarController.ui != null) {
+                CarController.pendingLink = u to desktop // moving: it opens once parked
+                Toast.makeText(this, tr("It opens on the car once you're parked"), Toast.LENGTH_LONG).show()
             } else {
                 CarController.pendingLink = u to desktop
                 Toast.makeText(this, tr("It opens on the car as soon as Layby is on the car screen"), Toast.LENGTH_LONG).show()

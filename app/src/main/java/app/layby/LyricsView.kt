@@ -663,6 +663,12 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
 
+    /** Explicit play or pause from the car: only acts when the state differs. */
+    fun setPlaying(on: Boolean) {
+        val now = if (videoOn) videoPlaying else controller?.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (now != on) playPause()
+    }
+
     private fun updateButton() {
         if (videoOn) return // shows the video's state meanwhile
         playBtn.setImageResource(if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) R.drawable.ms_pause else R.drawable.ms_play)

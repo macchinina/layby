@@ -798,5 +798,7 @@
  "Exit full screen": "Tam ekrandan çık",
  "Controller": "Kumanda",
  "Controller connected": "Kumanda bağlandı",
- "The game isn't ready for the controller": "Oyun kumanda için hazır değil"
+ "The game isn't ready for the controller": "Oyun kumanda için hazır değil",
+ "When parked": "Park halindeyken",
+ "It opens on the car once you're parked": "Park ettiğinizde araçta açılır"
 }

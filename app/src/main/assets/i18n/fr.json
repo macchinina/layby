@@ -798,5 +798,7 @@
  "Exit full screen": "Quitter le plein écran",
  "Controller": "Manette",
  "Controller connected": "Manette connectée",
- "The game isn't ready for the controller": "Le jeu n'est pas prêt pour la manette"
+ "The game isn't ready for the controller": "Le jeu n'est pas prêt pour la manette",
+ "When parked": "À l'arrêt",
+ "It opens on the car once you're parked": "Cela s’ouvrira dans la voiture une fois garé"
 }

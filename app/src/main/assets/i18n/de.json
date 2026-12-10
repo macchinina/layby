@@ -798,5 +798,7 @@
  "Exit full screen": "Vollbild beenden",
  "Controller": "Controller",
  "Controller connected": "Controller verbunden",
- "The game isn't ready for the controller": "Das Spiel ist für den Controller nicht bereit"
+ "The game isn't ready for the controller": "Das Spiel ist für den Controller nicht bereit",
+ "When parked": "Beim Parken",
+ "It opens on the car once you're parked": "Es öffnet sich im Auto, sobald du parkst"
 }
