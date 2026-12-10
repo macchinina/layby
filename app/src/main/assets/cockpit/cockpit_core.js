@@ -108,6 +108,10 @@
     },
     boot() { S.bootAt = performance.now(); },
     setBrand(b) { D.brand = b === 'real' ? 'real' : 'inspired'; cacheKey = ''; },
+    nextTheme() {
+      const ids = REGISTRY.map(t => t.id), i = ids.indexOf(D.theme);
+      C.setTheme(ids[(i + 1) % ids.length]);
+    },
     setTheme(id) {
       if (!BY_ID[id]) return;
       D.theme = id; lastTheme = id; cacheKey = '';

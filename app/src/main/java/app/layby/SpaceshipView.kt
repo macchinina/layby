@@ -166,6 +166,9 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
 
     private var night = false
     /** Night colours in the cockpit (from the car screen's night mode). */
+    /** The next look, as a tap on the look's name does while driving (asked from the phone's launchpad). */
+    fun nextLook() { web.evaluateJavascript("window.C&&C.nextTheme&&C.nextTheme()", null) }
+
     fun setNight(on: Boolean) { if (on != night) { night = on; push() } }
 
     override fun onSensorChanged(e: SensorEvent) {

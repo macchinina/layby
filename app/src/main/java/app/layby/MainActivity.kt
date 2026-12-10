@@ -16,9 +16,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
-/** Phone screen: sign in to each service, send pages to the car, manage the list. */
+/** Phone screen: the launchpad for the car, and the settings (sign in to each service, send pages to the car, manage the list). */
 class MainActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
+    private var pad: LaunchpadView? = null
+    private var padScroll: ScrollView? = null
+    private var settingsScroll: ScrollView? = null
+    private var nav: LinearLayout? = null
+    private var onPad = false
     private lateinit var ui: PhoneUi
     private var carUi: CarUi? = null
 
@@ -34,13 +39,72 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         app.layby.tv.TvHealthWorker.schedule(this)
         ui = PhoneUi(this)
-        list = ui.page()
+        buildTabs()
+    }
+
+    /** Two tabs: Launchpad (the phone as the car's remote) and Settings (everything that was here before). */
+    private fun buildTabs() {
+        supportActionBar?.hide()
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(40)) }
+        val settings = ScrollView(this).apply { setBackgroundColor(PhoneUi.BG); addView(list) }
+        val lp = LaunchpadView(this)
+        val lps = ScrollView(this).apply { addView(lp) }
+        pad = lp; padScroll = lps; settingsScroll = settings
+        val content = android.widget.FrameLayout(this).apply {
+            addView(lps, android.widget.FrameLayout.LayoutParams(-1, -1))
+            addView(settings, android.widget.FrameLayout.LayoutParams(-1, -1))
+        }
+        val bar = LinearLayout(this)
+        nav = bar
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(bar, LinearLayout.LayoutParams(-1, ui.dp(60)))
+        })
+        lp.onState = { connected, driving ->
+            // While driving there are no tabs: settings wait until you park, and the launchpad stays in front.
+            bar.visibility = if (driving) android.view.View.GONE else android.view.View.VISIBLE
+            if (driving && !onPad) showTab(true)
+            if (connected && !driving && !userPicked) showTab(true)
+            styleNav()
+        }
+        showTab(CarController.ui != null)
+    }
+
+    private var userPicked = false
+
+    private fun showTab(launchpad: Boolean) {
+        onPad = launchpad
+        padScroll?.visibility = if (launchpad) android.view.View.VISIBLE else android.view.View.GONE
+        settingsScroll?.visibility = if (launchpad) android.view.View.GONE else android.view.View.VISIBLE
+        if (launchpad) pad?.start() else pad?.stop()
+        styleNav()
+    }
+
+    private fun styleNav() {
+        val bar = nav ?: return
+        val p = if (onPad) Look.of(this) else Look.DARK
+        bar.removeAllViews()
+        bar.setBackgroundColor(if (onPad) p.card else 0xFF12121B.toInt())
+        window.decorView.setBackgroundColor(if (onPad) p.bg else PhoneUi.BG)
+        fun item(label: String, icon: Int, active: Boolean, go: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            val c = if (active) p.accentStrong.let { if (p.dark) p.accent else it } else p.muted
+            addView(android.widget.ImageView(this@MainActivity).apply { setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(c) }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
+            addView(TextView(this@MainActivity).apply { text = label; textSize = 12f; setTextColor(c); gravity = Gravity.CENTER })
+            contentDescription = label
+            setOnClickListener { userPicked = true; go() }
+        }
+        bar.addView(item(tr("Launchpad"), R.drawable.ms_tiles, onPad) { showTab(true) }, LinearLayout.LayoutParams(0, -1, 1f))
+        bar.addView(item(tr("Settings"), R.drawable.ms_edit, !onPad) { showTab(false) }, LinearLayout.LayoutParams(0, -1, 1f))
     }
 
     override fun onResume() {
         super.onResume()
         if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
         if (carUi == null) render()
+        if (carUi == null && onPad) pad?.start()
         if (carUi == null) { showStatsNoticeOnce(); Stats.daily(this); Stats.flush(this) }
         if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
         if (carUi == null && !Sites.isFirstRun(this)) Premium.maybeRemind(this)
@@ -64,6 +128,11 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this) { if (!ui.handleBack()) finish() }
     }
 
+    override fun onPause() {
+        pad?.stop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         carUi?.let { ui ->
             if (CarController.activityUi === ui) CarController.activityUi = null
@@ -76,7 +145,7 @@ class MainActivity : AppCompatActivity() {
         if (!::list.isInitialized) return // opened on the car display: no phone page to draw
         list.removeAllViews()
         val u = ui
-        list.addView(u.title(tr("Layby"), tr("Sign in once here: the car uses the same sign-ins.")))
+        list.addView(u.title(tr("Settings"), tr("Sign in once here: the car uses the same sign-ins.")))
 
         // A new version is out
         Updates.available(this)?.let { up ->

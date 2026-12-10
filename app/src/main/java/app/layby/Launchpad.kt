@@ -1,0 +1,342 @@
+package app.layby
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.session.PlaybackState
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+
+/**
+ * The phone as a launchpad for the car screen. Parked: a small remote, search, continue watching and every tile of the
+ * car's home; tap one and it opens on the car. Driving: only a music player, the music apps, the next cockpit look and
+ * the driving screen, for the passenger; the rest waits, marked "When parked". The car checks every command again
+ * when it runs, so nothing here can open video while moving.
+ */
+class LaunchpadView(private val a: Activity) : LinearLayout(a) {
+    private var p = Look.of(a)
+    private var shown = ""          // what the page was built for: off / parked / driving + look
+    private var nowTitle: TextView? = null
+    private var nowSub: TextView? = null
+    private var nowArt: ImageView? = null
+    private var nowBar: ProgressBar? = null
+    private var nowPlayBtn: ImageView? = null
+    private var lastArt: String? = null
+    /** Told whenever the car connects, parks or drives (MainActivity hides its tabs while driving). */
+    var onState: ((connected: Boolean, driving: Boolean) -> Unit)? = null
+
+    init {
+        orientation = VERTICAL
+        setPadding(dp(16), dp(12), dp(16), dp(24))
+    }
+
+    private val tick = object : Runnable {
+        override fun run() { refresh(); postDelayed(this, 1000) }
+    }
+
+    fun start() { removeCallbacks(tick); post(tick) }
+    fun stop() { removeCallbacks(tick) }
+
+    /** Rebuilds when the car connects, parks, drives or the look changes; otherwise only the player updates. */
+    fun refresh() {
+        p = Look.of(a)
+        val ui = CarController.ui
+        val state = when { ui == null -> "off"; CarController.isDriving -> "driving"; else -> "parked" } + p.dark
+        (parent as? View)?.setBackgroundColor(p.bg)
+        if (state != shown) { shown = state; build(ui); onState?.invoke(ui != null, ui != null && CarController.isDriving) }
+        updateNow(ui)
+    }
+
+    private fun build(ui: CarUi?) {
+        removeAllViews()
+        nowTitle = null; nowSub = null; nowArt = null; nowBar = null; nowPlayBtn = null; lastArt = null
+        val driving = ui != null && CarController.isDriving
+        // Header: name and the car's state
+        addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(tr("Layby"), 24f, p.text, bold = true), LayoutParams(0, WRAP, 1f))
+            val (label, bg, fg) = when {
+                ui == null -> Triple(tr("Car not connected"), p.lockedBg, p.lockedFg)
+                driving -> Triple(tr("Driving"), p.drivingBg, p.drivingFg)
+                else -> Triple(tr("Car connected · parked"), p.parkedBg, p.parkedFg)
+            }
+            addView(text(label, 13f, fg, bold = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); background = round(bg, 99) })
+        })
+        when {
+            ui == null -> buildOff()
+            driving -> buildDriving()
+            else -> buildParked()
+        }
+    }
+
+    // ---------- not connected ----------
+
+    private fun buildOff() {
+        addView(card().apply {
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(text(tr("Open Layby on the car screen, then come back here: tap a tile and it opens on the car."), 15f, p.text))
+            addView(text(tr("Your settings are in the Settings tab below."), 13f, p.muted).apply { setPadding(0, dp(8), 0, 0) })
+        }, lp(top = 14))
+    }
+
+    // ---------- parked ----------
+
+    private fun buildParked() {
+        // Remote for the car screen
+        addView(LinearLayout(a).apply {
+            fun btn(icon: Int, label: String, act: (CarUi) -> Unit) = remoteButton(icon, label) { CarController.ui?.let(act) }
+            addView(btn(R.drawable.ic_home, tr("Home")) { it.showHome() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
+            addView(btn(R.drawable.ic_back, tr("Back")) { it.back() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
+            addView(btn(R.drawable.ic_fill, tr("Fill screen")) { it.toggleFill() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
+            addView(btn(R.drawable.ic_playpause, tr("Play/Pause")) { it.mediaPlayPause(null) }, LayoutParams(0, dp(64), 1f))
+        }, lp(top = 14))
+
+        // Search: typed here, opens on the car
+        addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(14), 0)
+            background = round(p.card, 14, stroke = p.line)
+            addView(icon(R.drawable.ms_zoom, p.muted), LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(10) })
+            addView(text(tr("Find a film or series"), 15f, p.muted))
+            isClickable = true; isFocusable = true
+            contentDescription = tr("Find a film or series")
+            setOnClickListener { a.startActivity(Intent(a, FindActivity::class.java)) }
+        }, lp(top = 12, h = 50))
+
+        // Continue watching
+        val watched = WatchStore.all(a)
+        if (watched.isNotEmpty()) {
+            addView(section(tr("Continue watching")))
+            val row = LinearLayout(a)
+            val sites = Sites.load(a)
+            watched.take(12).forEach { e ->
+                val site = sites.firstOrNull { it.name == e.platform }
+                row.addView(LinearLayout(a).apply {
+                    orientation = VERTICAL
+                    val frame = FrameLayout(a).apply { background = round(p.card2, 12); clipToOutline = true }
+                    frame.addView(ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP; Images.load(e.poster, this) }, FrameLayout.LayoutParams(MATCH, MATCH))
+                    if (e.duration > 0) {
+                        val f = (e.position.toFloat() / e.duration).coerceIn(0f, 1f)
+                        frame.addView(View(a).apply { setBackgroundColor(p.accent) }, FrameLayout.LayoutParams((dp(148) * f).toInt(), dp(4), Gravity.BOTTOM))
+                    }
+                    addView(frame, LayoutParams(dp(148), dp(84)))
+                    addView(text(e.title, 13f, p.text).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) }, LayoutParams(dp(148), WRAP))
+                    contentDescription = e.title
+                    setOnClickListener { result(CarController.ui?.openUrlFromPhone(e.resumeUrl, site?.desktop ?: true)) }
+                }, LayoutParams(WRAP, WRAP).apply { rightMargin = dp(10) })
+            }
+            addView(HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+        }
+
+        // Every tile of the car's home
+        addView(section(tr("Launchpad")))
+        grid(Tiles.visible(a).map { it.key to it.label }, cols = 3) { key, label -> launchTile(key, label) }
+    }
+
+    // ---------- driving ----------
+
+    private fun buildDriving() {
+        addView(LinearLayout(a).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = round(p.noteBg, 14)
+            addView(text(tr("For the passenger: the driver doesn't use the phone. Video and games wait until you park."), 14f, p.noteFg))
+        }, lp(top = 14))
+
+        // The music player
+        addView(card().apply {
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                val art = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = round(p.card2, 12); clipToOutline = true }
+                nowArt = art
+                addView(art, LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
+                addView(LinearLayout(a).apply {
+                    orientation = VERTICAL
+                    nowTitle = text("", 18f, p.text, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+                    nowSub = text("", 14f, p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+                    addView(nowTitle); addView(nowSub)
+                }, LayoutParams(0, WRAP, 1f))
+            })
+            // Progress you can see, not drag (no fiddly seeking on a bumpy road)
+            nowBar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 1000; progressTintList = ColorStateList.valueOf(p.accent); progressBackgroundTintList = ColorStateList.valueOf(p.line)
+            }
+            addView(nowBar, LayoutParams(MATCH, dp(6)).apply { topMargin = dp(14) })
+            addView(LinearLayout(a).apply {
+                gravity = Gravity.CENTER
+                addView(roundButton(R.drawable.ms_prev, tr("Previous"), p.card2, p.text, 56) { mediaSkip(false) })
+                nowPlayBtn = roundButton(R.drawable.ms_pause, tr("Play/Pause"), p.accentStrong, Color.WHITE, 72) { mediaPlayPause() }
+                addView(nowPlayBtn, LayoutParams(dp(72), dp(72)).apply { leftMargin = dp(24); rightMargin = dp(24) })
+                addView(roundButton(R.drawable.ms_next, tr("Next"), p.card2, p.text, 56) { mediaSkip(true) })
+            }, lp(top = 14))
+        }, lp(top = 12))
+
+        // Passenger actions
+        val actions = listOf(
+            Triple(tr("Switch music app"), R.drawable.ms_music, Look.MUSIC) to { pickMusicApp() },
+            Triple(tr("Next cockpit look"), R.drawable.ms_rocket, Look.COCKPIT) to { CarController.ui?.cockpitNextLook(); Unit },
+            Triple(tr("Driving screen"), R.drawable.ic_home, Look.SAVER) to { result(CarController.ui?.openFromPhone("home")) },
+        )
+        addView(section(tr("Passenger")))
+        grid(actions, cols = 3) { (t, act) -> bigTile(t.first, t.second, t.third, enabled = true) { act() } }
+
+        // What waits until parked
+        addView(section(tr("When parked")))
+        grid(listOf(tr("Live TV") to R.drawable.ic_tv, tr("Streaming") to R.drawable.ms_video, tr("Games") to R.drawable.ms_games), cols = 3) { (label, ic) ->
+            bigTile(label, ic, Look.PHONE, enabled = false) {}
+        }
+    }
+
+    // ---------- the player ----------
+
+    private fun updateNow(ui: CarUi?) {
+        val t = nowTitle ?: return
+        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
+        val m = ext?.metadata
+        val st = ext?.playbackState
+        if (ext != null && m != null) {
+            t.text = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+            nowSub?.text = m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+            val dur = m.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+            nowBar?.progress = if (dur > 0 && st != null) ((st.position * 1000) / dur).toInt().coerceIn(0, 1000) else 0
+            val bmp = m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+            if (bmp != null) nowArt?.setImageBitmap(bmp)
+            setPlaying(st?.state == PlaybackState.STATE_PLAYING)
+            return
+        }
+        ui?.nowInfo { n ->
+            if (n.title.isBlank()) { t.text = tr("Nothing playing"); nowSub?.text = tr("Pick a music app below"); setPlaying(false); return@nowInfo }
+            t.text = n.title; nowSub?.text = n.subtitle
+            nowBar?.progress = if (n.durationMs > 0) ((n.positionMs * 1000) / n.durationMs).toInt().coerceIn(0, 1000) else 0
+            if (n.art != lastArt) { lastArt = n.art; nowArt?.let { Images.load(n.art, it) } }
+            setPlaying(n.playing)
+        } ?: run { t.text = tr("Nothing playing"); nowSub?.text = ""; setPlaying(false) }
+    }
+
+    private fun setPlaying(on: Boolean) {
+        nowPlayBtn?.setImageResource(if (on) R.drawable.ms_pause else R.drawable.ms_play)
+    }
+
+    private fun mediaPlayPause() {
+        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
+        if (ext != null) {
+            if (ext.playbackState?.state == PlaybackState.STATE_PLAYING) ext.transportControls.pause() else ext.transportControls.play()
+        } else CarController.ui?.mediaPlayPause(null)
+        postDelayed({ refresh() }, 300)
+    }
+
+    private fun mediaSkip(forward: Boolean) {
+        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
+        if (ext != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
+        else CarController.ui?.mediaSkip(forward)
+        postDelayed({ refresh() }, 500)
+    }
+
+    private fun pickMusicApp() {
+        val apps = MusicApps.installed(a)
+        if (apps.isEmpty()) { Toast.makeText(a, tr("No music app found on this phone"), Toast.LENGTH_SHORT).show(); return }
+        AlertDialog.Builder(a)
+            .setTitle(tr("Switch music app"))
+            .setItems(apps.map { it.label }.toTypedArray()) { _, i -> CarController.playMusicHere(apps[i].pkg); postDelayed({ refresh() }, 1200) }
+            .show()
+    }
+
+    // ---------- building blocks ----------
+
+    private fun launchTile(key: String, label: String): View {
+        val t = Look.tile(key, label)
+        val v = bigTile(t.label, t.icon, t.hue, enabled = true) { result(CarController.ui?.openFromPhone(key)) }
+        // Sites and phone apps show their own icon over the category's circle, as on the car
+        if (key.startsWith("a:")) PhoneApps.info(a, key.removePrefix("a:"))?.icon?.let { d -> (v.tag as? ImageView)?.apply { setImageDrawable(d); imageTintList = null } }
+        if (key.startsWith("s:")) Sites.load(a).firstOrNull { it.url == key.removePrefix("s:") }?.let { s ->
+            (v.tag as? ImageView)?.let { iv -> Images.load(Sites.iconUrl(s), iv) { _ -> iv.post { iv.imageTintList = null } } }
+        }
+        return v
+    }
+
+    private fun bigTile(label: String, ic: Int, hue: Look.Hue, enabled: Boolean, onClick: () -> Unit): View = LinearLayout(a).apply {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER
+        setPadding(dp(6), dp(12), dp(6), dp(10))
+        background = round(if (enabled) p.card else p.lockedBg, 16, stroke = if (enabled && !p.dark) p.line else 0)
+        val circle = FrameLayout(a).apply { background = round(if (enabled) hue.bg(p) else p.lockedBg, 99) }
+        val iv = ImageView(a).apply {
+            setImageResource(if (enabled) ic else R.drawable.ms_shield)
+            imageTintList = ColorStateList.valueOf(if (enabled) hue.fg(p) else p.lockedFg)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        circle.addView(iv, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        addView(circle, LayoutParams(dp(48), dp(48)))
+        addView(text(label, 13f, if (enabled) p.text else p.lockedFg, bold = true).apply {
+            gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(8), 0, 0)
+        })
+        tag = iv
+        contentDescription = if (enabled) label else label + ". " + tr("When parked")
+        if (enabled) { isClickable = true; isFocusable = true; setOnClickListener { onClick() } }
+    }
+
+    private fun <T> grid(items: List<T>, cols: Int, make: (T) -> View) {
+        items.chunked(cols).forEach { group ->
+            val row = LinearLayout(a)
+            group.forEachIndexed { i, it -> row.addView(make(it), LayoutParams(0, dp(108), 1f).apply { if (i < cols - 1) rightMargin = dp(10) }) }
+            repeat(cols - group.size) { i -> row.addView(View(a), LayoutParams(0, dp(108), 1f).apply { if (group.size + i < cols - 1) rightMargin = dp(10) }) }
+            addView(row, lp(top = 10))
+        }
+    }
+
+    private fun remoteButton(ic: Int, label: String, onClick: () -> Unit): View = LinearLayout(a).apply {
+        orientation = VERTICAL; gravity = Gravity.CENTER
+        background = round(p.card, 14, stroke = if (p.dark) 0 else p.line)
+        addView(icon(ic, p.text), LayoutParams(dp(22), dp(22)))
+        addView(text(label, 12f, p.text).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(dp(2), dp(4), dp(2), 0) })
+        contentDescription = label
+        isClickable = true; isFocusable = true
+        setOnClickListener { if (CarController.ui == null) result(tr("Car not connected")) else onClick() }
+    }
+
+    private fun roundButton(ic: Int, label: String, bg: Int, fg: Int, size: Int, onClick: () -> Unit) = ImageView(a).apply {
+        setImageResource(ic); imageTintList = ColorStateList.valueOf(fg)
+        val pad = dp(size / 4); setPadding(pad, pad, pad, pad)
+        background = round(bg, 99)
+        contentDescription = label
+        layoutParams = LayoutParams(dp(size), dp(size))
+        setOnClickListener { onClick() }
+    }
+
+    /** Says on the phone why the car didn't open it (e.g. "When parked"); nothing when it worked. */
+    private fun result(why: String?) {
+        if (CarController.ui == null) { Toast.makeText(a, tr("Car not connected"), Toast.LENGTH_SHORT).show(); refresh(); return }
+        if (why != null) Toast.makeText(a, why, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun card() = LinearLayout(a).apply { orientation = VERTICAL; background = round(p.card, 18, stroke = if (p.dark) 0 else p.line) }
+    private fun section(t: String) = text(t, 17f, p.text, bold = true).apply { setPadding(dp(2), dp(20), 0, dp(2)) }
+    private fun icon(res: Int, tint: Int) = ImageView(a).apply { setImageResource(res); imageTintList = ColorStateList.valueOf(tint) }
+    private fun text(t: String, size: Float, color: Int, bold: Boolean = false) = TextView(a).apply {
+        text = t; textSize = size; setTextColor(color); if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    private fun round(color: Int, r: Int, stroke: Int = 0) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(r).toFloat(); if (stroke != 0) setStroke(dp(1), stroke)
+    }
+    private fun lp(top: Int = 0, h: Int = 0) = LayoutParams(MATCH, if (h > 0) dp(h) else WRAP).apply { topMargin = dp(top) }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+    }
+}

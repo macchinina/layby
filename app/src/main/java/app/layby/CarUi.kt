@@ -170,6 +170,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             v.setLayerType(if (on) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE, paint)
         }
         ship.setNight(on)
+        if (home.visibility == VISIBLE) rebuildHome() // the home screen's day or night look
     }
 
     /** The car session is over for good: free every page and player it used (a new session builds new ones). */
@@ -242,6 +243,43 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.render()
     }
 
+    /**
+     * Something picked on the phone's launchpad. Checked here, when it runs (not when it was tapped): while driving
+     * only the cockpit and the driving screen open. Returns null when done, or a short reason to show on the phone.
+     */
+    fun openFromPhone(key: String): String? {
+        if (isDriving && key != "b:spaceship" && key != "home") return tr("When parked")
+        val c = context
+        when {
+            key == "home" -> showHome()
+            key == "b:tv" -> showTv()
+            key.startsWith("s:") -> open(Sites.load(c).firstOrNull { it.url == key.removePrefix("s:") } ?: return tr("Not found"))
+            key == "b:media" -> showMedia()
+            key == "b:games" -> showGames()
+            key == "b:spaceship" -> showShip()
+            key == "b:saver" -> showSaver()
+            key == "b:spotify" -> showLyrics()
+            key == "b:books" -> showBooks()
+            key == "b:videos" -> showVideos()
+            key == "b:remoteplay" -> showMirror()
+            key.startsWith("a:") -> showMirror(key.removePrefix("a:"))
+            else -> return tr("Not found")
+        }
+        return null
+    }
+
+    /** A "Continue watching" item picked on the phone (parked only). */
+    fun openUrlFromPhone(url: String, desktop: Boolean): String? {
+        if (isDriving) return tr("When parked")
+        open(url, desktop); return null
+    }
+
+    /** The phone's "Next cockpit look": opens the cockpit if needed, then moves to the next look. */
+    fun cockpitNextLook() {
+        if (ship.visibility != VISIBLE) showShip()
+        ship.nextLook()
+    }
+
     fun showHome() {
         exitFullscreen()
         hideMirror()
@@ -257,6 +295,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         rebuildHome()
         home.visibility = VISIBLE // the page keeps playing underneath
         syncAmbient()
+        updateHomeNow()
     }
 
     /** The moving background shows only together with the home screen (it would cover web pages otherwise). */
@@ -696,16 +735,36 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         // See-through home screen when the moving background is on.
         val moving = AmbientView.isOn(c)
         syncAmbient()
-        home.setBackgroundColor(if (moving) Color.TRANSPARENT else BG)
+        // Light and friendly by day, soft dark at night; dark too over the moving background and the search results.
+        val hp = if (moving || find != null) Look.DARK else Look.of(c)
+        homeP = hp
+        home.setBackgroundColor(if (moving) Color.TRANSPARENT else hp.bg)
         homeContent.removeAllViews()
-        homeContent.setPadding(dp(16), dp(12), dp(16), dp(16))
+        homeContent.setPadding(dp(20), dp(14), dp(20), dp(20))
 
-        // Header
+        // Header: name, parked, clock
         homeContent.addView(LinearLayout(c).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(label(tr("Layby"), 22f, bold = true), LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 20f; setTextColor(Color.WHITE) })
+            addView(label(tr("Layby"), 26f, bold = true, color = hp.text))
+            addView(label(if (isDriving) tr("Driving") else tr("Parked"), 13f, bold = true, color = if (isDriving) hp.drivingFg else hp.parkedFg).apply {
+                setPadding(dp(12), dp(5), dp(12), dp(5)); background = rounded(if (isDriving) hp.drivingBg else hp.parkedBg, dp(99).toFloat())
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(14) })
+            addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(TextClock(c).apply { format24Hour = "HH:mm"; format12Hour = "HH:mm"; textSize = 28f; setTextColor(hp.text); setTypeface(typeface, Typeface.BOLD) })
         })
+
+        // What's playing, with its buttons, and the launchpad hint
+        homeContent.addView(LinearLayout(c).apply {
+            addView(homeNowCard(hp), LinearLayout.LayoutParams(0, dp(104), 1f))
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+                background = homeCardBg(hp)
+                addView(label(tr("Your phone is your remote"), 16f, bold = true, color = hp.text))
+                addView(label(tr("Open Layby on the phone: tap a tile there and it opens here."), 13f, color = hp.muted).apply { setPadding(0, dp(4), 0, 0) })
+            }, LinearLayout.LayoutParams(dp(300), dp(104)).apply { leftMargin = dp(14) })
+        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(14) })
+        updateHomeNow()
 
         if (find == null) homeContent.addView(pill("🔎  " + tr("Find a film or series")) { CarController.openKeyboard?.invoke() },
             LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
@@ -742,39 +801,130 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             })
         }
 
-        // The tiles, grouped into sections (in the order chosen on the phone within each section)
-        val sites = Sites.load(c)
-        val cols = (width / dp(170)).coerceIn(2, 6)
-        val apps = PhoneApps.chosenApps(context).associateBy { it.pkg }
+        // The tiles, grouped into sections (in the order chosen on the phone within each section): a round
+        // category icon on a card, the same tiles as the phone's launchpad.
+        val cols = (width / dp(150)).coerceIn(3, 8)
         val sections = LinkedHashMap<String, MutableList<View>>()
         listOf(tr("Live TV"), tr("Streaming"), tr("My media"), tr("Games"), tr("Extras"), tr("Phone")).forEach { sections[it] = ArrayList() }
         Tiles.visible(c).forEach { t ->
-            val (sec, v) = when {
-                t.key == "b:tv" -> tr("Live TV") to liveTvTile()
-                t.key.startsWith("s:") -> tr("Streaming") to sites.firstOrNull { it.url == t.key.removePrefix("s:") }?.let { appTile(it) }
-                t.key == "b:media" -> tr("My media") to mediaTile()
-                t.key == "b:games" -> tr("Games") to gamesTile()
-                t.key == "b:spaceship" -> tr("Extras") to shipTile()
-                t.key == "b:saver" -> tr("Extras") to saverTile()
-                t.key == "b:spotify" -> tr("Phone") to spotifyTile()
-                t.key == "b:books" -> tr("Phone") to booksTile()
-                t.key == "b:videos" -> tr("Phone") to videosTile()
-                t.key == "b:remoteplay" -> tr("Phone") to mirrorTile()
-                t.key.startsWith("a:") -> tr("Phone") to apps[t.key.removePrefix("a:")]?.let { phoneAppTile(it) }
-                else -> "" to null
+            val sec = when {
+                t.key == "b:tv" -> tr("Live TV")
+                t.key.startsWith("s:") -> tr("Streaming")
+                t.key == "b:media" -> tr("My media")
+                t.key == "b:games" -> tr("Games")
+                t.key == "b:spaceship" || t.key == "b:saver" -> tr("Extras")
+                else -> tr("Phone")
             }
-            if (v != null) sections[sec]?.add(v)
+            sections[sec]?.add(homeTile(t, hp))
         }
         sections.forEach { (title, tiles) ->
             if (tiles.isEmpty()) return@forEach
             homeContent.addView(sectionTitle(title))
             tiles.chunked(cols).forEach { chunk ->
                 val r = LinearLayout(c)
-                chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
-                repeat(cols - chunk.size) { r.addView(View(c), LinearLayout.LayoutParams(0, dp(84), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }) }
+                chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(112), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }) }
+                repeat(cols - chunk.size) { r.addView(View(c), LinearLayout.LayoutParams(0, dp(112), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }) }
                 homeContent.addView(r)
             }
         }
+    }
+
+    /** The look the home screen was last drawn with. */
+    private var homeP: Look.Palette = Look.DARK
+
+    private fun homeCardBg(p: Look.Palette) = GradientDrawable().apply {
+        setColor(p.card); cornerRadius = dp(18).toFloat(); if (!p.dark) setStroke(dp(1), p.line)
+    }
+
+    /** One tile of the home screen: icon in a soft circle and the name; opens like the phone's launchpad does. */
+    private fun homeTile(t: Tiles.Tile, p: Look.Palette): View = LinearLayout(context).apply {
+        val look = Look.tile(t.key, t.label)
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(dp(6), dp(10), dp(6), dp(8))
+        background = homeCardBg(p)
+        val circle = FrameLayout(context).apply { background = rounded(look.hue.bg(p), dp(99).toFloat()) }
+        val iv = ImageView(context).apply { setImageResource(look.icon); imageTintList = android.content.res.ColorStateList.valueOf(look.hue.fg(p)) }
+        circle.addView(iv, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+        if (t.key.startsWith("a:")) PhoneApps.info(context, t.key.removePrefix("a:"))?.icon?.let { iv.setImageDrawable(it); iv.imageTintList = null }
+        if (t.key.startsWith("s:")) Sites.load(context).firstOrNull { it.url == t.key.removePrefix("s:") }?.let { site ->
+            Images.load(Sites.iconUrl(site), iv) { _ -> iv.post { iv.imageTintList = null } }
+        }
+        addView(circle, LinearLayout.LayoutParams(dp(56), dp(56)))
+        addView(label(look.label, 15f, bold = true, color = p.text).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(8), 0, 0)
+        })
+        contentDescription = look.label
+        isFocusable = true
+        setOnClickListener { openFromPhone(t.key)?.let { why -> android.widget.Toast.makeText(context, why, android.widget.Toast.LENGTH_SHORT).show() } }
+    }
+
+    private var homeNowTitle: TextView? = null
+    private var homeNowSub: TextView? = null
+    private var homeNowArt: ImageView? = null
+    private var homeNowPlay: ImageView? = null
+    private var homeNowArtUrl: String? = null
+    private val homeNowTick = Runnable { updateHomeNow() }
+
+    /** What's playing (Layby's own sound, or a music app), with previous / play-pause / next. */
+    private fun homeNowCard(p: Look.Palette): View = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = homeCardBg(p)
+        val art = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(p.card2, dp(12).toFloat()); clipToOutline = true }
+        homeNowArt = art; homeNowArtUrl = null
+        addView(art, LinearLayout.LayoutParams(dp(76), dp(76)).apply { rightMargin = dp(14) })
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            homeNowTitle = label("", 17f, bold = true, color = p.text).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+            homeNowSub = label("", 14f, color = p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+            addView(homeNowTitle); addView(homeNowSub)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        fun btn(res: Int, desc: String, bg: Int, fg: Int, act: () -> Unit) = ImageView(context).apply {
+            setImageResource(res); imageTintList = android.content.res.ColorStateList.valueOf(fg)
+            setPadding(dp(14), dp(14), dp(14), dp(14)); background = rounded(bg, dp(99).toFloat())
+            contentDescription = desc; isFocusable = true
+            setOnClickListener { act(); postDelayed({ updateHomeNow() }, 400) }
+        }
+        addView(btn(R.drawable.ms_prev, tr("Previous"), p.card2, p.text) { homeSkip(false) }, LinearLayout.LayoutParams(dp(56), dp(56)))
+        homeNowPlay = btn(R.drawable.ms_play, tr("Play/Pause"), p.accentStrong, Color.WHITE) { homePlayPause() }
+        addView(homeNowPlay, LinearLayout.LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(10); rightMargin = dp(10) })
+        addView(btn(R.drawable.ms_next, tr("Next"), p.card2, p.text) { homeSkip(true) }, LinearLayout.LayoutParams(dp(56), dp(56)))
+    }
+
+    private fun musicController() = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null
+
+    private fun homePlayPause() {
+        val ext = musicController()
+        if (ext != null && ext.metadata != null) {
+            if (ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) ext.transportControls.pause() else ext.transportControls.play()
+        } else mediaPlayPause(null)
+    }
+
+    private fun homeSkip(forward: Boolean) {
+        val ext = musicController()
+        if (ext != null && ext.metadata != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
+        else mediaSkip(forward)
+    }
+
+    private fun updateHomeNow() {
+        removeCallbacks(homeNowTick)
+        val t = homeNowTitle ?: return
+        val ext = musicController()
+        val m = ext?.metadata
+        fun show(title: String, sub: String, playing: Boolean) {
+            t.text = title.ifBlank { tr("Nothing playing") }
+            homeNowSub?.text = if (title.isBlank()) tr("Pick music or a video below") else sub
+            homeNowPlay?.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
+        }
+        if (ext != null && m != null) {
+            show(m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(), m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING)
+            (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { homeNowArt?.setImageBitmap(it); homeNowArtUrl = "ext" }
+        } else nowInfo { n ->
+            show(n.title, n.subtitle, n.playing)
+            if (n.art != homeNowArtUrl) { homeNowArtUrl = n.art; homeNowArt?.let { if (n.art != null) Images.load(n.art, it) else it.setImageDrawable(null) } }
+        }
+        if (home.visibility == VISIBLE) postDelayed(homeNowTick, 2000)
     }
 
     private fun posterTile(e: WatchEntry): View {
@@ -803,7 +953,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             }
             addView(frame, LinearLayout.LayoutParams(w, h))
 
-            addView(label(e.title, 13f).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
+            addView(label(e.title, 13f, color = homeP.text).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
             setOnClickListener { open(e.resumeUrl, site?.desktop ?: true) }
         }
     }
@@ -1276,8 +1426,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     // ---------- helpers ----------
 
-    private fun sectionTitle(t: String) = label(t, 15f, bold = true, color = 0xFFAAAAAA.toInt()).apply {
-        setPadding(dp(2), dp(16), 0, dp(8))
+    private fun sectionTitle(t: String) = label(t, 18f, bold = true, color = homeP.text).apply {
+        setPadding(dp(6), dp(18), 0, dp(6))
     }
 
     private fun label(t: String, size: Float, bold: Boolean = false, color: Int = Color.WHITE) = TextView(context).apply {
