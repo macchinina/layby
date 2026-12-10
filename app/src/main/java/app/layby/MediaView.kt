@@ -61,6 +61,14 @@ class MediaView(ctx: Context) : FrameLayout(ctx) {
     val isPlaying get() = playerOrNull?.isPlaying == true
     val title: String get() = queue.getOrNull(queueIndex)?.name ?: ""
 
+    /** The film or episode for the car's displays: name, series (or server), poster, where we are in it. */
+    val nowInfo: NowInfo? get() {
+        val it = queue.getOrNull(queueIndex) ?: return null; val p = playerOrNull ?: return null
+        val s = queueServer
+        val art = try { if (s != null) MediaServers.imageUrl(s, it) else null } catch (_: Exception) { null }
+        return NowInfo(p.isPlaying, it.name, it.seriesName ?: s?.name ?: "", art, null, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { d -> d > 0 } ?: 0)
+    }
+
     fun start() {
         Kodi.ensureAuth(context)
         if (playerView.visibility == VISIBLE) return

@@ -79,6 +79,16 @@ object Images {
         } else bmp
     }
 
+    /** Just the picture (shrunk, cached), for things that aren't an ImageView; [cb] runs on the main thread, null if it failed. */
+    fun bitmap(url: String, cb: (Bitmap?) -> Unit) {
+        cache.get(url)?.let { cb(it); return }
+        Net.io.execute {
+            val bmp = try { fetch(url) } catch (e: Throwable) { null }
+            if (bmp != null) cache.put(url, bmp)
+            Net.main.post { cb(bmp) }
+        }
+    }
+
     /** Same, and tells [onBitmap] once the picture is shown (used to pick a backdrop that suits the logo). */
     fun load(url: String?, into: ImageView, onBitmap: ((Bitmap) -> Unit)?) {
         into.tag = url

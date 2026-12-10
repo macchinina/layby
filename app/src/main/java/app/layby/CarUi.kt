@@ -601,17 +601,35 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
-    /** Whether something of Layby's is playing, and its title, for the car's media buttons. */
-    fun mediaStatus(cb: (Boolean, String) -> Unit) {
+    /**
+     * What's playing on Layby's car screen, for the car's media buttons and displays (media card, and the
+     * instrument cluster on cars that show media there): title, second line, picture, progress.
+     */
+    fun nowInfo(cb: (NowInfo) -> Unit) {
         when {
-            lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(true, tr("Song video"))
-            lyrics.visibility == VISIBLE -> cb(false, "") // Spotify has its own buttons
-            videos.isPlaying -> cb(true, videos.title)
-            media.isPlaying -> cb(true, media.title)
-            tv.visibility == VISIBLE && tv.isPlaying -> cb(true, tr("Live TV"))
-            books.isPlaying -> cb(true, "Audiobook")
-            web.url == null -> cb(false, "")
-            else -> web.evaluateJavascript(Js.IS_PLAYING) { r -> cb(r == "true", web.title.orEmpty()) }
+            lyrics.visibility == VISIBLE && lyrics.videoIsPlaying -> cb(NowInfo(true, tr("Song video")))
+            lyrics.visibility == VISIBLE -> cb(NowInfo.NONE) // Spotify (or the music app) has its own card
+            videos.isPlaying -> cb(videos.nowInfo ?: NowInfo(true, videos.title))
+            media.isPlaying -> cb(media.nowInfo ?: NowInfo(true, media.title))
+            tv.visibility == VISIBLE && tv.isPlaying -> cb(tv.nowInfo ?: NowInfo(true, tr("Live TV")))
+            books.isPlaying -> cb(books.nowInfo ?: NowInfo(true, "Audiobook"))
+            web.url == null -> cb(NowInfo.NONE)
+            else -> {
+                val site = webBarTitle.text?.toString().orEmpty()
+                web.evaluateJavascript(Js.NOW_INFO) { r ->
+                    val o = try { org.json.JSONArray("[$r]").optString(0, null)?.takeIf { it.startsWith("{") }?.let { org.json.JSONObject(it) } } catch (_: Exception) { null }
+                    if (o == null) { cb(NowInfo(false, web.title.orEmpty(), site)); return@evaluateJavascript }
+                    val artist = o.optString("a")
+                    cb(NowInfo(
+                        playing = o.optBoolean("p"),
+                        title = o.optString("t").ifBlank { web.title.orEmpty() },
+                        subtitle = if (artist.isNotBlank() && artist != site) "$artist · $site" else site,
+                        art = o.optString("img").takeIf { it.startsWith("https://") || it.startsWith("http://") },
+                        positionMs = (o.optDouble("c", 0.0) * 1000).toLong().coerceAtLeast(0),
+                        durationMs = (o.optDouble("d", 0.0) * 1000).toLong().coerceIn(0, 48 * 3600_000L),
+                    ))
+                }
+            }
         }
     }
 

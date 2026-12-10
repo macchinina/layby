@@ -52,6 +52,12 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     val isPlaying: Boolean get() = playerOrNull?.isPlaying == true
     val title: String get() = current?.name ?: ""
 
+    /** The phone video for the car's displays: its name, its thumbnail, where we are in it. */
+    val nowInfo: NowInfo? get() {
+        val v = current ?: return null; val p = playerOrNull ?: return null
+        return NowInfo(p.isPlaying, v.name, tr("Phone videos"), null, v.uri, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { it > 0 } ?: v.durationMs)
+    }
+
     /** Simple controls: play the video picked in the car's own list. */
     fun playById(id: Long) {
         Net.io.execute {

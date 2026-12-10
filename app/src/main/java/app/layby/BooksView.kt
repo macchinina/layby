@@ -86,6 +86,12 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
 
     fun pause() { if (playerOrNull?.isPlaying == true) playerOrNull?.pause(); save() }
     val isPlaying get() = playerOrNull?.isPlaying == true
+
+    /** The book for the car's displays: title, author, cover, where we are in it. */
+    val nowInfo: NowInfo? get() {
+        val b = book ?: return null; val p = playerOrNull ?: return null
+        return NowInfo(p.isPlaying, b.title, b.author, b.cover.ifBlank { null }, null, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { it > 0 } ?: 0)
+    }
     fun playPause() { if (isPlaying) player.pause() else if (book != null) player.play() }
 
     /** Car media buttons: next or previous chapter of the book that's open. */
