@@ -893,36 +893,51 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     private fun musicController() = if (NowPlaying.hasAccess(context)) NowPlaying.controller(context) else null
 
-    private fun homePlayPause() {
+    /**
+     * Which sound the players (driving screen, home card, phone launchpad) control. Layby's own (a video whose picture
+     * is hidden while driving, Live TV, a book…) also when paused, so it can be paused, started again and moved
+     * back or forward like music; a music app only when it plays and Layby's own doesn't.
+     */
+    fun soundSource(cb: (own: NowInfo?, app: android.media.session.MediaController?) -> Unit) {
         val ext = musicController()
-        if (ext != null && ext.metadata != null) {
+        val extPlaying = ext?.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
+        nowInfo { n ->
+            val own = n.takeIf { it.title.isNotBlank() && (it.playing || !extPlaying) }
+            cb(own, if (own != null) null else ext?.takeIf { it.metadata != null })
+        }
+    }
+
+
+    private fun homePlayPause() = soundSource { own, ext ->
+        if (own == null && ext != null) {
             if (ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) ext.transportControls.pause() else ext.transportControls.play()
         } else mediaPlayPause(null)
     }
 
-    private fun homeSkip(forward: Boolean) {
-        val ext = musicController()
-        if (ext != null && ext.metadata != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
+    private fun homeSkip(forward: Boolean) = soundSource { own, ext ->
+        if (own == null && ext != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
         else mediaSkip(forward)
     }
 
     private fun updateHomeNow() {
         removeCallbacks(homeNowTick)
         val t = homeNowTitle ?: return
-        val ext = musicController()
-        val m = ext?.metadata
         fun show(title: String, sub: String, playing: Boolean) {
             t.text = title.ifBlank { tr("Nothing playing") }
             homeNowSub?.text = if (title.isBlank()) tr("Pick music or a video below") else sub
             homeNowPlay?.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
         }
-        if (ext != null && m != null) {
-            show(m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(), m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
-                ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING)
-            (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { homeNowArt?.setImageBitmap(it); homeNowArtUrl = "ext" }
-        } else nowInfo { n ->
-            show(n.title, n.subtitle, n.playing)
-            if (n.art != homeNowArtUrl) { homeNowArtUrl = n.art; homeNowArt?.let { if (n.art != null) Images.load(n.art, it) else it.setImageDrawable(null) } }
+        soundSource { own, ext ->
+            val m = ext?.metadata
+            if (own == null && ext != null && m != null) {
+                show(m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(), m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                    ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING)
+                (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { homeNowArt?.setImageBitmap(it); homeNowArtUrl = "ext" }
+            } else {
+                val n = own ?: NowInfo.NONE
+                show(n.title, n.subtitle, n.playing)
+                if (n.art != homeNowArtUrl) { homeNowArtUrl = n.art; homeNowArt?.let { if (n.art != null) Images.load(n.art, it) else it.setImageDrawable(null) } }
+            }
         }
         if (home.visibility == VISIBLE) postDelayed(homeNowTick, 2000)
     }

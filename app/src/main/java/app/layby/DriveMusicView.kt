@@ -154,10 +154,12 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
 
     /** Layby's own sound first (a page, Live TV, a book…); otherwise the music app that plays (or last played). */
     private fun refresh() {
-        ui.nowInfo { n ->
-            if (!running) return@nowInfo
-            own = n.takeIf { it.playing && it.title.isNotBlank() }
-            attach(if (own != null) null else NowPlaying.controller(context))
+        // Layby's own sound stays here also when paused (e.g. a video whose picture is hidden while driving), so it can
+        // be paused, started again and moved back or forward like music; a music app takes over only while it plays.
+        ui.soundSource { o, app ->
+            if (!running) return@soundSource
+            own = o
+            attach(if (o != null) null else (app ?: NowPlaying.controller(context)))
             render()
         }
     }

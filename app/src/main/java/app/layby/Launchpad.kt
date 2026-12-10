@@ -205,44 +205,47 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
 
     private fun updateNow(ui: CarUi?) {
         val t = nowTitle ?: return
-        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
-        val m = ext?.metadata
-        val st = ext?.playbackState
-        if (ext != null && m != null) {
-            t.text = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-            nowSub?.text = m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-            val dur = m.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
-            nowBar?.progress = if (dur > 0 && st != null) ((st.position * 1000) / dur).toInt().coerceIn(0, 1000) else 0
-            val bmp = m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
-            if (bmp != null) nowArt?.setImageBitmap(bmp)
-            setPlaying(st?.state == PlaybackState.STATE_PLAYING)
-            return
-        }
-        ui?.nowInfo { n ->
-            if (n.title.isBlank()) { t.text = tr("Nothing playing"); nowSub?.text = tr("Pick a music app below"); setPlaying(false); return@nowInfo }
+        if (ui == null) { t.text = tr("Nothing playing"); nowSub?.text = ""; setPlaying(false); return }
+        ui.soundSource { own, ext ->
+            val m = ext?.metadata
+            if (own == null && ext != null && m != null) {
+                val st = ext.playbackState
+                t.text = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+                nowSub?.text = m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+                val dur = m.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+                nowBar?.progress = if (dur > 0 && st != null) ((st.position * 1000) / dur).toInt().coerceIn(0, 1000) else 0
+                (m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART))?.let { nowArt?.setImageBitmap(it); lastArt = "ext" }
+                setPlaying(st?.state == PlaybackState.STATE_PLAYING)
+                return@soundSource
+            }
+            val n = own
+            if (n == null) { t.text = tr("Nothing playing"); nowSub?.text = tr("Pick a music app below"); nowBar?.progress = 0; setPlaying(false); return@soundSource }
             t.text = n.title; nowSub?.text = n.subtitle
             nowBar?.progress = if (n.durationMs > 0) ((n.positionMs * 1000) / n.durationMs).toInt().coerceIn(0, 1000) else 0
             if (n.art != lastArt) { lastArt = n.art; nowArt?.let { Images.load(n.art, it) } }
             setPlaying(n.playing)
-        } ?: run { t.text = tr("Nothing playing"); nowSub?.text = ""; setPlaying(false) }
+        }
     }
 
     private fun setPlaying(on: Boolean) {
         nowPlayBtn?.setImageResource(if (on) R.drawable.ms_pause else R.drawable.ms_play)
     }
 
+    /** Pause, play, back and forward act on the same sound the player shows (Layby's own video too, picture hidden). */
     private fun mediaPlayPause() {
-        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
-        if (ext != null) {
-            if (ext.playbackState?.state == PlaybackState.STATE_PLAYING) ext.transportControls.pause() else ext.transportControls.play()
-        } else CarController.ui?.mediaPlayPause(null)
+        CarController.ui?.soundSource { own, ext ->
+            if (own == null && ext != null) {
+                if (ext.playbackState?.state == PlaybackState.STATE_PLAYING) ext.transportControls.pause() else ext.transportControls.play()
+            } else CarController.ui?.mediaPlayPause(null)
+        }
         postDelayed({ refresh() }, 300)
     }
 
     private fun mediaSkip(forward: Boolean) {
-        val ext = if (NowPlaying.hasAccess(a)) NowPlaying.controller(a) else null
-        if (ext != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
-        else CarController.ui?.mediaSkip(forward)
+        CarController.ui?.soundSource { own, ext ->
+            if (own == null && ext != null) { if (forward) ext.transportControls.skipToNext() else ext.transportControls.skipToPrevious() }
+            else CarController.ui?.mediaSkip(forward)
+        }
         postDelayed({ refresh() }, 500)
     }
 
