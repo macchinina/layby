@@ -795,5 +795,8 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "Wskazówka: wybierz przycisk przesuwania (cztery strzałki) i naciśnij go, potem obracaj pokrętło, aby przesuwać podświetlenie, i naciśnij, aby otworzyć.",
  "Who is it?": "Kto to?",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "Zadawaj pytania tak/nie, by odgadnąć tajną twarz rywala. Z komputerem lub online.",
- "Exit full screen": "Zamknij pełny ekran"
+ "Exit full screen": "Zamknij pełny ekran",
+ "Controller": "Kontroler",
+ "Controller connected": "Kontroler połączony",
+ "The game isn't ready for the controller": "Gra nie jest gotowa na kontroler"
 }

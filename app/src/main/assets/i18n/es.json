@@ -795,5 +795,8 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "Consejo: elige el botón mover (cuatro flechas) y púlsalo; luego gira el mando para mover el recuadro y pulsa para abrir.",
  "Who is it?": "¿Quién es?",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "Haz preguntas de sí o no para descubrir la cara secreta del otro. Contra el ordenador u online.",
- "Exit full screen": "Salir de pantalla completa"
+ "Exit full screen": "Salir de pantalla completa",
+ "Controller": "Mando",
+ "Controller connected": "Mando conectado",
+ "The game isn't ready for the controller": "El juego no está listo para el mando"
 }

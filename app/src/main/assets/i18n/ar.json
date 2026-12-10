@@ -795,5 +795,8 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "نصيحة: اختر زر التحريك (أربعة أسهم) واضغطه، ثم أدِر المقبض لتحريك الإطار واضغط للفتح.",
  "Who is it?": "من هو؟",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "اطرح أسئلة بنعم أو لا لتكتشف الوجه السري للاعب الآخر. ضد الحاسوب أو عبر الإنترنت.",
- "Exit full screen": "الخروج من ملء الشاشة"
+ "Exit full screen": "الخروج من ملء الشاشة",
+ "Controller": "وحدة التحكم",
+ "Controller connected": "وحدة التحكم متصلة",
+ "The game isn't ready for the controller": "اللعبة ليست جاهزة لوحدة التحكم"
 }

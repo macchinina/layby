@@ -795,5 +795,8 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "Consiglio manopola: seleziona il pulsante sposta (quattro frecce) e premilo, poi gira la manopola per muovere il riquadro e premi per aprire.",
  "Who is it?": "Chi è?",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "Fai domande sì/no per scoprire il personaggio segreto dell'altro. Contro il computer o online.",
- "Exit full screen": "Esci da schermo intero"
+ "Exit full screen": "Esci da schermo intero",
+ "Controller": "Controller",
+ "Controller connected": "Controller collegato",
+ "The game isn't ready for the controller": "Il gioco non è pronto per il controller"
 }

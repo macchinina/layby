@@ -795,5 +795,8 @@
  "Knob tip: choose the move button (four arrows) and press it, then turn the knob to move the highlight and press to open.": "Astuce : choisissez le bouton déplacer (quatre flèches) et appuyez dessus, puis tournez la molette pour déplacer la surbrillance et appuyez pour ouvrir.",
  "Who is it?": "Qui est-ce ?",
  "Ask yes/no questions to find the other player's secret face. Against the computer or online.": "Posez des questions par oui ou non pour trouver le visage secret de l'autre. Contre l'ordinateur ou en ligne.",
- "Exit full screen": "Quitter le plein écran"
+ "Exit full screen": "Quitter le plein écran",
+ "Controller": "Manette",
+ "Controller connected": "Manette connectée",
+ "The game isn't ready for the controller": "Le jeu n'est pas prêt pour la manette"
 }
