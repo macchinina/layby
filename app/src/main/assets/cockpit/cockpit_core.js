@@ -877,6 +877,7 @@
     ['futuristic', 'FUTURISTIC'],
     ['cars', 'CLASSICS & SUPERCARS'],
     ['cartoon', 'CARTOON & POP'],
+    ['f1', 'FORMULA ONE'],
   ];
   // Tidy sectioned grid: one heading per category, equal-size cards, every name on one or two
   // full lines (same font size on every card), current look highlighted. All text is measured.
