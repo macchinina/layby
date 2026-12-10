@@ -139,9 +139,24 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
                     return@post
                 }
                 listBox.addView(text(tr("%1\$s videos · newest first", vids.size), 13f, 0xFF9C9EAD.toInt()).apply { setPadding(0, dp(2), 0, dp(8)) })
-                vids.forEach { listBox.addView(row(it)) }
+                addRows(vids, 0)
             }
         }
+    }
+
+    /**
+     * Rows a page at a time: a phone with thousands of videos used to build every row and thumbnail at once,
+     * which filled the memory and held up everything else (#7).
+     */
+    private fun addRows(vids: List<Video>, from: Int) {
+        val to = minOf(vids.size, from + PAGE)
+        for (i in from until to) listBox.addView(row(vids[i]))
+        if (to < vids.size) listBox.addView(text(tr("Show more (%1\$s)", vids.size - to), 16f, bold = true).apply {
+            gravity = Gravity.CENTER; setPadding(dp(12), dp(14), dp(12), dp(14))
+            background = GradientDrawable().apply { setColor(0xFF2E3242.toInt()); cornerRadius = dp(12).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+            setOnClickListener { listBox.removeView(this); addRows(vids, to) }
+        })
     }
 
     private fun row(v: Video): View = LinearLayout(context).apply {
@@ -155,9 +170,11 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
             setBackgroundColor(0xFF2A2A3A.toInt())
         }
         addView(thumb, LinearLayout.LayoutParams(dp(112), dp(63)))
-        if (Build.VERSION.SDK_INT >= 29) Net.io.execute {
-            val bmp = try { context.contentResolver.loadThumbnail(v.uri, Size(320, 180), null) } catch (e: Exception) { null }
-            if (bmp != null) thumb.post { thumb.setImageBitmap(bmp) }
+        val cached = thumbs.get(v.id)
+        if (cached != null) thumb.setImageBitmap(cached)
+        else if (Build.VERSION.SDK_INT >= 29) Net.thumbs.execute {
+            val bmp = try { context.contentResolver.loadThumbnail(v.uri, Size(224, 126), null) } catch (e: Exception) { null }
+            if (bmp != null) { thumbs.put(v.id, bmp); thumb.post { thumb.setImageBitmap(bmp) } }
         }
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, 0) }
         col.addView(text(v.name, 16f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
@@ -182,6 +199,12 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val PAGE = 40
+        /** Recent thumbnails, at most 8 MB. */
+        private val thumbs = object : android.util.LruCache<Long, android.graphics.Bitmap>(8 * 1024 * 1024) {
+            override fun sizeOf(key: Long, value: android.graphics.Bitmap) = value.byteCount
+        }
+
         val PERMISSION: String = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
 
         fun hasAccess(c: Context) = c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED ||

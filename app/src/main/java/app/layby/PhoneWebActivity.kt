@@ -21,7 +21,7 @@ class PhoneWebActivity : AppCompatActivity() {
         web = WebView(this)
         WebSetup.configure(web, applicationContext)
         WebSetup.setDesktop(web, Sites.desktopFor(intent.getStringExtra("url") ?: "", intent.getBooleanExtra("desktop", false)))
-        web.webViewClient = CarHubWebClient()
+        web.webViewClient = CarHubWebClient { finish() } // the web engine was ended: close rather than show a dead page
         web.webChromeClient = CarHubChromeClient(
             onShow = { v, _ -> root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) },
             onHide = { if (root.childCount > 1) root.removeViewAt(1) },

@@ -49,7 +49,7 @@ class PremiumActivity : AppCompatActivity() {
             settings.setSupportMultipleWindows(true)
             settings.javaScriptCanOpenWindowsAutomatically = true
             setBackgroundColor(0xFF15171F.toInt())
-            webViewClient = object : android.webkit.WebViewClient() {
+            webViewClient = object : SafeWebClient() {
                 override fun shouldOverrideUrlLoading(view: android.webkit.WebView, r: android.webkit.WebResourceRequest): Boolean {
                     val s = r.url.scheme
                     if (s == "http" || s == "https") return false
@@ -61,7 +61,7 @@ class PremiumActivity : AppCompatActivity() {
                 override fun onCreateWindow(view: android.webkit.WebView, dialog: Boolean, gesture: Boolean, msg: android.os.Message): Boolean {
                     // A pop-up (PayPal, card check): catch its address and open it in the browser.
                     val probe = android.webkit.WebView(this@PremiumActivity)
-                    probe.webViewClient = object : android.webkit.WebViewClient() {
+                    probe.webViewClient = object : SafeWebClient() {
                         override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest): Boolean {
                             try { startActivity(Intent(Intent.ACTION_VIEW, r.url)) } catch (_: Exception) {}
                             v.destroy(); return true

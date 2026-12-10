@@ -68,15 +68,26 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
     private var driving = false
     fun setDriving(on: Boolean) { if (on != driving) { driving = on; push() } }
 
-    private val web = WebView(ctx).apply {
+    private var web = newWeb()
+
+    private fun newWeb() = WebView(context).apply {
         setBackgroundColor(Color.BLACK)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
-        webViewClient = object : WebViewClient() {
+        webViewClient = object : SafeWebClient({
+            // The web engine was ended: a fresh cockpit page, loaded again if the cockpit is on screen.
+            ready = false; loaded = false
+            web = newWeb(); addView(web, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            if (listening) { loaded = true; web.loadUrl("file:///android_asset/cockpit/cockpit.html") }
+        }) {
             override fun onPageFinished(view: WebView?, url: String?) { ready = true; push(); view?.evaluateJavascript("C.boot()", null) }
         }
         addJavascriptInterface(Bridge(), "LaybyCockpit")
     }
+
+    /** The car session is over for good: free the page. */
+    fun destroy() { setActive(false); WebViews.dispose(web) }
+
     private var ready = false
     private var loaded = false
 
@@ -107,9 +118,10 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             gPeak = 0f; trail.clear()
             if (!loaded) { loaded = true; web.loadUrl("file:///android_asset/cockpit/cockpit.html") } else web.evaluateJavascript("C.boot()", null)
             web.onResume()
-            listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_ROTATION_VECTOR,
-                Sensor.TYPE_PRESSURE, Sensor.TYPE_LIGHT, Sensor.TYPE_MAGNETIC_FIELD).forEach { t ->
-                sm.getDefaultSensor(t)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+            // Each sensor only as often as its dial needs (all at game rate was ~300 readings a second).
+            mapOf(Sensor.TYPE_ACCELEROMETER to 40_000, Sensor.TYPE_GYROSCOPE to 40_000, Sensor.TYPE_ROTATION_VECTOR to 40_000, // 25 a second
+                Sensor.TYPE_MAGNETIC_FIELD to 200_000, Sensor.TYPE_PRESSURE to 500_000, Sensor.TYPE_LIGHT to 1_000_000).forEach { (t, us) ->
+                sm.getDefaultSensor(t)?.let { sm.registerListener(this, it, us) }
             }
             battery = readBattery()
             // GPS speed (for cars that don't share theirs) and the weather: ask for location once if needed.

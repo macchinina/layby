@@ -12,6 +12,8 @@ import java.util.concurrent.Executors
 
 object Net {
     val io = Executors.newFixedThreadPool(3)
+    /** Pictures from the phone (video thumbnails): their own threads, so they never hold up pages and searches. */
+    val thumbs = Executors.newFixedThreadPool(2)
     val main = Handler(Looper.getMainLooper())
 
     fun open(url: String): HttpURLConnection =

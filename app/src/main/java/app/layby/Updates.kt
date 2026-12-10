@@ -77,28 +77,51 @@ object Updates {
         if (!force && now - p.getLong("checked", 0) < EVERY_MS) return
         p.edit().putLong("checked", now).apply()
         Net.io.execute {
-            try {
-                // Beta: the newest release of all, test versions included. Otherwise only finished versions.
-                val o = if (beta(app)) org.json.JSONArray(Net.getText(API_ALL)).let { a ->
-                    (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { !it.optBoolean("draft") } ?: return@execute
-                } else JSONObject(Net.getText(API))
-                val v = o.optString("tag_name").removePrefix("v").ifBlank { return@execute }
-                val assets = o.optJSONArray("assets")
-                var apk = PAGE
-                if (assets != null) for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk")) { apk = a.optString("browser_download_url", PAGE); break }
-                }
-                // First lines of the notes under "What's new" make a short summary.
-                val notes = o.optString("body").lines()
-                    .map { it.trim().removePrefix("- ").replace("**", "") }
-                    .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("Install") && !it.startsWith("Layby is updated") }
-                    .take(3).joinToString("\n") { "• " + it.substringBefore(". ").take(110) }
-                p.edit().putString("version", v).putString("apk", apk).putString("notes", notes).apply()
-                if (newer(v, current(app))) Net.main.post { available(app)?.let { notifyOnce(app, it); onNew(it) } }
-            } catch (e: Exception) { p.edit().putLong("checked", 0).apply() } // try again next time
+            val r = fetch(app)
+            if (r != null) Net.main.post { available(app)?.let { notifyOnce(app, it); onNew(it) } }
         }
     }
+
+    /**
+     * Asks GitHub for the newest release (test versions too if "Beta versions" is on) and remembers it.
+     * Returns it when it's newer than this Layby, else null. Blocking: call it off the main thread.
+     */
+    fun fetch(app: Context): Release? {
+        val p = prefs(app)
+        return try {
+            // Beta: the newest release of all, test versions included. Otherwise only finished versions.
+            val o = if (beta(app)) org.json.JSONArray(Net.getText(API_ALL)).let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { !it.optBoolean("draft") } ?: return null
+            } else JSONObject(Net.getText(API))
+            val v = o.optString("tag_name").removePrefix("v").ifBlank { return null }
+            val assets = o.optJSONArray("assets")
+            var apk = PAGE
+            if (assets != null) for (i in 0 until assets.length()) {
+                val a = assets.getJSONObject(i)
+                if (a.optString("name").endsWith(".apk")) { apk = a.optString("browser_download_url", PAGE); break }
+            }
+            // First lines of the notes under "What's new" make a short summary.
+            val notes = o.optString("body").lines()
+                .map { it.trim().removePrefix("- ").replace("**", "") }
+                .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("Install") && !it.startsWith("Layby is updated") }
+                .take(3).joinToString("\n") { "• " + it.substringBefore(". ").take(110) }
+            p.edit().putString("version", v).putString("apk", apk).putString("notes", notes).putLong("checked", System.currentTimeMillis()).apply()
+            if (newer(v, current(app))) Release(v, apk, notes) else null
+        } catch (e: Exception) { p.edit().putLong("checked", 0).apply(); null } // try again next time
+    }
+
+    /** Every 12 hours, with Layby closed too: a new version gets its phone notification without opening the app. */
+    fun schedule(c: Context) {
+        try {
+            val req = androidx.work.PeriodicWorkRequestBuilder<UpdateWorker>(12, java.util.concurrent.TimeUnit.HOURS)
+                .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                .build()
+            androidx.work.WorkManager.getInstance(c).enqueueUniquePeriodicWork("update-check", androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
+        } catch (_: Exception) {}
+    }
+
+    /** From the background check: the notification, once per version, if that version is newer. */
+    internal fun notifyFromBackground(app: Context) { available(app)?.let { notifyOnce(app, it) } }
 
     /**
      * Compares versions like 1.10.2 and 1.9.0 number by number. A test version comes before the finished one:

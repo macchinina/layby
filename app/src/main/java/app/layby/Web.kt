@@ -112,7 +112,33 @@ object WebSetup {
     }
 }
 
-class CarHubWebClient : WebViewClient() {
+/**
+ * Every Layby page's client. Android can end the web engine behind all pages at once (low memory, or a crash
+ * in the engine itself); a page without this handler then takes the whole app down with it. Here the dead page
+ * is removed and freed, and [onGone] (given the address it had) can put a fresh one in its place.
+ */
+open class SafeWebClient(private val onGone: ((String?) -> Unit)? = null) : WebViewClient() {
+    override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+        val url = try { view.url } catch (_: Exception) { null }
+        try { Stats.track(view.context, "web_engine_gone", mapOf("crash" to detail.didCrash())) } catch (_: Exception) {}
+        Perf.webGone++
+        WebViews.dispose(view)
+        try { onGone?.invoke(url) } catch (_: Exception) {}
+        return true // handled: Layby keeps running
+    }
+}
+
+/** Freeing pages for good (a car session that ended, a page whose engine died). */
+object WebViews {
+    fun dispose(w: WebView?) {
+        if (w == null) return
+        try { w.stopLoading() } catch (_: Exception) {}
+        try { (w.parent as? android.view.ViewGroup)?.removeView(w) } catch (_: Exception) {}
+        try { w.removeAllViews(); w.destroy() } catch (_: Exception) {}
+    }
+}
+
+class CarHubWebClient(onGone: ((String?) -> Unit)? = null) : SafeWebClient(onGone) {
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
         if (!request.isForMainFrame && AdBlock.blocks(request.url.host)) return AdBlock.emptyResponse()
         return null

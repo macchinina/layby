@@ -214,6 +214,9 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         post(tick)
     }
 
+    /** The car session is over for good: free the song-video page. */
+    fun destroy() { stop(); WebViews.dispose(video); video = null }
+
     fun stop() {
         closeVideo()
         running = false
@@ -603,7 +606,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
             WebSetup.setDesktop(v, false)
             v.addJavascriptInterface(CarKeys, "LaybyCarKeys") // e.g. YouTube's sign-in box opens the car keyboard
             v.setBackgroundColor(Color.BLACK)
-            v.webViewClient = CarHubWebClient()
+            v.webViewClient = CarHubWebClient { video = null; if (videoOn) closeVideo() }
             v.webChromeClient = android.webkit.WebChromeClient()
             lyricsFrame.addView(v, LayoutParams(MATCH, MATCH))
             video = v

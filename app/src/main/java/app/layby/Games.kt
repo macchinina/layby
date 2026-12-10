@@ -211,7 +211,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
             v.settings.mediaPlaybackRequiresUserGesture = false
-            v.webViewClient = RetroClient(context); v.webChromeClient = WebChromeClient()
+            v.webViewClient = RetroClient(context) { web = null; stopGame(); lockMsg = tr("The game stopped because the phone ran low on memory. Pick it again to carry on."); renderList() }
+            v.webChromeClient = WebChromeClient()
             v.addJavascriptInterface(Bridge, "LaybyGame")
             v.setBackgroundColor(Color.BLACK)
             addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -260,6 +261,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         w.evaluateJavascript("window.L&&L.input(${GameInput.x},${GameInput.y},${GameInput.a},${GameInput.b},${GameInput.k})", null)
     }
 
+    /** The car session is over for good: free the game page. */
+    fun destroy() { stopGame(); WebViews.dispose(web); web = null }
+
     override fun onDetachedFromWindow() {
         stopGame()
         if (GameInput.startOnCar != null) GameInput.startOnCar = null
@@ -289,7 +293,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
  * emulator can load its files and the user's game files (from Layby's storage) like a normal web page.
  * Nothing on that page may reach the internet.
  */
-class RetroClient(private val c: Context) : WebViewClient() {
+class RetroClient(private val c: Context, onGone: ((String?) -> Unit)? = null) : SafeWebClient(onGone) {
     companion object {
         const val ORIGIN = "https://appassets.androidplatform.net"
         /** True while the retro console is the page (set on the main thread; requests arrive on other threads). */

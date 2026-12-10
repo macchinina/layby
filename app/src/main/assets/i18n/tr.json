@@ -840,5 +840,13 @@
  "Restore a backup": "Yedeği geri yükle",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Mevcut ayarlarınız dosyadakilerle değiştirilir, oyunları ve kayıtları eklenir. Oturum açma bilgileri olduğu gibi kalır.",
  "Restoring…": "Geri yükleniyor…",
- "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Bu telefonda ekran paylaşımı başlatılamadı.\n\nTekrar denemek için buraya dokunun."
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Bu telefonda ekran paylaşımı başlatılamadı.\n\nTekrar denemek için buraya dokunun.",
+ "The page was reloaded: the phone ran low on memory.": "Sayfa yeniden yüklendi: telefonun belleği azaldı.",
+ "The game stopped because the phone ran low on memory. Pick it again to carry on.": "Telefonun belleği azaldığı için oyun durdu. Devam etmek için oyunu yeniden seç.",
+ "Show more (%1$s)": "Daha fazla göster (%1$s)",
+ "Performance report": "Performans raporu",
+ "If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it.": "Layby arabada yavaşlar veya donarsa: son sürüşten bellek, yavaş kareler ve ekran değişiklikleri. Sen paylaşmadıkça hiçbir şey gönderilmez.",
+ "Share": "Paylaş",
+ "Copy": "Kopyala",
+ "Copied": "Kopyalandı"
 }

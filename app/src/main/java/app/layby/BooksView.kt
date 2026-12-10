@@ -55,7 +55,9 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
     private val time = TextView(ctx)
     private val playBtn = ImageView(ctx)
     private val followBtn = TextView(ctx)
-    private val page = WebView(ctx)
+    private var page = WebView(ctx)
+    /** Holds the book's page (declared before init, which fills it in). */
+    private var pageBox: FrameLayout? = null
     private val pageNote = TextView(ctx)
 
     private val tick = object : Runnable {
@@ -92,6 +94,26 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         if (book == null) return
         if (forward) { if (p.hasNextMediaItem()) p.seekToNextMediaItem() } else p.seekToPrevious()
     }
+
+    private fun setupPage(p: WebView) {
+        WebSetup.configure(p, context.applicationContext)
+        p.settings.textZoom = 135
+        p.webViewClient = object : SafeWebClient({ url ->
+            // The web engine was ended: a fresh page in the same place, at the same text.
+            val n = WebView(context); setupPage(n); page = n
+            pageBox?.addView(n, 0, LayoutParams(MATCH, MATCH))
+            if (pageNote.visibility == VISIBLE) n.visibility = GONE
+            if (url != null && url != "about:blank") n.loadUrl(url)
+        }) {
+            override fun onPageFinished(view: WebView, url: String?) {
+                view.evaluateJavascript(STYLE_JS, null)
+                scrollPage(force = true)
+            }
+        }
+    }
+
+    /** The car session is over for good: free the page. */
+    fun destroy() { release(); WebViews.dispose(page) }
 
     /** The car screen is closing: remember where we are and free the player. Opening the book again resumes there. */
     fun release() {
@@ -285,17 +307,11 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
                 }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(10) })
         }
-        WebSetup.configure(page, c.applicationContext)
-        page.settings.textZoom = 135
-        page.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView, url: String?) {
-                view.evaluateJavascript(STYLE_JS, null)
-                scrollPage(force = true)
-            }
-        }
+        setupPage(page)
         val right = FrameLayout(c).apply {
             setBackgroundColor(0xFFF4EEDF.toInt())
             addView(page, LayoutParams(MATCH, MATCH))
+            pageBox = this
             addView(pageNote.apply { textSize = 18f; setTextColor(0xFF5A4A3A.toInt()); gravity = Gravity.CENTER; setPadding(dp(30), 0, dp(30), 0); visibility = GONE }, LayoutParams(MATCH, MATCH))
         }
         reader.addView(left, LinearLayout.LayoutParams(dp(260), MATCH))

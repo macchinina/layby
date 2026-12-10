@@ -77,12 +77,25 @@ object CarController {
 
     fun attachSurface(context: Context, container: SurfaceContainer) {
         val surface = container.surface ?: return
+        // Some cars (and folding phones mid-fold) briefly report an empty screen: nothing to draw on yet.
+        if (container.width <= 0 || container.height <= 0 || !surface.isValid) return
         val newDpi = (container.dpi * Prefs.carScale(context)).toInt().coerceAtLeast(80)
-        val vd = display
+        var vd = display
+        if (vd != null) {
+            try {
+                if (container.width != w || container.height != h || newDpi != dpi) { Perf.resizes++; vd.resize(container.width, container.height, newDpi) }
+                vd.surface = surface
+            } catch (e: Exception) {
+                // The old picture couldn't follow the new screen: start a fresh one instead of a frozen or black screen.
+                Log.e(TAG, "Resize failed, recreating", e)
+                Perf.resizeErrors++
+                val keepOwner = owner
+                release(); owner = keepOwner
+                vd = null
+            }
+        }
         if (vd != null) {
             // Same session, the screen came back (e.g. after switching to Maps): keep the page playing.
-            if (container.width != w || container.height != h || newDpi != dpi) vd.resize(container.width, container.height, newDpi)
-            vd.surface = surface
             // The new surface starts empty, and a still screen (no animation) wouldn't draw again by itself:
             // returning to Layby then showed a black screen. Ask for a fresh frame now and once more shortly after.
             presentation?.window?.decorView?.let { d -> d.post { d.requestLayout(); d.invalidate() }; d.postDelayed({ d.invalidate() }, 400) }
@@ -101,6 +114,7 @@ object CarController {
                 val p = CarPresentation(context.applicationContext, created.display)
                 p.show()
                 presentation = p
+                Perf.sessionStarted(); Perf.watch(p.window)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not show on car screen", e)
                 // Undo, so the next attempt starts clean instead of resizing a display nobody shows.
@@ -127,6 +141,7 @@ object CarController {
         // Ending the session must not depend on the car screen's view still being there.
         val ctx = ui?.context ?: appContext
         if (sessionStart > 0) {
+            ctx?.let { Perf.save(it) }
             ctx?.let { Stats.track(it, "car_session_end", mapOf("minutes" to (System.currentTimeMillis() - sessionStart) / 60000)) }
             Hub.release("car")
             ctx?.let { Stats.flush(it) }
@@ -136,8 +151,11 @@ object CarController {
         CarFocus.clear(); panMode = false
         try { ui?.leaveTv() } catch (_: Exception) {}
         finishDrag()
+        val oldUi = presentation?.uiOrNull
         try { presentation?.dismiss() } catch (_: Exception) {}
         presentation = null
+        // Free its pages for good: each new session builds new ones, and these used to stay in memory (#7, #12).
+        try { oldUi?.destroy() } catch (_: Exception) {}
         display?.release()
         display = null
     }
@@ -223,7 +241,12 @@ object CarController {
     private var appContext: Context? = null
     private var gpsStarted = false
     private val watch = object : Runnable {
-        override fun run() { evaluateDriving(); handler.postDelayed(this, 1000) }
+        private var n = 0
+        override fun run() {
+            evaluateDriving()
+            if (++n % 60 == 0) appContext?.let { Perf.save(it) } // once a minute: kept for the performance report
+            handler.postDelayed(this, 1000)
+        }
     }
 
     private fun startDrivingWatch(c: Context) {

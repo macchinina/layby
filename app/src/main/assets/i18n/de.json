@@ -840,5 +840,13 @@
  "Restore a backup": "Sicherung wiederherstellen",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "Deine aktuellen Einstellungen werden durch die aus der Datei ersetzt, und ihre Spiele und Spielstände werden hinzugefügt. Anmeldungen bleiben, wie sie sind.",
  "Restoring…": "Wird wiederhergestellt…",
- "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Die Bildschirmfreigabe konnte auf diesem Handy nicht starten.\n\nTippe hier, um es erneut zu versuchen."
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "Die Bildschirmfreigabe konnte auf diesem Handy nicht starten.\n\nTippe hier, um es erneut zu versuchen.",
+ "The page was reloaded: the phone ran low on memory.": "Die Seite wurde neu geladen: Der Speicher des Handys war knapp.",
+ "The game stopped because the phone ran low on memory. Pick it again to carry on.": "Das Spiel wurde beendet, weil der Speicher des Handys knapp war. Wähle es erneut, um weiterzuspielen.",
+ "Show more (%1$s)": "Mehr anzeigen (%1$s)",
+ "Performance report": "Leistungsbericht",
+ "If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it.": "Wenn Layby im Auto langsam wird oder hängt: Speicher, langsame Bilder und Bildschirmwechsel der letzten Fahrt. Es wird nichts gesendet, außer du teilst es.",
+ "Share": "Teilen",
+ "Copy": "Kopieren",
+ "Copied": "Kopiert"
 }

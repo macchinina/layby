@@ -142,6 +142,9 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(rep, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), tr("Report a problem"),
             tr("Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot."),
             { openLink(Diagnostics.reportUrl(this)) }, u.chevron()))
+        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_list, bg = 0xFF455A64.toInt()), tr("Performance report"),
+            tr("If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it."),
+            { showPerfReport() }, u.chevron()))
         page.addView(rep)
 
         // ---- Updates ----
@@ -188,6 +191,24 @@ class HelpActivity : AppCompatActivity() {
             { openLink("https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md") }, u.chevron()))
         page.addView(about)
         page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)))
+    }
+
+    /** The performance report, to copy or share (for example into a GitHub issue). It stays on the phone otherwise. */
+    private fun showPerfReport() {
+        val text = Perf.report(this)
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val body = android.widget.ScrollView(this).apply {
+            addView(android.widget.TextView(this@HelpActivity).apply { this.text = text; textSize = 13f; setTextIsSelectable(true); setPadding(pad, pad / 2, pad, 0) })
+        }
+        AlertDialog.Builder(this).setTitle(tr("Performance report")).setView(body)
+            .setPositiveButton(tr("Share")) { _, _ ->
+                try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), tr("Performance report"))) } catch (_: Exception) {}
+            }
+            .setNeutralButton(tr("Copy")) { _, _ ->
+                getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Layby", text))
+                toast(tr("Copied"))
+            }
+            .setNegativeButton(tr("Close"), null).show()
     }
 
     private fun confirmRestore(uri: Uri) {
@@ -306,7 +327,7 @@ object Backup {
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
         @Suppress("DEPRECATION") run { w.settings.allowFileAccess = true; w.settings.allowFileAccessFromFileURLs = true }
-        w.webViewClient = object : android.webkit.WebViewClient() {
+        w.webViewClient = object : SafeWebClient({ end(null) }) {
             override fun onPageFinished(v: android.webkit.WebView, url: String?) { v.evaluateJavascript(js) { end(it) } }
         }
         w.postDelayed({ end(null) }, 8000)

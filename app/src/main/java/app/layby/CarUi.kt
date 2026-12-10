@@ -29,7 +29,9 @@ import java.util.Locale
 @SuppressLint("ViewConstructor")
 class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayout(ctx) {
 
-    val web = WebView(ctx)
+    /** The page on the car screen. Replaced by a fresh one if Android ends the web engine (see [webGone]). */
+    var web: WebView = WebView(ctx)
+        private set
     private val tv = app.layby.tv.TvView(ctx) { url, desk -> open(url, desk) }.apply { visibility = GONE }
     private val home = ScrollView(ctx)
     /** Calm moving background behind the home screen (switch on the phone: Car screen → Moving background). */
@@ -66,11 +68,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     init {
         setBackgroundColor(BG)
-        WebSetup.configure(web, ctx.applicationContext)
-        web.addJavascriptInterface(CarKeys, "LaybyCarKeys") // tapping a text box opens the car keyboard
-        web.webViewClient = CarHubWebClient()
-        web.webChromeClient = CarHubChromeClient(::showFullscreen, ::hideFullscreen)
-        web.setBackgroundColor(Color.BLACK)
+        setupWeb(web)
         home.setBackgroundColor(BG)
         home.addView(homeContent, FrameLayout.LayoutParams(MATCH, WRAP))
 
@@ -115,6 +113,39 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
 
         WatchStore.onChange = watchListener
+    }
+
+    private fun setupWeb(w: WebView) {
+        WebSetup.configure(w, context.applicationContext)
+        w.addJavascriptInterface(CarKeys, "LaybyCarKeys") // tapping a text box opens the car keyboard
+        w.webViewClient = CarHubWebClient(::webGone)
+        w.webChromeClient = CarHubChromeClient(::showFullscreen, ::hideFullscreen)
+        w.setBackgroundColor(Color.BLACK)
+    }
+
+    /**
+     * Android ended the web engine (usually low memory on the phone). Before, Layby closed with it. Now a fresh
+     * page takes the old one's place and opens the same address again, with a short note on the car screen.
+     */
+    private fun webGone(url: String?) {
+        exitFullscreen()
+        val n = WebView(context)
+        setupWeb(n)
+        WebSetup.setDesktop(n, desktop)
+        n.visibility = if (home.visibility == VISIBLE) GONE else VISIBLE
+        web = n
+        addView(n, 0, FrameLayout.LayoutParams(MATCH, MATCH).apply { leftMargin = dp(SIDEBAR_DP); topMargin = dp(WEB_BAR_DP) })
+        if (url != null && url != "about:blank") {
+            WebSetup.load(n, url)
+            if (home.visibility != VISIBLE) android.widget.Toast.makeText(context, tr("The page was reloaded: the phone ran low on memory."), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** The car session is over for good: free every page and player it used (a new session builds new ones). */
+    fun destroy() {
+        exitFullscreen()
+        WebViews.dispose(web)
+        books.destroy(); games.destroy(); lyrics.destroy(); ship.destroy()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

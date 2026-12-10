@@ -840,5 +840,13 @@
  "Restore a backup": "استعادة نسخة احتياطية",
  "Your current settings are replaced by the ones in the file, and its games and saves are added. Sign-ins stay as they are.": "تُستبدل إعداداتك الحالية بإعدادات الملف، وتُضاف ألعابه وحفظها. تبقى بيانات تسجيل الدخول كما هي.",
  "Restoring…": "جارٍ الاستعادة…",
- "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "تعذّر بدء مشاركة الشاشة على هذا الهاتف.\n\nاضغط هنا للمحاولة مرة أخرى."
+ "Screen sharing couldn't start on this phone.\n\nTap here to try again.": "تعذّر بدء مشاركة الشاشة على هذا الهاتف.\n\nاضغط هنا للمحاولة مرة أخرى.",
+ "The page was reloaded: the phone ran low on memory.": "أُعيد تحميل الصفحة: نفدت ذاكرة الهاتف تقريبًا.",
+ "The game stopped because the phone ran low on memory. Pick it again to carry on.": "توقفت اللعبة لأن ذاكرة الهاتف نفدت تقريبًا. اخترها مرة أخرى للمتابعة.",
+ "Show more (%1$s)": "عرض المزيد (%1$s)",
+ "Performance report": "تقرير الأداء",
+ "If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it.": "إذا أصبح Layby بطيئًا أو تجمّد في السيارة: الذاكرة والإطارات البطيئة وتغييرات الشاشة من آخر رحلة. لا يُرسل أي شيء ما لم تشاركه.",
+ "Share": "مشاركة",
+ "Copy": "نسخ",
+ "Copied": "تم النسخ"
 }

@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         carUi?.let { ui ->
             if (CarController.activityUi === ui) CarController.activityUi = null
-            ui.web.destroy()
+            ui.destroy()
         }
         super.onDestroy()
     }

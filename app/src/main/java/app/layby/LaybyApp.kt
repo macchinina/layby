@@ -13,6 +13,7 @@ class LaybyApp : Application() {
         try { CrashLog.install(this) } catch (_: Exception) {}
         Premium.init(this)
         L10n.init(this)
+        Updates.schedule(this) // new versions are announced even when Layby isn't opened
         // While any Layby screen is open on the phone, friends can see you're online and ping you.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: Activity) { if (started++ == 0) Hub.acquire(this@LaybyApp, "phone") }
