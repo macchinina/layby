@@ -11,7 +11,7 @@ import org.json.JSONObject
 object Updates {
     private const val API = "https://api.github.com/repos/macchinina/layby/releases/latest"
     /** Every release, test versions ("pre-releases") included, newest first. */
-    private const val API_ALL = "https://api.github.com/repos/macchinina/layby/releases?per_page=10"
+    private const val API_ALL = "https://api.github.com/repos/macchinina/layby/releases?per_page=30"
     const val PAGE = "https://github.com/macchinina/layby/releases/latest"
     const val ALL_PAGE = "https://github.com/macchinina/layby/releases"
     private const val EVERY_MS = 6 * 60 * 60 * 1000L
@@ -90,8 +90,13 @@ object Updates {
         val p = prefs(app)
         return try {
             // Beta: the newest release of all, test versions included. Otherwise only finished versions.
+            // GitHub lists releases by tag name, not by date ("beta9" before "beta12"): take the highest version
+            // that has its APK attached, not the first one listed.
             val o = if (beta(app)) org.json.JSONArray(Net.getText(API_ALL)).let { a ->
-                (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { !it.optBoolean("draft") } ?: return null
+                (0 until a.length()).map { a.getJSONObject(it) }
+                    .filter { r -> !r.optBoolean("draft") && r.optString("tag_name").isNotBlank() && hasApk(r) }
+                    .reduceOrNull { best, r -> if (newer(r.optString("tag_name").removePrefix("v"), best.optString("tag_name").removePrefix("v"))) r else best }
+                    ?: return null
             } else JSONObject(Net.getText(API))
             val v = o.optString("tag_name").removePrefix("v").ifBlank { return null }
             val assets = o.optJSONArray("assets")
@@ -118,6 +123,11 @@ object Updates {
                 .build()
             androidx.work.WorkManager.getInstance(c).enqueueUniquePeriodicWork("update-check", androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
         } catch (_: Exception) {}
+    }
+
+    private fun hasApk(r: JSONObject): Boolean {
+        val a = r.optJSONArray("assets") ?: return false
+        return (0 until a.length()).any { a.getJSONObject(it).optString("name").endsWith(".apk") }
     }
 
     /** From the background check: the notification, once per version, if that version is newer. */
