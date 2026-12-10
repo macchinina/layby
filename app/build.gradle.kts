@@ -11,8 +11,8 @@ android {
         applicationId = "app.layby"
         minSdk = 26
         targetSdk = 35
-        versionCode = 63
-        versionName = "3.2.0-beta8"
+        versionCode = 64
+        versionName = "3.2.0-beta9"
     }
 
     // Release signing: the key is never stored in the repository. GitHub Actions passes it in from
@@ -49,9 +49,10 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     // WireGuard inside Layby (built from wg/ by CI with gomobile; see .github/workflows/build.yml)
     implementation(files("libs/laybywg.aar"))
-    // Live TV: player (HLS + MPEG-TS) and background checks of the sources
+    // Live TV: player (HLS + DASH + MPEG-TS) and background checks of the sources
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Subtitles on screen, and Chromecast
     implementation("androidx.media3:media3-ui:1.4.1")

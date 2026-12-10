@@ -144,7 +144,9 @@ class TvPlayer(
         val url = streams[index].second
         TvRepo.playingSource = streams[index].first
         val item = MediaItem.Builder().setUri(url).apply {
+            // DASH (.mpd) streams too, e.g. Mediaset in many Italian playlists (issue #15): they failed before.
             if (url.contains(".m3u8", true)) setMimeType(MimeTypes.APPLICATION_M3U8)
+            else if (url.contains(".mpd", true)) setMimeType(MimeTypes.APPLICATION_MPD)
         }.build()
         // A late retry (network change, "account in use") can arrive after the player was closed: skip it
         // instead of crashing Layby (seen on Live TV in 2.1.1).
