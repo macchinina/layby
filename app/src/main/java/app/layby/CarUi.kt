@@ -144,6 +144,29 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
 
+    // ---------- night mode (see Night) ----------
+
+    private var night: Boolean? = null
+
+    /**
+     * After dark: Layby's own screens (home, sidebar, driving screen, books, lyrics) get darker, softer colours,
+     * so they don't glare. Videos, Live TV and websites keep their picture; the cockpit has its own night colours.
+     */
+    fun setNight(on: Boolean) {
+        if (night == on) return
+        night = on
+        val paint = if (on) android.graphics.Paint().apply {
+            colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply {
+                setSaturation(0.8f)
+                postConcat(android.graphics.ColorMatrix().apply { setScale(0.68f, 0.66f, 0.62f, 1f) }) // dimmer, a touch warmer
+            })
+        } else null
+        listOf(home, sidebar, webBar, cover, books, lyrics, ambient).forEach { v ->
+            v.setLayerType(if (on) LAYER_TYPE_HARDWARE else LAYER_TYPE_NONE, paint)
+        }
+        ship.setNight(on)
+    }
+
     /** The car session is over for good: free every page and player it used (a new session builds new ones). */
     fun destroy() {
         exitFullscreen()
@@ -1128,6 +1151,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val mirrorListener: (Boolean) -> Unit = { updateMirrorHint() }
 
     override fun onDetachedFromWindow() {
+        Night.listeners.remove(nightListener)
         Mirror.listeners.remove(mirrorListener)
         // The car screen is closing (unplugged): nothing may keep playing or running unseen on the phone.
         try { web.evaluateJavascript(Js.PAUSE_ALL, null); web.onPause() } catch (_: Exception) {}
@@ -1142,8 +1166,11 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         super.onDetachedFromWindow()
     }
 
+    private val nightListener: () -> Unit = { post { night = null; setNight(Night.isNight(context)) } }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        Night.listeners.add(nightListener)
         if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
         web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()

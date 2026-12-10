@@ -838,7 +838,9 @@
     const tx = ix + box + Math.max(4, box * 0.2), tw = X + w - padX - tx;
     const tSize = Math.min(headH * 0.62, tw * 0.3);
     txt(c, `${r0(wx.temp)}°C`, tx, headY + headH * 0.36, tSize, ink, { align: 'left', base: 'middle', font, weight: '800', stroke, strokeW, maxW: tw });
-    txt(c, wx.sky || '', tx, headY + headH * 0.86, Math.min(headH * 0.23, tw * 0.1), muted, { align: 'left', base: 'middle', font, weight: '800', maxW: tw });
+    // Marked as the area's estimate (not measured by the car); an amber clock when it's old.
+    const skyF = txt(c, 'AREA · ' + (wx.sky || ''), tx, headY + headH * 0.86, Math.min(headH * 0.23, tw * 0.1), muted, { align: 'left', base: 'middle', font, weight: '800', maxW: tw * 0.86 });
+    if (isStale(wx)) staleMark(c, tx + skyF.width + headH * 0.16, headY + headH * 0.86, headH * 0.09);
     // Stats row
     const cols = [['HUM', (wx.hum == null ? '–' : `${wx.hum}%`)], ['WIND', `${r0(wx.wind)} km/h`], ['BARO', `${r0(wx.press)} hPa`]];
     const cw = iw / 3, cellW = cw - Math.max(4, cw * 0.1);
@@ -857,6 +859,41 @@
       txt(c, `AQI ${wx.aqi} · ${band}`, X + w / 2, py + ph * 0.54, Math.min(ph * 0.58, w * 0.048), lightPanel ? '#10151c' : col, { base: 'middle', font, weight: '800', maxW: iw - ph });
     }
     c.restore();
+  }
+
+  /** Weather older than 45 minutes (the area service refreshes every 15). */
+  const isStale = wx => wx && wx.ageMin != null && wx.ageMin > 45;
+  /** The shared "out of date" sign: a small amber clock. */
+  function staleMark(c, x, y, r) {
+    c.save();
+    circle(c, x, y, r, null, '#f2ae66', Math.max(1.5, r * 0.22));
+    line(c, x, y, x, y - r * 0.6, '#f2ae66', Math.max(1.2, r * 0.2));
+    line(c, x, y, x + r * 0.45, y, '#f2ae66', Math.max(1.2, r * 0.2));
+    c.restore();
+  }
+
+  /**
+   * The shared sensor lights (GPS, gyro, barometer), just left of the look's name chip. Solid = working,
+   * half = unreliable, hollow ring = missing. Shape tells them apart, not only colour; nothing blinks.
+   */
+  function drawStatusLights(c) {
+    const st = D.status; if (!st || !chipRect) return;
+    const r = H * 0.011, gap = H * 0.05;
+    const items = [['G', st.gps], ['Y', st.gyro], ['B', st.baro]];
+    let x = chipRect.x - H * 0.03 - (items.length - 1) * gap;
+    const y = chipRect.y + chipRect.h * 0.5;
+    const on = D.night ? '#15803d' : '#22c55e', weak = D.night ? '#b45309' : '#f59e0b';
+    items.forEach(([k, v]) => {
+      c.save();
+      if (v === 'ok') circle(c, x, y, r, on);
+      else if (v === 'weak') {
+        circle(c, x, y, r, null, weak, Math.max(1.5, r * 0.25));
+        c.beginPath(); c.arc(x, y, r, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.fillStyle = weak; c.fill();
+      } else circle(c, x, y, r, null, 'rgba(255,255,255,.3)', Math.max(1.5, r * 0.2));
+      txt(c, k, x, y + r * 2.4, r * 1.5, 'rgba(255,255,255,.55)', { base: 'middle', font: F.mono, weight: '800' });
+      c.restore();
+      x += gap;
+    });
   }
 
   // One-line weather: [icon box] "21°C · PARTLY CLOUDY", centred on cx as a group and fitted to maxW.
@@ -1059,6 +1096,10 @@
     const px = D.driving ? 0 : clamp(-S.lx * W * 0.008, -W * 0.012, W * 0.012);
     const py = D.driving ? 0 : clamp(S.ly * H * 0.006, -H * 0.01, H * 0.01);
     th.draw(ctx, W, H, D, S, CK, { boot, eggK, px, py });
+    drawStatusLights(ctx);
+    // Night: looks with their own night colours (th.night) draw them; older looks get a softer, dimmer picture.
+    const filt = D.night && !th.night ? 'brightness(.72) saturate(.8)' : 'none';
+    if (cv.style.filter !== filt) cv.style.filter = filt;
 
     // 3. Cached glass sheen / vignette overlay
     ctx.drawImage(fgCanvas, 0, 0);
@@ -1134,7 +1175,7 @@
   const gearTxt = () => demoMode ? (S.gear ? String(S.gear) : 'N') : '–';
   const rpmTxt = () => demoMode ? `RPM ${S.rpm | 0}` : 'RPM –';
   const CK = {
-    gearTxt, rpmTxt, r0,
+    gearTxt, rpmTxt, r0, isStale, staleMark,
     register, REGISTRY, BY_ID, F, rnd, clamp, lerp, deg, compass, aqiBand,
     lin, rad, circle, line, rrect, hexPath, chamfRect, txt,
     textW, ellipsize, fitInfo, fitText, twoLines, drawWxIcon, drawWeatherLine, chipBox, titleMaxW,

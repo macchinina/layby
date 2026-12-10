@@ -861,5 +861,10 @@
  "Back to the player": "Oynatıcıya dön",
  "Opening the library…": "Kitaplık açılıyor…",
  "%1$s doesn't share its library with other apps. Open it to choose a playlist:": "%1$s kitaplığını diğer uygulamalarla paylaşmıyor. Bir çalma listesi seçmek için aç:",
- "Library": "Kitaplık"
+ "Library": "Kitaplık",
+ "Night mode on the car": "Arabada gece modu",
+ "Always night colours": "Her zaman gece renkleri",
+ "Always day colours": "Her zaman gündüz renkleri",
+ "Automatic · darker colours after sunset where you are": "Otomatik · bulunduğun yerde gün batımından sonra daha koyu renkler",
+ "Auto": "Otomatik"
 }

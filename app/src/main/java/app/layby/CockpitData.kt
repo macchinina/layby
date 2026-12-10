@@ -80,6 +80,9 @@ object CockpitData {
             ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** GPS speed if it's recent (a few seconds), else null. */
+    /** Where the phone last was (kept in memory only), for night mode. */
+    fun lastLatLon(): Pair<Double, Double>? = lastFix?.let { it.latitude to it.longitude }
+
     fun freshGpsSpeed(): Float? = gpsSpeed?.takeIf { SystemClock.elapsedRealtime() - gpsAt < 5000 }
 
     private val listener = object : LocationListener {

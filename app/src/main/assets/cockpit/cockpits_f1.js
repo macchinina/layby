@@ -1,108 +1,135 @@
-// Formula One steering-wheel displays: one shared design, one colour scheme per team.
-// Only the colours: no team names or logos.
-// The light bar measures speed (a real value), never invented revs; there is no made-up gear.
+// Formula One "Race Wheel v2": one shared race-steering-wheel display, eleven team-inspired liveries.
+// Speed sits in the big centre slot (where a real wheel shows the gear); the light ribbon is a plain speed
+// scale in one colour (no red zone, no shift sequence, no invented revs or gear). Own day and night colours.
 'use strict';
 
 (function (CK) {
-  const { F, clamp, circle, line, rrect, txt, fillCarbon, drawGMeter, tripPairs,
-    drawThemeChip, drawNowPlayingDock, drawWeatherCompact, titleFor, titleMaxW } = CK;
+  const { F, clamp, circle, line, rrect, txt, drawThemeChip, drawNowPlayingDock, r0 } = CK;
 
-  // id, name, main colour, second colour, accent, ink on the main colour
-  const TEAMS = [
-    ['f1_rosso', 'F1 · ROSSO CORSA', '#d40000', '#ffe500', '#ffe500', '#ffffff'],
-    ['f1_papaya', 'F1 · PAPAYA', '#ff8000', '#1e1e1e', '#47c7fc', '#111111'],
-    ['f1_energy', 'F1 · ENERGY BLUE', '#1b2559', '#db0a40', '#ffcc00', '#ffffff'],
-    ['f1_silver', 'F1 · SILVER ARROW', '#101214', '#c8ccd0', '#00d7b6', '#ffffff'],
-    ['f1_green', 'F1 · BRITISH GREEN', '#00594f', '#0b1a17', '#cedc00', '#ffffff'],
-    ['f1_bleu', 'F1 · BLEU & ROSE', '#0078c1', '#ff87bc', '#ff87bc', '#ffffff'],
-    ['f1_grove', 'F1 · GROVE BLUE', '#0a2d6e', '#00a0de', '#00a0de', '#ffffff'],
-    ['f1_faenza', 'F1 · FAENZA', '#f2f4f8', '#2b4bff', '#e4002b', '#10154a'],
-    ['f1_stars', 'F1 · STARS & STRIPES', '#b6babd', '#1a1a1a', '#e6002b', '#111111'],
-    ['f1_titan', 'F1 · TITANIUM', '#8e9399', '#141414', '#ff2d1a', '#111111'],
-    ['f1_black', 'F1 · NEW CONTENDER', '#121212', '#f2f2f2', '#c9a45c', '#ffffff'],
+  // id, name, livery main, secondary surface, accent, primary ink (colours only: no team names or logos)
+  const LIVERIES = [
+    ['f1_rosso', 'F1 · ROSSO CORSA', '#d82e3b', '#40151d', '#f5cf57', '#fff2ee'],
+    ['f1_papaya', 'F1 · PAPAYA', '#ff8b24', '#422719', '#75c9ff', '#fff1e3'],
+    ['f1_energy', 'F1 · ENERGY BLUE', '#4268d9', '#18264b', '#f4d451', '#edf3ff'],
+    ['f1_silver', 'F1 · SILVER ARROW', '#b7c4cc', '#25333a', '#51dcc3', '#f1f8fa'],
+    ['f1_green', 'F1 · BRITISH GREEN', '#218c70', '#14392f', '#d2e75b', '#e8fff4'],
+    ['f1_bleu', 'F1 · BLEU & ROSE', '#4789e7', '#1c2b49', '#f59acb', '#f2f4ff'],
+    ['f1_grove', 'F1 · GROVE BLUE', '#327ddc', '#172d49', '#9dd6ff', '#eff7ff'],
+    ['f1_faenza', 'F1 · FAENZA', '#f0f0f3', '#282e47', '#6688f1', '#f5f6ff'],
+    ['f1_stars', 'F1 · STARS & STRIPES', '#d94c4e', '#303441', '#e4eaf4', '#fff5f5'],
+    ['f1_titan', 'F1 · TITANIUM', '#e04b45', '#34363b', '#d6d9e1', '#f5f5f5'],
+    ['f1_black', 'F1 · NEW CONTENDER', '#c8aa6a', '#303035', '#f0e4cc', '#faf6ed'],
   ];
 
-  /** The speed bar across the top: 15 lights (green, red, blue, like on a race wheel), lit by speed. */
-  function speedLights(c, cx, cy, w, r, ratio) {
-    const n = 15, step = w / (n - 1), x0 = cx - w / 2;
-    for (let i = 0; i < n; i++) {
-      const col = i < 5 ? '#2dff6a' : i < 10 ? '#ff2233' : '#3a7bff';
-      const on = ratio >= (i + 1) / (n + 1);
-      const lx = x0 + i * step;
-      circle(c, lx, cy, r * 1.3, '#07080a', 'rgba(255,255,255,.16)', 1);
-      if (on) { c.save(); c.shadowColor = col; c.shadowBlur = r * 2.4; circle(c, lx, cy, r, col); c.restore(); }
-      else circle(c, lx, cy, r * 0.85, 'rgba(255,255,255,.07)');
-    }
+  // Shared colours (day / night).
+  const SH = {
+    day: { bg: '#0c0e12', lcd: '#080a0d', ink2: '#a9b2bd', off: '#242930' },
+    night: { bg: '#030405', lcd: '#050709', ink2: '#8995a3', off: '#161b20' },
+  };
+  /** Night colour of a livery colour: its channels scaled down (main .60, surface .55, accent .75, ink .82). */
+  function dim(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = s => Math.round(((n >> s) & 255) * k).toString(16).padStart(2, '0');
+    return '#' + ch(16) + ch(8) + ch(0);
   }
 
-  function wheel([id, name, main, second, accent, ink]) {
-    CK.register({
-      id, cat: 'f1', name,
-      title: name,
-      subtitle: 'Race wheel display · speed lights · G-meter',
-      accent, swatch: [main, second],
+  /** Narrow (800×480) and wide (1920×720) layouts, blended by the screen's shape. */
+  const L = {
+    wheel: [[.025, .15, .95, .70], [.045, .15, .91, .70]],
+    lcd: [[.085, .17, .83, .66], [.18, .17, .64, .66]],
+    ribbon: [[.13, .22, .74, .065], [.22, .22, .56, .065]],
+    speed: [[.30, .34, .40, .43], [.35, .34, .30, .43]],
+    left: [[.10, .34, .19, .43], [.20, .34, .14, .43]],
+    right: [[.71, .34, .19, .43], [.66, .34, .14, .43]],
+    shL: [[.025, .28, .055, .42], [.055, .25, .11, .48]],
+    shR: [[.92, .28, .055, .42], [.835, .25, .11, .48]],
+  };
+  function box(name, W, H) {
+    const t = clamp((W / H - 800 / 480) / (1920 / 720 - 800 / 480), 0, 1);
+    const [a, b] = L[name];
+    const v = a.map((x, i) => x + (b[i] - x) * t);
+    return { x: v[0] * W, y: v[1] * H, w: v[2] * W, h: v[3] * H };
+  }
 
-      buildBg(c, W, H) {
-        fillCarbon(c, 0, 0, W, H, Math.max(8, H / 70), '#0b0c0f');
-        // The wheel's grips in the team's colour, with a second-colour stripe.
-        const g = (x, flip) => {
-          rrect(c, x, H * 0.10, W * 0.16, H * 0.80, H * 0.12, main, 'rgba(255,255,255,.12)', 2);
-          c.fillStyle = second; c.fillRect(flip ? x + W * 0.012 : x + W * 0.16 - W * 0.022, H * 0.18, W * 0.01, H * 0.64);
-        };
-        g(W * 0.015, false); g(W * 0.825, true);
-        // The screen's housing.
-        rrect(c, W * 0.2, H * 0.06, W * 0.6, H * 0.80, H * 0.05, '#050608', main, 4);
-      },
+  function make([id, name, main, surf, accent, ink]) {
+    CK.register({
+      id, cat: 'f1', name, title: name,
+      subtitle: 'Race wheel · speed ribbon · trip and fuel',
+      accent, swatch: [main, surf],
+      night: true, // draws its own night colours
 
       draw(c, W, H, D, S) {
-        const lx = W * 0.2, lw = W * 0.6, top = H * 0.06;
-        const max = D.units === 'mph' ? 160 : 260;
+        const nt = !!D.night, sh = nt ? SH.night : SH.day;
+        const M = nt ? dim(main, 0.60) : main, SF = nt ? dim(surf, 0.55) : surf;
+        const A = nt ? dim(accent, 0.75) : accent, INK = nt ? dim(ink, 0.82) : ink;
+        const drive = !!D.driving;
+
+        // Background and the wheel's body in dark composite, trimmed in the livery colour.
+        c.fillStyle = sh.bg; c.fillRect(0, 0, W, H);
+        const wb = box('wheel', W, H);
+        rrect(c, wb.x, wb.y, wb.w, wb.h, H * 0.06, SF, null);
+        c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(wb.x + H * 0.03, wb.y + wb.h * 0.5, wb.w - H * 0.06, wb.h * 0.5 - H * 0.03);
+        // Angular shoulders (the grips) in the livery colour.
+        ['shL', 'shR'].forEach((k, i) => {
+          const s = box(k, W, H), cut = s.w * 0.35;
+          c.beginPath();
+          if (i === 0) { c.moveTo(s.x + cut, s.y); c.lineTo(s.x + s.w, s.y); c.lineTo(s.x + s.w, s.y + s.h); c.lineTo(s.x + cut, s.y + s.h); c.lineTo(s.x, s.y + s.h - cut); c.lineTo(s.x, s.y + cut); }
+          else { c.moveTo(s.x, s.y); c.lineTo(s.x + s.w - cut, s.y); c.lineTo(s.x + s.w, s.y + cut); c.lineTo(s.x + s.w, s.y + s.h - cut); c.lineTo(s.x + s.w - cut, s.y + s.h); c.lineTo(s.x, s.y + s.h); }
+          c.closePath(); c.fillStyle = M; c.fill();
+          // Recessed knobs, parked only, with no settings or numbers on them (decoration).
+          if (!drive && s.w > H * 0.1) [0.32, 0.68].forEach(f => {
+            const kx = s.x + s.w * 0.5, ky = s.y + s.h * f, kr = Math.min(s.w * 0.28, H * 0.05);
+            circle(c, kx, ky, kr, 'rgba(0,0,0,.45)', 'rgba(0,0,0,.6)', 2);
+            circle(c, kx, ky, kr * 0.6, SF, 'rgba(255,255,255,.12)', 1);
+          });
+        });
+
+        // The inset screen.
+        const lc = box('lcd', W, H);
+        rrect(c, lc.x, lc.y, lc.w, lc.h, H * 0.02, sh.lcd, M, Math.max(2, H * 0.006));
+        c.fillStyle = A; c.fillRect(lc.x + lc.w * 0.3, lc.y + H * 0.004, lc.w * 0.4, H * 0.006); // livery trim on top
+
+        // Speed ribbon: 16 segments in one colour, filled in proportion to the measured speed.
         const sp = D.src === 'none' ? null : Math.max(0, S.speed || 0);
-        speedLights(c, W * 0.5, top + H * 0.06, lw * 0.82, H * 0.018, sp == null ? 0 : clamp(sp / max, 0, 1));
+        const max = D.units === 'mph' ? 125 : 200;
+        const rb = box('ribbon', W, H), n = 16, gap = rb.w * 0.008, sw = (rb.w - gap * (n - 1)) / n;
+        const lit = sp == null ? 0 : Math.round(clamp(sp / max, 0, 1) * n);
+        const segH = drive ? rb.h * 0.45 : rb.h * 0.7;
+        for (let i = 0; i < n; i++) {
+          c.save(); c.globalAlpha = drive && i < lit ? 0.8 : 1;
+          rrect(c, rb.x + i * (sw + gap), rb.y + (rb.h - segH) / 2, sw, segH, segH * 0.25, i < lit ? A : sh.off);
+          c.restore();
+        }
+        const lblSize = H * (drive ? 0.032 : 0.027);
+        txt(c, 'SPEED · KM/H', rb.x, rb.y - lblSize * 0.4, lblSize * 0.9, sh.ink2, { align: 'left', base: 'bottom', font: F.mono, weight: '700', maxW: rb.w * 0.4 });
 
-        // Team name (or the colours' name in Layby), top left of the screen.
-        txt(c, titleFor(this), lx + lw * 0.04, top + H * 0.135, H * 0.026, accent,
-          { align: 'left', base: 'middle', weight: '900', italic: true, maxW: Math.min(titleMaxW(this, lx + lw * 0.04), lw * 0.4) });
+        // The big centre number: speed, upright.
+        const sb = box('speed', W, H), sSize = H * (drive ? 0.36 : 0.30);
+        txt(c, sp == null ? '–' : String(sp | 0), sb.x + sb.w / 2, sb.y + sb.h * 0.44, sSize, INK, { base: 'middle', font: F.mono, weight: '900', maxW: sb.w * 0.98 });
+        txt(c, 'KM/H', sb.x + sb.w / 2, sb.y + sb.h * 0.44 + sSize * 0.62, H * 0.035, A, { base: 'middle', font: F.mono, weight: '800' });
 
-        // Big speed in the middle, like the gear on a real wheel.
-        const midY = top + H * 0.40;
-        txt(c, sp == null ? '---' : String(sp | 0), W * 0.5, midY, H * 0.24, '#ffffff', { base: 'middle', font: F.mono, weight: '900', maxW: lw * 0.42 });
-        txt(c, 'KM/H', W * 0.5, midY + H * 0.15, H * 0.03, accent, { base: 'middle', weight: '800' });
-
-        // Values either side of the speed: trip, time, heading, altitude… (only real ones).
-        const pairs = tripPairs();
-        const half = Math.ceil(pairs.length / 2);
-        const col = (list, X, align) => list.forEach(([k, v], i) => {
-          const y = top + H * 0.22 + i * H * 0.115;
-          rrect(c, X - (align === 'left' ? 0 : lw * 0.24), y - H * 0.045, lw * 0.24, H * 0.095, H * 0.015, 'rgba(255,255,255,.05)', main, 1.5);
-          const tx = align === 'left' ? X + lw * 0.015 : X - lw * 0.015;
-          txt(c, k, tx, y - H * 0.016, H * 0.019, accent, { align, base: 'middle', font: F.mono, weight: '800', maxW: lw * 0.2 });
-          txt(c, v, tx, y + H * 0.022, H * 0.03, '#ffffff', { align, base: 'middle', font: F.mono, weight: '800', maxW: lw * 0.21 });
+        // Values either side. Same places every time; missing ones show "–".
+        const tm = D.driveMin == null ? '–' : `${(D.driveMin / 60) | 0}:${String(D.driveMin % 60).padStart(2, '0')}`;
+        const trip = D.trip == null ? '–' : `${(+D.trip).toFixed(1)} km`;
+        const fuel = D.fuel == null ? '–' : `${Math.round(D.fuel)}%`;
+        const range = D.range == null ? '–' : `${r0(D.range)} km`;
+        const left = drive ? [['TRIP', trip]] : [['TRIP', trip], ['TIME', tm]];
+        const right = drive ? [['FUEL', fuel]] : [['FUEL', fuel], ['RANGE', range]];
+        const vSize = H * (drive ? 0.075 : 0.065), lSize = H * (drive ? 0.032 : 0.027);
+        const col = (list, b, align) => list.forEach(([k, v], i) => {
+          const y = b.y + b.h * (list.length === 1 ? 0.42 : 0.2 + i * 0.5);
+          const x = align === 'left' ? b.x : b.x + b.w;
+          txt(c, k, x, y, lSize, sh.ink2, { align, base: 'middle', font: F.mono, weight: '700', maxW: b.w });
+          txt(c, v, x, y + lSize * 0.6 + vSize * 0.55, vSize, v === '–' ? sh.ink2 : INK, { align, base: 'middle', font: F.mono, weight: '800', maxW: b.w });
         });
-        col(pairs.slice(0, half), lx + lw * 0.03, 'left');
-        col(pairs.slice(half), lx + lw * 0.97, 'right');
+        col(left, box('left', W, H), 'left');
+        col(right, box('right', W, H), 'right');
 
-        // Under the screen: a line of weather for the area.
-        drawWeatherCompact(c, lx + lw * 0.06, top + H * 0.64, lw * 0.88, H * 0.12, { ink: '#ffffff', muted: '#9ca3ad', accent, font: F.mono });
-
-        // Left grip: G-meter. Right grip: two rotary knobs in the team's accent (decoration only).
-        const gr = Math.min(W * 0.06, H * 0.13);
-        drawGMeter(c, W * 0.095, H * 0.5, gr, { bg: '#08090b', ringCol: accent, dotCol: accent, trailCol: second });
-        [0.36, 0.64].forEach(f => {
-          const kx = W * 0.905, ky = H * f, kr = Math.min(W * 0.035, H * 0.075);
-          circle(c, kx, ky, kr, '#15171b', accent, 3);
-          for (let k = 0; k < 10; k++) {
-            const a = (k / 10) * Math.PI * 2;
-            line(c, kx + Math.cos(a) * kr * 0.6, ky + Math.sin(a) * kr * 0.6, kx + Math.cos(a) * kr * 0.85, ky + Math.sin(a) * kr * 0.85, 'rgba(255,255,255,.35)', 2);
-          }
-          circle(c, kx, ky, kr * 0.3, main, ink === '#111111' ? '#222' : '#fff', 1.5);
-        });
-
-        drawNowPlayingDock(c, { y: H * 0.942, bg: 'rgba(8,9,12,.92)', border: main, ink: '#ffffff', accent });
-        drawThemeChip(c, this, { bg: 'rgba(8,9,12,.9)', border: main, ink: '#ffffff', accent });
+        drawNowPlayingDock(c, { y: H * 0.937, w: W * 0.4, bg: sh.lcd, border: M, ink: INK, accent: A, font: F.mono });
+        drawThemeChip(c, this, { bg: sh.lcd, border: M, ink: INK, accent: A });
       },
     });
   }
 
-  TEAMS.forEach(wheel);
+  LIVERIES.forEach(make);
 })(window.CK);

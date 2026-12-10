@@ -861,5 +861,10 @@
  "Back to the player": "العودة إلى المشغل",
  "Opening the library…": "جارٍ فتح المكتبة…",
  "%1$s doesn't share its library with other apps. Open it to choose a playlist:": "لا يشارك %1$s مكتبته مع التطبيقات الأخرى. افتحه لاختيار قائمة تشغيل:",
- "Library": "المكتبة"
+ "Library": "المكتبة",
+ "Night mode on the car": "الوضع الليلي في السيارة",
+ "Always night colours": "ألوان الليل دائمًا",
+ "Always day colours": "ألوان النهار دائمًا",
+ "Automatic · darker colours after sunset where you are": "تلقائي · ألوان أغمق بعد غروب الشمس حيث أنت",
+ "Auto": "تلقائي"
 }

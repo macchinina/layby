@@ -861,5 +861,10 @@
  "Back to the player": "Volver al reproductor",
  "Opening the library…": "Abriendo la biblioteca…",
  "%1$s doesn't share its library with other apps. Open it to choose a playlist:": "%1$s no comparte su biblioteca con otras apps. Ábrela para elegir una lista:",
- "Library": "Biblioteca"
+ "Library": "Biblioteca",
+ "Night mode on the car": "Modo noche en el coche",
+ "Always night colours": "Siempre colores de noche",
+ "Always day colours": "Siempre colores de día",
+ "Automatic · darker colours after sunset where you are": "Automático · colores más oscuros tras la puesta de sol donde estás",
+ "Auto": "Auto"
 }

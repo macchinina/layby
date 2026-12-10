@@ -258,6 +258,7 @@ object CarController {
         override fun run() {
             evaluateDriving()
             if (++n % 60 == 0) appContext?.let { Perf.save(it) } // once a minute: kept for the performance report
+            if (n % 60 == 1) appContext?.let { c -> ui?.setNight(Night.isNight(c)) } // night mode, checked every minute
             handler.postDelayed(this, 1000)
         }
     }

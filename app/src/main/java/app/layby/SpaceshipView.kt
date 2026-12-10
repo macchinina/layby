@@ -147,7 +147,25 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
         if (l >= 0) l * 100 / s else -1
     } catch (e: Exception) { -1 }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    /** How each sensor is doing, for the cockpit's status lights: "ok", "weak" or "none". */
+    private val accuracy = HashMap<Int, Int>()
+    override fun onAccuracyChanged(sensor: Sensor?, acc: Int) { sensor?.let { accuracy[it.type] = acc } }
+
+    private fun sensorStatus(type: Int): String = when {
+        sm.getDefaultSensor(type) == null -> "none"
+        (accuracy[type] ?: SensorManager.SENSOR_STATUS_ACCURACY_HIGH) <= SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "weak"
+        else -> "ok"
+    }
+
+    private fun gpsStatus(): String = when {
+        !CockpitData.hasLocation(context) -> "none"
+        CockpitData.freshGpsSpeed() != null -> "ok"
+        else -> "weak"
+    }
+
+    private var night = false
+    /** Night colours in the cockpit (from the car screen's night mode). */
+    fun setNight(on: Boolean) { if (on != night) { night = on; push() } }
 
     override fun onSensorChanged(e: SensorEvent) {
         when (e.sensor.type) {
@@ -227,6 +245,8 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             .put("range", CarController.rangeMeters?.let { it / 1000.0 * k } ?: JSONObject.NULL)
             .put("trip", tripMeters / 1000.0 * k).put("driveMin", (System.currentTimeMillis() - departed) / 60000)
             .put("driving", driving)
+            .put("night", night)
+            .put("status", JSONObject().put("gps", gpsStatus()).put("gyro", sensorStatus(Sensor.TYPE_GYROSCOPE)).put("baro", sensorStatus(Sensor.TYPE_PRESSURE)))
             .put("theme", Prefs.sp(context).getString("cockpit_theme", "ship"))
         nowPlaying(SystemClock.uptimeMillis())?.let { (l, t) -> o.put("np", JSONObject().put("label", l).put("time", t)) } ?: o.put("np", JSONObject.NULL)
         CockpitData.weather?.let { w ->
