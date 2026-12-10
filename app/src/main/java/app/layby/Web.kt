@@ -34,7 +34,20 @@ object WebSetup {
     fun languageHeader(): Map<String, String> =
         if (L10n.picked && L10n.lang != "en") mapOf("Accept-Language" to "${L10n.lang},en;q=0.8")
         else if (L10n.picked) mapOf("Accept-Language" to "en,en-US;q=0.9")
-        else emptyMap()
+        else phoneLanguages()
+
+    /**
+     * With "phone's language", sites are asked for the phone's own languages too (Prime Video started some
+     * titles in English otherwise): e.g. "it-IT,it;q=0.9,en;q=0.7".
+     */
+    private fun phoneLanguages(): Map<String, String> {
+        val locs = android.content.res.Resources.getSystem().configuration.locales
+        val tags = LinkedHashSet<String>()
+        for (i in 0 until locs.size()) { val l = locs[i]; tags += l.toLanguageTag(); tags += l.language }
+        if (tags.isEmpty()) return emptyMap()
+        val parts = tags.take(5).mapIndexed { i, t -> if (i == 0) t else "$t;q=${"%.1f".format(java.util.Locale.ROOT, maxOf(0.5, 0.9 - (i - 1) * 0.1))}" }
+        return mapOf("Accept-Language" to parts.joinToString(","))
+    }
 
     /**
      * Chrome lists its brands in client hints together with a "fake" brand whose spelling, version and order

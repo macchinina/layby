@@ -57,7 +57,15 @@ object Sites {
     // and its phone site sends "Play" to the Play Store. It plays as the desktop site again.
     private val PHONE_ONLY = emptySet<String>()
 
-    fun desktopFor(url: String, desktop: Boolean) = desktop && Site.baseHost(url) !in PHONE_ONLY
+    /**
+     * Sites whose player only has its buttons (seek, play/pause, language) in the computer version: the phone
+     * version showed none on the car (testers, Prime Video), so these always open as the computer version.
+     */
+    private val ALWAYS_DESKTOP = setOf("primevideo.com")
+    private fun amazonVideo(url: String) = Site.baseHost(url).startsWith("amazon.") && ("/gp/video" in url || "/Prime-Video" in url)
+
+    fun desktopFor(url: String, desktop: Boolean) =
+        (desktop || Site.baseHost(url) in ALWAYS_DESKTOP || amazonVideo(url)) && Site.baseHost(url) !in PHONE_ONLY
 
     /** True until the user has saved a list at least once (used to show the welcome screen). */
     fun isFirstRun(c: Context) = Prefs.sp(c).getString(KEY, null) == null
