@@ -144,6 +144,9 @@ class BrowserScreen(carContext: CarContext, private val simple: Boolean = false)
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
         if (CarController.isOwner(this)) CarController.detachSurface()
     }
+    /** Android Auto covers part of the screen (a side panel with the media card or a widget): fit inside the rest. */
+    override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) = CarController.setVisibleArea(visibleArea)
+
     override fun onClick(x: Float, y: Float) = CarController.onClick(x, y)
     override fun onScroll(distanceX: Float, distanceY: Float) = CarController.onScroll(distanceX, distanceY)
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) = CarController.onScale(scaleFactor)

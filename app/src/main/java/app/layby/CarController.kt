@@ -40,6 +40,32 @@ object CarController {
     private var h = 0
     private var dpi = 0
 
+    /** The part of the car screen Android Auto leaves free (null = all of it). */
+    private var visibleArea: android.graphics.Rect? = null
+
+    /**
+     * Android Auto doesn't shrink a navigation app's screen when it opens a side panel (the media card, a widget):
+     * it draws the panel on top and says which part stays free. Layby moves its content into that part.
+     * Narrow strips (Android Auto's own buttons) are left as before: Layby's layout already makes room for them.
+     */
+    fun setVisibleArea(r: android.graphics.Rect) {
+        visibleArea = android.graphics.Rect(r)
+        handler.post { applyVisibleArea() }
+    }
+
+    private fun applyVisibleArea() {
+        val v = presentation?.uiOrNull ?: return
+        val r = visibleArea
+        if (r == null || w <= 0 || h <= 0 || r.isEmpty) { v.setPadding(0, 0, 0, 0); return }
+        val panel = w / 5 // a side panel, not a column of buttons
+        val left = r.left.takeIf { it >= panel } ?: 0
+        val right = (w - r.right).takeIf { it >= panel } ?: 0
+        val bottom = (h - r.bottom).takeIf { it >= h / 5 } ?: 0
+        if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom) {
+            v.setPadding(left, 0, right, bottom)
+        }
+    }
+
     private var driving = false
     /** The car is moving (the picture is hidden). */
     val isDriving: Boolean get() = driving
@@ -133,6 +159,7 @@ object CarController {
         w = container.width; h = container.height; dpi = newDpi
         anchorX = w / 2f; anchorY = h / 2f
         applyDriving()
+        applyVisibleArea()
         CarMedia.start(context) // steering-wheel buttons for what plays on the car screen
     }
 
@@ -143,6 +170,7 @@ object CarController {
     private var sessionStart = 0L
 
     fun release() {
+        visibleArea = null // the next car tells its own
         lastSpeed = null; odometerMeters = null; energyPercent = null; rangeMeters = null // the next screen must not show the last car's numbers
         pendingUi = null; simpleKind = "web"
         carryDriving = driving; releasedAt = SystemClock.elapsedRealtime()
