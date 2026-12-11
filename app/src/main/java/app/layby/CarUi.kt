@@ -112,6 +112,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(games, content())
         sidebar = buildSidebar()
         addView(sidebar, FrameLayout.LayoutParams(dp(SIDEBAR_DP), MATCH, Gravity.START))
+        // A playing channel fills the whole car screen: the sidebar steps aside (issue #11).
+        tv.onPlayerMode = { m -> tvFull(m == 2 && tv.visibility == VISIBLE) }
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -214,7 +216,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideMedia()
         hideShip()
         hideGames()
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         desktop = Sites.desktopFor(url, desktopMode)
         webBarTitle.text = Sites.forUrl(context, url)?.name ?: Site.baseHost(url)
         WebSetup.setDesktop(web, desktop)
@@ -243,6 +245,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         ambient.visibility = GONE
         tv.visibility = VISIBLE
         tv.render()
+        tvFull(tv.isPlaying)
     }
 
     /**
@@ -292,8 +295,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideMedia()
         hideShip()
         hideGames()
-        tv.leave() // no Live TV running unseen behind the home screen
-        tv.visibility = GONE
+        hideTv() // no Live TV running unseen behind the home screen
         rebuildHome()
         home.visibility = VISIBLE // the page keeps playing underneath
         syncAmbient()
@@ -544,6 +546,22 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         sidebar.visibility = GONE
         fullscreen.visibility = VISIBLE
         fsCallback = cb
+    }
+
+    /** Leave Live TV: close its stream and bring the sidebar back if a channel had it hidden. */
+    private fun hideTv() {
+        tv.leave(); tv.visibility = GONE
+        tvFull(false)
+    }
+
+    // Live TV playing in the car: the channel fills the car screen like a site's full screen does. The player's
+    // own close button and the car's back button stop it, and the sidebar comes back.
+    private var tvIsFull = false
+    private fun tvFull(on: Boolean) {
+        if (on == tvIsFull) return
+        tvIsFull = on
+        (tv.layoutParams as? FrameLayout.LayoutParams)?.let { it.leftMargin = if (on) 0 else dp(SIDEBAR_DP); tv.layoutParams = it }
+        if (fullscreen.visibility != VISIBLE) sidebar.visibility = if (on) GONE else VISIBLE
     }
 
     private fun hideFullscreen() {
@@ -1155,7 +1173,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideShip()
         hideGames()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         lyrics.visibility = VISIBLE
@@ -1220,7 +1238,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideMedia()
         hideShip()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         games.clearLock()
@@ -1248,7 +1266,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideVideos()
         hideMedia()
         hideGames()
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         ship.visibility = VISIBLE
@@ -1274,7 +1292,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideBooks(pause = true)
         hideMedia()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         videos.visibility = VISIBLE
@@ -1307,7 +1325,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideBooks(pause = true)
         hideVideos()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         media.visibility = VISIBLE
@@ -1338,7 +1356,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideVideos()
         hideMedia()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         books.visibility = VISIBLE
@@ -1364,7 +1382,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideShip()
         hideGames()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE // stop drawing the home background underneath
         saver.visibility = VISIBLE
@@ -1490,7 +1508,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         hideShip()
         hideGames()
         web.evaluateJavascript(Js.PAUSE_ALL, null)
-        tv.leave(); tv.visibility = GONE
+        hideTv()
         home.visibility = GONE
         ambient.visibility = GONE
         mirror.visibility = VISIBLE
