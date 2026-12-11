@@ -275,6 +275,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         val with = GameInput.playWith?.let { (id, host) -> "&with=${enc(id)}&host=${if (host) 1 else 0}" } ?: ""
         GameInput.playWith = null
         Bridge.app = context.applicationContext
+        Bridge.retroOn = false
         RetroClient.active = retro
         val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
         w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with")
@@ -289,6 +290,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
     /** Back: from a game to the list. False when already on the list. */
     fun back(): Boolean {
         if (!playing) return false
+        // In the retro console, Back first leaves the game for the console's own list of games (saving it).
+        if (Bridge.retroOn) { Bridge.retroOn = false; web?.evaluateJavascript("(typeof L!=='undefined'&&L.back)?L.back():false", null); return true }
         stopGame(); return true
     }
 
@@ -387,6 +390,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         @JavascriptInterface fun roms(): String = app?.let { Retro.json(it) } ?: "[]"
         @JavascriptInterface fun saveState(file: String, b64: String) { app?.let { Retro.saveState(it, file, b64) } }
         @JavascriptInterface fun loadState(file: String): String = app?.let { Retro.loadState(it, file) } ?: ""
+        /** The retro console says whether a game is playing (Back then returns to its list, not to Games). */
+        @Volatile var retroOn = false
+        @JavascriptInterface fun retroPlaying(on: Boolean) { retroOn = on }
         @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
         @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameDiag.toPhone++; GameInput.setPhoneState(json) } }
     }

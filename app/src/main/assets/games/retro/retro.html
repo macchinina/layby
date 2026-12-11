@@ -45,6 +45,20 @@
   }
   #empty b { color: #ffd23f; }
   #game { position: absolute; inset: 0; display: none; }
+  /* The game's picture, copied every frame from the emulator's WebGL canvas: on the car screen a WebGL layer
+     isn't shown (the sound plays, the screen stays empty), a plain 2D canvas is. */
+  #mirror { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 5; background: #05060c; }
+  #back {
+    position: absolute; left: 1.6vw; top: 2.2vh; z-index: 8; display: none;
+    background: rgba(14,22,46,0.82); border: 2px solid rgba(46,242,255,0.6); color: #fff;
+    font-size: 2.6vh; font-weight: 800; padding: 1.1vh 1.6vw; border-radius: 99px; cursor: pointer;
+  }
+  #hint {
+    position: absolute; left: 50%; top: 2.4vh; transform: translateX(-50%); z-index: 8; display: none;
+    background: rgba(255,210,63,0.95); color: #1a1300; font-size: 2.6vh; font-weight: 900;
+    padding: 1vh 2.4vw; border-radius: 99px; transition: opacity .5s;
+  }
+  .rom { cursor: pointer; }
   #toast {
     position: absolute; left: 50%; bottom: 4.5vh; transform: translateX(-50%);
     background: rgba(14,22,46,0.94); border: 2px solid #2ef2ff; color: #fff;
@@ -58,6 +72,9 @@
 <body>
 <div id="lib"><h1 id="title"></h1><div class="note" id="note"></div><div id="list"></div><div id="empty" style="display:none"></div></div>
 <div id="game"></div>
+<canvas id="mirror"></canvas>
+<div id="back"></div>
+<div id="hint"></div>
 <div id="toast"></div>
 <script>
 // Retro console: plays game files the user added on their own phone (Layby includes no games).
@@ -65,15 +82,15 @@
 const Q = new URLSearchParams(location.search);
 const lang = Q.get('lang') || 'en';
 const TX = {
-  en: { title: 'Retro console', note: 'D-pad to choose · A to play · your phone is the controller', empty: 'No games yet.<br><br>On your phone, open the Games controller and tap <b>📁 My retro games</b> to add game files you own (.nes, .gb, .gbc, .gba or .zip).', resumed: 'Carrying on where you left off', saved: 'Saved', loading: 'Starting…' },
-  it: { title: 'Console retrò', note: 'Croce per scegliere · A per giocare · il telefono è il controller', empty: 'Ancora nessun gioco.<br><br>Sul telefono apri il controller dei giochi e tocca <b>📁 I miei giochi retrò</b> per aggiungere i file dei giochi che possiedi (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Si riprende da dove eri rimasto', saved: 'Salvato', loading: 'Avvio…' },
-  es: { title: 'Consola retro', note: 'Cruceta para elegir · A para jugar · tu móvil es el mando', empty: 'Aún no hay juegos.<br><br>En el móvil, abre el mando de juegos y toca <b>📁 Mis juegos retro</b> para añadir archivos de juegos que tengas (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Sigues donde lo dejaste', saved: 'Guardado', loading: 'Iniciando…' },
-  de: { title: 'Retro-Konsole', note: 'Steuerkreuz zum Wählen · A zum Spielen · dein Handy ist der Controller', empty: 'Noch keine Spiele.<br><br>Öffne auf dem Handy den Spiele-Controller und tippe auf <b>📁 Meine Retro-Spiele</b>, um eigene Spieldateien hinzuzufügen (.nes, .gb, .gbc, .gba oder .zip).', resumed: 'Es geht dort weiter, wo du aufgehört hast', saved: 'Gespeichert', loading: 'Startet…' },
-  pl: { title: 'Konsola retro', note: 'Krzyżak, by wybrać · A, by grać · telefon jest kontrolerem', empty: 'Brak gier.<br><br>Na telefonie otwórz kontroler gier i dotknij <b>📁 Moje gry retro</b>, aby dodać pliki gier, które posiadasz (.nes, .gb, .gbc, .gba lub .zip).', resumed: 'Grasz dalej od miejsca, w którym skończyłeś', saved: 'Zapisano', loading: 'Uruchamianie…' },
-  fr: { title: 'Console rétro', note: 'Croix pour choisir · A pour jouer · votre téléphone est la manette', empty: 'Pas encore de jeux.<br><br>Sur votre téléphone, ouvrez la Manette de jeu et touchez <b>📁 Mes jeux rétro</b> pour ajouter des fichiers de jeux que vous possédez (.nes, .gb, .gbc, .gba ou .zip).', resumed: 'Reprise là où vous vous étiez arrêté', saved: 'Sauvegardé', loading: 'Démarrage…' },
-  tr: { title: 'Retro konsol', note: 'Seçmek için yön tuşları · oynamak için A · telefonunuz kumandadır', empty: 'Henüz oyun yok.<br><br>Telefonunuzda Oyun kumandasını açın ve sahibi olduğunuz oyun dosyalarını (.nes, .gb, .gbc, .gba veya .zip) eklemek için <b>📁 Retro oyunlarım</b>’a dokunun.', resumed: 'Kaldığınız yerden devam ediliyor', saved: 'Kaydedildi', loading: 'Başlatılıyor…' },
-  zh: { title: '复古游戏机', note: '方向键选择 · A 开始 · 你的手机就是控制器', empty: '还没有游戏。<br><br>在手机上打开游戏控制器，点按 <b>📁 我的复古游戏</b>，添加你拥有的游戏文件（.nes、.gb、.gbc、.gba 或 .zip）。', resumed: '从上次停下的地方继续', saved: '已保存', loading: '正在启动…' },
-  ar: { title: 'الكونسول القديم', note: 'أزرار الاتجاهات للاختيار · A للعب · هاتفك هو ذراع التحكم', empty: 'لا ألعاب بعد.<br><br>على هاتفك، افتح ذراع تحكم الألعاب واضغط على <b>📁 ألعابي القديمة</b> لإضافة ملفات ألعاب تملكها (.nes أو .gb أو .gbc أو .gba أو .zip).', resumed: 'المتابعة من حيث توقفت', saved: 'تم الحفظ', loading: 'جارٍ البدء…' },
+  en: { title: 'Retro console', note: 'D-pad or tap a game · A to play · your phone is the controller', empty: 'No games yet.<br><br>On your phone, open the Games controller and tap <b>📁 My retro games</b> to add game files you own (.nes, .gb, .gbc, .gba or .zip).', resumed: 'Carrying on where you left off', saved: 'Saved', loading: 'Starting…', back: '‹ Games', hint: 'Press START on the phone to begin' },
+  it: { title: 'Console retrò', note: 'Croce o tocca un gioco · A per giocare · il telefono è il controller', empty: 'Ancora nessun gioco.<br><br>Sul telefono apri il controller dei giochi e tocca <b>📁 I miei giochi retrò</b> per aggiungere i file dei giochi che possiedi (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Si riprende da dove eri rimasto', saved: 'Salvato', loading: 'Avvio…', back: '‹ Giochi', hint: 'Premi START sul telefono per iniziare' },
+  es: { title: 'Consola retro', note: 'Cruceta o toca un juego · A para jugar · tu móvil es el mando', empty: 'Aún no hay juegos.<br><br>En el móvil, abre el mando de juegos y toca <b>📁 Mis juegos retro</b> para añadir archivos de juegos que tengas (.nes, .gb, .gbc, .gba o .zip).', resumed: 'Sigues donde lo dejaste', saved: 'Guardado', loading: 'Iniciando…', back: '‹ Juegos', hint: 'Pulsa START en el móvil para empezar' },
+  de: { title: 'Retro-Konsole', note: 'Steuerkreuz oder Spiel antippen · A zum Spielen · dein Handy ist der Controller', empty: 'Noch keine Spiele.<br><br>Öffne auf dem Handy den Spiele-Controller und tippe auf <b>📁 Meine Retro-Spiele</b>, um eigene Spieldateien hinzuzufügen (.nes, .gb, .gbc, .gba oder .zip).', resumed: 'Es geht dort weiter, wo du aufgehört hast', saved: 'Gespeichert', loading: 'Startet…', back: '‹ Spiele', hint: 'Drück START auf dem Handy, um zu beginnen' },
+  pl: { title: 'Konsola retro', note: 'Krzyżak lub dotknij gry · A, by grać · telefon jest kontrolerem', empty: 'Brak gier.<br><br>Na telefonie otwórz kontroler gier i dotknij <b>📁 Moje gry retro</b>, aby dodać pliki gier, które posiadasz (.nes, .gb, .gbc, .gba lub .zip).', resumed: 'Grasz dalej od miejsca, w którym skończyłeś', saved: 'Zapisano', loading: 'Uruchamianie…', back: '‹ Gry', hint: 'Naciśnij START na telefonie, aby zacząć' },
+  fr: { title: 'Console rétro', note: 'Croix ou touchez un jeu · A pour jouer · votre téléphone est la manette', empty: 'Pas encore de jeux.<br><br>Sur votre téléphone, ouvrez la Manette de jeu et touchez <b>📁 Mes jeux rétro</b> pour ajouter des fichiers de jeux que vous possédez (.nes, .gb, .gbc, .gba ou .zip).', resumed: 'Reprise là où vous vous étiez arrêté', saved: 'Sauvegardé', loading: 'Démarrage…', back: '‹ Jeux', hint: 'Appuyez sur START sur le téléphone pour commencer' },
+  tr: { title: 'Retro konsol', note: 'Yön tuşları veya bir oyuna dokunun · oynamak için A · telefonunuz kumandadır', empty: 'Henüz oyun yok.<br><br>Telefonunuzda Oyun kumandasını açın ve sahibi olduğunuz oyun dosyalarını (.nes, .gb, .gbc, .gba veya .zip) eklemek için <b>📁 Retro oyunlarım</b>’a dokunun.', resumed: 'Kaldığınız yerden devam ediliyor', saved: 'Kaydedildi', loading: 'Başlatılıyor…', back: '‹ Oyunlar', hint: 'Başlamak için telefonda START’a basın' },
+  zh: { title: '复古游戏机', note: '方向键或点按游戏 · A 开始 · 你的手机就是控制器', empty: '还没有游戏。<br><br>在手机上打开游戏控制器，点按 <b>📁 我的复古游戏</b>，添加你拥有的游戏文件（.nes、.gb、.gbc、.gba 或 .zip）。', resumed: '从上次停下的地方继续', saved: '已保存', loading: '正在启动…', back: '‹ 游戏', hint: '在手机上按 START 开始' },
+  ar: { title: 'الكونسول القديم', note: 'أزرار الاتجاهات أو المس لعبة · A للعب · هاتفك هو ذراع التحكم', empty: 'لا ألعاب بعد.<br><br>على هاتفك، افتح ذراع تحكم الألعاب واضغط على <b>📁 ألعابي القديمة</b> لإضافة ملفات ألعاب تملكها (.nes أو .gb أو .gbc أو .gba أو .zip).', resumed: 'المتابعة من حيث توقفت', saved: 'تم الحفظ', loading: 'جارٍ البدء…', back: '‹ الألعاب', hint: 'اضغط START على الهاتف للبدء' },
 };
 const T = TX[lang] || TX.en;
 const SYS = { nes: ['fceumm', 'NES'], gb: ['gambatte', 'Game Boy'], gbc: ['gambatte', 'Game Boy Color'], gba: ['mgba', 'Game Boy Advance'] };
@@ -96,6 +113,7 @@ function drawList() {
     const d = document.createElement('div'); d.className = 'rom' + (page + i === sel ? ' sel' : '');
     d.innerHTML = '<div class="n"></div><div class="s"></div>';
     d.firstChild.textContent = r.name; d.lastChild.textContent = (SYS[r.system] || ['', ''])[1];
+    d.onclick = () => { sel = page + i; start(roms[sel]); }; // a tap on the car screen starts it straight away
     list.appendChild(d);
   });
 }
@@ -127,7 +145,14 @@ const L = {
     last = { x, y, a, b, k };
   },
   fromPhone() {},
+  /** The car's Back button while a game plays: save and return to the list. True when it did something. */
+  back() { if (!playing) return false; backToList(); return true; },
 };
+function backToList() {
+  quickSave();
+  try { LaybyGame.retroPlaying(false); } catch (e) {}
+  setTimeout(() => location.reload(), 150); // a fresh page: the emulator can't be unloaded cleanly in place
+}
 
 // ---- Playing ----
 function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
@@ -145,8 +170,11 @@ function quickSave() {
 function start(r) {
   if (!r || !SYS[r.system]) return;
   playing = r; stateReady = false;
+  try { LaybyGame.retroPlaying(true); } catch (e) {}
   document.getElementById('lib').style.display = 'none';
   document.getElementById('game').style.display = 'block';
+  const bk = document.getElementById('back');
+  bk.textContent = T.back; bk.style.display = 'block'; bk.onclick = backToList;
   toast(T.loading);
   window.EJS_player = '#game';
   window.EJS_core = SYS[r.system][0];
@@ -167,8 +195,39 @@ function start(r) {
     stateReady = !st;
     if (st) setTimeout(() => { try { EJS_emulator.gameManager.loadState(unb64(st)); toast(T.resumed); } catch (e) {} stateReady = true; }, 400);
     clearInterval(start.auto); start.auto = setInterval(quickSave, 60000);
+    startMirror();
+    // Most games wait on a title screen: say which button starts them.
+    const h = document.getElementById('hint'); h.textContent = T.hint; h.style.display = 'block'; h.style.opacity = 1;
+    setTimeout(() => { h.style.opacity = 0; setTimeout(() => h.style.display = 'none', 600); }, 6000);
   };
   const s = document.createElement('script'); s.src = 'ejs/loader.js'; document.body.appendChild(s);
+}
+// WebGL pictures are kept after each frame, so the copy below always finds the last frame, whatever order the
+// emulator's and our frame callbacks run in.
+(function () {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
+    return orig.call(this, type, attrs);
+  };
+})();
+// Copies the emulator's picture into a 2D canvas every frame (see #mirror). The emulator draws in its own animation
+// frame callback, so in ours the WebGL picture of this frame is still there to copy.
+function startMirror() {
+  const m = document.getElementById('mirror'), g = m.getContext('2d', { alpha: false });
+  m.style.display = 'block';
+  const step = () => {
+    requestAnimationFrame(step);
+    const src = window.EJS_emulator && EJS_emulator.canvas;
+    if (!src || !src.width) return;
+    const w = m.clientWidth * (window.devicePixelRatio || 1), h = m.clientHeight * (window.devicePixelRatio || 1);
+    if (m.width !== w || m.height !== h) { m.width = w; m.height = h; g.imageSmoothingEnabled = false; }
+    // Same proportions as the source, centred.
+    const k = Math.min(w / src.width, h / src.height), dw = src.width * k, dh = src.height * k;
+    g.fillStyle = '#05060c'; g.fillRect(0, 0, w, h);
+    try { g.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh); } catch (e) {}
+  };
+  requestAnimationFrame(step);
 }
 window.onLaybyExit = () => { quickSave(); clearInterval(start.auto); try { EJS_emulator.pause(); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { if (document.hidden) quickSave(); });
