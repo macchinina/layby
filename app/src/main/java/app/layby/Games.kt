@@ -98,6 +98,11 @@ object GameInput {
 
     fun setPhoneState(json: String?) { phoneState = json; stateListeners.toList().forEach { it() } }
 
+    /** The retro console's system while one of its games plays (gb, gbc, gba, nes; null on its list): the phone's pad takes that console's look. */
+    @Volatile var retroSystem: String? = null
+        private set
+    fun setRetroSystem(s: String?) { if (s != retroSystem) { retroSystem = s; stateListeners.toList().forEach { it() } } }
+
     fun set(x: Float = this.x, y: Float = this.y, a: Boolean = this.a, b: Boolean = this.b, k: Int = this.k) {
         this.x = x.coerceIn(-1f, 1f); this.y = y.coerceIn(-1f, 1f); this.a = a; this.b = b; this.k = k
         listeners.toList().forEach { it() }
@@ -197,7 +202,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         })
         // Compact tiles, three to a row: the game's icon and name (the rules are shown when it starts).
         val cols = 3
-        Games.ALL.chunked(cols).forEach { group ->
+        Games.ALL.filter { it.mode != Game.RETRO }.chunked(cols).forEach { group -> // the retro console has its own home tile
             val row = LinearLayout(context)
             group.forEach { g ->
                 row.addView(LinearLayout(context).apply {
@@ -276,6 +281,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         GameInput.playWith = null
         Bridge.app = context.applicationContext
         Bridge.retroOn = false
+        GameInput.setRetroSystem(null)
         RetroClient.active = retro
         val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
         w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with")
@@ -292,13 +298,16 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         if (!playing) return false
         // In the retro console, Back first leaves the game for the console's own list of games (saving it).
         if (Bridge.retroOn) { Bridge.retroOn = false; web?.evaluateJavascript("(typeof L!=='undefined'&&L.back)?L.back():false", null); return true }
-        stopGame(); return true
+        // From the console's own list, Back goes home: the console opens from its own home tile, not from Games.
+        val wasRetro = RetroClient.active
+        stopGame(); return !wasRetro
     }
 
     private val chargeFree = Runnable { Premium.useFreeGame(context) }
 
     fun stopGame() {
         removeCallbacks(chargeFree)
+        GameInput.setRetroSystem(null)
         // Online games say goodbye first, so the other player isn't left waiting.
         // On the main looper, not the view's queue: after a detach the view's queue never runs.
         web?.apply { val w = this; evaluateJavascript("window.onLaybyExit&&onLaybyExit()", null); visibility = GONE; Net.main.postDelayed({ if (web !== w || !playing) try { w.loadUrl("about:blank") } catch (_: Exception) {} }, 250) }
@@ -392,7 +401,8 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         @JavascriptInterface fun loadState(file: String): String = app?.let { Retro.loadState(it, file) } ?: ""
         /** The retro console says whether a game is playing (Back then returns to its list, not to Games). */
         @Volatile var retroOn = false
-        @JavascriptInterface fun retroPlaying(on: Boolean) { retroOn = on }
+        @JavascriptInterface fun retroPlaying(on: Boolean) { retroOn = on; if (!on) Net.main.post { GameInput.setRetroSystem(null) } }
+        @JavascriptInterface fun retroSystem(s: String) { Net.main.post { GameInput.setRetroSystem(s.takeIf { it in setOf("gb", "gbc", "gba", "nes") }) } }
         @JavascriptInterface fun rumble(ms: Int) { Net.main.post { GameInput.rumble?.invoke(ms.coerceIn(5, 600)) } }
         @JavascriptInterface fun toPhone(json: String) { if (json.length < 20000) Net.main.post { GameDiag.toPhone++; GameInput.setPhoneState(json) } }
     }

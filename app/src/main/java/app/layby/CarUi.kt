@@ -261,6 +261,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             key.startsWith("s:") -> open(Sites.load(c).firstOrNull { it.url == key.removePrefix("s:") } ?: return tr("Not found"))
             key == "b:media" -> showMedia()
             key == "b:games" -> showGames()
+            key == "b:retro" -> showRetro()
             key == "b:spaceship" -> showShip()
             key == "b:saver" -> showSaver()
             key == "b:spotify" -> showLyrics()
@@ -853,7 +854,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 t.key == "b:tv" -> tr("Live TV")
                 t.key.startsWith("s:") -> tr("Streaming")
                 t.key == "b:media" -> tr("My media")
-                t.key == "b:games" -> tr("Games")
+                t.key == "b:games" || t.key == "b:retro" -> tr("Games")
                 t.key == "b:spaceship" || t.key == "b:saver" -> tr("Extras")
                 else -> tr("Phone")
             }
@@ -1228,6 +1229,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         addView(ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_games) }, LinearLayout.LayoutParams(dp(40), dp(40)))
         addView(label(tr("Games"), 13f, bold = true).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
         setOnClickListener { showGames() }
+    }
+
+    /** The retro console, straight from its own home tile (it isn't in the Games list any more). */
+    fun showRetro() {
+        if (isDriving) return
+        showGames()
+        Games.byId("retro")?.let { g -> post { games.play(g) } }
     }
 
     fun showGames() {

@@ -314,6 +314,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val w = width.toFloat(); val h = height.toFloat()
         if (g == null) { drawPicker(c, w, h); return }
         if (g.mode == Game.CARDS) { drawCards(c, w, h); return }
+        if (g.mode == Game.RETRO) skin()?.let { drawRetroSkin(c, w, h, it); return }
         t.textSize = h * 0.05f; t.color = 0xFF9C9EAD.toInt()
         c.drawText(tr("%1\$s · on the car screen", g.title), w / 2, h * 0.09f, t)
         when (g.mode) {
@@ -756,17 +757,91 @@ class PadView(private val act: ControllerActivity) : View(act) {
         c.restore()
     }
 
-    // Retro pad: shoulder buttons in the top corners, Select and Start in the middle.
+    // Retro pad: shoulder buttons in the top corners (only on consoles that have them), Select and Start in the middle.
     private fun retroRects(): List<Pair<Int, android.graphics.RectF>> {
         val w = width.toFloat(); val h = height.toFloat(); val bw = w * 0.16f; val bh = h * 0.11f
         val sw = w * 0.11f; val sh = h * 0.075f; val sy = h * 0.83f
-        return listOf(
+        val shoulders = skin()?.shoulders ?: true
+        return (if (shoulders) listOf(
             4 to android.graphics.RectF(w * 0.02f, h * 0.14f, w * 0.02f + bw, h * 0.14f + bh),
             8 to android.graphics.RectF(w * 0.98f - bw, h * 0.14f, w * 0.98f, h * 0.14f + bh),
+        ) else emptyList()) + listOf(
             32 to android.graphics.RectF(w * 0.5f - sw - w * 0.015f, sy, w * 0.5f - w * 0.015f, sy + sh),
             16 to android.graphics.RectF(w * 0.5f + w * 0.015f, sy, w * 0.5f + sw + w * 0.015f, sy + sh),
         )
     }
+
+    /**
+     * The pad dressed like the console whose game plays on the car: its body colour, the colour of its buttons and
+     * which buttons it has. Colours and layout only, no names or logos.
+     */
+    private class Skin(val body: Int, val body2: Int, val face: Int?, val dpad: Int, val ab: Int, val abText: Int,
+                       val small: Int, val text: Int, val shoulder: Int, val shoulders: Boolean)
+
+    private fun skin(): Skin? = when (GameInput.retroSystem) {
+        "gba" -> Skin(0xFF5146B0.toInt(), 0xFF2E2672.toInt(), null, 0xFF2A2A33.toInt(), 0xFF2C2C36.toInt(), 0xFFD8D6EC.toInt(),
+            0xFF26262F.toInt(), 0xFFDCD8FA.toInt(), 0xFF9A97B4.toInt(), true)
+        "gb" -> Skin(0xFFD4D2CA.toInt(), 0xFFB4B2AA.toInt(), null, 0xFF1E1E22.toInt(), 0xFF9C2457.toInt(), 0xFFF3E9EE.toInt(),
+            0xFF8C8A84.toInt(), 0xFF2B2E6E.toInt(), 0xFF8C8A84.toInt(), false)
+        "gbc" -> Skin(0xFF7454BC.toInt(), 0xFF46308A.toInt(), null, 0xFF1E1E26.toInt(), 0xFF24242E.toInt(), 0xFFE4DEF5.toInt(),
+            0xFF2A2A35.toInt(), 0xFFEDE6FF.toInt(), 0xFF2A2A35.toInt(), false)
+        "nes" -> Skin(0xFFCBCBCB.toInt(), 0xFFA6A6A6.toInt(), 0xFF1B1B1B.toInt(), 0xFF101010.toInt(), 0xFFC8102E.toInt(), 0xFFFFFFFF.toInt(),
+            0xFF101010.toInt(), 0xFFC8102E.toInt(), 0xFF101010.toInt(), false)
+        else -> null
+    }
+
+    /** Where the drawn cross is: the D-pad works around this point (pressing an arm moves that way at once). */
+    private fun dpadCenter() = floatArrayOf(width * 0.22f, height * 0.58f)
+
+    private fun drawRetroSkin(c: Canvas, w: Float, h: Float, k: Skin) {
+        // Body, with a soft light from the top like moulded plastic.
+        p.style = Paint.Style.FILL
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, k.body, k.body2, android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, p); p.shader = null
+        k.face?.let { f -> p.color = f; val m = min(w, h) * 0.06f; c.drawRoundRect(m, h * 0.2f, w - m, h - m, m, m, p) }
+        // Shoulder buttons
+        for ((b, r) in retroRects()) if (b == 4 || b == 8) {
+            val on = GameInput.k and b != 0
+            p.color = if (on) lighten(k.shoulder, 0.3f) else k.shoulder
+            p.setShadowLayer(r.height() * 0.18f, 0f, r.height() * 0.08f, 0x66000000)
+            c.drawRoundRect(r, r.height() * 0.45f, r.height() * 0.45f, p); p.clearShadowLayer()
+            t.color = k.text; t.textSize = r.height() * 0.42f; c.drawText(retroLabel(b), r.centerX(), r.centerY() + t.textSize * 0.35f, t)
+        }
+        // Cross pad: a fixed cross; the arm being pressed lights up.
+        val (dx, dy) = dpadCenter().let { it[0] to it[1] }
+        val r = min(w, h) * 0.2f; val arm = r * 0.34f
+        p.color = k.dpad; p.setShadowLayer(r * 0.12f, 0f, r * 0.06f, 0x88000000)
+        c.drawRoundRect(dx - arm, dy - r, dx + arm, dy + r, arm * 0.35f, arm * 0.35f, p)
+        c.drawRoundRect(dx - r, dy - arm, dx + r, dy + arm, arm * 0.35f, arm * 0.35f, p); p.clearShadowLayer()
+        p.color = lighten(k.dpad, 0.35f)
+        if (GameInput.y < -0.4f) c.drawRoundRect(dx - arm, dy - r, dx + arm, dy - arm, arm * 0.35f, arm * 0.35f, p)
+        if (GameInput.y > 0.4f) c.drawRoundRect(dx - arm, dy + arm, dx + arm, dy + r, arm * 0.35f, arm * 0.35f, p)
+        if (GameInput.x < -0.4f) c.drawRoundRect(dx - r, dy - arm, dx - arm, dy + arm, arm * 0.35f, arm * 0.35f, p)
+        if (GameInput.x > 0.4f) c.drawRoundRect(dx + arm, dy - arm, dx + r, dy + arm, arm * 0.35f, arm * 0.35f, p)
+        p.color = lighten(k.dpad, 0.12f); c.drawCircle(dx, dy, arm * 0.45f, p)
+        // A and B
+        for ((at, label, down) in listOf(Triple(aCenter(), "A", GameInput.a), Triple(bCenter(), "B", GameInput.b))) {
+            val br = btnR() * 0.85f
+            p.color = if (down) lighten(k.ab, 0.3f) else k.ab
+            if (!down) p.setShadowLayer(br * 0.25f, 0f, br * 0.12f, 0x88000000)
+            c.drawCircle(at[0], at[1], br, p); p.clearShadowLayer()
+            p.color = 0x22FFFFFF; c.drawCircle(at[0] - br * 0.2f, at[1] - br * 0.25f, br * 0.45f, p) // a highlight
+            t.color = k.text; t.textSize = br * 0.55f
+            c.drawText(label, at[0] + br * 0.95f, at[1] + br * 1.25f, t)
+        }
+        // Select and Start: small pills with their names underneath.
+        for ((b, rr) in retroRects()) if (b == 16 || b == 32) {
+            val on = GameInput.k and b != 0
+            val pill = android.graphics.RectF(rr.left + rr.width() * 0.12f, rr.top, rr.right - rr.width() * 0.12f, rr.top + rr.height() * 0.42f)
+            p.color = if (on) lighten(k.small, 0.35f) else k.small
+            c.drawRoundRect(pill, pill.height() / 2, pill.height() / 2, p)
+            t.color = k.text; t.textSize = rr.height() * 0.34f
+            c.drawText(retroLabel(b), rr.centerX(), rr.bottom, t)
+        }
+    }
+
+    private fun lighten(c: Int, f: Float) = Color.rgb(
+        (Color.red(c) + (255 - Color.red(c)) * f).toInt(), (Color.green(c) + (255 - Color.green(c)) * f).toInt(), (Color.blue(c) + (255 - Color.blue(c)) * f).toInt())
     private fun retroLabel(b: Int) = when (b) { 4 -> "L"; 8 -> "R"; 32 -> "SELECT"; else -> "START" }
 
     private fun drawRetroExtras(c: Canvas) {
@@ -813,7 +888,12 @@ class PadView(private val act: ControllerActivity) : View(act) {
             }
             hit(aCenter(), x, y) -> { buttonIds[id] = 'A'; GameInput.set(a = true); act.vibrate(18) }
             hit(bCenter(), x, y) -> { buttonIds[id] = 'B'; GameInput.set(b = true); act.vibrate(18) }
-            x < width * 0.55f && g.mode != Game.TILT && stickId < 0 -> { stickId = id; sx = x; sy = y; moveStick(x, y, g) }
+            x < width * 0.55f && g.mode != Game.TILT && stickId < 0 -> {
+                stickId = id
+                // With a console's look the cross is drawn in one place: directions count from its centre.
+                if (g.mode == Game.RETRO && skin() != null) { val d = dpadCenter(); sx = d[0]; sy = d[1] } else { sx = x; sy = y }
+                moveStick(x, y, g)
+            }
         }
     }
 

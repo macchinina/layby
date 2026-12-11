@@ -57,6 +57,7 @@ object Look {
     val MEDIA = Hue(0xFFE0F2FE.toInt(), 0xFF0B5C8A.toInt(), 0xFF12293A.toInt(), 0xFF8CCBF5.toInt())
     val BOOKS = Hue(0xFFFFEDD5.toInt(), 0xFF9A4A0B.toInt(), 0xFF3A2614.toInt(), 0xFFF7B277.toInt())
     val SAVER = Hue(0xFFE6FFFA.toInt(), 0xFF0F766E.toInt(), 0xFF123331.toInt(), 0xFF7FDCCF.toInt())
+    val RETRO = Hue(0xFFEDE4FF.toInt(), 0xFF4B2A8A.toInt(), 0xFF261A3D.toInt(), 0xFFB9A2F2.toInt())
     val PHONE = Hue(0xFFEEF0F4.toInt(), 0xFF3F4556.toInt(), 0xFF24262F.toInt(), 0xFFC5C9D6.toInt())
 
     /** What a home tile looks like and whether it may open while driving (cockpit only; music has its own player). */
@@ -68,6 +69,7 @@ object Look {
         key == "b:spotify" -> TileLook(tr("Music · lyrics"), R.drawable.ms_lyrics, MUSIC)
         key == "b:spaceship" -> TileLook(tr("Cockpit"), R.drawable.ms_rocket, COCKPIT, drivingOk = true)
         key == "b:games" -> TileLook(tr("Games"), R.drawable.ms_games, GAMES)
+        key == "b:retro" -> TileLook(tr("Retro console"), R.drawable.ms_retro, RETRO)
         key == "b:media" -> TileLook(tr("My media"), R.drawable.ms_folder, MEDIA)
         key == "b:books" -> TileLook(tr("Books"), R.drawable.ms_book, BOOKS)
         key == "b:saver" -> TileLook(tr("Screensaver"), R.drawable.ms_landscape, SAVER)
