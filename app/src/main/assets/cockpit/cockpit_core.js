@@ -1066,9 +1066,10 @@
     const baseRpm = v < 2 ? 850 : (2100 + frac * 5900);
     const accelKick = clamp((D.ly || 0) * 1400, -500, 1200);
     // Revs aren't measured (Android Auto doesn't share them): the rev dial follows the speed and the push of
-    // acceleration, for the feel of it. Numbers that would look measured (RPM text, gear) stay hidden outside the demo.
+    // acceleration, for the feel of it. The gear is likewise worked out from the speed (N when standing still); the RPM
+    // number stays hidden outside the demo.
     const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : clamp(baseRpm + accelKick, 800, 8800);
-    S.gear = demoMode ? gear : 0;
+    S.gear = (demoMode || v >= 2) ? gear : 0;
     S.rpm = lerp(S.rpm, goalRpm, k);
     S.boost = lerp(S.boost, clamp((S.rpm - 2200) / 5500, 0, 1), k);
   }
@@ -1181,7 +1182,7 @@
   /** A rounded number, or a dash when the value is missing (never a made-up 0). */
   const r0 = v => (v == null || !isFinite(v)) ? '–' : Math.round(v);
   /** Gear and revs as text: invented values only in the demo, a dash in live mode (they aren't measured). */
-  const gearTxt = () => demoMode ? (S.gear ? String(S.gear) : 'N') : '–';
+  const gearTxt = () => S.gear ? String(S.gear) : 'N';
   const rpmTxt = () => demoMode ? `RPM ${S.rpm | 0}` : 'RPM –';
   const CK = {
     gearTxt, rpmTxt, r0, isStale, staleMark,

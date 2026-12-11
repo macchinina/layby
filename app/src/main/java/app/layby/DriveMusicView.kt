@@ -6,13 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadata
 import android.media.browse.MediaBrowser
+import android.service.media.MediaBrowserService
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.TextUtils
@@ -36,8 +40,18 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
 
-    private val player = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    private val art = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(0xFF22263A.toInt(), 14); clipToOutline = true }
+    private val player = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+    private val art = ImageView(ctx).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(0xFF22263A.toInt(), 18); clipToOutline = true; elevation = dp(14).toFloat()
+    }
+    /** The cover again, blown up and blurred behind everything, under a dark veil: the screen takes the album's look. */
+    private val backdrop = ImageView(ctx).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP; alpha = 0.55f
+        if (Build.VERSION.SDK_INT >= 31) setRenderEffect(RenderEffect.createBlurEffect(dp(40).toFloat(), dp(40).toFloat(), Shader.TileMode.CLAMP))
+    }
+    private val veil = View(ctx).apply {
+        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x66000000, 0x33000000, 0xAA000000.toInt()))
+    }
     private val source = TextView(ctx)
     private val title = TextView(ctx)
     private val artist = TextView(ctx)
@@ -58,15 +72,33 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
 
     init {
         build()
+        addView(backdrop, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(veil, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(player, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(libraryScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(message.apply { textSize = 16f; setTextColor(0xFFB8B8C8.toInt()); gravity = Gravity.CENTER; visibility = GONE; setPadding(dp(24), 0, dp(24), 0) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        // The cover as big as the height allows; the whole player sits in the middle of the screen.
+        val side = (h * 0.62f).toInt().coerceIn(dp(120), dp(280))
+        post {
+            art.layoutParams = (art.layoutParams as LinearLayout.LayoutParams).apply { width = side; height = side }
+            // The library list stays a readable width in the middle, not a bar across the whole screen.
+            val side2 = ((w - dp(680)) / 2).coerceAtLeast(dp(16))
+            libraryScroll.setPadding(side2, dp(8), side2, dp(16))
+            art.requestLayout()
+        }
+    }
+
+    private val glass = 0x30FFFFFF
+    private val glassDark = 0x66000000
+
     private fun icon(res: Int, sizeDp: Int, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(res); scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(0xFF22263A.toInt(), 999)
+        setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(glass, 999)
         setColorFilter(Color.WHITE)
         setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { setMargins(dp(6), 0, dp(6), 0) }
@@ -79,7 +111,8 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
     }
 
     private fun build() {
-        player.addView(art, LinearLayout.LayoutParams(dp(150), dp(150)).apply { rightMargin = dp(20) })
+        player.setPadding(dp(24), dp(12), dp(24), dp(12))
+        player.addView(art, LinearLayout.LayoutParams(dp(200), dp(200)).apply { rightMargin = dp(32) })
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         col.addView(source.apply { textSize = 12f; setTextColor(0xFF9C9EAD.toInt()); maxLines = 1 })
         col.addView(title.apply { textSize = 22f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
@@ -118,7 +151,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
         col.addView(LinearLayout(context).apply {
             addView(libraryBtn.apply {
                 text = tr("Playlists and library"); textSize = 14f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
-                background = rounded(0xFF2E3242.toInt(), 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = rounded(glass, 999); setPadding(dp(16), dp(9), dp(16), dp(9))
                 setOnClickListener { openLibrary() }
             })
             addView(openBtn.apply {
@@ -126,7 +159,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
                 setOnClickListener { controller?.packageName?.let { CarController.openMusicApp(it) } }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        player.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        player.addView(col, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
     // ---------- following what plays ----------
@@ -228,6 +261,8 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
     private fun tintFrom(bmp: Bitmap?) {
         val c = bmp?.let { dominant(it) }
         background = if (c == null) null else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(c, darker(c, 0.35f), Color.BLACK))
+        // Older Android can't blur: there the colour gradient alone does the job.
+        if (bmp != null && Build.VERSION.SDK_INT >= 31) backdrop.setImageBitmap(bmp) else backdrop.setImageDrawable(null)
     }
 
     private fun darker(c: Int, f: Float) = Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
@@ -276,7 +311,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
                 try { setImageDrawable(pkgCtx?.getDrawable(a.icon)) } catch (_: Exception) {}
                 contentDescription = a.name
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(0xFF22263A.toInt(), 999)
+                setPadding(dp(10), dp(10), dp(10), dp(10)); background = rounded(glass, 999)
                 setColorFilter(Color.WHITE)
                 setOnClickListener { try { c.transportControls.sendCustomAction(a, null) } catch (_: Exception) {} }
             }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { setMargins(dp(4), 0, dp(4), 0) })
@@ -299,7 +334,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
     private var browser: MediaBrowser? = null
     private val path = ArrayList<Pair<String, String>>()
 
-    private fun openLibrary() {
+    private fun openLibrary(recentOnly: Boolean = false) {
         val c = controller ?: return
         val pkg = c.packageName
         player.visibility = GONE; libraryScroll.visibility = VISIBLE
@@ -312,11 +347,13 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
         browser = MediaBrowser(context, ComponentName(pkg, svc.serviceInfo.name), object : MediaBrowser.ConnectionCallback() {
             override fun onConnected() {
                 val b = browser ?: return
-                path.clear(); path += b.root to tr("Library")
+                path.clear(); path += b.root to (if (recentOnly) tr("Recently played") else tr("Library"))
                 load()
             }
-            override fun onConnectionFailed() { showLibraryError(pkg) }
-        }, Bundle())
+            // Some apps (Spotify) only open their whole library to the car's own system, but do hand anyone the songs
+            // played recently, the list Android shows to resume music. Ask for that before giving up.
+            override fun onConnectionFailed() { if (!recentOnly) post { openLibrary(true) } else showLibraryError(pkg) }
+        }, if (recentOnly) Bundle().apply { putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT, true) } else Bundle())
         try { browser?.connect() } catch (_: Exception) { showLibraryError(pkg) }
     }
 
@@ -367,13 +404,13 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
         if (running) render()
     }
 
-    private fun note(t: String) = TextView(context).apply { text = t; textSize = 14f; setTextColor(0xFF9C9EAD.toInt()); setPadding(dp(8), dp(10), dp(8), dp(6)) }
+    private fun note(t: String) = TextView(context).apply { text = t; textSize = 14f; setTextColor(0xFFDDDDE6.toInt()); setPadding(dp(8), dp(10), dp(8), dp(6)) }
 
     /** A big row (easy to hit while driving): a small picture and a name. */
     private fun libraryRow(t: String, icon: Bitmap?, onClick: () -> Unit): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = rounded(0xFF1E2230.toInt(), 12)
-        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = rounded(glassDark, 14)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
         if (icon != null) addView(ImageView(context).apply { setImageBitmap(icon); scaleType = ImageView.ScaleType.CENTER_CROP },
             LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
         addView(TextView(context).apply { text = t; textSize = 17f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
