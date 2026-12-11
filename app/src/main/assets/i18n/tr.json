@@ -800,5 +800,9 @@
  "Controller connected": "Kumanda bağlandı",
  "The game isn't ready for the controller": "Oyun kumanda için hazır değil",
  "When parked": "Park halindeyken",
- "It opens on the car once you're parked": "Park ettiğinizde araçta açılır"
+ "It opens on the car once you're parked": "Park ettiğinizde araçta açılır",
+ "Android Auto is hiding Layby": "Android Auto Layby'yi gizliyor",
+ "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "Bu sürüm %1$s tarafından yüklendi, bu yüzden Layby arabada görünmüyor. Aynı dosyayı AA Enabler, UnknownAuto veya KingInstaller ile bunun üzerine tekrar yükleyin: kaldırmaya gerek yok, hiçbir şey kaybolmaz.",
+ "It works, hide": "Çalışıyor, gizle",
+ "How to": "Nasıl yapılır"
 }

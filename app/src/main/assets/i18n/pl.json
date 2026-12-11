@@ -800,5 +800,9 @@
  "Controller connected": "Kontroler połączony",
  "The game isn't ready for the controller": "Gra nie jest gotowa na kontroler",
  "When parked": "Na postoju",
- "It opens on the car once you're parked": "Otworzy się w samochodzie, gdy zaparkujesz"
+ "It opens on the car once you're parked": "Otworzy się w samochodzie, gdy zaparkujesz",
+ "Android Auto is hiding Layby": "Android Auto ukrywa Layby",
+ "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "Ta wersja została zainstalowana przez %1$s, dlatego Layby nie pojawia się w aucie. Zainstaluj ten sam plik ponownie przez AA Enabler, UnknownAuto lub KingInstaller, na tę wersję: nie trzeba odinstalowywać, nic nie stracisz.",
+ "It works, hide": "Działa, ukryj",
+ "How to": "Jak to zrobić"
 }
