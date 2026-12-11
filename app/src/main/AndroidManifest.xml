@@ -32,6 +32,9 @@
     <!-- So the app can see whether Spotify is installed (Android 11+ package visibility) -->
     <queries>
         <package android:name="com.spotify.music" />
+        <!-- Setup check: Android Auto and the system WebView versions -->
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.google.android.webview" />
         <!-- To list the phone's apps for "Phone apps on the car" -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

@@ -141,6 +141,7 @@ object CarController {
             )
             display = created
             sessionStart = System.currentTimeMillis()
+            SetupCheck.carSessionStarted(context)
             TeamRadio.newSession()
             Hub.acquire(context, "car")
             startDrivingWatch(context)

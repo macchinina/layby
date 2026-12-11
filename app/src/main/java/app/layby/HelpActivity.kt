@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -60,7 +61,12 @@ class HelpActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
+    /** Whether the phone is connected to Android Auto now (null = not known yet). */
+    private var carConnected: Boolean? = null
+    private var watchingCar = false
+
     private fun render() {
+        if (!watchingCar) { watchingCar = true; SetupCheck.watchCar(this, this) { c -> if (c != carConnected) { carConnected = c; window.decorView.post { render() } } } }
         page.removeAllViews()
         val u = ui
 
@@ -123,13 +129,14 @@ class HelpActivity : AppCompatActivity() {
 
         // ---- Setting up ----
         page.addView(u.section(tr("Set up Layby for Android Auto")))
-        val inst = Diagnostics.installer(this)
-        val okInstall = Diagnostics.installerLooksOk(inst)
+        // Setup check: one row per thing Layby can see, green / red / grey, with a button to fix the red ones.
         val check = u.card()
-        u.addRow(check, u.row(u.icon(res = R.drawable.ms_shield, bg = if (okInstall) PhoneUi.GREEN else PhoneUi.RED),
-            if (okInstall) tr("Installed the right way") else tr("Android Auto may hide Layby"),
-            if (okInstall) tr("Installed by %1\$s. Android Auto should list Layby.", Diagnostics.installerName(inst))
-            else tr("Installed by %1\$s. Android Auto only lists apps that look like they came from Google Play: reinstall with one of the apps in step 1.", Diagnostics.installerName(inst))))
+        SetupCheck.items(this, carConnected).forEach { it ->
+            val color = when (it.ok) { true -> PhoneUi.GREEN; false -> PhoneUi.RED; null -> PhoneUi.MUTED }
+            val fix = it.fix
+            val right = if (it.fixLabel != null && fix != null) arrayOf<View>(u.pill(it.fixLabel, if (it.ok == false) PhoneUi.RED else PhoneUi.BLUE) { fix(this) }) else emptyArray()
+            u.addRow(check, u.row(u.icon(res = R.drawable.ms_shield, bg = color), it.title, it.detail, null, *right))
+        }
         page.addView(check)
         val steps = u.card()
         listOf(
@@ -287,6 +294,7 @@ object Diagnostics {
         appendLine("- Android Auto: ${versionOf(c, "com.google.android.projection.gearhead")}")
         appendLine("- Browser engine (WebView): ${webViewVersion()}")
         appendLine("- Installed by: ${installerName(installer(c))}")
+        appendLine("- Setup check: ${SetupCheck.summary(c)}")
         appendLine("- Services: ${Sites.load(c).joinToString { it.name + if (it.desktop) " (computer)" else " (phone)" }.ifBlank { "none" }}")
         CrashLog.last(c)?.let { appendLine("- Last crash: ${it.lines().firstOrNull()?.take(200)}") }
     }

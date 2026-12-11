@@ -84,6 +84,7 @@ object Perf {
         appendLine("- phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
         appendLine("- WebView: ${Diagnostics.webViewVersion()}")
         appendLine("- games controller: ${GameDiag.summary()}")
+        appendLine("- setup check: ${SetupCheck.summary(c)}")
         appendLine()
         block("Now:", snapshot(c))
         c.getSharedPreferences("perf", Context.MODE_PRIVATE).getString("last", null)?.let {
