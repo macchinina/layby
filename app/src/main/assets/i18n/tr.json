@@ -965,5 +965,10 @@
  "On · you get test versions first. They can have bugs: report them with “Report a problem”.": "Açık · test sürümlerini önce alırsınız. Hata içerebilirler: “Sorun bildir” ile bildirin.",
  "%1$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup": "Kurulum kontrolünde düzeltilecek %1$s şey · VPN, ses senkronu, reklam engelleme, sorular ve yanıtlar, yedekleme",
  "Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup": "Kurulum kontrolü, VPN, ses senkronu, reklam engelleme, basit kontroller, sorular ve yanıtlar, yedekleme",
- "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, araçta müzik, dil, güncellemeler, gelişmiş ayarlar, sorular ve yanıtlar"
+ "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, araçta müzik, dil, güncellemeler, gelişmiş ayarlar, sorular ve yanıtlar",
+ "Screen behind the steering wheel": "Direksiyonun arkasındaki ekran",
+ "Shown on the car now.": "Şu anda araçta görünüyor.",
+ "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "Çalan ve Google Maps veya Waze'den sonraki dönüş, bunu sunan araçlarda. Hiçbir şey görünmezse “Araca sor”u açın: araç uygulamayı navigasyon uygulaması sayar, bu bir Google Maps rotasını durdurabilir.",
+ "Ask the car: on": "Araca sor: açık",
+ "Ask the car: off": "Araca sor: kapalı"
 }

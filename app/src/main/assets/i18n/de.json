@@ -965,5 +965,10 @@
  "On · you get test versions first. They can have bugs: report them with “Report a problem”.": "An · du bekommst Testversionen zuerst. Sie können Fehler haben: Melde sie mit „Problem melden“.",
  "%1$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup": "%1$s Punkte in der Einrichtungsprüfung zu beheben · VPN, Tonsynchronisierung, Werbeblocker, Fragen und Antworten, Sicherung",
  "Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup": "Einrichtungsprüfung, VPN, Tonsynchronisierung, Werbeblocker, einfache Steuerung, Fragen und Antworten, Sicherung",
- "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, Musik im Auto, Sprache, Updates, erweiterte Einstellungen, Fragen und Antworten"
+ "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, Musik im Auto, Sprache, Updates, erweiterte Einstellungen, Fragen und Antworten",
+ "Screen behind the steering wheel": "Display hinter dem Lenkrad",
+ "Shown on the car now.": "Jetzt im Auto zu sehen.",
+ "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "Was läuft und die nächste Abbiegung von Google Maps oder Waze, bei Autos, die das anbieten. Erscheint nichts, schalte „Auto fragen“ ein: Das Auto behandelt die App dann als Navi, was eine Google-Maps-Route beenden kann.",
+ "Ask the car: on": "Auto fragen: an",
+ "Ask the car: off": "Auto fragen: aus"
 }

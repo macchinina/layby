@@ -15,7 +15,12 @@ import androidx.core.app.NotificationManagerCompat
  * Android only shares other apps' media sessions with an app that has "notification access".
  * The service itself does nothing; its presence is what grants the access.
  */
-class NowPlayingService : NotificationListenerService()
+class NowPlayingService : NotificationListenerService() {
+    // The next turn from a navigation app's notification, for the screen behind the steering wheel (stays on the phone).
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification) { try { NavInfo.posted(this, sbn) } catch (_: Exception) {} }
+    override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification) { try { NavInfo.removed(sbn) } catch (_: Exception) {} }
+    override fun onListenerConnected() { try { activeNotifications?.forEach { NavInfo.posted(this, it) } } catch (_: Exception) {} }
+}
 
 object NowPlaying {
     const val SPOTIFY = "com.spotify.music"

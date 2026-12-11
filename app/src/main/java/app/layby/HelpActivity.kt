@@ -188,6 +188,15 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF283593.toInt()), tr("Speed and distances"),
             tr("In Spaceship mode. Tap to switch."), { Prefs.setMiles(this, !miles); render() },
             u.pill(if (miles) "mph" else "km/h", PhoneUi.BLUE, filled = true) { Prefs.setMiles(this, !miles); render() }))
+        // The screen behind the steering wheel: on cars that offer it to apps.
+        val claim = Prefs.sp(this).getBoolean("cluster_claim", false)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Cluster.active) PhoneUi.GREEN else 0xFF37474F.toInt()), tr("Screen behind the steering wheel"),
+            (if (Cluster.active) tr("Shown on the car now.") + " " else "") +
+            tr("What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route."),
+            null,
+            u.pill(if (claim) tr("Ask the car: on") else tr("Ask the car: off"), if (claim) PhoneUi.GREEN else PhoneUi.MUTED, filled = claim) {
+                Prefs.sp(this).edit().putBoolean("cluster_claim", !claim).apply(); render()
+            }))
         page.addView(st)
 
         // ---- General ----

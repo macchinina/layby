@@ -965,5 +965,10 @@
  "On · you get test versions first. They can have bugs: report them with “Report a problem”.": "已开启 · 你会先收到测试版。可能有错误：请用“报告问题”反馈。",
  "%1$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup": "设置检查中有 %1$s 项需要修复 · VPN、音画同步、广告拦截、常见问题、备份",
  "Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup": "设置检查、VPN、音画同步、广告拦截、简易控制、常见问题、备份",
- "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium、车上音乐、语言、更新、高级设置、常见问题"
+ "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium、车上音乐、语言、更新、高级设置、常见问题",
+ "Screen behind the steering wheel": "方向盘后的屏幕",
+ "Shown on the car now.": "正在车上显示。",
+ "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "正在播放的内容和来自 Google Maps 或 Waze 的下一个转弯，适用于支持此功能的车辆。如果没有显示，请打开“请求车辆”：车辆会把本应用当作导航应用，这可能会停止 Google Maps 的路线。",
+ "Ask the car: on": "请求车辆：开",
+ "Ask the car: off": "请求车辆：关"
 }

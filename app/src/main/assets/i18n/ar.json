@@ -965,5 +965,10 @@
  "On · you get test versions first. They can have bugs: report them with “Report a problem”.": "مفعّل · تحصل على النسخ التجريبية أولًا. قد تحتوي على أخطاء: أبلغ عنها عبر “الإبلاغ عن مشكلة”.",
  "%1$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup": "%1$s أمور يجب إصلاحها في فحص الإعداد · VPN، مزامنة الصوت، حظر الإعلانات، أسئلة وأجوبة، نسخ احتياطي",
  "Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup": "فحص الإعداد، VPN، مزامنة الصوت، حظر الإعلانات، التحكم البسيط، أسئلة وأجوبة، نسخ احتياطي",
- "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium، الموسيقى في السيارة، اللغة، التحديثات، الإعدادات المتقدمة، أسئلة وأجوبة"
+ "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium، الموسيقى في السيارة، اللغة، التحديثات، الإعدادات المتقدمة، أسئلة وأجوبة",
+ "Screen behind the steering wheel": "الشاشة خلف المقود",
+ "Shown on the car now.": "معروضة الآن في السيارة.",
+ "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "ما يُشغَّل والمنعطف التالي من Google Maps أو Waze، في السيارات التي تتيح ذلك. إذا لم يظهر شيء، فعّل «اطلب من السيارة»: تعامل السيارة التطبيق كتطبيق ملاحة، وقد يوقف ذلك مسار Google Maps.",
+ "Ask the car: on": "اطلب من السيارة: مفعّل",
+ "Ask the car: off": "اطلب من السيارة: متوقف"
 }

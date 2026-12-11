@@ -965,5 +965,10 @@
  "On · you get test versions first. They can have bugs: report them with “Report a problem”.": "Włączone · najpierw dostajesz wersje testowe. Mogą mieć błędy: zgłaszaj je przez „Zgłoś problem”.",
  "%1$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup": "%1$s rzeczy do naprawy w sprawdzeniu konfiguracji · VPN, synchronizacja dźwięku, blokowanie reklam, pytania i odpowiedzi, kopia zapasowa",
  "Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup": "Sprawdzenie konfiguracji, VPN, synchronizacja dźwięku, blokowanie reklam, proste sterowanie, pytania i odpowiedzi, kopia zapasowa",
- "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, muzyka w samochodzie, język, aktualizacje, ustawienia zaawansowane, pytania i odpowiedzi"
+ "Premium, music on the car, language, updates, advanced settings, questions and answers": "Premium, muzyka w samochodzie, język, aktualizacje, ustawienia zaawansowane, pytania i odpowiedzi",
+ "Screen behind the steering wheel": "Ekran za kierownicą",
+ "Shown on the car now.": "Widoczne teraz w aucie.",
+ "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "To, co gra, i następny skręt z Google Maps lub Waze, w autach, które na to pozwalają. Jeśli nic się nie pojawia, włącz „Poproś auto”: auto traktuje wtedy aplikację jak nawigację, co może zatrzymać trasę Google Maps.",
+ "Ask the car: on": "Poproś auto: wł.",
+ "Ask the car: off": "Poproś auto: wył."
 }

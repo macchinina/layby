@@ -40,6 +40,9 @@ class CarHubService : CarAppService() {
     // Personal sideloaded app: accept any Android Auto host.
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
     override fun onCreateSession(): Session { CrashLog.install(this); AdBlock.init(this); Vpn.init(this); return CarHubSession() }
+    // Cars that offer the screen behind the steering wheel ask for a second session for it.
+    override fun onCreateSession(info: androidx.car.app.SessionInfo): Session =
+        if (info.displayType == androidx.car.app.SessionInfo.DISPLAY_TYPE_CLUSTER) ClusterSession() else onCreateSession()
 }
 
 class CarHubSession : Session() {
