@@ -199,7 +199,8 @@ class ClusterScreen(carContext: CarContext) : Screen(carContext), SurfaceCallbac
             var pos = st.position
             if (st.state == android.media.session.PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0)
                 pos += ((android.os.SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
-            val by = top + box - u * 0.35f, bh = u * 0.18f
+            val by = top + box - u * 0.35f
+            val bh = u * 0.18f
             fill.color = 0x40FFFFFF; cv.drawRoundRect(RectF(x, by, x + maxW, by + bh), bh, bh, fill)
             fill.color = Color.WHITE; cv.drawRoundRect(RectF(x, by, x + maxW * (pos.coerceIn(0, dur).toFloat() / dur), by + bh), bh, bh, fill)
         }
