@@ -970,5 +970,13 @@
  "Shown on the car now.": "正在车上显示。",
  "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "正在播放的内容和来自 Google Maps 或 Waze 的下一个转弯，适用于支持此功能的车辆。如果没有显示，请打开“请求车辆”：车辆会把本应用当作导航应用，这可能会停止 Google Maps 的路线。",
  "Ask the car: on": "请求车辆：开",
- "Ask the car: off": "请求车辆：关"
+ "Ask the car: off": "请求车辆：关",
+ "Cockpit look": "驾驶舱外观",
+ "%1$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.": "%1$s · 车机屏幕上的速度、G 力、天气等。点按选择；在车上用“驾驶舱”磁贴打开。",
+ "Futuristic": "未来风",
+ "Classic cars": "经典车",
+ "Cartoon": "卡通",
+ "Formula One": "一级方程式",
+ "Shown on the car's cockpit": "已在车上的驾驶舱显示",
+ "Saved: the car's cockpit will use it": "已保存：车上的驾驶舱将使用它"
 }

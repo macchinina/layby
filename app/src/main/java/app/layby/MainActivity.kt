@@ -110,6 +110,21 @@ class MainActivity : AppCompatActivity() {
         bar.addView(item(tr("Settings"), R.drawable.ms_edit, !onPad) { showTab(false) }, LinearLayout.LayoutParams(0, -1, 1f))
     }
 
+    /** The cockpit's look: grouped like on the car; the car's cockpit switches to it at once if it's open. */
+    private fun pickCockpit() {
+        val looks = CockpitLooks.all(this)
+        if (looks.isEmpty()) return
+        val now = CockpitLooks.chosen(this)
+        val labels = looks.map { (if (it.id == now) "✓  " else "     ") + CockpitLooks.catName(it.cat) + " · " + it.name }.toTypedArray()
+        android.app.AlertDialog.Builder(this).setTitle(tr("Cockpit look"))
+            .setItems(labels) { _, i ->
+                CockpitLooks.choose(this, looks[i].id)
+                toast(if (CarController.ui != null) tr("Shown on the car's cockpit") else tr("Saved: the car's cockpit will use it"))
+                render()
+            }
+            .setNegativeButton(tr("Close"), null).show()
+    }
+
     override fun onResume() {
         super.onResume()
         if (carUi == null && Sites.isFirstRun(this)) { startActivity(Intent(this, ServicesActivity::class.java)); Sites.save(this, Sites.load(this)) }
@@ -304,9 +319,10 @@ class MainActivity : AppCompatActivity() {
         // Help
         list.addView(u.section(tr("Just for fun")))
         val fun_ = u.card()
-        u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_rocket, bg = 0xFF5A1050.toInt()), tr("Spaceship mode"),
-            tr("A glowing cockpit of speed, G-force, horizon, compass, altitude and more. Also a tile on the car. Tap the speed dial 3 times…"),
-            { startActivity(Intent(this, SpaceshipActivity::class.java)) }, u.chevron()))
+        // The cockpit runs on the car: here you only choose its look (the car shows it when it's open there).
+        u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_rocket, bg = 0xFF5A1050.toInt()), tr("Cockpit look"),
+            tr("%1\$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.", CockpitLooks.chosenName(this)),
+            { pickCockpit() }, u.chevron()))
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_games, bg = 0xFF1F3FA8.toInt()), tr("Games · phone as controller"),
             tr("Layby Grand Prix, Burraco, Briscola, the retro console and more on the car screen, played with this phone. Parked only."),
             { startActivity(Intent(this, ControllerActivity::class.java)) }, u.chevron()))

@@ -970,5 +970,13 @@
  "Shown on the car now.": "معروضة الآن في السيارة.",
  "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "ما يُشغَّل والمنعطف التالي من Google Maps أو Waze، في السيارات التي تتيح ذلك. إذا لم يظهر شيء، فعّل «اطلب من السيارة»: تعامل السيارة التطبيق كتطبيق ملاحة، وقد يوقف ذلك مسار Google Maps.",
  "Ask the car: on": "اطلب من السيارة: مفعّل",
- "Ask the car: off": "اطلب من السيارة: متوقف"
+ "Ask the car: off": "اطلب من السيارة: متوقف",
+ "Cockpit look": "مظهر قمرة القيادة",
+ "%1$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.": "%1$s · السرعة وقوة الجاذبية والطقس والمزيد على شاشة السيارة. اضغط للاختيار؛ افتحها في السيارة من مربع قمرة القيادة.",
+ "Futuristic": "مستقبلية",
+ "Classic cars": "سيارات كلاسيكية",
+ "Cartoon": "كرتونية",
+ "Formula One": "الفورمولا 1",
+ "Shown on the car's cockpit": "معروض في قمرة قيادة السيارة",
+ "Saved: the car's cockpit will use it": "تم الحفظ: ستستخدمه قمرة قيادة السيارة"
 }

@@ -970,5 +970,13 @@
  "Shown on the car now.": "Şu anda araçta görünüyor.",
  "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "Çalan ve Google Maps veya Waze'den sonraki dönüş, bunu sunan araçlarda. Hiçbir şey görünmezse “Araca sor”u açın: araç uygulamayı navigasyon uygulaması sayar, bu bir Google Maps rotasını durdurabilir.",
  "Ask the car: on": "Araca sor: açık",
- "Ask the car: off": "Araca sor: kapalı"
+ "Ask the car: off": "Araca sor: kapalı",
+ "Cockpit look": "Kokpit görünümü",
+ "%1$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.": "%1$s · hız, G kuvveti, hava durumu ve daha fazlası araç ekranında. Seçmek için dokunun; araçta Kokpit kutucuğuyla açın.",
+ "Futuristic": "Fütüristik",
+ "Classic cars": "Klasik arabalar",
+ "Cartoon": "Çizgi film",
+ "Formula One": "Formula 1",
+ "Shown on the car's cockpit": "Aracın kokpitinde gösteriliyor",
+ "Saved: the car's cockpit will use it": "Kaydedildi: aracın kokpiti bunu kullanacak"
 }

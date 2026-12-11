@@ -970,5 +970,13 @@
  "Shown on the car now.": "Se ve ahora en el coche.",
  "What plays and the next turn from Google Maps or Waze, on cars that offer it. If nothing appears, turn on \"Ask the car\": the car then treats the app as the navigation app, which can stop a Google Maps route.": "Lo que suena y el próximo giro de Google Maps o Waze, en los coches que lo permiten. Si no aparece nada, activa \"Pedir al coche\": el coche trata la app como navegador, lo que puede detener una ruta de Google Maps.",
  "Ask the car: on": "Pedir al coche: sí",
- "Ask the car: off": "Pedir al coche: no"
+ "Ask the car: off": "Pedir al coche: no",
+ "Cockpit look": "Aspecto del cockpit",
+ "%1$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.": "%1$s · velocidad, fuerza G, tiempo y más en la pantalla del coche. Toca para elegir; ábrelo en el coche con el mosaico Cockpit.",
+ "Futuristic": "Futuristas",
+ "Classic cars": "Coches clásicos",
+ "Cartoon": "Dibujos",
+ "Formula One": "Fórmula 1",
+ "Shown on the car's cockpit": "Se ve en el cockpit del coche",
+ "Saved: the car's cockpit will use it": "Guardado: el cockpit del coche lo usará"
 }
