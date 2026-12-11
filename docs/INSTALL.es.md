@@ -93,15 +93,15 @@ Si **Google Play Protect** dice "App no segura" o "App desconocida", toca **Más
 
 ## Paso 7 · Primera configuración en el móvil
 
-Abre **Layby en el móvil**. Está en español si el móvil está en español; puedes cambiar el idioma en **Ayuda y ajustes** › **Idioma**.
+Abre **Layby en el móvil**. Está en español si el móvil está en español; puedes cambiar el idioma en **Ayuda y ajustes** › **Idioma**. Desde Layby 3.2.1 los ajustes técnicos (VPN, sincronía de sonido, bloqueo de anuncios, Controles sencillos), la comprobación de configuración y las preguntas y respuestas están en **Ayuda y ajustes** › **Ajustes avanzados y ayuda**; en versiones anteriores, directamente en **Ayuda y ajustes**.
 
 1. **Servicios de streaming:** la primera vez, Layby muestra los servicios de tu país. Toca **Añadir** junto a los que uses (más adelante: **Editar servicios de streaming**).
 2. **Inicia sesión una sola vez** en cada servicio desde el móvil: el coche usa las mismas sesiones.
 3. Opcional:
-   - **Letras de Spotify en el coche:** en **Ayuda y ajustes** activa **Letras de Spotify en el coche** y concede el "acceso a notificaciones".
+   - **Música en el coche:** en **Ayuda y ajustes** activa **Música en el coche** y concede el "acceso a notificaciones".
    - **Vídeos del móvil en el coche:** toca **Permitir** para ver en el coche los vídeos guardados en el móvil.
    - **Mis equipos:** elige equipos o competiciones (fútbol, F1, NBA…) para ver sus próximos partidos en el coche.
-   - **Sonido e imagen sincronizados:** si en el coche el sonido llega antes que la imagen, pon un pequeño retraso en **Ayuda y ajustes**.
+   - **Sonido e imagen sincronizados:** si en el coche el sonido llega antes que la imagen, pon un pequeño retraso en **Ayuda y ajustes** › **Ajustes avanzados y ayuda**.
 
 ¡Listo! En el coche, parado, abre **Layby** desde el menú de apps de Android Auto.
 
@@ -121,7 +121,7 @@ Abre **Layby en el móvil**. Está en español si el móvil está en español; p
 
 **Layby no aparece en Android Auto**
 - Comprueba que está marcada en *Personalizar menú de aplicaciones* (paso 6).
-- En Layby › **Ayuda y ajustes**, mira arriba: si pone **Android Auto podría ocultar Layby**, no se instaló de la forma correcta.
+- En Layby › **Ayuda y ajustes** › **Ajustes avanzados y ayuda**, mira la **Comprobación de configuración**: si pone **Android Auto podría ocultar Layby**, no se instaló de la forma correcta.
 - En ese caso: desinstala Layby, ve a Ajustes › Aplicaciones › Android Auto › Almacenamiento y toca **Borrar caché**, y vuelve a instalarla con el instalador (paso 4). Si sigue sin aparecer, prueba **KingInstaller**.
 
 **"Error al analizar el paquete" / "Android no puede analizar este APK"**
@@ -137,7 +137,7 @@ Es a propósito: la imagen solo se ve con el coche parado. El sonido y los boton
 Algunos servicios limitan la reproducción dentro de las apps. No depende de Layby.
 
 **Mi coche no tiene pantalla táctil (solo mando giratorio o touchpad)**
-Activa **Ayuda y ajustes** › **Controles sencillos** en Layby en el móvil (Layby 3.1 o posterior) y vuelve a abrir Layby en el coche. Un recuadro azul se mueve por los botones de Layby y dentro de las webs: **▲ ▼** lo mueven una fila, **◀ ▶** hacia los lados, **✓** abre lo resaltado y el botón de lista muestra las listas de Android Auto (TV en directo, Vídeos del móvil). Para moverlo solo girando el mando, elige primero el botón mover (cuatro flechas) y púlsalo. Los juegos y el Modo nave espacial siguen necesitando pantalla táctil.
+Activa **Ayuda y ajustes** › **Ajustes avanzados y ayuda** › **Controles sencillos** en Layby en el móvil (Layby 3.1 o posterior) y vuelve a abrir Layby en el coche. Un recuadro azul se mueve por los botones de Layby y dentro de las webs: **▲ ▼** lo mueven una fila, **◀ ▶** hacia los lados, **✓** abre lo resaltado y el botón de lista muestra las listas de Android Auto (TV en directo, Vídeos del móvil). Para moverlo solo girando el mando, elige primero el botón mover (cuatro flechas) y púlsalo. Los juegos y el Modo nave espacial siguen necesitando pantalla táctil.
 
 **Layby se ha cerrado sola**
 Ábrela en el móvil: muestra el error con el botón **Copiar el error**. Pégalo en una [incidencia de GitHub](https://github.com/macchinina/layby/issues), o usa **Ayuda y ajustes** › **Informar de un problema**, que rellena por ti los datos del móvil.

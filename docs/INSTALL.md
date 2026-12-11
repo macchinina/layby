@@ -93,15 +93,15 @@ If **Google Play Protect** says "Unsafe app" or "Unknown app", tap **More detail
 
 ## Step 7 · First setup on the phone
 
-Open **Layby on the phone**. It follows the phone's language; you can change it in **Help & settings** › **Language**.
+Open **Layby on the phone**. It follows the phone's language; you can change it in **Help & settings** › **Language**. From Layby 3.2.1 the technical settings (VPN, sound sync, ad blocking, Simple controls), the setup check and the questions and answers are in **Help & settings** › **Advanced settings and help**; in older versions they're directly in **Help & settings**.
 
 1. **Streaming services:** the first time, Layby shows the list of services for your country. Tap **Add** next to the ones you use (later: **Edit streaming services**).
 2. **Sign in once** to each service on the phone: the car uses the same sign-ins.
 3. Optional:
-   - **Spotify lyrics on the car:** in **Help & settings** turn on **Spotify lyrics on the car** and allow "notification access".
+   - **Music on the car:** in **Help & settings** turn on **Music on the car** and allow "notification access".
    - **Phone videos on the car:** tap **Allow** to watch the videos saved on your phone in the car.
    - **My teams:** pick teams or competitions (football, F1, NBA…) to see their next games in the car.
-   - **Sound and picture in sync:** if the sound comes before the picture in the car, set a small delay in **Help & settings**.
+   - **Sound and picture in sync:** if the sound comes before the picture in the car, set a small delay in **Help & settings** › **Advanced settings and help**.
 
 Done! In the car, while parked, open **Layby** from Android Auto's app menu.
 
@@ -121,7 +121,7 @@ Done! In the car, while parked, open **Layby** from Android Auto's app menu.
 
 **Layby doesn't appear in Android Auto**
 - Check that it's ticked in *Customise launcher* (step 6).
-- In Layby › **Help & settings**, look at the top: if it says **Android Auto may hide Layby**, it wasn't installed the right way.
+- In Layby › **Help & settings** › **Advanced settings and help**, look at **Setup check**: if it says **Android Auto may hide Layby**, it wasn't installed the right way.
 - In that case: uninstall Layby, go to Settings › Apps › Android Auto › Storage and tap **Clear cache**, then reinstall with the installer (step 4). If it still doesn't appear, try **KingInstaller**.
 
 **"There was a problem parsing the package" / "Android could not parse this APK"**
@@ -137,7 +137,7 @@ That's on purpose: the picture only shows while parked. Sound and the steering-w
 Some services restrict playback inside apps. It doesn't depend on Layby.
 
 **My car has no touchscreen (knob or touchpad only)**
-Turn on **Help & settings** › **Simple controls** in Layby on the phone (Layby 3.1 or newer), then reopen Layby on the car. A blue highlight moves across Layby's buttons and inside websites: **▲ ▼** move it a row, **◀ ▶** sideways, **✓** opens what's highlighted, and the list button shows Android Auto's own lists (Live TV, Phone videos). To move it just by turning the knob, first choose the move button (four arrows) and press it. Games and Spaceship mode still need a touchscreen.
+Turn on **Help & settings** › **Advanced settings and help** › **Simple controls** in Layby on the phone (Layby 3.1 or newer), then reopen Layby on the car. A blue highlight moves across Layby's buttons and inside websites: **▲ ▼** move it a row, **◀ ▶** sideways, **✓** opens what's highlighted, and the list button shows Android Auto's own lists (Live TV, Phone videos). To move it just by turning the knob, first choose the move button (four arrows) and press it. Games and Spaceship mode still need a touchscreen.
 
 **Layby closed by itself**
 Open it on the phone: it shows the error with a **Copy error** button. Paste it into a [GitHub issue](https://github.com/macchinina/layby/issues), or use **Help & settings** › **Report a problem**, which fills in your phone's details for you.

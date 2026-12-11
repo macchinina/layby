@@ -93,15 +93,15 @@ Se **Google Play Protect** dice "App non sicura" o "App sconosciuta", tocca **Al
 
 ## Passo 7 · Prima configurazione sul telefono
 
-Apri **Layby sul telefono**. È in italiano se il telefono è in italiano; puoi cambiare lingua in **Aiuto e impostazioni** › **Lingua**.
+Apri **Layby sul telefono**. È in italiano se il telefono è in italiano; puoi cambiare lingua in **Aiuto e impostazioni** › **Lingua**. Da Layby 3.2.1 le impostazioni tecniche (VPN, sincronia audio, blocco pubblicità, Comandi semplici), il controllo configurazione e le domande e risposte sono in **Aiuto e impostazioni** › **Impostazioni avanzate e aiuto**; nelle versioni precedenti sono direttamente in **Aiuto e impostazioni**.
 
 1. **Servizi di streaming:** la prima volta Layby mostra i servizi del tuo paese. Tocca **Aggiungi** accanto a quelli che usi (più avanti: **Modifica servizi di streaming**).
 2. **Accedi una volta sola** a ciascun servizio dal telefono: l'auto usa gli stessi accessi.
 3. Facoltativi:
-   - **Testi di Spotify in auto:** in **Aiuto e impostazioni** attiva **Testi di Spotify in auto** e concedi l'"accesso alle notifiche".
+   - **Musica sull'auto:** in **Aiuto e impostazioni** attiva **Musica sull'auto** e concedi l'"accesso alle notifiche".
    - **Video del telefono in auto:** tocca **Consenti** per vedere in auto i video salvati sul telefono.
    - **Le mie squadre:** scegli squadre o campionati (calcio, F1, NBA…) per vedere le prossime partite in auto.
-   - **Audio e video sincronizzati:** se in auto l'audio arriva prima dell'immagine, imposta un piccolo ritardo in **Aiuto e impostazioni**.
+   - **Audio e video sincronizzati:** se in auto l'audio arriva prima dell'immagine, imposta un piccolo ritardo in **Aiuto e impostazioni** › **Impostazioni avanzate e aiuto**.
 
 Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Auto.
 
@@ -121,7 +121,7 @@ Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Au
 
 **Layby non compare in Android Auto**
 - Controlla di averla spuntata in *Personalizza Avvio app* (passo 6).
-- In Layby › **Aiuto e impostazioni** guarda in cima: se c'è scritto **Android Auto potrebbe nascondere Layby**, non è stata installata nel modo giusto.
+- In Layby › **Aiuto e impostazioni** › **Impostazioni avanzate e aiuto** guarda il **Controllo configurazione**: se c'è scritto **Android Auto potrebbe nascondere Layby**, non è stata installata nel modo giusto.
 - In quel caso: disinstalla Layby, vai in Impostazioni › App › Android Auto › Spazio di archiviazione e tocca **Svuota cache**, poi reinstalla con l'installer (passo 4). Se ancora non compare, prova **KingInstaller**.
 
 **"Impossibile analizzare il pacchetto" / "Android non riesce ad analizzare l'APK"**
@@ -137,7 +137,7 @@ Apri Layby una volta sul telefono, poi ricollega l'auto.
 Alcuni servizi limitano la riproduzione dentro le app. Non dipende da Layby.
 
 **La mia auto non ha il touchscreen (solo manopola o touchpad)**
-Attiva **Aiuto e impostazioni** › **Comandi semplici** in Layby sul telefono (Layby 3.1 o successiva), poi riapri Layby in auto. Un riquadro azzurro si sposta sui pulsanti di Layby e dentro i siti: **▲ ▼** lo spostano di una riga, **◀ ▶** di lato, **✓** apre ciò che è evidenziato e il pulsante elenco mostra le liste di Android Auto (TV in diretta, Video del telefono). Per spostarlo semplicemente girando la manopola, scegli prima il pulsante sposta (quattro frecce) e premilo. Giochi e Modalità astronave richiedono ancora il touchscreen.
+Attiva **Aiuto e impostazioni** › **Impostazioni avanzate e aiuto** › **Comandi semplici** in Layby sul telefono (Layby 3.1 o successiva), poi riapri Layby in auto. Un riquadro azzurro si sposta sui pulsanti di Layby e dentro i siti: **▲ ▼** lo spostano di una riga, **◀ ▶** di lato, **✓** apre ciò che è evidenziato e il pulsante elenco mostra le liste di Android Auto (TV in diretta, Video del telefono). Per spostarlo semplicemente girando la manopola, scegli prima il pulsante sposta (quattro frecce) e premilo. Giochi e Modalità astronave richiedono ancora il touchscreen.
 
 **Layby si è chiusa da sola**
 Riaprila sul telefono: mostra l'errore con il pulsante **Copia l'errore**. Incollalo in una [segnalazione su GitHub](https://github.com/macchinina/layby/issues) (va bene anche in italiano), oppure usa **Aiuto e impostazioni** › **Segnala un problema**, che compila da solo i dati del telefono.

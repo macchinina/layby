@@ -93,15 +93,15 @@ Jeśli **Google Play Protect** pokaże „Niebezpieczna aplikacja” lub „Niez
 
 ## Krok 7 · Pierwsza konfiguracja na telefonie
 
-Otwórz **Layby na telefonie**. Jest po polsku, jeśli telefon jest po polsku; język zmienisz w **Pomoc i ustawienia** › **Język**.
+Otwórz **Layby na telefonie**. Jest po polsku, jeśli telefon jest po polsku; język zmienisz w **Pomoc i ustawienia** › **Język**. Od Layby 3.2.1 ustawienia techniczne (VPN, synchronizacja dźwięku, blokowanie reklam, Proste sterowanie), sprawdzenie konfiguracji oraz pytania i odpowiedzi są w **Pomoc i ustawienia** › **Ustawienia zaawansowane i pomoc**; w starszych wersjach bezpośrednio w **Pomoc i ustawienia**.
 
 1. **Serwisy streamingowe:** przy pierwszym uruchomieniu Layby pokazuje serwisy dostępne w twoim kraju. Dotknij **Dodaj** przy tych, z których korzystasz (później: **Edytuj serwisy streamingowe**).
 2. **Zaloguj się raz** do każdego serwisu na telefonie: samochód używa tych samych logowań.
 3. Opcjonalnie:
-   - **Teksty Spotify w aucie:** w **Pomoc i ustawienia** włącz **Teksty Spotify w aucie** i zezwól na „dostęp do powiadomień”.
+   - **Muzyka w aucie:** w **Pomoc i ustawienia** włącz **Muzyka w aucie** i zezwól na „dostęp do powiadomień”.
    - **Filmy z telefonu w aucie:** dotknij **Zezwól**, żeby oglądać w samochodzie filmy zapisane w telefonie.
    - **Moje drużyny:** wybierz drużyny lub rozgrywki (piłka nożna, F1, NBA…), żeby widzieć ich najbliższe mecze w samochodzie.
-   - **Dźwięk zsynchronizowany z obrazem:** jeśli w samochodzie dźwięk wyprzedza obraz, ustaw małe opóźnienie w **Pomoc i ustawienia**.
+   - **Dźwięk zsynchronizowany z obrazem:** jeśli w samochodzie dźwięk wyprzedza obraz, ustaw małe opóźnienie w **Pomoc i ustawienia** › **Ustawienia zaawansowane i pomoc**.
 
 Gotowe! W samochodzie, na postoju, otwórz **Layby** z menu aplikacji Android Auto.
 
@@ -121,7 +121,7 @@ Gotowe! W samochodzie, na postoju, otwórz **Layby** z menu aplikacji Android Au
 
 **Layby nie pojawia się w Android Auto**
 - Sprawdź, czy jest zaznaczona w *Dostosuj menu z aplikacjami* (krok 6).
-- W Layby › **Pomoc i ustawienia** spójrz na górę: jeśli widnieje tam **Android Auto może ukryć Layby**, została zainstalowana niewłaściwie.
+- W Layby › **Pomoc i ustawienia** › **Ustawienia zaawansowane i pomoc** spójrz na **Sprawdzenie konfiguracji**: jeśli widnieje tam **Android Auto może ukryć Layby**, została zainstalowana niewłaściwie.
 - Wtedy: odinstaluj Layby, wejdź w Ustawienia › Aplikacje › Android Auto › Pamięć i dotknij **Wyczyść pamięć podręczną**, a potem zainstaluj ponownie instalatorem (krok 4). Jeśli nadal się nie pojawia, spróbuj **KingInstaller**.
 
 **„Błąd podczas analizowania pakietu” / „Android nie może przeanalizować tego APK”**
@@ -137,7 +137,7 @@ To celowe: obraz widać tylko na postoju. Dźwięk i przyciski na kierownicy dzi
 Niektóre serwisy ograniczają odtwarzanie w aplikacjach. To nie zależy od Layby.
 
 **Mój samochód nie ma ekranu dotykowego (tylko pokrętło lub touchpad)**
-Włącz **Pomoc i ustawienia** › **Proste sterowanie** w Layby na telefonie (Layby 3.1 lub nowszy) i otwórz Layby w samochodzie ponownie. Niebieskie podświetlenie przesuwa się po przyciskach Layby i wewnątrz stron: **▲ ▼** przesuwają je o wiersz, **◀ ▶** w bok, **✓** otwiera to, co podświetlone, a przycisk listy pokazuje listy Android Auto (TV na żywo, Filmy z telefonu). Aby przesuwać je samym obracaniem pokrętła, najpierw wybierz przycisk przesuwania (cztery strzałki) i naciśnij go. Gry i Tryb statku kosmicznego nadal wymagają ekranu dotykowego.
+Włącz **Pomoc i ustawienia** › **Ustawienia zaawansowane i pomoc** › **Proste sterowanie** w Layby na telefonie (Layby 3.1 lub nowszy) i otwórz Layby w samochodzie ponownie. Niebieskie podświetlenie przesuwa się po przyciskach Layby i wewnątrz stron: **▲ ▼** przesuwają je o wiersz, **◀ ▶** w bok, **✓** otwiera to, co podświetlone, a przycisk listy pokazuje listy Android Auto (TV na żywo, Filmy z telefonu). Aby przesuwać je samym obracaniem pokrętła, najpierw wybierz przycisk przesuwania (cztery strzałki) i naciśnij go. Gry i Tryb statku kosmicznego nadal wymagają ekranu dotykowego.
 
 **Layby sama się zamknęła**
 Otwórz ją na telefonie: pokaże błąd z przyciskiem **Kopiuj błąd**. Wklej go w [zgłoszenie na GitHubie](https://github.com/macchinina/layby/issues) albo użyj **Pomoc i ustawienia** › **Zgłoś problem**, które samo uzupełni dane telefonu.

@@ -93,15 +93,15 @@ Wenn **Google Play Protect** „Unsichere App“ oder „Unbekannte App“ melde
 
 ## Schritt 7 · Erste Einrichtung auf dem Handy
 
-Öffne **Layby auf dem Handy**. Es ist auf Deutsch, wenn dein Handy auf Deutsch ist; die Sprache änderst du unter **Hilfe & Einstellungen** › **Sprache**.
+Öffne **Layby auf dem Handy**. Es ist auf Deutsch, wenn dein Handy auf Deutsch ist; die Sprache änderst du unter **Hilfe & Einstellungen** › **Sprache**. Ab Layby 3.2.1 stehen die technischen Einstellungen (VPN, Tonsynchronisierung, Werbeblocker, Einfache Bedienung), die Einrichtungsprüfung sowie Fragen und Antworten unter **Hilfe & Einstellungen** › **Erweiterte Einstellungen und Hilfe**; in älteren Versionen direkt unter **Hilfe & Einstellungen**.
 
 1. **Streamingdienste:** Beim ersten Start zeigt Layby die Dienste für dein Land. Tippe bei denen, die du nutzt, auf **Hinzufügen** (später: **Streamingdienste bearbeiten**).
 2. **Melde dich einmal** auf dem Handy bei jedem Dienst an: Das Auto nutzt dieselben Anmeldungen.
 3. Optional:
-   - **Spotify-Songtexte im Auto:** Schalte unter **Hilfe & Einstellungen** **Spotify-Songtexte im Auto** ein und erlaube den „Zugriff auf Benachrichtigungen“.
+   - **Musik im Auto:** Schalte unter **Hilfe & Einstellungen** **Musik im Auto** ein und erlaube den „Zugriff auf Benachrichtigungen“.
    - **Handyvideos im Auto:** Tippe auf **Erlauben**, um die auf dem Handy gespeicherten Videos im Auto zu sehen.
    - **Meine Teams:** Wähle Teams oder Wettbewerbe (Fußball, F1, NBA…), um ihre nächsten Spiele im Auto zu sehen.
-   - **Ton und Bild synchron:** Wenn im Auto der Ton vor dem Bild kommt, stelle unter **Hilfe & Einstellungen** eine kleine Verzögerung ein.
+   - **Ton und Bild synchron:** Wenn im Auto der Ton vor dem Bild kommt, stelle unter **Hilfe & Einstellungen** › **Erweiterte Einstellungen und Hilfe** eine kleine Verzögerung ein.
 
 Fertig! Öffne im Auto, im Stand, **Layby** im App-Menü von Android Auto.
 
@@ -121,7 +121,7 @@ Fertig! Öffne im Auto, im Stand, **Layby** im App-Menü von Android Auto.
 
 **Layby erscheint nicht in Android Auto**
 - Prüfe, ob sie unter *Launcher anpassen* angehakt ist (Schritt 6).
-- Schau in Layby › **Hilfe & Einstellungen** ganz oben: Steht dort **Android Auto blendet Layby eventuell aus**, wurde sie nicht richtig installiert.
+- Schau in Layby › **Hilfe & Einstellungen** › **Erweiterte Einstellungen und Hilfe** unter **Einrichtungsprüfung**: Steht dort **Android Auto blendet Layby eventuell aus**, wurde sie nicht richtig installiert.
 - Dann: Layby deinstallieren, unter Einstellungen › Apps › Android Auto › Speicher auf **Cache leeren** tippen und mit dem Installer neu installieren (Schritt 4). Erscheint sie immer noch nicht, versuch **KingInstaller**.
 
 **„Fehler beim Parsen des Pakets“ / „Android konnte diese APK nicht parsen“**
@@ -137,7 +137,7 @@ Das ist Absicht: Das Bild ist nur im Stand zu sehen. Ton und Lenkradtasten funkt
 Manche Dienste schränken die Wiedergabe in Apps ein. Das liegt nicht an Layby.
 
 **Mein Auto hat keinen Touchscreen (nur Dreh-Drück-Steller oder Touchpad)**
-Schalte in Layby auf dem Handy **Hilfe & Einstellungen** › **Einfache Bedienung** ein (ab Layby 3.1) und öffne Layby im Auto neu. Eine blaue Markierung bewegt sich über Laybys Tasten und innerhalb von Websites: **▲ ▼** bewegen sie eine Zeile, **◀ ▶** zur Seite, **✓** öffnet das Markierte, und die Listentaste zeigt die Listen von Android Auto (Live-TV, Handy-Videos). Um sie einfach durch Drehen des Stellers zu bewegen, wähle zuerst die Verschiebe-Taste (vier Pfeile) und drücke sie. Spiele und der Raumschiff-Modus brauchen weiterhin einen Touchscreen.
+Schalte in Layby auf dem Handy **Hilfe & Einstellungen** › **Erweiterte Einstellungen und Hilfe** › **Einfache Bedienung** ein (ab Layby 3.1) und öffne Layby im Auto neu. Eine blaue Markierung bewegt sich über Laybys Tasten und innerhalb von Websites: **▲ ▼** bewegen sie eine Zeile, **◀ ▶** zur Seite, **✓** öffnet das Markierte, und die Listentaste zeigt die Listen von Android Auto (Live-TV, Handy-Videos). Um sie einfach durch Drehen des Stellers zu bewegen, wähle zuerst die Verschiebe-Taste (vier Pfeile) und drücke sie. Spiele und der Raumschiff-Modus brauchen weiterhin einen Touchscreen.
 
 **Layby hat sich von selbst geschlossen**
 Öffne sie auf dem Handy: Sie zeigt den Fehler mit der Schaltfläche **Fehler kopieren**. Füge ihn in ein [GitHub-Issue](https://github.com/macchinina/layby/issues) ein, oder nutze **Hilfe & Einstellungen** › **Problem melden**, das die Daten deines Handys für dich ausfüllt.

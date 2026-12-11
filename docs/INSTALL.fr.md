@@ -93,15 +93,15 @@ Si **Google Play Protect** indique « Appli non sécurisée » ou « Appli incon
 
 ## Étape 7 · Première configuration sur le téléphone
 
-Ouvrez **Layby sur le téléphone**. Elle est en français si le téléphone est en français (à partir de la version 3.1) ; vous pouvez changer de langue dans **Aide et réglages** › **Langue**.
+Ouvrez **Layby sur le téléphone**. Elle est en français si le téléphone est en français (à partir de la version 3.1) ; vous pouvez changer de langue dans **Aide et réglages** › **Langue**. Depuis Layby 3.2.1, les réglages techniques (VPN, synchro du son, blocage des pubs, Commandes simples), la vérification de la configuration et les questions et réponses sont dans **Aide et réglages** › **Réglages avancés et aide** ; dans les versions précédentes, directement dans **Aide et réglages**.
 
 1. **Services de streaming :** la première fois, Layby affiche les services de votre pays. Touchez **Ajouter** à côté de ceux que vous utilisez (plus tard : **Modifier les services de streaming**).
 2. **Connectez-vous une seule fois** à chaque service sur le téléphone : la voiture utilise les mêmes connexions.
 3. Facultatif :
-   - **Paroles Spotify sur la voiture :** dans **Aide et réglages**, activez **Paroles Spotify sur la voiture** et accordez l'« accès aux notifications ».
+   - **Musique dans la voiture :** dans **Aide et réglages**, activez **Musique dans la voiture** et accordez l'« accès aux notifications ».
    - **Vidéos du téléphone sur la voiture :** touchez **Autoriser** pour regarder en voiture les vidéos enregistrées sur le téléphone.
    - **Mes équipes :** choisissez des équipes ou des compétitions (football, F1, NBA…) pour voir leurs prochains matchs en voiture.
-   - **Son et image synchronisés :** si, en voiture, le son arrive avant l'image, réglez un petit retard dans **Aide et réglages**.
+   - **Son et image synchronisés :** si, en voiture, le son arrive avant l'image, réglez un petit retard dans **Aide et réglages** › **Réglages avancés et aide**.
 
 C'est fait ! En voiture, à l'arrêt, ouvrez **Layby** depuis le menu des applis d'Android Auto.
 
@@ -121,7 +121,7 @@ C'est fait ! En voiture, à l'arrêt, ouvrez **Layby** depuis le menu des applis
 
 **Layby n'apparaît pas dans Android Auto**
 - Vérifiez qu'elle est cochée dans *Personnaliser le lanceur d'applications* (étape 6).
-- Dans Layby › **Aide et réglages**, regardez en haut : s'il est écrit **Android Auto pourrait masquer Layby**, elle n'a pas été installée de la bonne façon.
+- Dans Layby › **Aide et réglages** › **Réglages avancés et aide**, regardez la **Vérification de la configuration** : s'il est écrit **Android Auto pourrait masquer Layby**, elle n'a pas été installée de la bonne façon.
 - Dans ce cas : désinstallez Layby, allez dans Paramètres › Applications › Android Auto › Stockage et touchez **Vider le cache**, puis réinstallez avec l'installateur (étape 4). Si elle n'apparaît toujours pas, essayez **KingInstaller**.
 
 **« Une erreur s'est produite lors de l'analyse du package » / « Android n'a pas pu analyser cet APK »**
@@ -137,7 +137,7 @@ C'est voulu : l'image ne s'affiche qu'à l'arrêt. Le son et les boutons du vola
 Certains services limitent la lecture dans les applis. Cela ne dépend pas de Layby.
 
 **Ma voiture n'a pas d'écran tactile (molette ou pavé tactile uniquement)**
-Activez **Aide et réglages** › **Commandes simples** dans Layby sur le téléphone (Layby 3.1 ou plus récent), puis rouvrez Layby sur la voiture. Une surbrillance bleue se déplace sur les boutons de Layby et dans les sites : **▲ ▼** la déplacent d'une ligne, **◀ ▶** sur le côté, **✓** ouvre ce qui est en surbrillance et le bouton liste affiche les listes d'Android Auto (TV en direct, Vidéos du téléphone). Pour la déplacer simplement en tournant la molette, choisissez d'abord le bouton déplacer (quatre flèches) et appuyez dessus. Les jeux et le Mode vaisseau spatial nécessitent toujours un écran tactile.
+Activez **Aide et réglages** › **Réglages avancés et aide** › **Commandes simples** dans Layby sur le téléphone (Layby 3.1 ou plus récent), puis rouvrez Layby sur la voiture. Une surbrillance bleue se déplace sur les boutons de Layby et dans les sites : **▲ ▼** la déplacent d'une ligne, **◀ ▶** sur le côté, **✓** ouvre ce qui est en surbrillance et le bouton liste affiche les listes d'Android Auto (TV en direct, Vidéos du téléphone). Pour la déplacer simplement en tournant la molette, choisissez d'abord le bouton déplacer (quatre flèches) et appuyez dessus. Les jeux et le Mode vaisseau spatial nécessitent toujours un écran tactile.
 
 **Layby s'est fermée toute seule**
 Ouvrez-la sur le téléphone : elle affiche l'erreur avec un bouton **Copier l'erreur**. Collez-la dans un [ticket GitHub](https://github.com/macchinina/layby/issues) (le français convient), ou utilisez **Aide et réglages** › **Signaler un problème**, qui remplit pour vous les informations du téléphone.

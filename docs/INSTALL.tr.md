@@ -93,15 +93,15 @@ Ya da [Releases](https://github.com/macchinina/layby/releases/latest) sayfasına
 
 ## 7. adım · Telefonda ilk kurulum
 
-**Layby'yi telefonda** açın. Telefon Türkçeyse Layby de Türkçe açılır (3.1 sürümünden itibaren); dili **Yardım ve ayarlar** › **Dil**'den değiştirebilirsiniz.
+**Layby'yi telefonda** açın. Telefon Türkçeyse Layby de Türkçe açılır (3.1 sürümünden itibaren); dili **Yardım ve ayarlar** › **Dil**'den değiştirebilirsiniz. Layby 3.2.1'den itibaren teknik ayarlar (VPN, ses senkronu, reklam engelleme, Basit kontroller), kurulum kontrolü ve sorular ve yanıtlar **Yardım ve ayarlar** › **Gelişmiş ayarlar ve yardım** içindedir; eski sürümlerde doğrudan **Yardım ve ayarlar**'dadır.
 
 1. **Yayın hizmetleri:** ilk açılışta Layby ülkenizdeki hizmetleri listeler. Kullandıklarınızın yanındaki **Ekle**'ye dokunun (sonradan: **Yayın hizmetlerini düzenle**).
 2. Her hizmette telefonda **bir kez oturum açın**: araç aynı oturumları kullanır.
 3. İsteğe bağlı:
-   - **Spotify şarkı sözleri araçta:** **Yardım ve ayarlar**'da açın ve “bildirim erişimi”ne izin verin.
+   - **Araçta müzik:** **Yardım ve ayarlar**'da açın ve “bildirim erişimi”ne izin verin.
    - **Telefon videoları araçta:** telefonda kayıtlı videoları araçta izlemek için **İzin ver**'e dokunun.
    - **Takımlarım:** sonraki maçlarını araçta görmek için takım veya turnuva seçin (futbol, F1, NBA…).
-   - **Ses ve görüntü eş zamanlı:** araçta ses görüntüden önce geliyorsa **Yardım ve ayarlar**'dan küçük bir gecikme ayarlayın.
+   - **Ses ve görüntü eş zamanlı:** araçta ses görüntüden önce geliyorsa **Yardım ve ayarlar** › **Gelişmiş ayarlar ve yardım**'dan küçük bir gecikme ayarlayın.
 
 Hazır! Araçta, park halindeyken, Android Auto'nun uygulama menüsünden **Layby**'yi açın.
 
@@ -121,7 +121,7 @@ Hazır! Araçta, park halindeyken, Android Auto'nun uygulama menüsünden **Layb
 
 **Layby, Android Auto'da görünmüyor**
 - *Başlatıcıyı özelleştir*'de işaretli olduğunu kontrol edin (6. adım).
-- Layby › **Yardım ve ayarlar**'da en üste bakın: **Android Auto, Layby'yi gizleyebilir** yazıyorsa doğru şekilde yüklenmemiştir.
+- Layby › **Yardım ve ayarlar** › **Gelişmiş ayarlar ve yardım**'da **Kurulum kontrolü**'ne bakın: **Android Auto, Layby'yi gizleyebilir** yazıyorsa doğru şekilde yüklenmemiştir.
 - Bu durumda: Layby'yi kaldırın, Ayarlar › Uygulamalar › Android Auto › Depolama'ya gidip **Önbelleği temizle**'ye dokunun, sonra yükleyiciyle yeniden yükleyin (4. adım). Hâlâ görünmüyorsa **KingInstaller**'ı deneyin.
 
 **“Paket ayrıştırılırken bir sorun oluştu” / “Android bu APK'yı ayrıştıramadı”**
@@ -137,7 +137,7 @@ Bu bilerek yapılmıştır: görüntü yalnızca park halindeyken gösterilir. S
 Bazı hizmetler uygulamaların içinde oynatmayı sınırlar. Bu Layby'ye bağlı değildir.
 
 **Aracımda dokunmatik ekran yok (yalnızca çevirmeli düğme veya dokunmatik yüzey)**
-Telefondaki Layby'de **Yardım ve ayarlar** › **Basit kontroller**'i açın (Layby 3.1 veya daha yenisi), sonra Layby'yi araçta yeniden açın. Mavi bir vurgu Layby'nin düğmelerinde ve web sitelerinin içinde hareket eder: **▲ ▼** onu bir satır, **◀ ▶** yana taşır, **✓** vurgulananı açar ve liste düğmesi Android Auto'nun kendi listelerini gösterir (Canlı TV, Telefon videoları). Onu yalnızca düğmeyi çevirerek taşımak için önce taşıma düğmesini (dört ok) seçip basın. Oyunlar ve Uzay gemisi modu hâlâ dokunmatik ekran gerektirir.
+Telefondaki Layby'de **Yardım ve ayarlar** › **Gelişmiş ayarlar ve yardım** › **Basit kontroller**'i açın (Layby 3.1 veya daha yenisi), sonra Layby'yi araçta yeniden açın. Mavi bir vurgu Layby'nin düğmelerinde ve web sitelerinin içinde hareket eder: **▲ ▼** onu bir satır, **◀ ▶** yana taşır, **✓** vurgulananı açar ve liste düğmesi Android Auto'nun kendi listelerini gösterir (Canlı TV, Telefon videoları). Onu yalnızca düğmeyi çevirerek taşımak için önce taşıma düğmesini (dört ok) seçip basın. Oyunlar ve Uzay gemisi modu hâlâ dokunmatik ekran gerektirir.
 
 **Layby kendiliğinden kapandı**
 Telefonda açın: hatayı **Hatayı kopyala** düğmesiyle gösterir. Bir [GitHub kaydına](https://github.com/macchinina/layby/issues) yapıştırın (Türkçe yazabilirsiniz) veya telefon bilgilerinizi sizin için dolduran **Yardım ve ayarlar** › **Sorun bildir**'i kullanın.

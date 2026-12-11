@@ -38,7 +38,7 @@ playlists, your Plex, Jellyfin, Emby or Kodi library, or the videos on your phon
 in time with the song; listen to free audiobooks with the text following along; play games with your phone
 as the controller, alone or online with friends; or just look at a calm screensaver or one of 17 Spaceship
 cockpits. You sign in to your services once on the phone, and the car screen uses the same sign-ins.
-Free and open source, in five languages (eight in the beta), for cars with a touchscreen or, in the beta, a knob or touchpad.
+Free and open source, in eight languages (nine in the beta, with Simplified Chinese), for cars with a touchscreen or a knob or touchpad.
 
 > **Parked use only.** Layby hides videos and web pages as soon as the car moves (the sound keeps playing).
 > There is no setting to turn this off, by design. The only thing shown while moving is Spaceship mode's calm
@@ -128,8 +128,9 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **Driving mode.** When the car moves, the picture is replaced by big *Play/Pause* controls and a
   shortcut to Spotify, if installed.
 - **Phone app** to sign in, manage services and playlists, and watch Live TV on the phone itself.
-- **In your language.** The app and the games are in English, Italian, Spanish, German and Polish (French,
-  Turkish and Arabic too in the beta), set in *Help & settings › Language*. The install guide is in all eight.
+- **In your language.** The app and the games are in English, Italian, Spanish, German, Polish, French,
+  Turkish and Arabic (Simplified Chinese too in the beta), set in *Help & settings › Language*. The install
+  guide is in the first eight.
 - **Update notice.** Layby tells you when a new version is out (on the phone and on the car's home screen);
   installing always happens on the phone.
 
@@ -140,8 +141,9 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **Phone videos:** a car tile that plays the videos saved on your phone and remembers where you stopped.
 - **Spaceship mode:** a just-for-fun cockpit of the phone's sensors and the car's speed, with a calm drive
   view while moving (real speed, heading, odometer, fuel and range where the car shares them).
-- **Help & settings:** Android Auto setup guide with an install check, Report a problem, beta versions,
-  backup and restore.
+- **Help & settings:** Premium, music on the car, language, beta versions and Report a problem. The technical
+  settings (VPN, sound sync, ad blocking, Simple controls), the setup check, questions and answers, diagnostics
+  and backup are one tap further, in *Advanced settings and help* (from 3.2.1).
 - **The song's video on the Spotify screen** now fills its area and is controlled by Play/Pause and the car's buttons.
 - **Retro console** (Premium): play NES, Game Boy, Game Boy Color and Game Boy Advance games you own, with the phone (or a gamepad) as the controller. Layby includes no games.
 - **My media** (Premium): your own Plex, Jellyfin, Emby or Kodi library on the car, played in Layby's player, with Continue watching kept in step.
@@ -152,7 +154,7 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 - **17 cockpits in Spaceship mode:** futuristic, classic GT and cartoon looks, with a picker on the car screen.
 - **Games on the car, your phone as the controller** (parked): Kart with tilt steering, Briscola and Burraco against the computer or friends online, Snake, Four in a row, Tanks, Tilt racer and more. One free game a day; all of them with Premium.
 - **Fill the screen:** a button stretches the video over the whole car display; long-press to choose which part stays in view.
-- **Sound and picture in sync:** if the car plays sound ahead of the picture, set a small delay in Help & settings.
+- **Sound and picture in sync:** if the car plays sound ahead of the picture, set a small delay in Help & settings › Advanced settings and help.
 - **VPN for Layby:** send only Layby's pages and Live TV through your own VPN (WireGuard, SOCKS5 or HTTP); the rest of the phone is untouched.
 - **Layby Premium:** a thank-you for a contribution of any amount on Ko-fi. Layby itself stays free and open source.
 
@@ -167,18 +169,16 @@ at the top of the list. Install a beta over your current Layby like any update; 
 off and install the latest finished version over it. Betas can have rough edges: please
 [open an issue](../../issues/new) if something breaks.
 
-**In beta (3.1)**
+**In beta (3.2.1)**
 
-- **Simple controls, for cars without a touchscreen** (rotary knob or touchpad). Turn it on in the phone app (*Help & settings › Simple controls*): Layby on the car keeps its normal screens, and a blue highlight moves across Layby's buttons and inside web pages, one stop per card or button. **▲ ▼** move a row, **◀ ▶** move sideways, **✓** opens; the list button shows Android Auto's own lists (Live TV, Phone videos). In move mode (the four-arrow button) turning the knob moves the highlight. Games and Spaceship mode still need a touchscreen.
-- **Real full screen for web video:** when a site goes full screen, the sidebar steps aside; a small ✕ or the car's back button brings it back.
-- **Who is it?**, a new board game: ask yes/no questions (hat? glasses? red hair?) to find the other player's secret face, against the computer or online. 24 original faces; the board is on the car, the questions and guesses on the phone.
-- **Smoother touch on the car screen:** swipes keep their momentum, scroll a bit further, and a ring shows where you tapped.
-- **Computer-version players** (Prime Video and others): a tap first shows the player's buttons instead of pausing.
-- **Web video pauses Spotify or the radio** when it starts, and websites open in Layby's language where they can.
-- **French, Turkish and Arabic** for the app, the games and the install guides.
-- **A clear message when a video's sound can't be played** by the phone (for example Dolby or DTS in downloaded films) instead of silent playback.
-- **A more visible update notice:** a phone notification once per new version; *Later* hides it for 3 days.
-- Fixes: a Live TV crash after closing the player, a black or flashing car screen when reconnecting, silent protected video with lip sync on, and more.
+- **Live TV fills the whole car screen** while a channel plays; the player's close button or the car's back button bring the sidebar back.
+- **Find a film or series:** search a title and see which of your services has it in your country.
+- **Fits beside Android Auto's side panel** on wide car screens, instead of running under it.
+- **A music player in Spaceship mode:** big while parked, compact while driving.
+- **Tidier Help & settings,** with a **setup check** (how Layby was installed, Android Auto version, notification access, location) and **questions and answers** in *Advanced settings and help*.
+- **Live TV:** playlists with their own browser or referrer headers, and Rai links, now play.
+- **Simplified Chinese** for the app and the games.
+- Fixes: the driving screen reaches every car screen, reversing counts as moving, and more.
 
 ## Privacy
 

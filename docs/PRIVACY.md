@@ -16,13 +16,14 @@ about it, and turning it off also deletes anything not yet sent.
 - car sessions: when one starts, how many minutes it lasts, and the car screen's size;
 - a daily "active" ping with a few counts (how many services, TV channels, teams and phone apps you set up);
 - links shared to the car (only the built-in service's name, or "custom");
-- crashes: the type of error, its message with web addresses, e-mail addresses, file paths and long numbers removed, the cause, and the code locations where it happened (from Layby 3.2.0-beta7);
+- crashes: the type of error and its message, the cause and its message, up to 8 code locations inside Layby or Android where it happened, and the name of the thread it happened on. Before sending, Layby removes quoted text, web addresses, e-mail addresses, file paths, IP addresses, coordinates, phone numbers and long numbers from the messages and the thread name (from Layby 3.2.0-beta7; thread name cleaned from 3.2.1-beta7);
 - Layby version, Android version, phone model, and the phone's language setting (e.g. `it-IT`).
 
 **What is never sent**
 
-Web addresses, what you watch or listen to, titles, playlists or TV sources, sign-ins or passwords, anything
-you type, your contacts, your location, or any advertising ID.
+Web addresses, what you watch or listen to, titles, playlists or TV sources, sign-ins or passwords, what you
+type (except the search below, which isn't part of the statistics), your contacts, your location, or any
+advertising ID.
 
 **How**
 
@@ -47,11 +48,28 @@ When you open **Games › Online**, Layby joins a live lobby so other players ca
 - **High scores**: when you finish a game of Snake or Tilt racer, your score goes to the world high scores with your online name and your friend code (nothing else). You can turn this off in the Games controller (tap your name).
 - Online games are casual: rooms use a random code that's hard to guess, but the connection isn't encrypted end to end or locked to one person, so don't put anything private in your player name.
 
-## Spaceship mode: speed and weather (3.0)
+## Location: speed, night colours and weather
 
-If you allow location, Spaceship mode (and its other looks) uses it **only while it's open**:
-- for the speed from the phone's GPS, when your car doesn't share its speed with Android Auto;
-- for the weather, humidity, air pressure and air quality where you are. Layby sends your position, **rounded to about 1 km**, to [Open-Meteo](https://open-meteo.com) (free, no account) at most every 15 minutes. Nothing is stored.
+Layby never asks for location just for this; it uses it only if you've already allowed it.
+- **Speed, while Layby is on the car screen** (from 3.2): Layby reads the phone's GPS speed for the whole car
+  session, to know when the car is moving and hide the picture (as a second opinion, and the only one when
+  your car doesn't share its speed with Android Auto). The speed and position stay on the phone and are dropped when the session ends.
+- **Night colours** (from 3.2): on "Automatic", Layby reads the phone's last known position to work out
+  sunset where you are, at most every 10 minutes. It stays on the phone.
+- **Weather in Spaceship mode** (3.0), only while a cockpit that shows it is open: the weather, humidity, air
+  pressure and air quality where you are. Layby sends your position, **rounded to about 1 km**, to Layby's own
+  server (a Supabase function), which asks [Open-Meteo](https://open-meteo.com). The answer is kept for about
+  a day under the rounded position only, so phones in the same area share it; nothing says who asked. This
+  happens at most every 15 minutes, or once a minute at most after you've moved more than 10 km.
+
+## Where to watch (3.2)
+
+When you search for a film or series in **Find a film or series**, Layby sends **what you typed**, your
+country (picked by you, or taken from the phone's mobile network or region) and the app's language to
+Layby's own server (a Supabase function), which looks it up with [TMDB](https://www.themoviedb.org) (data by
+JustWatch) and Streaming Availability and sends back where it's available. The answer is kept for 24 hours
+under the search words, country and language only, so the same search isn't looked up twice; nothing says
+who searched.
 
 ## Layby Premium (3.0)
 
