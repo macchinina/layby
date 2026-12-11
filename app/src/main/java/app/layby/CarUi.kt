@@ -245,7 +245,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         ambient.visibility = GONE
         tv.visibility = VISIBLE
         tv.render()
-        tvFull(tv.isPlaying)
+        tvFull(tv.isPlayerFull)
     }
 
     /**
@@ -575,6 +575,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     // ---------- driving ----------
 
     private var isDriving = false
+    /** Whether this screen currently shows the driving state (CarController only re-applies when it differs). */
+    val drivingShown: Boolean get() = isDriving
 
     fun setDriving(driving: Boolean) {
         isDriving = driving
@@ -745,6 +747,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun simplePlayTv(key: String, keys: List<String>) {
         val ch = app.layby.tv.TvRepo.find(key) ?: return
         showTv()
+        if (isDriving || tv.visibility != VISIBLE) return // Live TV is for when you're parked: no sound behind a hidden player
         tv.playFrom(ch, keys.mapNotNull { app.layby.tv.TvRepo.find(it) })
     }
 

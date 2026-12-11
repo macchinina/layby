@@ -66,15 +66,16 @@ object CarController {
         }
     }
 
+    /** What the speed says (the developer menu's "pretend" is kept apart, so turning it off restores this). */
     private var driving = false
     /**
      * Developer menu: treat the car as moving whatever the speed says, to test the driving screens while parked.
      * It can only hide things, never show them while moving. Not saved: off again when Layby restarts.
      */
     @Volatile var pretendDriving = false
-        set(v) { field = v; handler.post { if (v) { driving = true; speedUnknown = false; applyDriving() } else evaluateDriving() } }
+        set(v) { field = v; handler.post { applyDriving() } }
     /** The car is moving (the picture is hidden). */
-    val isDriving: Boolean get() = driving
+    val isDriving: Boolean get() = driving || pretendDriving
     private var speedUnknown = true
     /** True when neither the car nor the phone's GPS gives a speed now (video stays allowed, with a note). */
     val isSpeedUnknown: Boolean get() = speedUnknown
@@ -88,6 +89,7 @@ object CarController {
 
     /** Set while the car-screen activity (parked app) is open. */
     var activityUi: CarUi? = null
+        set(v) { field = v; handler.post { applyDriving() } } // a screen that opens or closes gets the current state
 
     val ui: CarUi? get() = activityUi ?: presentation?.uiOrNull
 
@@ -129,8 +131,9 @@ object CarController {
                 // The old picture couldn't follow the new screen: start a fresh one instead of a frozen or black screen.
                 Log.e(TAG, "Resize failed, recreating", e)
                 Perf.resizeErrors++
-                val keepOwner = owner
+                val keepOwner = owner; val keepArea = visibleArea
                 release(); owner = keepOwner
+                visibleArea = keepArea // same car: Android Auto won't tell us its side panel again
                 vd = null
             }
         }
@@ -261,7 +264,7 @@ object CarController {
      */
     fun openFromPhone(url: String, desktop: Boolean): String? {
         val u = ui ?: return tr("Open Layby on the car screen first")
-        if (driving) return tr("When parked")
+        if (isDriving) return tr("When parked")
         onPhoneOpen?.invoke()
         u.open(url, desktop)
         return null
@@ -343,19 +346,19 @@ object CarController {
     private fun evaluateDriving() {
         val car = freshCarSpeed()
         val gps = CockpitData.freshGpsSpeed()
-        val moving = (car != null && car > 2.0f) || (gps != null && gps > 2.5f)   // ~7 / ~9 km/h (GPS is noisier)
+        // Reversing gives a negative speed: only how fast counts, not which way.
+        val carAbs = car?.let { kotlin.math.abs(it) }
+        val moving = (carAbs != null && carAbs > 2.0f) || (gps != null && gps > 2.5f)   // ~7 / ~9 km/h (GPS is noisier)
         val stopped = when {
-            car != null -> car < 0.3f && (gps == null || gps < 1.0f)               // the car says stopped, GPS doesn't disagree
+            carAbs != null -> carAbs < 0.3f && (gps == null || gps < 1.0f)         // the car says stopped, GPS doesn't disagree
             else -> gps != null && gps < 0.5f && !carSharesSpeed                    // GPS only for cars that don't share speed
         }
-        val wasDriving = driving; val wasUnknown = speedUnknown
         if (moving) driving = true else if (stopped) driving = false               // otherwise: keep the last state
-        if (pretendDriving) driving = true                                         // developer menu: always "moving"
         // Unknown whenever there is no fresh speed at all: a car that never shares it and no GPS reading (location
         // off, only approximate location, no fix). The GPS gets a few seconds to warm up first.
         val warming = gpsStarted && SystemClock.elapsedRealtime() - watchStartedAt < 15_000
-        speedUnknown = !carSharesSpeed && gps == null && !warming && !pretendDriving
-        if (driving != wasDriving || speedUnknown != wasUnknown) applyDriving()    // the car screen only on a change
+        speedUnknown = !carSharesSpeed && gps == null && !warming
+        applyDriving() // only touches a car screen whose state differs (the parked app and the car screen both)
     }
 
     /** Developer menu: what Layby knows about the car right now, in plain lines. */
@@ -371,9 +374,17 @@ object CarController {
         append("Visible area: " + (visibleArea?.toShortString() ?: "whole screen"))
     }
 
-    private fun applyDriving() {
-        ui?.setDriving(driving)
-        ui?.setSpeedUnknown(speedUnknown)
+    /**
+     * Brings every car screen in line: the car-display activity and the presentation behind it. Each is updated
+     * only when its state differs, so this can run on every speed sample.
+     */
+    fun applyDriving() {
+        val d = isDriving
+        val unknown = speedUnknown && !pretendDriving
+        listOfNotNull(activityUi, presentation?.uiOrNull).distinct().forEach { u ->
+            if (u.drivingShown != d) u.setDriving(d)
+            u.setSpeedUnknown(unknown)
+        }
     }
 
     // ---------- touch ----------

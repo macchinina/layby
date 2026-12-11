@@ -31,8 +31,20 @@ object Night {
     }
 
     /** The phone's last known position (only if location is already allowed; nothing is asked or sent). */
+    // The last known position, asked of Android at most every 10 minutes (the launchpad asks every second).
+    private var whereAt = 0L
+    private var whereCached: Pair<Double, Double>? = null
+
     private fun where(c: Context): Pair<Double, Double>? {
         CockpitData.lastLatLon()?.let { return it }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (whereAt != 0L && now - whereAt < 600_000) return whereCached
+        whereAt = now
+        whereCached = whereNow(c)
+        return whereCached
+    }
+
+    private fun whereNow(c: Context): Pair<Double, Double>? {
         if (!CockpitData.hasLocation(c)) return null
         return try {
             val lm = c.getSystemService(LocationManager::class.java)

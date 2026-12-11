@@ -59,10 +59,19 @@ class CockpitPlayer(ctx: Context) : LinearLayout(ctx) {
 
     private var compact: Boolean? = null
 
+    /** Re-lays out the player when the cockpit changes width; added once per attach and removed on detach. */
+    private val parentResize = View.OnLayoutChangeListener { _, l, _, r, _, ol, _, orr, _ -> if (r - l != orr - ol) compact?.let { c -> compact = null; setDriving(c, animate = false) } }
+    private var listenedTo: View? = null
+
+    override fun onDetachedFromWindow() {
+        listenedTo?.removeOnLayoutChangeListener(parentResize); listenedTo = null
+        super.onDetachedFromWindow()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // Sized once the cockpit has its width.
-        (parent as? View)?.addOnLayoutChangeListener { _, l, _, r, _, ol, _, orr, _ -> if (r - l != orr - ol) compact?.let { c -> compact = null; setDriving(c, animate = false) } }
+        (parent as? View)?.let { p -> p.removeOnLayoutChangeListener(parentResize); p.addOnLayoutChangeListener(parentResize); listenedTo = p }
     }
     private var extrasKey = ""
     private var artKey: String? = null

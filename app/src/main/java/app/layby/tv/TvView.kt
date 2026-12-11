@@ -78,6 +78,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private var playList: List<Channel> = emptyList()
     private var fullRequested = false
     private var mode = 0
+    /** The player fills the whole car screen (mode 2), not a window beside the list. */
+    val isPlayerFull: Boolean get() = mode == 2
 
     /** null = home; "country:IT", "folder:<name>", "fav", "recent", "search:<q>", "recordings" */
     private var page: String? = null

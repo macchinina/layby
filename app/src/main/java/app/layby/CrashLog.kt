@@ -39,7 +39,7 @@ object CrashLog {
         .firstOrNull { it.exists() }?.let {
             try {
                 val lines = it.readText().lines()
-                lines.getOrNull(2)?.let { l -> lines.first() + " · " + scrubLine(l) }
+                lines.getOrNull(2)?.let { l -> scrub(lines.first()) + " · " + scrubLine(l) }
             } catch (e: Exception) { null }
         }
 
@@ -103,7 +103,7 @@ object CrashLog {
             "stack" to frames.take(8).joinToString("\n").takeIf { it.isNotEmpty() },
             "cause" to cause?.substringBefore(':')?.take(120),
             "cause_message" to cause?.substringAfter(':', "")?.trim()?.takeIf { it.isNotEmpty() }?.let(::scrub),
-            "thread" to text.lines().firstOrNull()?.substringAfter("thread ", "")?.take(40)?.takeIf { it.isNotEmpty() },
+            "thread" to text.lines().firstOrNull()?.substringAfter("thread ", "")?.take(40)?.takeIf { it.isNotEmpty() }?.let(::scrub), // thread names can carry a URL or a file name
         )
     }
 

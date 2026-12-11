@@ -87,7 +87,9 @@ object TvLink {
     fun needsResolve(url: String): Boolean {
         val b = bare(url)
         val path = try { android.net.Uri.parse(b).path.orEmpty() } catch (_: Exception) { "" }
-        return b.contains("relinker", true) || Regex("(?i)\\.(html?|php|aspx?|jsp)$").containsMatchIn(path)
+        // Only relinkers and web pages: a .php or .aspx link is often the stream itself, and opening it twice can
+        // count as a second connection on one-connection accounts ("account in use").
+        return b.contains("relinker", true) || Regex("(?i)\\.html?$").containsMatchIn(path)
     }
 
     class Resolved(val url: String, val mime: String?)
