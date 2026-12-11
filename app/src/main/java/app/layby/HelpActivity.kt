@@ -240,7 +240,52 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(about, u.row(u.icon(res = R.drawable.ms_web), tr("Privacy details"), tr("Exactly what is and isn't collected"),
             { openLink("https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md") }, u.chevron()))
         page.addView(about)
-        page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)))
+        page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)).apply {
+            // Hidden developer menu: tap the version 5 times
+            setOnClickListener {
+                val now = android.os.SystemClock.elapsedRealtime()
+                devTaps = if (now - devTapAt < 1500) devTaps + 1 else 1; devTapAt = now
+                if (devTaps >= 5) { devTaps = 0; developerMenu() }
+            }
+        })
+    }
+
+    private var devTaps = 0
+    private var devTapAt = 0L
+
+    /** Hidden developer menu (5 taps on the version). Testing aids only: nothing here can show video while moving. */
+    private fun developerMenu() {
+        val pretend = CarController.pretendDriving
+        val items = arrayOf(
+            "Pretend to be driving: " + if (pretend) "on" else "off",
+            "Car state now",
+            "Last crash",
+            "Setup check summary",
+        )
+        AlertDialog.Builder(this).setTitle("Developer menu")
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> { CarController.pretendDriving = !pretend
+                        toast(if (!pretend) "The car screen now behaves as if moving, until you turn this off or Layby restarts" else "Back to the real speed") }
+                    1 -> showText("Car state now", CarController.debugState())
+                    2 -> showText("Last crash", CrashLog.last(this) ?: "No crash recorded")
+                    3 -> showText("Setup check summary", SetupCheck.summary(this))
+                }
+            }
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun showText(title: String, text: String) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val body = android.widget.ScrollView(this).apply {
+            addView(android.widget.TextView(this@HelpActivity).apply { this.text = text; textSize = 13f; setTextIsSelectable(true); setPadding(pad, pad / 2, pad, 0) })
+        }
+        AlertDialog.Builder(this).setTitle(title).setView(body)
+            .setNeutralButton(tr("Copy")) { _, _ ->
+                getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Layby", text))
+                toast(tr("Copied"))
+            }
+            .setPositiveButton(tr("Close")) { _, _ -> developerMenu() }.show()
     }
 
     /** The performance report, to copy or share (for example into a GitHub issue). It stays on the phone otherwise. */

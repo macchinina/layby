@@ -67,6 +67,12 @@ object CarController {
     }
 
     private var driving = false
+    /**
+     * Developer menu: treat the car as moving whatever the speed says, to test the driving screens while parked.
+     * It can only hide things, never show them while moving. Not saved: off again when Layby restarts.
+     */
+    @Volatile var pretendDriving = false
+        set(v) { field = v; handler.post { if (v) { driving = true; speedUnknown = false; applyDriving() } else evaluateDriving() } }
     /** The car is moving (the picture is hidden). */
     val isDriving: Boolean get() = driving
     private var speedUnknown = true
@@ -344,11 +350,25 @@ object CarController {
         }
         val wasDriving = driving; val wasUnknown = speedUnknown
         if (moving) driving = true else if (stopped) driving = false               // otherwise: keep the last state
+        if (pretendDriving) driving = true                                         // developer menu: always "moving"
         // Unknown whenever there is no fresh speed at all: a car that never shares it and no GPS reading (location
         // off, only approximate location, no fix). The GPS gets a few seconds to warm up first.
         val warming = gpsStarted && SystemClock.elapsedRealtime() - watchStartedAt < 15_000
-        speedUnknown = !carSharesSpeed && gps == null && !warming
+        speedUnknown = !carSharesSpeed && gps == null && !warming && !pretendDriving
         if (driving != wasDriving || speedUnknown != wasUnknown) applyDriving()    // the car screen only on a change
+    }
+
+    /** Developer menu: what Layby knows about the car right now, in plain lines. */
+    fun debugState(): String = buildString {
+        val kmh = { v: Float? -> v?.let { "%.1f km/h".format(it * 3.6f) } ?: "none" }
+        appendLine("Car on Android Auto: " + if (ui != null) "yes" else "no")
+        appendLine("Driving: $driving" + if (pretendDriving) " (pretending)" else "")
+        appendLine("Speed unknown: $speedUnknown")
+        appendLine("Car shares its speed: $carSharesSpeed")
+        appendLine("Car speed: " + kmh(freshCarSpeed()))
+        appendLine("Phone GPS speed: " + kmh(CockpitData.freshGpsSpeed()))
+        appendLine("GPS on: $gpsStarted")
+        append("Visible area: " + (visibleArea?.toShortString() ?: "whole screen"))
     }
 
     private fun applyDriving() {
