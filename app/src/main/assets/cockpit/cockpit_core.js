@@ -801,6 +801,7 @@
       bg = 'rgba(8,14,18,.86)', border = 'rgba(46,242,255,.45)',
       ink = '#f2fff6', accent = '#1db954', font = F.sans, radius = null
     } = opts;
+    if (D.npOverlay) return true; // Layby's own player sits over the cockpit
     if (!D.np) {
       if (D.driving) {
         txt(c, 'DRIVE VIEW · EYES ON THE ROAD', W / 2, y + h * 0.12, H * 0.024, 'rgba(255,255,255,.45)', { base: 'middle', font: F.mono, maxW: W * 0.7 });

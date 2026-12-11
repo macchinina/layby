@@ -900,7 +900,12 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             homeNowTitle = label("", 17f, bold = true, color = p.text).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
             homeNowSub = label("", 14f, color = p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
             addView(homeNowTitle); addView(homeNowSub)
-        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            // The music app's own buttons (shuffle, repeat, like…), up to three, under the song: beside the big
+            // buttons they ran off narrow cards and couldn't be pressed.
+            homeNowExtras = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+            homeNowExtrasKey = ""
+            addView(homeNowExtras, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(6) })
+        }, LinearLayout.LayoutParams(0, WRAP, 1f).apply { rightMargin = dp(8) })
         fun btn(res: Int, desc: String, bg: Int, fg: Int, act: () -> Unit) = ImageView(context).apply {
             setImageResource(res); imageTintList = android.content.res.ColorStateList.valueOf(fg)
             setPadding(dp(14), dp(14), dp(14), dp(14)); background = rounded(bg, dp(99).toFloat())
@@ -911,10 +916,6 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         homeNowPlay = btn(R.drawable.ms_play, tr("Play/Pause"), p.accentStrong, Color.WHITE) { homePlayPause() }
         addView(homeNowPlay, LinearLayout.LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(10); rightMargin = dp(10) })
         addView(btn(R.drawable.ms_next, tr("Next"), p.card2, p.text) { homeSkip(true) }, LinearLayout.LayoutParams(dp(56), dp(56)))
-        // The music app's own buttons (shuffle, repeat, like…), up to three
-        homeNowExtras = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        homeNowExtrasKey = ""
-        addView(homeNowExtras, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(6) })
     }
 
     private var homeNowSrc: TextView? = null
@@ -936,10 +937,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 try { setImageDrawable(pkgCtx?.getDrawable(a.icon)) } catch (_: Exception) {}
                 imageTintList = android.content.res.ColorStateList.valueOf(p.text)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(dp(12), dp(12), dp(12), dp(12)); background = rounded(p.card2, dp(99).toFloat())
+                setPadding(dp(11), dp(11), dp(11), dp(11)); background = rounded(p.card2, dp(99).toFloat())
                 contentDescription = a.name; isFocusable = true
                 setOnClickListener { try { c.transportControls.sendCustomAction(a, null) } catch (_: Exception) {}; postDelayed({ homeNowExtrasKey = ""; updateHomeNow() }, 500) }
-            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(8) })
+            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { if (row.childCount > 0) leftMargin = dp(8) })
         }
     }
 
