@@ -983,5 +983,7 @@
  "Android Auto is hiding Layby": "Android Auto ukrywa Layby",
  "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "Ta wersja została zainstalowana przez %1$s, dlatego Layby nie pojawia się w aucie. Zainstaluj ten sam plik ponownie przez AA Enabler, UnknownAuto lub KingInstaller, na tę wersję: nie trzeba odinstalowywać, nic nie stracisz.",
  "It works, hide": "Działa, ukryj",
- "How to": "Jak to zrobić"
+ "How to": "Jak to zrobić",
+ "Messages now and then on the car. Tap here to send one.": "Od czasu do czasu wiadomości w aucie. Dotknij tutaj, by wysłać jedną.",
+ "Only the ones you send: tap here.": "Tylko te, które wyślesz: dotknij tutaj."
 }

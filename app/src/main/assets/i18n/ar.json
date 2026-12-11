@@ -983,5 +983,7 @@
  "Android Auto is hiding Layby": "Android Auto يخفي Layby",
  "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "ثُبّت هذا الإصدار بواسطة %1$s، لذلك لا يظهر Layby في السيارة. ثبّت الملف نفسه مرة أخرى باستخدام AA Enabler أو UnknownAuto أو KingInstaller فوق هذا الإصدار: لا حاجة لإلغاء التثبيت، ولن تفقد شيئًا.",
  "It works, hide": "يعمل، إخفاء",
- "How to": "الطريقة"
+ "How to": "الطريقة",
+ "Messages now and then on the car. Tap here to send one.": "رسائل من حين لآخر في السيارة. اضغط هنا لإرسال واحدة.",
+ "Only the ones you send: tap here.": "فقط ما ترسله أنت: اضغط هنا."
 }

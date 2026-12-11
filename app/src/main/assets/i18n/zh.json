@@ -983,5 +983,7 @@
  "Android Auto is hiding Layby": "Android Auto 隐藏了 Layby",
  "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "此版本由 %1$s 安装，因此 Layby 不会出现在车上。请用 AA Enabler、UnknownAuto 或 KingInstaller 在当前版本上重新安装同一个文件：无需卸载，不会丢失任何内容。",
  "It works, hide": "能用，隐藏",
- "How to": "怎么做"
+ "How to": "怎么做",
+ "Messages now and then on the car. Tap here to send one.": "车上不时播放消息。点按这里发送一条。",
+ "Only the ones you send: tap here.": "只播放你发送的：点按这里。"
 }

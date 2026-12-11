@@ -111,6 +111,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** The cockpit's look: grouped like on the car; the car's cockpit switches to it at once if it's open. */
+    /** The team radio messages: tap one to play it on the car. */
+    private fun pickTeamRadio() {
+        val board = TeamRadio.BOARD
+        android.app.AlertDialog.Builder(this).setTitle(tr("F1 team radio"))
+            .setItems(board.map { "▶  " + it.text }.toTypedArray()) { _, i -> TeamRadio.press(this, board[i])?.let { toast(it) } }
+            .setNegativeButton(tr("Close"), null).show()
+    }
+
     private fun pickCockpit() {
         val looks = CockpitLooks.all(this)
         if (looks.isEmpty()) return
@@ -216,28 +224,6 @@ class MainActivity : AppCompatActivity() {
                 })
             })
             list.addView(card, u.lp(4))
-        }
-
-        // Team radio: a soundboard while a Formula One cockpit is chosen
-        if (TeamRadio.f1Look(this)) {
-            list.addView(u.section(tr("Team radio")))
-            val rc = u.card()
-            val m = TeamRadio.mode(this)
-            u.addRow(rc, u.row(u.icon(emoji = "🎧"), tr("F1 team radio"),
-                when (m) { TeamRadio.AUTO -> tr("Messages now and then on the car, and these buttons"); TeamRadio.BUTTONS -> tr("Only when you press a button"); else -> tr("Off") },
-                null, u.pill(when (m) { TeamRadio.AUTO -> tr("Auto"); TeamRadio.BUTTONS -> tr("Buttons"); else -> tr("Off") }, PhoneUi.BLUE, filled = m != TeamRadio.OFF) {
-                    TeamRadio.setMode(this, (m + 2) % 3); render() // Auto → Buttons → Off
-                }))
-            if (m != TeamRadio.OFF) TeamRadio.BOARD.chunked(2).forEach { pair ->
-                u.addRow(rc, LinearLayout(this).apply {
-                    setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(4))
-                    pair.forEach { l ->
-                        addView(u.pill("▶ " + l.text, PhoneUi.ACCENT) { TeamRadio.press(this@MainActivity, l)?.let { toast(it) } },
-                            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(u.dp(4), 0, u.dp(4), 0) })
-                    }
-                })
-            }
-            list.addView(rc)
         }
 
         // Live TV
@@ -347,6 +333,16 @@ class MainActivity : AppCompatActivity() {
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_rocket, bg = 0xFF5A1050.toInt()), tr("Cockpit look"),
             tr("%1\$s · speed, G-force, weather and more on the car screen. Tap to choose; open it on the car with the Cockpit tile.", CockpitLooks.chosenName(this)),
             { pickCockpit() }, u.chevron()))
+        // F1 team radio: one row next to the cockpit look (only with an F1 look); the messages open in a list.
+        if (TeamRadio.f1Look(this)) {
+            val m = TeamRadio.mode(this)
+            u.addRow(fun_, u.row(u.icon(emoji = "🎧"), tr("F1 team radio"),
+                when (m) { TeamRadio.AUTO -> tr("Messages now and then on the car. Tap here to send one."); TeamRadio.BUTTONS -> tr("Only the ones you send: tap here."); else -> tr("Off") },
+                { if (TeamRadio.mode(this) != TeamRadio.OFF) pickTeamRadio() },
+                u.pill(when (m) { TeamRadio.AUTO -> tr("Auto"); TeamRadio.BUTTONS -> tr("Buttons"); else -> tr("Off") }, PhoneUi.BLUE, filled = m != TeamRadio.OFF) {
+                    TeamRadio.setMode(this, (m + 2) % 3); render() // Auto → Buttons → Off
+                }))
+        }
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_games, bg = 0xFF1F3FA8.toInt()), tr("Games · phone as controller"),
             tr("Layby Grand Prix, Burraco, Briscola, the retro console and more on the car screen, played with this phone. Parked only."),
             { startActivity(Intent(this, ControllerActivity::class.java)) }, u.chevron()))
