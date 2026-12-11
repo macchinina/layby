@@ -194,6 +194,30 @@ class MainActivity : AppCompatActivity() {
             list.addView(card, u.lp(4))
         }
 
+        // Installed (or updated) without one of the installers: Android Auto then hides Layby. The usual cause is
+        // tapping the downloaded update file instead of opening it with AA Enabler, UnknownAuto or KingInstaller.
+        val inst = Diagnostics.installer(this)
+        val hideKey = "installer_warn_hidden_" + (inst ?: "none") + "_" + Updates.current(this)
+        if (!Diagnostics.installerLooksOk(inst) && !getSharedPreferences("ui", MODE_PRIVATE).getBoolean(hideKey, false)) {
+            val card = u.card()
+            u.addRow(card, u.row(u.icon(emoji = "⚠️"), tr("Android Auto is hiding Layby"),
+                tr("This version was installed by %1\$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.",
+                    Diagnostics.installerName(inst)), null))
+            u.addRow(card, LinearLayout(this).apply {
+                gravity = Gravity.END
+                setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(10))
+                addView(u.pill(tr("It works, hide"), PhoneUi.MUTED) {
+                    getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean(hideKey, true).apply(); render()
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
+                addView(u.pill(tr("How to"), PhoneUi.BLUE, filled = true) {
+                    val l = L10n.lang.ifBlank { java.util.Locale.getDefault().language }.take(2)
+                    val f = if (l in setOf("it", "de", "es", "fr", "pl", "tr", "ar")) "INSTALL.$l.md" else "INSTALL.md"
+                    openLink("https://github.com/macchinina/layby/blob/main/docs/$f")
+                })
+            })
+            list.addView(card, u.lp(4))
+        }
+
         // Team radio: a soundboard while a Formula One cockpit is chosen
         if (TeamRadio.f1Look(this)) {
             list.addView(u.section(tr("Team radio")))

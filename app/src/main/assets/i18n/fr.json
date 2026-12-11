@@ -979,5 +979,9 @@
  "Formula One": "Formule 1",
  "Shown on the car's cockpit": "Affiché dans le cockpit de la voiture",
  "Saved: the car's cockpit will use it": "Enregistré : le cockpit de la voiture l'utilisera",
- "Recently played": "Écoutés récemment"
+ "Recently played": "Écoutés récemment",
+ "Android Auto is hiding Layby": "Android Auto masque Layby",
+ "This version was installed by %1$s, so Layby doesn't show up in the car. Install the same file again with AA Enabler, UnknownAuto or KingInstaller, over this one: no need to uninstall, nothing is lost.": "Cette version a été installée par %1$s, donc Layby n'apparaît pas dans la voiture. Réinstallez le même fichier avec AA Enabler, UnknownAuto ou KingInstaller, par-dessus celle-ci : inutile de désinstaller, rien n'est perdu.",
+ "It works, hide": "Ça marche, masquer",
+ "How to": "Comment faire"
 }
