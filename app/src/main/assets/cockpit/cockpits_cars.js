@@ -182,7 +182,7 @@
       drawGlassGlare(c, cx, cy, R, 0.20);
 
       // Header + Now Playing + Theme Chip
-      txt(c, titleFor(this), W * 0.035, H * 0.055, H * 0.028, '#dce2e8', { align: 'left', weight: '800', maxW: W * 0.5 - scR * 1.3 - W * 0.035 });
+      txt(c, titleFor(this), W * 0.965, H * 0.055, H * 0.028, '#dce2e8', { align: 'right', weight: '800', maxW: W * 0.5 - scR * 1.3 - W * 0.035 });
       drawNowPlayingDock(c, { y: H * 0.938, bg: 'rgba(12,13,16,.9)', border: 'rgba(255,106,26,.55)', accent: '#ff6a1a' });
       drawThemeChip(c, this, { bg: 'rgba(14,15,18,.86)', border: 'rgba(200,208,218,.45)', ink: '#f2f5f8', accent: '#ff6a1a' });
     }
@@ -282,7 +282,7 @@
       drawNeedle(c, cx, cy, sweepA(S.rpm / 9000), rBig * 0.80, rBig * 0.20, rBig * 0.048, '#d4121a', '#141414', false);
       drawGlassGlare(c, cx, cy, rBig, 0.22);
 
-      txt(c, titleFor(this), W * 0.04, H * 0.055, H * 0.029, '#f3e5c8', { align: 'left', weight: '900', italic: true, maxW: W * 0.5 - W * 0.045 - W * 0.04 });
+      txt(c, titleFor(this), W * 0.96, H * 0.055, H * 0.029, '#f3e5c8', { align: 'right', weight: '900', italic: true, maxW: W * 0.5 - W * 0.045 - W * 0.04 });
       drawNowPlayingDock(c, { y: H * 0.94, bg: 'rgba(26,4,8,.92)', border: '#ffd000', accent: '#ffd000' });
       drawThemeChip(c, this, { bg: 'rgba(26,4,8,.88)', border: '#ffd000', ink: '#f7ead0', accent: '#ce2b37' });
     }
@@ -324,7 +324,7 @@
 
     draw(c, W, H, D, S, CK) {
       const cx = W * 0.5, u = H / 720;
-      txt(c, titleFor(this), W * 0.045, H * 0.052, H * 0.028, '#ff981a', { align: 'left', weight: '900', italic: true, maxW: titleMaxW(this, W * 0.045) });
+      txt(c, titleFor(this), W * 0.955, H * 0.052, H * 0.028, '#ff981a', { align: 'right', weight: '900', italic: true, maxW: titleMaxW(this, W * 0.955) });
 
       // 1. Dramatic Slanted Boomerang Digital RPM Bar across top center!
       const segs = 34, rpmRat = clamp(S.rpm / 8800, 0, 1), lit = Math.round(rpmRat * segs);
@@ -430,7 +430,7 @@
     },
 
     draw(c, W, H, D, S, CK, { px }) {
-      txt(c, titleFor(this), W * 0.04, H * 0.085, H * 0.034, '#f1e5c8', { align: 'left', font: F.serif, weight: '700', maxW: titleMaxW(this, W * 0.04) });
+      txt(c, titleFor(this), W * 0.96, H * 0.085, H * 0.034, '#f1e5c8', { align: 'right', font: F.serif, weight: '700', maxW: titleMaxW(this, W * 0.96) });
 
       const cy = H * 0.53, rBig = Math.min(W * 0.135, H * 0.245);
       // 1. Left Large cream Cream-Face Speedometer (maker plate + odometer in the needle-free bottom wedge)
@@ -505,7 +505,7 @@
 
     draw(c, W, H, D, S, CK, { px }) {
       const u = H / 720;
-      txt(c, titleFor(this), W * 0.11, H * 0.10, H * 0.04, '#ffffff', { align: 'left', weight: '900', italic: true, glow: '#ff6a00', maxW: titleMaxW(this, W * 0.11) });
+      txt(c, titleFor(this), W * 0.89, H * 0.10, H * 0.04, '#ffffff', { align: 'right', weight: '900', italic: true, glow: '#ff6a00', maxW: titleMaxW(this, W * 0.89) });
 
       const cy = H * 0.54, rBig = Math.min(W * 0.145, H * 0.255);
       // 1. Left Deep Chrome "Tunnel" Speedometer Pod (unit + odometer in the needle-free bottom wedge)
@@ -574,7 +574,7 @@
 
     draw(c, W, H, D, S, CK, { px }) {
       const u = H / 720;
-      txt(c, titleFor(this), W * 0.03, H * 0.065, H * 0.03, '#f0f3f7', { align: 'left', weight: '700', maxW: titleMaxW(this, W * 0.03) });
+      txt(c, titleFor(this), W * 0.97, H * 0.065, H * 0.03, '#f0f3f7', { align: 'right', weight: '700', maxW: titleMaxW(this, W * 0.97) });
 
       // Centre panel first; ring radius comes from the space left on each side so rings and panel never overlap.
       const cx = W * 0.5, cw = W * 0.27, ch = H * 0.67, cy0 = H * 0.175;
@@ -652,7 +652,7 @@
 
     draw(c, W, H, D, S, CK, { px }) {
       const u = H / 720;
-      txt(c, titleFor(this), W * 0.11, H * 0.06, H * 0.032, '#ffd200', { align: 'left', weight: '900', italic: true, maxW: titleMaxW(this, W * 0.11) });
+      txt(c, titleFor(this), W * 0.89, H * 0.06, H * 0.032, '#ffd200', { align: 'right', weight: '900', italic: true, maxW: titleMaxW(this, W * 0.89) });
 
       // Side boxes first; the tach radius is derived from the gap so the bezel never covers them.
       const bx = W * 0.04, bw = W * 0.27, by = H * 0.16, bh = H * 0.68;

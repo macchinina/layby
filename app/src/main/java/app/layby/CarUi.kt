@@ -796,14 +796,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
         // What's playing, with its buttons, and the launchpad hint
         homeContent.addView(LinearLayout(c).apply {
-            addView(homeNowCard(hp), LinearLayout.LayoutParams(0, dp(104), 1f))
+            // The music card grows with its buttons (a fixed height cut off the app's own buttons).
+            addView(homeNowCard(hp).apply { minimumHeight = dp(104) }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(10), dp(16), dp(10))
                 background = homeCardBg(hp)
                 addView(label(tr("Your phone is your remote"), 16f, bold = true, color = hp.text))
                 addView(label(tr("Open Layby on the phone: tap a tile there and it opens here."), 13f, color = hp.muted).apply { setPadding(0, dp(4), 0, 0) })
-            }, LinearLayout.LayoutParams(dp(300), dp(104)).apply { leftMargin = dp(14) })
+            }, LinearLayout.LayoutParams(dp(300), MATCH).apply { leftMargin = dp(14) })
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(14) })
         updateHomeNow()
 
@@ -958,10 +959,10 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 try { setImageDrawable(pkgCtx?.getDrawable(a.icon)) } catch (_: Exception) {}
                 imageTintList = android.content.res.ColorStateList.valueOf(p.text)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(dp(11), dp(11), dp(11), dp(11)); background = rounded(p.card2, dp(99).toFloat())
+                setPadding(dp(12), dp(12), dp(12), dp(12)); background = rounded(p.card2, dp(99).toFloat())
                 contentDescription = a.name; isFocusable = true
                 setOnClickListener { try { c.transportControls.sendCustomAction(a, null) } catch (_: Exception) {}; postDelayed({ homeNowExtrasKey = ""; updateHomeNow() }, 500) }
-            }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { if (row.childCount > 0) leftMargin = dp(8) })
+            }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { if (row.childCount > 0) leftMargin = dp(10) })
         }
     }
 

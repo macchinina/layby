@@ -195,7 +195,7 @@
         c.shadowBlur = 0;
         txt(c, nm, ax, ay + H * 0.025, H * 0.013, '#7aa4b8', { font: F.mono, weight: '700', maxW: W * 0.038 });
       });
-      const tHalf = Math.min(W * 0.5 - annX(4) - W * 0.03, CK.chipBox(this).x - W * 0.5 - W * 0.02);
+      const tHalf = Math.min(W * 0.5 - annX(4) - W * 0.03, CK.titleMaxW(this, W * 0.5, 'center') / 2);
       txt(c, `◢  ${titleFor(this)}  ◣`, W * 0.5, H * 0.044, H * 0.028, '#2ef2ff', { font: F.mono, weight: '800', glow: '#2ef2ff', maxW: tHalf * 2 });
 
       // 7. Lower Holographic Console Wings
@@ -352,7 +352,7 @@
       drawWeatherCompact(c, W * 0.665, cardY + cardH * 0.03, W * 0.27, cardH * 0.94, { ink: '#f0f7ff', muted: '#7ea8be', accent: '#00d2ff' });
 
       // Header + Now Playing + Chip
-      txt(c, titleFor(this), W * 0.05, H * 0.055, H * 0.027, '#dce8f5', { align: 'left', weight: '300', maxW: CK.titleMaxW(this, W * 0.05) });
+      txt(c, titleFor(this), W * 0.95, H * 0.055, H * 0.027, '#dce8f5', { align: 'right', weight: '300', maxW: CK.titleMaxW(this, W * 0.95) });
       drawNowPlayingDock(c, { y: H * 0.945, bg: 'rgba(12,20,32,.88)', border: 'rgba(0,210,255,.4)', accent: '#30d158' });
       drawThemeChip(c, this, { bg: 'rgba(12,20,32,.8)', border: 'rgba(0,210,255,.45)', ink: '#e8f5ff', accent: '#00d2ff' });
     }
@@ -536,12 +536,11 @@
 
     draw(c, W, H, D, S, CK, { px }) {
       const u = H / 720;
-      // Header: title left, katakana tagline centred, chip right; each fitted to its own slot
+      // Header: chip left, katakana tagline centred, title right; each fitted to its own slot
       const jp = '東京ミッドナイト · TURBO';
-      const chipX = CK.chipBox(this).x;
-      const jpMax = Math.max(40, (chipX - W * 0.5 - W * 0.02) * 2);
+      const jpMax = CK.titleMaxW(this, W * 0.5, 'center');
       const jpW = Math.min(jpMax, CK.textW(c, jp, H * 0.022, { font: F.sans, weight: '800' }));
-      txt(c, titleFor(this), W * 0.04, H * 0.058, H * 0.032, '#00f0ff', { align: 'left', font: F.sans, weight: '900', italic: true, glow: '#00f0ff', maxW: W * 0.5 - jpW / 2 - W * 0.02 - W * 0.04 });
+      txt(c, titleFor(this), W * 0.96, H * 0.058, H * 0.032, '#00f0ff', { align: 'right', font: F.sans, weight: '900', italic: true, glow: '#00f0ff', maxW: W * 0.5 - jpW / 2 - W * 0.02 - W * 0.04 });
       txt(c, jp, W * 0.5, H * 0.055, H * 0.022, '#ff2bd6', { font: F.sans, weight: '800', glow: '#ff2bd6', maxW: jpMax });
 
       // Centre MFD + right column are fixed; the tach radius comes from the space left of the MFD.

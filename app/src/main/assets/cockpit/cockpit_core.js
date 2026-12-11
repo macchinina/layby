@@ -753,7 +753,8 @@
     const maxTextW = W * 0.34 - h * 1.45;
     const f = fitInfo(ctx, label, size, maxTextW, { font: F.sans, weight: '800' });
     const w = f.w + h * 1.45;
-    return { x: W * 0.978 - w, y: topY, w, h, label: f.s, size: f.px };
+    // Top left: the top right corner is where some cars put Android Auto's own floating Home button.
+    return { x: W * 0.022, y: topY, w, h, label: f.s, size: f.px };
   }
   function drawThemeChip(c, theme, opts = {}) {
     const {
@@ -767,10 +768,13 @@
     circle(c, X + h * 0.44, topY + h * 0.5, h * 0.13, accent);
     txt(c, b.label, X + h * 0.78, topY + h * 0.53, b.size, ink, { align: 'left', base: 'middle', font: F.sans, weight: '800' });
   }
-  // Width available for a title that starts at x (left-aligned) or is centred on x, clear of the chip.
-  function titleMaxW(theme, x, align = 'left', topY) {
-    const b = chipBox(theme, topY), gap = W * 0.02;
-    return align === 'center' ? Math.max(40, (b.x - gap - x) * 2) : Math.max(40, b.x - gap - x);
+  // Width available for a title that ends at x (right-aligned) or is centred on x, clear of the chip (top left)
+  // and of the sensor lights beside it.
+  function titleMaxW(theme, x, align = 'right', topY) {
+    const b = chipBox(theme, topY), gap = W * 0.02, clearX = b.x + b.w + H * 0.2 + gap;
+    if (align === 'center') return Math.max(40, Math.min(x - clearX, W * 0.98 - x) * 2);
+    if (align === 'left') return Math.max(40, W * 0.97 - x);
+    return Math.max(40, x - clearX);
   }
 
   // Clean, zero-overlap telemetry grid (left-aligned key, right-aligned value per column).
@@ -878,14 +882,14 @@
   }
 
   /**
-   * The shared sensor lights (GPS, gyro, barometer), just left of the look's name chip. Solid = working,
+   * The shared sensor lights (GPS, gyro, barometer), just right of the look's name chip. Solid = working,
    * half = unreliable, hollow ring = missing. Shape tells them apart, not only colour; nothing blinks.
    */
   function drawStatusLights(c) {
     const st = D.status; if (!st || !chipRect) return;
     const r = H * 0.011, gap = H * 0.05;
     const items = [['G', st.gps], ['Y', st.gyro], ['B', st.baro]];
-    let x = chipRect.x - H * 0.03 - (items.length - 1) * gap;
+    let x = chipRect.x + chipRect.w + H * 0.04; // just right of the chip
     const y = chipRect.y + chipRect.h * 0.5;
     const on = D.night ? '#15803d' : '#22c55e', weak = D.night ? '#b45309' : '#f59e0b';
     items.forEach(([k, v]) => {
@@ -1061,9 +1065,9 @@
     const frac = clamp((v - low) / Math.max(1, high - low), 0, 1);
     const baseRpm = v < 2 ? 850 : (2100 + frac * 5900);
     const accelKick = clamp((D.ly || 0) * 1400, -500, 1200);
-    // Revs and gear aren't measured (Android Auto doesn't share them): outside the demo they stay at rest,
-    // and only the start-up needle sweep moves the rev dial.
-    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : demoMode ? clamp(baseRpm + accelKick, 800, 8800) : 0;
+    // Revs aren't measured (Android Auto doesn't share them): the rev dial follows the speed and the push of
+    // acceleration, for the feel of it. Numbers that would look measured (RPM text, gear) stay hidden outside the demo.
+    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : clamp(baseRpm + accelKick, 800, 8800);
     S.gear = demoMode ? gear : 0;
     S.rpm = lerp(S.rpm, goalRpm, k);
     S.boost = lerp(S.boost, clamp((S.rpm - 2200) / 5500, 0, 1), k);
@@ -1184,6 +1188,8 @@
     register, REGISTRY, BY_ID, F, rnd, clamp, lerp, deg, compass, aqiBand,
     lin, rad, circle, line, rrect, hexPath, chamfRect, txt,
     textW, ellipsize, fitInfo, fitText, twoLines, drawWxIcon, drawWeatherLine, chipBox, titleMaxW,
+    /** A team or brand logo picture for a look: none in Layby (it shows no real brands). */
+    logoImage() { return null; },
     fillCarbon, fillLeather, fillWalnut, fillBrushedMetal, fillEngineTurned, drawStitching,
     drawBezel, drawGlassGlare, drawNeedle,
     draw7Seg, drawOdoDrums, drawDmd, drawHorizon, drawGMeter, drawShiftLights, drawAnalogClock,

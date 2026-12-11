@@ -100,9 +100,9 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
                         if (d > 0) c.transportControls.seekTo(d * b.progress / 1000)
                     }
                 })
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }, LinearLayout.LayoutParams(dp(380), LinearLayout.LayoutParams.WRAP_CONTENT))
             addView(timeR.apply { textSize = 12f; setTextColor(0xFF9C9EAD.toInt()) })
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         // Buttons: previous, play/pause, next, then the app's own (shuffle, repeat, like…), library and "Open in".
         col.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -195,7 +195,7 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
             setProgress(o.positionMs, o.durationMs); seek.isEnabled = false
             playBtn.setImageResource(if (o.playing) R.drawable.ms_pause else R.drawable.ms_play)
             extras.removeAllViews(); extrasKey = ""; libraryBtn.visibility = GONE; openBtn.visibility = GONE
-            if (artKey != o.art) { artKey = o.art; art.setImageDrawable(null); o.art?.let { u -> Images.load(u, art) } }
+            if (artKey != o.art) { artKey = o.art; art.setImageDrawable(null); tintFrom(null); o.art?.let { u -> Images.load(u, art) { b -> tintFrom(b) } } }
             return
         }
         c!!
@@ -219,9 +219,41 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
             artKey = key
             val bmp: Bitmap? = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m?.description?.iconBitmap
             if (bmp != null) art.setImageBitmap(bmp) else art.setImageDrawable(null)
+            tintFrom(bmp)
         }
         renderExtras(c, st)
     }
+
+    /** The screen's background takes the album's main colour, darkened so the text stays readable. */
+    private fun tintFrom(bmp: Bitmap?) {
+        val c = bmp?.let { dominant(it) }
+        background = if (c == null) null else GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(c, darker(c, 0.35f), Color.BLACK))
+    }
+
+    private fun darker(c: Int, f: Float) = Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
+
+    /** The most present colourful tone of a picture (greys count less), toned down to a dark background colour. */
+    private fun dominant(b: Bitmap): Int? = try {
+        val small = Bitmap.createScaledBitmap(b, 24, 24, true)
+        val buckets = HashMap<Int, FloatArray>() // hue bucket -> weight, r, g, b
+        val hsv = FloatArray(3)
+        for (y in 0 until small.height) for (x in 0 until small.width) {
+            val px = small.getPixel(x, y)
+            Color.colorToHSV(px, hsv)
+            if (hsv[2] < 0.12f) continue // near black: says nothing about the cover's colour
+            val w = 0.15f + hsv[1] * hsv[2]
+            val k = (hsv[0] / 30f).toInt() * 4 + (hsv[1] * 3.99f).toInt()
+            val a = buckets.getOrPut(k) { FloatArray(4) }
+            a[0] += w; a[1] += Color.red(px) * w; a[2] += Color.green(px) * w; a[3] += Color.blue(px) * w
+        }
+        if (small !== b) small.recycle()
+        buckets.values.maxByOrNull { it[0] }?.let { a ->
+            val c = Color.rgb((a[1] / a[0]).toInt(), (a[2] / a[0]).toInt(), (a[3] / a[0]).toInt())
+            Color.colorToHSV(c, hsv)
+            hsv[2] = hsv[2].coerceAtMost(0.42f) // dark enough for white text
+            Color.HSVToColor(hsv)
+        }
+    } catch (_: Throwable) { null }
 
     private fun setProgress(pos: Long, dur: Long) {
         if (!seeking) seek.progress = if (dur > 0) (pos * 1000 / dur).toInt().coerceIn(0, 1000) else 0

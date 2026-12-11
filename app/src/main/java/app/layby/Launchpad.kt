@@ -156,24 +156,25 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
     private fun buildDriving() {
         addView(LinearLayout(a).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = round(p.noteBg, 14)
-            addView(text(tr("For the passenger: the driver doesn't use the phone. Video and games wait until you park."), 14f, p.noteFg))
-        }, lp(top = 14))
+            addView(text(tr("For the passenger: the driver doesn't use the phone. Video and games wait until you park."), 13f, p.noteFg))
+        }, lp(top = 10))
 
         // The music player
         addView(card().apply {
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            // Compact, so the whole driving page fits the phone's screen without scrolling.
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 val art = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = round(p.card2, 12); clipToOutline = true }
                 nowArt = art
-                addView(art, LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
+                addView(art, LayoutParams(dp(64), dp(64)).apply { rightMargin = dp(12) })
                 addView(LinearLayout(a).apply {
                     orientation = VERTICAL
                     nowSource = text("", 12f, p.muted, bold = true).apply { maxLines = 1 }
                     addView(nowSource)
-                    nowTitle = text("", 18f, p.text, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
+                    nowTitle = text("", 17f, p.text, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
                     nowSub = text("", 14f, p.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
                     addView(nowTitle); addView(nowSub)
                 }, LayoutParams(0, WRAP, 1f))
@@ -182,18 +183,18 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             nowBar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 1000; progressTintList = ColorStateList.valueOf(p.accent); progressBackgroundTintList = ColorStateList.valueOf(p.line)
             }
-            addView(nowBar, LayoutParams(MATCH, dp(6)).apply { topMargin = dp(14) })
+            addView(nowBar, LayoutParams(MATCH, dp(5)).apply { topMargin = dp(10) })
             addView(LinearLayout(a).apply {
                 gravity = Gravity.CENTER
-                addView(roundButton(R.drawable.ms_prev, tr("Previous"), p.card2, p.text, 56) { mediaSkip(false) })
-                nowPlayBtn = roundButton(R.drawable.ms_pause, tr("Play/Pause"), p.accentStrong, Color.WHITE, 72) { mediaPlayPause() }
-                addView(nowPlayBtn, LayoutParams(dp(72), dp(72)).apply { leftMargin = dp(24); rightMargin = dp(24) })
-                addView(roundButton(R.drawable.ms_next, tr("Next"), p.card2, p.text, 56) { mediaSkip(true) })
-            }, lp(top = 14))
+                addView(roundButton(R.drawable.ms_prev, tr("Previous"), p.card2, p.text, 52) { mediaSkip(false) })
+                nowPlayBtn = roundButton(R.drawable.ms_pause, tr("Play/Pause"), p.accentStrong, Color.WHITE, 64) { mediaPlayPause() }
+                addView(nowPlayBtn, LayoutParams(dp(64), dp(64)).apply { leftMargin = dp(22); rightMargin = dp(22) })
+                addView(roundButton(R.drawable.ms_next, tr("Next"), p.card2, p.text, 52) { mediaSkip(true) })
+            }, lp(top = 10))
             // The music app's own buttons (shuffle, repeat, smart shuffle, like…), as the app offers them
             nowExtras = LinearLayout(a).apply { gravity = Gravity.CENTER }
-            addView(nowExtras, lp(top = 12))
-        }, lp(top = 12))
+            addView(nowExtras, lp(top = 8))
+        }, lp(top = 10))
 
         // Passenger actions
         val actions = listOf(
@@ -201,14 +202,8 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             Triple(tr("Next cockpit look"), R.drawable.ms_rocket, Look.COCKPIT) to { CarController.ui?.cockpitNextLook(); Unit },
             Triple(tr("Driving screen"), R.drawable.ic_home, Look.SAVER) to { result(CarController.ui?.openFromPhone("home")) },
         )
-        addView(section(tr("Passenger")))
-        grid(actions, cols = 3) { (t, act) -> bigTile(t.first, t.second, t.third, enabled = true) { act() } }
-
-        // What waits until parked
-        addView(section(tr("When parked")))
-        grid(listOf(tr("Live TV") to R.drawable.ic_tv, tr("Streaming") to R.drawable.ms_video, tr("Games") to R.drawable.ms_games), cols = 3) { (label, ic) ->
-            bigTile(label, ic, Look.PHONE, enabled = false) {}
-        }
+        // (What waits until parked is said in the note at the top: a row of locked tiles only made the page scroll.)
+        grid(actions, cols = 3, height = 92) { (t, act) -> bigTile(t.first, t.second, t.third, enabled = true, compact = true) { act() } }
     }
 
     // ---------- the player ----------
@@ -269,8 +264,8 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
                     imageTintList = ColorStateList.valueOf(p.text)
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                     setPadding(dp(11), dp(11), dp(11), dp(11)); background = round(p.card2, 99)
-                }, LayoutParams(dp(48), dp(48)))
-                addView(text(act.name.toString(), 11f, p.muted).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) },
+                }, LayoutParams(dp(44), dp(44)))
+                addView(text(act.name.toString(), 11f, p.muted).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(3), 0, 0) },
                     LayoutParams(dp(64), WRAP))
                 contentDescription = act.name
                 isClickable = true; isFocusable = true
@@ -323,10 +318,10 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
         return v
     }
 
-    private fun bigTile(label: String, ic: Int, hue: Look.Hue, enabled: Boolean, onClick: () -> Unit): View = LinearLayout(a).apply {
+    private fun bigTile(label: String, ic: Int, hue: Look.Hue, enabled: Boolean, compact: Boolean = false, onClick: () -> Unit): View = LinearLayout(a).apply {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        setPadding(dp(6), dp(12), dp(6), dp(10))
+        setPadding(dp(6), dp(if (compact) 8 else 12), dp(6), dp(if (compact) 6 else 10))
         background = round(if (enabled) p.card else p.lockedBg, 16, stroke = if (enabled && !p.dark) p.line else 0)
         val circle = FrameLayout(a).apply { background = round(if (enabled) hue.bg(p) else p.lockedBg, 99) }
         val iv = ImageView(a).apply {
@@ -335,20 +330,20 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         circle.addView(iv, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-        addView(circle, LayoutParams(dp(48), dp(48)))
+        addView(circle, LayoutParams(dp(if (compact) 40 else 48), dp(if (compact) 40 else 48)))
         addView(text(label, 13f, if (enabled) p.text else p.lockedFg, bold = true).apply {
-            gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(8), 0, 0)
+            gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(if (compact) 5 else 8), 0, 0)
         })
         tag = iv
         contentDescription = if (enabled) label else label + ". " + tr("When parked")
         if (enabled) { isClickable = true; isFocusable = true; setOnClickListener { onClick() } }
     }
 
-    private fun <T> grid(items: List<T>, cols: Int, make: (T) -> View) {
+    private fun <T> grid(items: List<T>, cols: Int, height: Int = 108, make: (T) -> View) {
         items.chunked(cols).forEach { group ->
             val row = LinearLayout(a)
-            group.forEachIndexed { i, it -> row.addView(make(it), LayoutParams(0, dp(108), 1f).apply { if (i < cols - 1) rightMargin = dp(10) }) }
-            repeat(cols - group.size) { i -> row.addView(View(a), LayoutParams(0, dp(108), 1f).apply { if (group.size + i < cols - 1) rightMargin = dp(10) }) }
+            group.forEachIndexed { i, it -> row.addView(make(it), LayoutParams(0, dp(height), 1f).apply { if (i < cols - 1) rightMargin = dp(10) }) }
+            repeat(cols - group.size) { i -> row.addView(View(a), LayoutParams(0, dp(height), 1f).apply { if (group.size + i < cols - 1) rightMargin = dp(10) }) }
             addView(row, lp(top = 10))
         }
     }
