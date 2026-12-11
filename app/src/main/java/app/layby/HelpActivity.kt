@@ -36,7 +36,7 @@ class HelpActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = tr("Help & settings")
+        title = if (advanced) tr("Advanced settings and help") else tr("Help & settings")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         page = ui.page()
@@ -61,6 +61,9 @@ class HelpActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
+    /** The second page: technical settings, the setup check, questions and answers, diagnostics and backup. */
+    private val advanced by lazy { intent.getBooleanExtra("advanced", false) }
+
     /** Whether the phone is connected to Android Auto now (null = not known yet). */
     private var carConnected: Boolean? = null
     private var watchingCar = false
@@ -70,40 +73,16 @@ class HelpActivity : AppCompatActivity() {
         page.removeAllViews()
         val u = ui
 
-        // ---- Settings ----
-        page.addView(u.section(tr("Settings")))
+        if (advanced) {
+        // ---- Technical settings ----
+        page.addView(u.section(tr("Technical settings")))
         val st = u.card()
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Premium.unlocked(this)) PhoneUi.GREEN else 0xFF5A1050.toInt()), tr("Layby Premium"),
-            if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games, Spaceship mode, lyrics and music videos, for a contribution of any amount"),
-            { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
-        val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文", langName),
-            { chooseLanguage() }, u.chevron()))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
             Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
-        val lyricsOn = NowPlaying.hasAccess(this)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), tr("Music on the car"),
-            if (lyricsOn && Premium.spotifyExtrasIncluded(this)) tr("On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos")
-            else if (lyricsOn) tr("On · Spotify player on the car. Lyrics and music videos come with Layby Premium")
-            else tr("Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays"),
-            { if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access")) },
-            u.pill(if (lyricsOn) tr("On") else tr("Off"), if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
-                if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access"))
-            }))
         val delay = Prefs.sp(this).getInt("audio_delay_ms", 0)
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF00897B.toInt()), tr("Sound and picture in sync"),
             if (delay > 0) tr("Sound held back by %1\$s ms on websites", delay) else tr("Off · if the sound on the car comes before the picture, set a delay"),
             { audioDelayDialog() }, u.pill(if (delay > 0) "$delay ms" else tr("Off"), if (delay > 0) PhoneUi.GREEN else PhoneUi.MUTED, filled = delay > 0) { audioDelayDialog() }))
-        val nm = Night.mode(this)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF1A237E.toInt()), tr("Night mode on the car"),
-            when (nm) { Night.NIGHT -> tr("Always night colours"); Night.DAY -> tr("Always day colours")
-                else -> tr("Automatic · darker colours after sunset where you are") },
-            { Night.setMode(this, (nm + 1) % 3); render() },
-            u.pill(when (nm) { Night.NIGHT -> tr("Night"); Night.DAY -> tr("Day"); else -> tr("Auto") }, PhoneUi.BLUE, filled = true) { Night.setMode(this, (nm + 1) % 3); render() }))
-        val miles = Prefs.miles(this)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF283593.toInt()), tr("Speed and distances"),
-            tr("In Spaceship mode. Tap to switch."), { Prefs.setMiles(this, !miles); render() },
-            u.pill(if (miles) "mph" else "km/h", PhoneUi.BLUE, filled = true) { Prefs.setMiles(this, !miles); render() }))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Block ads and trackers on websites"),
             if (AdBlock.enabled) tr("On · uses a public list of ad and tracking sites") else tr("Off · some sites may look different when on"),
             null,
@@ -128,7 +107,7 @@ class HelpActivity : AppCompatActivity() {
         page.addView(st)
 
         // ---- Setting up ----
-        page.addView(u.section(tr("Set up Layby for Android Auto")))
+        page.addView(u.section(tr("Setup check")))
         // Setup check: one row per thing Layby can see, green / red / grey, with a button to fix the red ones.
         val check = u.card()
         SetupCheck.items(this, carConnected).forEach { it ->
@@ -138,6 +117,8 @@ class HelpActivity : AppCompatActivity() {
             u.addRow(check, u.row(u.icon(res = R.drawable.ms_shield, bg = color), it.title, it.detail, null, *right))
         }
         page.addView(check)
+        // ---- FAQ ----
+        page.addView(u.section(tr("Questions and answers")))
         val steps = u.card()
         listOf(
             "1. Install with the right app" to "Use AA Enabler, UnknownAuto or KingInstaller to install the Layby APK. Installing it by tapping the file isn't enough: Android Auto hides it.",
@@ -146,35 +127,24 @@ class HelpActivity : AppCompatActivity() {
             "\"Android could not parse this APK\"" to "The file was incomplete or the wrong one. Download it again, wait until it's finished (about 8 MB), and pick it from Downloads.",
             "Sound but no picture?" to "Layby draws with Android Auto's own screen, so it works on Android 15 and 16. If the screen stays black, open Layby on the phone once, then reconnect the car.",
             "Picture hidden while driving" to "That's on purpose: the picture only shows when the car is parked. Sound and the steering-wheel buttons keep working.",
+            "The notification access switch is grey" to "Android protects that setting for apps installed from outside a store (\"Controlled by restricted setting\"). Open Settings › Apps › Layby › ⋮ › Allow restricted settings, then turn notification access on.",
+            "A panel covers part of the car screen" to "On wide screens Android Auto can show a side panel (music, widgets) next to Layby: Layby moves beside it. Some cars show Android Auto in a window instead of the whole screen: that's the car's choice.",
+            "A Live TV channel doesn't play" to "Playlists change often. If a source stops working, the next one takes over by itself; check your playlists in Sources & folders. Some channels only work in their own country.",
+            "A streaming service doesn't play" to "Some services limit playback inside apps like Layby. In Your services, tap the service › Reset sign-in, then sign in again.",
+            "How do I get Layby Premium?" to "Support Layby with any amount on Ko-fi and write your e-mail in the message: the code arrives there. Then open Layby Premium › Enter your code.",
         ).forEach { (t, d) -> u.addRow(steps, u.row(null, tr(t), tr(d))) }
         page.addView(steps)
 
-        // ---- Problems ----
-        page.addView(u.section(tr("Something not working?")))
-        val rep = u.card()
-        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), tr("Report a problem"),
+        // ---- Diagnostics ----
+        page.addView(u.section(tr("Diagnostics")))
+        val diag = u.card()
+        u.addRow(diag, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), tr("Report a problem"),
             tr("Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot."),
             { openLink(Diagnostics.reportUrl(this)) }, u.chevron()))
-        u.addRow(rep, u.row(u.icon(res = R.drawable.ms_list, bg = 0xFF455A64.toInt()), tr("Performance report"),
+        u.addRow(diag, u.row(u.icon(res = R.drawable.ms_list, bg = 0xFF455A64.toInt()), tr("Performance report"),
             tr("If Layby gets slow or freezes on the car: memory, slow frames and screen changes from the last drive. Nothing is sent unless you share it."),
             { showPerfReport() }, u.chevron()))
-        page.addView(rep)
-
-        // ---- Updates ----
-        page.addView(u.section(tr("Updates")))
-        val up = u.card()
-        val beta = Updates.beta(this)
-        u.addRow(up, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Beta versions"),
-            if (beta) tr("On · you get test versions first. They can have bugs: report them with the button above.")
-            else tr("Off · you only get finished versions"), null,
-            u.pill(if (beta) tr("On") else tr("Off"), if (beta) PhoneUi.GREEN else PhoneUi.MUTED, filled = beta) {
-                Updates.setBeta(this, !beta)
-                Updates.check(this, force = true) { toast(tr("Layby %1\$s is available", it.version)) }
-                render()
-            }))
-        u.addRow(up, u.row(u.icon(res = R.drawable.ms_order), tr("All versions"), tr("Release notes and downloads on GitHub"),
-            { openLink(Updates.ALL_PAGE) }, u.chevron()))
-        page.addView(up)
+        page.addView(diag)
 
         // ---- Backup ----
         page.addView(u.section(tr("Backup")))
@@ -185,6 +155,73 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore a backup"), tr("From a backup file. Layby restarts afterwards."),
             { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
         page.addView(bk)
+            return
+        }
+
+
+        // ---- Premium ----
+        val pr = u.card()
+        u.addRow(pr, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Premium.unlocked(this)) PhoneUi.GREEN else 0xFF5A1050.toInt()), tr("Layby Premium"),
+            if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games, Spaceship mode, lyrics and music videos, for a contribution of any amount"),
+            { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
+        page.addView(pr)
+
+        // ---- On the car ----
+        page.addView(u.section(tr("On the car")))
+        val st = u.card()
+        val lyricsOn = NowPlaying.hasAccess(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF1DB954.toInt()), tr("Music on the car"),
+            if (lyricsOn && Premium.spotifyExtrasIncluded(this)) tr("On · Spotify player, lyrics for Spotify, YouTube Music, Amazon Music…, music videos")
+            else if (lyricsOn) tr("On · Spotify player on the car. Lyrics and music videos come with Layby Premium")
+            else tr("Tap to allow “notification access”, so Layby can follow what Spotify, YouTube Music or Amazon Music plays"),
+            { if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access")) },
+            u.pill(if (lyricsOn) tr("On") else tr("Off"), if (lyricsOn) PhoneUi.GREEN else PhoneUi.MUTED, filled = lyricsOn) {
+                if (!NowPlaying.openAccessSettings(this)) toast(tr("Open Settings › Notifications › Notification access"))
+            }))
+        val nm = Night.mode(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF1A237E.toInt()), tr("Night mode on the car"),
+            when (nm) { Night.NIGHT -> tr("Always night colours"); Night.DAY -> tr("Always day colours")
+                else -> tr("Automatic · darker colours after sunset where you are") },
+            { Night.setMode(this, (nm + 1) % 3); render() },
+            u.pill(when (nm) { Night.NIGHT -> tr("Night"); Night.DAY -> tr("Day"); else -> tr("Auto") }, PhoneUi.BLUE, filled = true) { Night.setMode(this, (nm + 1) % 3); render() }))
+        val miles = Prefs.miles(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF283593.toInt()), tr("Speed and distances"),
+            tr("In Spaceship mode. Tap to switch."), { Prefs.setMiles(this, !miles); render() },
+            u.pill(if (miles) "mph" else "km/h", PhoneUi.BLUE, filled = true) { Prefs.setMiles(this, !miles); render() }))
+        page.addView(st)
+
+        // ---- General ----
+        page.addView(u.section(tr("General")))
+        val gen = u.card()
+        val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
+        u.addRow(gen, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文", langName),
+            { chooseLanguage() }, u.chevron()))
+        val beta = Updates.beta(this)
+        u.addRow(gen, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Beta versions"),
+            if (beta) tr("On · you get test versions first. They can have bugs: report them with “Report a problem”.")
+            else tr("Off · you only get finished versions"), null,
+            u.pill(if (beta) tr("On") else tr("Off"), if (beta) PhoneUi.GREEN else PhoneUi.MUTED, filled = beta) {
+                Updates.setBeta(this, !beta)
+                Updates.check(this, force = true) { toast(tr("Layby %1\$s is available", it.version)) }
+                render()
+            }))
+        u.addRow(gen, u.row(u.icon(res = R.drawable.ms_order), tr("All versions"), tr("Release notes and downloads on GitHub"),
+            { openLink(Updates.ALL_PAGE) }, u.chevron()))
+        page.addView(gen)
+
+        // ---- Help ----
+        page.addView(u.section(tr("Help and advanced settings")))
+        val help = u.card()
+        val red = SetupCheck.items(this, carConnected).count { it.ok == false }
+        u.addRow(help, u.row(u.icon(res = R.drawable.ms_list, bg = if (red > 0) PhoneUi.RED else 0xFF455A64.toInt()), tr("Advanced settings and help"),
+            if (red > 0) tr("%1\$s things to fix in the setup check · VPN, sound sync, ad blocking, questions and answers, backup", red.toString())
+            else tr("Setup check, VPN, sound sync, ad blocking, simple controls, questions and answers, backup"),
+            { startActivity(Intent(this, HelpActivity::class.java).putExtra("advanced", true)) }, u.chevron()))
+        u.addRow(help, u.row(u.icon(res = R.drawable.ms_web, bg = PhoneUi.BLUE), tr("Report a problem"),
+            tr("Opens a GitHub issue with your Layby version, phone, Android and browser details filled in. Add what happened and a screenshot."),
+            { openLink(Diagnostics.reportUrl(this)) }, u.chevron()))
+        page.addView(help)
+
         // ---- About ----
         page.addView(u.section(tr("About")))
         val about = u.card()
