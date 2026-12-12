@@ -16,7 +16,7 @@ about it, and turning it off also deletes anything not yet sent.
 - car sessions: when one starts, how many minutes it lasts, and the car screen's size;
 - a daily "active" ping with a few counts (how many services, TV channels, teams and phone apps you set up);
 - links shared to the car (only the built-in service's name, or "custom");
-- crashes: the type of error and its message, the cause and its message, up to 8 code locations inside Layby or Android where it happened, and the name of the thread it happened on. Before sending, Layby removes quoted text, web addresses, e-mail addresses, file paths, IP addresses, coordinates, phone numbers and long numbers from the messages and the thread name (from Layby 3.2.0-beta7; thread name cleaned from 3.2.1-beta7);
+- crashes: the type of error and its message, the cause and its message, up to 8 code locations inside Layby or Android where it happened, and the name of the thread it happened on. Before sending, Layby removes quoted text, web addresses, e-mail addresses, file paths, IP addresses, coordinates, phone numbers and long numbers from the messages and the thread name (from Layby 3.2.0-beta7; thread name cleaned from 3.2.1-beta7). From 3.2.1-beta14 a crash also lists the last few Layby screens that opened or closed before it (for example "MainActivity resumed"): names of Layby's own screens only, nothing about what was on them;
 - Layby version, Android version, phone model, and the phone's language setting (e.g. `it-IT`).
 
 **What is never sent**
