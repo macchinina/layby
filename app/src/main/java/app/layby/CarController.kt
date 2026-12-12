@@ -61,13 +61,13 @@ object CarController {
         val panel = w / 5 // a side panel, not a column of buttons
         val left = r.left.takeIf { it >= panel } ?: 0
         val right = (w - r.right).takeIf { it >= panel } ?: 0
-        // A strip along the bottom or top is Android Auto's own bar (on wide, short screens its buttons sit at the
-        // bottom over Layby's picture): Layby's layout only makes room for a column at the side, so any bar above
-        // or below is kept clear, whatever its height.
+        // A strip along the bottom is Android Auto's own bar (on wide, short screens its buttons sit at the bottom
+        // over Layby's picture): Layby's layout only makes room for a column at the side, so a bar below is kept
+        // clear, whatever its height. The top is left alone: some cars (Dacia, 3.2.1-beta13) report a strip there
+        // that nothing covers, and keeping it clear left an empty black band above Layby.
         val bottom = (h - r.bottom).coerceIn(0, h / 2)
-        val top = r.top.coerceIn(0, h / 2)
-        if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom || v.paddingTop != top) {
-            v.setPadding(left, top, right, bottom)
+        if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom || v.paddingTop != 0) {
+            v.setPadding(left, 0, right, bottom)
         }
     }
 
