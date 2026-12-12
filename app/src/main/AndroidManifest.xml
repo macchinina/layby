@@ -118,7 +118,9 @@
             android:name=".MirrorActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <!-- Not translucent any more: on Android 16 and newer a see-through screen that asks for screen sharing
+             could make Android restart a screen that was still running ("Can't start activity that is not stopped"). -->
         <service
             android:name=".MirrorService"
             android:exported="false"

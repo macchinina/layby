@@ -26,11 +26,20 @@ object CrashLog {
         }
     }
 
+    /**
+     * The last few things Layby's own screens did ("MirrorActivity resumed"…). Some crashes happen inside Android
+     * with no Layby line in them; this says which screen was coming and going. Screen names only.
+     */
+    private val recent = ArrayDeque<String>()
+    @Synchronized fun note(what: String) { recent.addLast(what.take(60)); while (recent.size > 8) recent.removeFirst() }
+    @Synchronized private fun recentText() = recent.joinToString(" › ")
+
     fun save(c: Context, e: Throwable, where: String) {
         try {
             val sw = StringWriter(); e.printStackTrace(PrintWriter(sw))
             val v = try { c.packageManager.getPackageInfo(c.packageName, 0).versionName } catch (x: Exception) { "?" }
-            File(c.filesDir, "last_crash.txt").writeText("Layby $v · $where\n\n$sw")
+            val screens = recentText().takeIf { it.isNotEmpty() }?.let { "\nScreens: $it\n" } ?: ""
+            File(c.filesDir, "last_crash.txt").writeText("Layby $v · $where\n\n$sw$screens")
         } catch (x: Exception) { }
     }
 
@@ -103,6 +112,8 @@ object CrashLog {
             "stack" to frames.take(8).joinToString("\n").takeIf { it.isNotEmpty() },
             "cause" to cause?.substringBefore(':')?.take(120),
             "cause_message" to cause?.substringAfter(':', "")?.trim()?.takeIf { it.isNotEmpty() }?.let(::scrub),
+            "screens" to text.lines().lastOrNull { it.startsWith("Screens: ") }?.removePrefix("Screens: ")
+                ?.takeIf { s -> s.all { it.isLetterOrDigit() || it in " ›._" } }?.take(400),
             "thread" to text.lines().firstOrNull()?.substringAfter("thread ", "")?.take(40)?.takeIf { it.isNotEmpty() }?.let(::scrub), // thread names can carry a URL or a file name
         )
     }
