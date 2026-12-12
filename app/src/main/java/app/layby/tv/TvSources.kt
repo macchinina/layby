@@ -135,6 +135,9 @@ object TvSources {
     fun xtreamOf(s: SourceCfg): Xtream? {
         if (s.type == "xtream") return Xtream(s.url.trimEnd('/'), s.user, s.pass)
         val u = Uri.parse(s.url)
+        // A link without "//" after its scheme (e.g. "host:8080/get.php?…") is "opaque" to Android, and reading
+        // its query then throws instead of returning null (crash in 3.1.4).
+        if (!u.isHierarchical) return null
         val user = u.getQueryParameter("username") ?: return null
         val pass = u.getQueryParameter("password") ?: return null
         if (!(u.path ?: "").contains("get.php")) return null
