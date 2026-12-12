@@ -43,9 +43,18 @@ object NowPlaying {
 
     /** For the lyrics: a music app that is playing (Spotify first, then YouTube Music, Amazon Music…);
      *  else Spotify paused; else another app that is playing; else another music app paused. */
+    /**
+     * An app can keep more than one session (Spotify does when Android Auto is connected: one plays, an older one
+     * sits paused and answers nothing). Of an app's sessions, the one that plays (or is loading) and was updated last
+     * is the real one; following the stale one froze Layby's player on a paused song (3.2.1-beta15).
+     */
+    private fun live(st: PlaybackState?) = st?.state == PlaybackState.STATE_PLAYING || st?.state == PlaybackState.STATE_BUFFERING
+    private fun fresh(list: List<MediaController>) = list.sortedWith(
+        compareByDescending<MediaController> { live(it.playbackState) }.thenByDescending { it.playbackState?.lastPositionUpdateTime ?: 0L })
+
     fun controller(c: Context): MediaController? = try {
-        val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName }
-        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val all = fresh(manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName })
+        val playing = all.filter { live(it.playbackState) }
         playing.firstOrNull { it.packageName == SPOTIFY }
             ?: playing.firstOrNull { it.packageName in MUSIC_APPS }
             ?: all.firstOrNull { it.packageName == SPOTIFY }
@@ -55,8 +64,8 @@ object NowPlaying {
 
     /** For the cockpit strip: a music app that is playing (Spotify first), else a paused Spotify. Never Layby's own TV/video. */
     fun musicController(c: Context): MediaController? = try {
-        val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName }
-        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val all = fresh(manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName })
+        val playing = all.filter { live(it.playbackState) }
         playing.firstOrNull { it.packageName == SPOTIFY } ?: playing.firstOrNull() ?: all.firstOrNull { it.packageName == SPOTIFY }
     } catch (e: SecurityException) { null }
 
@@ -67,11 +76,14 @@ object NowPlaying {
      */
     fun soundController(c: Context): MediaController? = try {
         val all = manager(c).getActiveSessions(component(c)).filter { it.packageName != c.packageName && it.metadata != null }
-        val playing = all.filter { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        // Most recently active app first (Android's order), and within one app its live session first.
+        val byApp = all.groupBy { it.packageName }.values.flatMap { fresh(it) }
+            .sortedBy { all.indexOfFirst { o -> o.packageName == it.packageName } }
+        val playing = byApp.filter { live(it.playbackState) }
         playing.firstOrNull { it.packageName == SPOTIFY }
             ?: playing.firstOrNull { it.packageName in MUSIC_APPS }
             ?: playing.firstOrNull()
-            ?: all.firstOrNull() // most recently active first
+            ?: byApp.firstOrNull() // most recently active first
     } catch (e: SecurityException) { null }
 
     fun addSessionsListener(c: Context, l: MediaSessionManager.OnActiveSessionsChangedListener) = try {
