@@ -113,6 +113,7 @@ Done! In the car, while parked, open **Layby** from Android Auto's app menu.
 - Install the update **with the same installer** (AA Enabler, UnknownAuto or KingInstaller), over the version you already have.
 - **Don't uninstall first**, or you'll lose your sign-ins and settings. Every release is signed with the same key, so updates install over each other.
 - Don't use apps like Obtainium to update: Android Auto would then hide Layby.
+- Open the downloaded file **with the installer**. Don't tap it in the notification, Chrome or Files: Android Auto would then hide Layby. If that happens, Layby says so on the phone (**Android Auto is hiding Layby**, from 3.1.4).
 - Want to try new things first? Turn on **Help & settings** › **Beta versions**.
 
 ---
@@ -122,7 +123,8 @@ Done! In the car, while parked, open **Layby** from Android Auto's app menu.
 **Layby doesn't appear in Android Auto**
 - Check that it's ticked in *Customise launcher* (step 6).
 - In Layby › **Help & settings** › **Advanced settings and help**, look at **Setup check**: if it says **Android Auto may hide Layby**, it wasn't installed the right way.
-- In that case: uninstall Layby, go to Settings › Apps › Android Auto › Storage and tap **Clear cache**, then reinstall with the installer (step 4). If it still doesn't appear, try **KingInstaller**.
+- First, install the same Layby file again **with the installer, over the version you have**: no need to uninstall, nothing is lost. This fixes it in most cases.
+- Only if it still doesn't appear: uninstall Layby, go to Settings › Apps › Android Auto › Storage and tap **Clear cache**, then reinstall with the installer (step 4). If it still doesn't appear, try **KingInstaller**.
 
 **"There was a problem parsing the package" / "Android could not parse this APK"**
 The file is incomplete. Download it again, wait until it finishes (about 25 MB) and open it from the Download folder.

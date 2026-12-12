@@ -113,6 +113,7 @@ C'est fait ! En voiture, à l'arrêt, ouvrez **Layby** depuis le menu des applis
 - Installez la mise à jour **avec le même installateur** (AA Enabler, UnknownAuto ou KingInstaller), par-dessus la version que vous avez déjà.
 - **Ne désinstallez pas avant**, sinon vous perdez vos connexions et vos réglages. Toutes les versions sont signées avec la même clé, elles s'installent donc l'une sur l'autre.
 - N'utilisez pas d'applis comme Obtainium pour mettre à jour : Android Auto masquerait alors Layby.
+- Ouvrez le fichier téléchargé **avec l'installateur**. Ne le touchez pas depuis la notification, Chrome ou Fichiers : Android Auto masquerait Layby. Si cela arrive, Layby vous le dit sur le téléphone (**Android Auto masque Layby**, depuis 3.1.4).
 - Envie d'essayer les nouveautés en avance ? Activez **Aide et réglages** › **Versions bêta**.
 
 ---
@@ -122,7 +123,8 @@ C'est fait ! En voiture, à l'arrêt, ouvrez **Layby** depuis le menu des applis
 **Layby n'apparaît pas dans Android Auto**
 - Vérifiez qu'elle est cochée dans *Personnaliser le lanceur d'applications* (étape 6).
 - Dans Layby › **Aide et réglages** › **Réglages avancés et aide**, regardez la **Vérification de la configuration** : s'il est écrit **Android Auto pourrait masquer Layby**, elle n'a pas été installée de la bonne façon.
-- Dans ce cas : désinstallez Layby, allez dans Paramètres › Applications › Android Auto › Stockage et touchez **Vider le cache**, puis réinstallez avec l'installateur (étape 4). Si elle n'apparaît toujours pas, essayez **KingInstaller**.
+- D'abord, réinstallez le même fichier Layby **avec l'installateur, par-dessus votre version** : inutile de désinstaller, rien n'est perdu. Cela suffit le plus souvent.
+- Seulement si elle n'apparaît toujours pas : désinstallez Layby, allez dans Paramètres › Applications › Android Auto › Stockage et touchez **Vider le cache**, puis réinstallez avec l'installateur (étape 4). Si elle n'apparaît toujours pas, essayez **KingInstaller**.
 
 **« Une erreur s'est produite lors de l'analyse du package » / « Android n'a pas pu analyser cet APK »**
 Le fichier est incomplet. Téléchargez-le à nouveau, attendez la fin (environ 25 Mo) et ouvrez-le depuis le dossier Téléchargements.

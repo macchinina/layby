@@ -113,6 +113,7 @@ Abre **Layby en el móvil**. Está en español si el móvil está en español; p
 - Instala la actualización **con el mismo instalador** (AA Enabler, UnknownAuto o KingInstaller), encima de la versión que ya tienes.
 - **No desinstales antes**, o perderás las sesiones y los ajustes. Todas las versiones están firmadas con la misma clave, así que se instalan una encima de otra.
 - No uses apps como Obtainium para actualizar: Android Auto ocultaría Layby.
+- Abre el archivo descargado **con el instalador**. No lo toques desde la notificación, Chrome o Archivos: Android Auto ocultaría Layby. Si pasa, Layby te lo dice en el móvil (**Android Auto está ocultando Layby**, desde 3.1.4).
 - ¿Quieres probar las novedades antes? Activa **Ayuda y ajustes** › **Versiones beta**.
 
 ---
@@ -122,7 +123,8 @@ Abre **Layby en el móvil**. Está en español si el móvil está en español; p
 **Layby no aparece en Android Auto**
 - Comprueba que está marcada en *Personalizar menú de aplicaciones* (paso 6).
 - En Layby › **Ayuda y ajustes** › **Ajustes avanzados y ayuda**, mira la **Comprobación de configuración**: si pone **Android Auto podría ocultar Layby**, no se instaló de la forma correcta.
-- En ese caso: desinstala Layby, ve a Ajustes › Aplicaciones › Android Auto › Almacenamiento y toca **Borrar caché**, y vuelve a instalarla con el instalador (paso 4). Si sigue sin aparecer, prueba **KingInstaller**.
+- Primero, vuelve a instalar el mismo archivo de Layby **con el instalador, encima de la versión que tienes**: no hace falta desinstalar, no se pierde nada. Casi siempre basta con esto.
+- Solo si sigue sin aparecer: desinstala Layby, ve a Ajustes › Aplicaciones › Android Auto › Almacenamiento y toca **Borrar caché**, y vuelve a instalarla con el instalador (paso 4). Si sigue sin aparecer, prueba **KingInstaller**.
 
 **"Error al analizar el paquete" / "Android no puede analizar este APK"**
 El archivo está incompleto. Descárgalo de nuevo, espera a que termine (unos 25 MB) y ábrelo desde la carpeta Descargas.

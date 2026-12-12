@@ -113,6 +113,7 @@ Hazır! Araçta, park halindeyken, Android Auto'nun uygulama menüsünden **Layb
 - Güncellemeyi **aynı yükleyiciyle** (AA Enabler, UnknownAuto veya KingInstaller), mevcut sürümün üzerine yükleyin.
 - **Önce kaldırmayın**, yoksa oturumlarınızı ve ayarlarınızı kaybedersiniz. Tüm sürümler aynı anahtarla imzalanır, bu yüzden üst üste yüklenir.
 - Güncellemek için Obtainium gibi uygulamalar kullanmayın: Android Auto o zaman Layby'yi gizler.
+- İndirilen dosyayı **yükleyiciyle** açın. Bildirimden, Chrome'dan veya Dosyalar'dan dokunarak açmayın: Android Auto Layby'yi gizler. Böyle olursa Layby bunu telefonda söyler (**Android Auto Layby'yi gizliyor**, 3.1.4'ten itibaren).
 - Yenilikleri önce denemek ister misiniz? **Yardım ve ayarlar** › **Beta sürümler**'i açın.
 
 ---
@@ -122,7 +123,8 @@ Hazır! Araçta, park halindeyken, Android Auto'nun uygulama menüsünden **Layb
 **Layby, Android Auto'da görünmüyor**
 - *Başlatıcıyı özelleştir*'de işaretli olduğunu kontrol edin (6. adım).
 - Layby › **Yardım ve ayarlar** › **Gelişmiş ayarlar ve yardım**'da **Kurulum kontrolü**'ne bakın: **Android Auto, Layby'yi gizleyebilir** yazıyorsa doğru şekilde yüklenmemiştir.
-- Bu durumda: Layby'yi kaldırın, Ayarlar › Uygulamalar › Android Auto › Depolama'ya gidip **Önbelleği temizle**'ye dokunun, sonra yükleyiciyle yeniden yükleyin (4. adım). Hâlâ görünmüyorsa **KingInstaller**'ı deneyin.
+- Önce aynı Layby dosyasını **yükleyiciyle, mevcut sürümün üzerine** tekrar yükleyin: kaldırmaya gerek yok, hiçbir şey kaybolmaz. Çoğu zaman bu yeterlidir.
+- Bu da işe yaramazsa: Layby'yi kaldırın, Ayarlar › Uygulamalar › Android Auto › Depolama'ya gidip **Önbelleği temizle**'ye dokunun, sonra yükleyiciyle yeniden yükleyin (4. adım). Hâlâ görünmüyorsa **KingInstaller**'ı deneyin.
 
 **“Paket ayrıştırılırken bir sorun oluştu” / “Android bu APK'yı ayrıştıramadı”**
 Dosya eksik. Yeniden indirin, bitmesini bekleyin (yaklaşık 25 MB) ve İndirilenler klasöründen açın.

@@ -113,6 +113,7 @@ Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Au
 - Installa l'aggiornamento **con lo stesso installer** (AA Enabler, UnknownAuto o KingInstaller), sopra la versione che hai già.
 - **Non disinstallare prima**, altrimenti perdi accessi e impostazioni. Tutte le versioni sono firmate con la stessa chiave, quindi si installano una sopra l'altra.
 - Non usare app come Obtainium per aggiornare: Android Auto poi nasconderebbe Layby.
+- Apri il file scaricato **con l'installer**. Non toccarlo dalla notifica, da Chrome o da File: Android Auto nasconderebbe Layby. Se succede, Layby te lo dice sul telefono (**Android Auto sta nascondendo Layby**, dalla 3.1.4).
 - Vuoi provare le novità in anteprima? Attiva **Aiuto e impostazioni** › **Versioni beta**.
 
 ---
@@ -122,7 +123,8 @@ Fatto! In auto, a veicolo fermo, apri **Layby** dal menu delle app di Android Au
 **Layby non compare in Android Auto**
 - Controlla di averla spuntata in *Personalizza Avvio app* (passo 6).
 - In Layby › **Aiuto e impostazioni** › **Impostazioni avanzate e aiuto** guarda il **Controllo configurazione**: se c'è scritto **Android Auto potrebbe nascondere Layby**, non è stata installata nel modo giusto.
-- In quel caso: disinstalla Layby, vai in Impostazioni › App › Android Auto › Spazio di archiviazione e tocca **Svuota cache**, poi reinstalla con l'installer (passo 4). Se ancora non compare, prova **KingInstaller**.
+- Prima di tutto, installa di nuovo lo stesso file di Layby **con l'installer, sopra la versione che hai**: non serve disinstallare, non perdi nulla. Nella maggior parte dei casi basta questo.
+- Solo se ancora non compare: disinstalla Layby, vai in Impostazioni › App › Android Auto › Spazio di archiviazione e tocca **Svuota cache**, poi reinstalla con l'installer (passo 4). Se ancora non compare, prova **KingInstaller**.
 
 **"Impossibile analizzare il pacchetto" / "Android non riesce ad analizzare l'APK"**
 Il file è incompleto. Scaricalo di nuovo, aspetta che finisca (circa 25 MB) e aprilo dalla cartella Download.

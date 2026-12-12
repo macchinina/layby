@@ -164,8 +164,8 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 
 Test versions of the next release come out often, sometimes several a day. To get them, turn on
 *Help & settings › Beta versions* in Layby's phone app: Layby then offers each new beta as an update. Or
-download one yourself from the [**Releases**](../../releases) page: betas are the ones marked *Pre-release*,
-at the top of the list. Install a beta over your current Layby like any update; to go back, turn the switch
+download one yourself from the [**Releases**](../../releases) page: betas are the ones marked *Pre-release*
+(GitHub sorts them by name, so check the number: beta13 is newer than beta9). Install a beta over your current Layby like any update; to go back, turn the switch
 off and install the latest finished version over it. Betas can have rough edges: please
 [open an issue](../../issues/new) if something breaks.
 
@@ -178,6 +178,12 @@ off and install the latest finished version over it. Betas can have rough edges:
 - **Tidier Help & settings,** with a **setup check** (how Layby was installed, Android Auto version, notification access, location) and **questions and answers** in *Advanced settings and help*.
 - **Live TV:** playlists with their own browser or referrer headers, and Rai links, now play.
 - **Simplified Chinese** for the app and the games.
+- **Retro console on its own home tile,** with a picture of each console on its game list, and the phone's controller taking the look of the console being played. A game that reloads by itself comes back where it was.
+- **Music on the car:** a centred player in the album's colours, a readable playlist list, and Spotify's recently played songs where Spotify shares them.
+- **Cockpits:** the gear is shown again; choose the look from the phone (*Cockpit look*), with F1 team radio in the row beside it.
+- **The screen behind the steering wheel** shows what's playing and the next turn, on cars that let apps use it.
+- **Android Auto's bar along the bottom** of wide, short screens no longer covers Layby's content.
+- **A warning on the phone when Android Auto will hide Layby** (installed or updated without the installer), with how to fix it. Also in 3.1.4.
 - Fixes: the driving screen reaches every car screen, reversing counts as moving, and more.
 
 ## Privacy

@@ -113,6 +113,7 @@ Gotowe! W samochodzie, na postoju, otwórz **Layby** z menu aplikacji Android Au
 - Instaluj aktualizację **tym samym instalatorem** (AA Enabler, UnknownAuto lub KingInstaller), na wersję, którą już masz.
 - **Nie odinstalowuj wcześniej**, bo stracisz logowania i ustawienia. Wszystkie wersje są podpisane tym samym kluczem, więc instalują się jedna na drugą.
 - Nie aktualizuj aplikacjami typu Obtainium: Android Auto ukryłby wtedy Layby.
+- Otwórz pobrany plik **instalatorem**. Nie dotykaj go w powiadomieniu, Chrome ani w Plikach: Android Auto ukryłby Layby. Jeśli tak się stanie, Layby powie ci o tym na telefonie (**Android Auto ukrywa Layby**, od 3.1.4).
 - Chcesz testować nowości wcześniej? Włącz **Pomoc i ustawienia** › **Wersje beta**.
 
 ---
@@ -122,7 +123,8 @@ Gotowe! W samochodzie, na postoju, otwórz **Layby** z menu aplikacji Android Au
 **Layby nie pojawia się w Android Auto**
 - Sprawdź, czy jest zaznaczona w *Dostosuj menu z aplikacjami* (krok 6).
 - W Layby › **Pomoc i ustawienia** › **Ustawienia zaawansowane i pomoc** spójrz na **Sprawdzenie konfiguracji**: jeśli widnieje tam **Android Auto może ukryć Layby**, została zainstalowana niewłaściwie.
-- Wtedy: odinstaluj Layby, wejdź w Ustawienia › Aplikacje › Android Auto › Pamięć i dotknij **Wyczyść pamięć podręczną**, a potem zainstaluj ponownie instalatorem (krok 4). Jeśli nadal się nie pojawia, spróbuj **KingInstaller**.
+- Najpierw zainstaluj ponownie ten sam plik Layby **instalatorem, na obecną wersję**: nie trzeba odinstalowywać, nic nie stracisz. Zwykle to wystarcza.
+- Dopiero jeśli nadal się nie pojawia: odinstaluj Layby, wejdź w Ustawienia › Aplikacje › Android Auto › Pamięć i dotknij **Wyczyść pamięć podręczną**, a potem zainstaluj ponownie instalatorem (krok 4). Jeśli nadal się nie pojawia, spróbuj **KingInstaller**.
 
 **„Błąd podczas analizowania pakietu” / „Android nie może przeanalizować tego APK”**
 Plik jest niekompletny. Pobierz go ponownie, zaczekaj do końca (około 25 MB) i otwórz go z folderu Pobrane.

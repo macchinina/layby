@@ -113,6 +113,7 @@ Fertig! Öffne im Auto, im Stand, **Layby** im App-Menü von Android Auto.
 - Installiere das Update **mit demselben Installer** (AA Enabler, UnknownAuto oder KingInstaller) über die vorhandene Version.
 - **Nicht vorher deinstallieren**, sonst verlierst du Anmeldungen und Einstellungen. Alle Versionen sind mit demselben Schlüssel signiert, deshalb lassen sie sich übereinander installieren.
 - Benutze keine Apps wie Obtainium zum Aktualisieren: Android Auto würde Layby dann ausblenden.
+- Öffne die heruntergeladene Datei **mit dem Installer**. Tippe sie nicht in der Benachrichtigung, in Chrome oder in Dateien an: Android Auto würde Layby dann ausblenden. Passiert das, sagt Layby es dir auf dem Handy (**Android Auto blendet Layby aus**, ab 3.1.4).
 - Neuheiten zuerst ausprobieren? Schalte **Hilfe & Einstellungen** › **Beta-Versionen** ein.
 
 ---
@@ -122,7 +123,8 @@ Fertig! Öffne im Auto, im Stand, **Layby** im App-Menü von Android Auto.
 **Layby erscheint nicht in Android Auto**
 - Prüfe, ob sie unter *Launcher anpassen* angehakt ist (Schritt 6).
 - Schau in Layby › **Hilfe & Einstellungen** › **Erweiterte Einstellungen und Hilfe** unter **Einrichtungsprüfung**: Steht dort **Android Auto blendet Layby eventuell aus**, wurde sie nicht richtig installiert.
-- Dann: Layby deinstallieren, unter Einstellungen › Apps › Android Auto › Speicher auf **Cache leeren** tippen und mit dem Installer neu installieren (Schritt 4). Erscheint sie immer noch nicht, versuch **KingInstaller**.
+- Installiere zuerst dieselbe Layby-Datei noch einmal **mit dem Installer, über die vorhandene Version**: nicht deinstallieren, es geht nichts verloren. Das reicht meistens.
+- Nur wenn sie dann immer noch fehlt: Layby deinstallieren, unter Einstellungen › Apps › Android Auto › Speicher auf **Cache leeren** tippen und mit dem Installer neu installieren (Schritt 4). Erscheint sie immer noch nicht, versuch **KingInstaller**.
 
 **„Fehler beim Parsen des Pakets“ / „Android konnte diese APK nicht parsen“**
 Die Datei ist unvollständig. Lade sie neu herunter, warte, bis sie fertig ist (etwa 25 MB), und öffne sie aus dem Ordner Download.
