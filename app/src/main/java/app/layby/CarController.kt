@@ -46,7 +46,8 @@ object CarController {
     /**
      * Android Auto doesn't shrink a navigation app's screen when it opens a side panel (the media card, a widget):
      * it draws the panel on top and says which part stays free. Layby moves its content into that part.
-     * Narrow strips (Android Auto's own buttons) are left as before: Layby's layout already makes room for them.
+     * Narrow columns at the side (Android Auto's own buttons) are left as before: Layby's layout already makes room
+     * for them. A bar above or below is always kept clear.
      */
     fun setVisibleArea(r: android.graphics.Rect) {
         visibleArea = android.graphics.Rect(r)
@@ -60,9 +61,13 @@ object CarController {
         val panel = w / 5 // a side panel, not a column of buttons
         val left = r.left.takeIf { it >= panel } ?: 0
         val right = (w - r.right).takeIf { it >= panel } ?: 0
-        val bottom = (h - r.bottom).takeIf { it >= h / 5 } ?: 0
-        if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom) {
-            v.setPadding(left, 0, right, bottom)
+        // A strip along the bottom or top is Android Auto's own bar (on wide, short screens its buttons sit at the
+        // bottom over Layby's picture): Layby's layout only makes room for a column at the side, so any bar above
+        // or below is kept clear, whatever its height.
+        val bottom = (h - r.bottom).coerceIn(0, h / 2)
+        val top = r.top.coerceIn(0, h / 2)
+        if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom || v.paddingTop != top) {
+            v.setPadding(left, top, right, bottom)
         }
     }
 

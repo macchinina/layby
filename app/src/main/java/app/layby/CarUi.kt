@@ -1266,7 +1266,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun showShip() {
         if (!isDriving && !Premium.shipIncluded(context)) { // the drive view while moving is never locked
             showGames()
-            games.showLocked(tr("Spaceship mode is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium. The drive view while moving stays free."))
+            games.showLocked(tr("Spaceship mode is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium. The drive view while moving stays free."), tr("Cockpit"))
             return
         }
         Stats.track(context, "feature_open", mapOf("feature" to "spaceship", "driving" to isDriving))

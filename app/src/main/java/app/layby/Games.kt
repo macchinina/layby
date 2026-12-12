@@ -188,7 +188,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     private fun renderList() {
         list.removeAllViews()
-        list.addView(TextView(context).apply { text = tr("Games"); textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
+        list.addView(TextView(context).apply { text = lockTitle ?: tr("Games"); textSize = 24f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD) })
         lockMsg?.let { m ->
             list.addView(TextView(context).apply {
                 text = "🔒  $m"; textSize = 16f; setTextColor(Color.WHITE)
@@ -196,6 +196,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
                 background = GradientDrawable().apply { setColor(0xFF5A1050.toInt()); cornerRadius = dp(14).toFloat() }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(5), dp(8), dp(5), dp(8)) })
         }
+        // Something other than a game is locked (the cockpit, the retro console): only its own message, no games
+        // list underneath, so it doesn't look as if its tile opened Games.
+        if (lockTitle != null) return
         list.addView(TextView(context).apply {
             text = tr("Your phone is the controller: pick a game here, then tap the notification on the phone (or open Layby › Games on the phone).")
             textSize = 13f; setTextColor(0xFF9C9EAD.toInt()); setPadding(0, dp(4), 0, dp(10))
@@ -226,13 +229,15 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
 
     /** Shown instead of the list when a game can't start (Premium), until the list is opened again. */
     private var lockMsg: String? = null
+    /** Set when the locked thing isn't a game: the screen then carries its name and no games list. */
+    private var lockTitle: String? = null
 
-    fun clearLock() { if (lockMsg != null) { lockMsg = null; renderList() } }
+    fun clearLock() { if (lockMsg != null || lockTitle != null) { lockMsg = null; lockTitle = null; renderList() } }
 
-    fun showLocked(msg: String) {
+    fun showLocked(msg: String, title: String? = null) {
         Premium.askOnPhone(context) // a tap on the phone leads straight to the Premium page
         stopGame()
-        lockMsg = msg
+        lockMsg = msg; lockTitle = title
         renderList()
     }
 
@@ -240,14 +245,14 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         val retro = g.mode == Game.RETRO
         val free = g.id == "scores" // looking at the boards isn't a game
         if (retro && !Premium.unlocked(context)) {
-            showLocked(tr("The retro console is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
+            showLocked(tr("The retro console is a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."), tr("Retro console"))
             return
         }
         if (!retro && !free && !Premium.canPlay(context)) {
             showLocked(tr("You've played today's free game.") + "\n\n" + tr("Games are a thank-you for supporting Layby: on your phone, open Layby › Help & settings › Layby Premium."))
             return
         }
-        lockMsg = null
+        lockMsg = null; lockTitle = null
         // The free game of the day counts only once you've really played (a minute), not for opening a game and leaving.
         removeCallbacks(chargeFree); if (!retro && !free) postDelayed(chargeFree, 60_000)
         val w = web ?: WebView(context).also { v ->
