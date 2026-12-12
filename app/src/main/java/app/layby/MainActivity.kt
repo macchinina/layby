@@ -120,17 +120,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pickCockpit() {
-        val looks = CockpitLooks.all(this)
-        if (looks.isEmpty()) return
-        val now = CockpitLooks.chosen(this)
-        val labels = looks.map { (if (it.id == now) "✓  " else "     ") + CockpitLooks.catName(it.cat) + " · " + it.name }.toTypedArray()
-        android.app.AlertDialog.Builder(this).setTitle(tr("Cockpit look"))
-            .setItems(labels) { _, i ->
-                CockpitLooks.choose(this, looks[i].id)
-                toast(if (CarController.ui != null) tr("Shown on the car's cockpit") else tr("Saved: the car's cockpit will use it"))
-                render()
-            }
-            .setNegativeButton(tr("Close"), null).show()
+        if (CockpitLooks.all(this).isEmpty()) return
+        startActivity(Intent(this, CockpitPickerActivity::class.java))
     }
 
     override fun onResume() {
@@ -267,7 +258,7 @@ class MainActivity : AppCompatActivity() {
         val sp = u.card()
         val follows = Follows.all(this)
         u.addRow(sp, u.row(u.icon(res = app.layby.R.drawable.ms_stadium), tr("My teams"),
-            if (follows.isEmpty()) tr("Pick teams or competitions (football, F1, NBA…) to see their next game on the car") else follows.joinToString(" · ") { it.name },
+            if (follows.isEmpty()) tr("Pick teams to see their next game on the car") else follows.joinToString(" · ") { it.name },
             { startActivity(Intent(this, TeamsActivity::class.java)) }, u.chevron()))
         list.addView(sp)
 
@@ -275,11 +266,10 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section(tr("Extras")))
         val ex = u.card()
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_landscape, bg = 0xFF1F4E79.toInt()), tr("Screensaver"), tr("Aerial videos, day or night by the clock"),
-            { startActivity(Intent(this, ScreensaverActivity::class.java)) },
-            u.pill(tr("Videos"), PhoneUi.BLUE) { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }))
+            { startActivity(Intent(this, ScreensaverSettingsActivity::class.java)) }, u.chevron()))
         u.addRow(ex, u.row(u.icon(res = app.layby.R.drawable.ms_screen, bg = 0xFF00439C.toInt()),
             if (Mirror.isRunning) tr("Stop showing the phone on the car") else tr("Phone screen on the car"),
-            tr("Use the car display as a monitor for any phone app, e.g. game streaming with a Bluetooth controller (parked only)"),
+            tr("Any phone app on the car screen, e.g. game streaming (parked only)"),
             {
                 if (Mirror.isRunning) { Mirror.stop(); toast(tr("Stopped showing the phone on the car screen")); render() }
                 else Mirror.start(this)
@@ -344,7 +334,7 @@ class MainActivity : AppCompatActivity() {
                 }))
         }
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ms_games, bg = 0xFF1F3FA8.toInt()), tr("Games · phone as controller"),
-            tr("Layby Grand Prix, Burraco, Briscola, the retro console and more on the car screen, played with this phone. Parked only."),
+            tr("Kart, card games and more, played with this phone. Parked only."),
             { startActivity(Intent(this, ControllerActivity::class.java)) }, u.chevron()))
         u.addRow(fun_, u.row(u.icon(res = app.layby.R.drawable.ic_handheld, bg = 0xFF4B2A8A.toInt()), tr("Retro console"),
             tr("Your own NES, Game Boy and GBA games."),
@@ -353,9 +343,9 @@ class MainActivity : AppCompatActivity() {
         list.addView(u.section(tr("Help")))
         val help = u.card()
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_link, bg = PhoneUi.ACCENT), tr("Send links to the car"),
-            tr("In YouTube, a browser or any app, tap Share › Layby: the video opens on the car screen"), null))
+            tr("In any app, tap Share › Layby to open a video on the car"), null))
         u.addRow(help, u.row(u.icon(res = app.layby.R.drawable.ms_shield), tr("Help & settings"),
-            tr("Premium, music on the car, language, updates, advanced settings, questions and answers"), { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
+            tr("Premium, music, language, updates, help"), { startActivity(Intent(this, HelpActivity::class.java)) }, u.chevron()))
         list.addView(help)
         list.addView(u.note(tr("In the car, the picture is hidden while the car is moving; sound keeps playing.")))
     }

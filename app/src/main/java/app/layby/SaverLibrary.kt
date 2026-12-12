@@ -66,7 +66,18 @@ object SaverLibrary {
      * Videos for this time of day. If you've switched them all off, any video that is on plays instead,
      * and if everything is off, the built-in ones for this time of day.
      */
+    /** One video chosen to play on its own (null = a mix by the time of day). */
+    fun pinned(c: Context): String? = prefs(c).getString("pinned", null)
+    fun pin(c: Context, id: String?) { prefs(c).edit().putString("pinned", id).apply() }
+    fun allClips(c: Context): List<Clip> = Phase.values().flatMap { builtIn(it) } + mine(c).map { it.clip() }
+    fun pinnedClip(c: Context): Clip? = pinned(c)?.let { id -> allClips(c).firstOrNull { it.id == id } }
+
+    /** "Play on the car" pressed while the phone wasn't connected: the screensaver opens when the car connects. */
+    fun startOnConnect(c: Context, on: Boolean) { prefs(c).edit().putBoolean("start_on_connect", on).apply() }
+    fun takeStartOnConnect(c: Context): Boolean = prefs(c).getBoolean("start_on_connect", false).also { if (it) startOnConnect(c, false) }
+
     fun pool(c: Context, p: Phase): List<Clip> {
+        pinnedClip(c)?.let { return listOf(it) }
         val off = off(c); val mine = mine(c)
         val now = builtIn(p).filter { it.id !in off } + mine.filter { it.fits(p) && it.clip().id !in off }.map { it.clip() }
         if (now.isNotEmpty()) return now

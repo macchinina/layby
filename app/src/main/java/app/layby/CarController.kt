@@ -26,6 +26,8 @@ class CarPresentation(ctx: Context, display: Display) : Presentation(ctx, displa
         val v = CarUi(context) // context here has the car screen's size and density
         ui = v
         setContentView(v)
+        // "Play on the car" was pressed on the phone before connecting: the screensaver starts now (parked only).
+        v.postDelayed({ if (!v.isDriving && SaverLibrary.takeStartOnConnect(context)) v.showSaver() }, 1500)
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 }

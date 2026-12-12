@@ -165,6 +165,7 @@
         <activity android:name=".TeamsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TilesActivity" android:exported="false" />
         <activity android:name=".HelpActivity" android:exported="false" />
+        <activity android:name=".CockpitPickerActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SpaceshipActivity" android:exported="false" android:screenOrientation="sensorLandscape" />
         <activity android:name=".ControllerActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:launchMode="singleTop" />
         <activity android:name=".VpnActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

@@ -575,7 +575,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     // ---------- driving ----------
 
-    private var isDriving = false
+    var isDriving = false
+        private set
     /** Whether this screen currently shows the driving state (CarController only re-applies when it differs). */
     val drivingShown: Boolean get() = isDriving
 
@@ -1384,6 +1385,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     /** Aerial videos, day or night by the clock. Tap anywhere to come back. */
     fun showSaver() {
+        if (isDriving) { showHome(); return } // moving pictures are for when you're parked
         Stats.track(context, "feature_open", mapOf("feature" to "screensaver"))
         exitFullscreen()
         hideMirror() // don't keep sharing the phone's screen unseen underneath

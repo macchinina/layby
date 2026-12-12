@@ -54,6 +54,22 @@ object Games {
         Game("retro", tr("Retro console"), tr("Your own NES, Game Boy and GBA games."), Game.RETRO, 0xFF4B2A8A.toInt(), "👾", Game.CONSOLE),
     )
     fun byId(id: String?) = ALL.firstOrNull { it.id == id }
+
+    /** Who can play: shown under the game's name ("i") and on its start screen. */
+    fun modes(g: Game): String = when (g.id) {
+        "kart" -> tr("1 player vs computer · online up to 4")
+        "online", "onlinebriscola" -> tr("1 vs 1 · a real person, online")
+        "burraco" -> tr("Vs computer, 2 vs 2 with a computer partner, or online for 2 or 4")
+        "guesswho" -> tr("1 vs computer · 1 vs 1 online")
+        "briscola", "tanks", "fourrow" -> tr("1 vs computer")
+        "racer", "snake" -> tr("1 player · world high scores")
+        "scores" -> tr("World high scores")
+        "retro" -> tr("1 player · your own games")
+        else -> ""
+    }
+
+    /** Games that open on a start screen (the others have their own first screen: a menu, a lobby, a list). */
+    val TITLED = setOf("racer", "tanks", "snake", "fourrow")
     /** Games a friend can be asked to play (online). */
     val PINGABLE = listOf("onlinebriscola", "online", "burraco", "kart", "guesswho")
 
@@ -214,9 +230,17 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
                     background = GradientDrawable().apply { setColor(g.color); cornerRadius = dp(14).toFloat() }
                     addView(TextView(context).apply { text = g.icon; textSize = 24f; gravity = Gravity.CENTER },
                         LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(8) })
-                    addView(TextView(context).apply {
-                        text = g.title; textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
-                        maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(TextView(context).apply {
+                            text = g.title; textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
+                            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                        })
+                        // Who can play, in one short line (the full description stays on the phone, behind "i").
+                        Games.modes(g).takeIf { it.isNotEmpty() }?.let { m -> addView(TextView(context).apply {
+                            text = m; textSize = 11f; setTextColor(0xCCFFFFFF.toInt())
+                            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                        }) }
                     })
                     contentDescription = g.title + ". " + g.blurb
                     setOnClickListener { play(g) }
@@ -289,7 +313,9 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         GameInput.setRetroSystem(null)
         RetroClient.active = retro
         val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
-        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with")
+        val title = if (g.id in Games.TITLED) "&title=1&tname=${enc(g.title)}&tmodes=${enc(Games.modes(g))}&tgo=${enc(tr("START"))}" +
+            "&thint=${enc(tr("A on the phone, or tap START"))}" else ""
+        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with$title")
         Hub.setBusy(true)
         GameInput.listeners += inputListener
         GameInput.setGame(g)

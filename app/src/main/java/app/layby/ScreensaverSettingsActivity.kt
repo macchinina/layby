@@ -36,10 +36,16 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
         col.removeAllViews()
         val u = ui
 
+        // What plays, and starting it on the car (it doesn't play here on the phone).
         val top = u.card()
-        u.addRow(top, u.row(u.icon(res = app.layby.R.drawable.ms_play, bg = 0xFF1F4E79.toInt()), tr("Play the screensaver"), tr("Day, sunset or night videos by the clock"),
-            { startActivity(Intent(this, ScreensaverActivity::class.java)) }, u.chevron()))
+        val pin = SaverLibrary.pinnedClip(this)
+        u.addRow(top, u.row(u.icon(res = app.layby.R.drawable.ms_play, bg = 0xFF1F4E79.toInt()), tr("Play on the car"),
+            pin?.let { tr("Video: %1\$s", tr(it.title)) } ?: tr("A mix of videos by the time of day"),
+            { playOnCar() }, u.chevron()))
+        u.addRow(top, u.row(null, tr("Mix by the time of day"), tr("Day, sunset or night videos by the clock"), { SaverLibrary.pin(this, null); render() },
+            u.pill(if (pin == null) "✓" else tr("Choose"), if (pin == null) PhoneUi.GREEN else PhoneUi.BLUE, filled = pin == null) { SaverLibrary.pin(this, null); render() }))
         col.addView(top)
+        col.addView(u.note(tr("Tap a video below to play just that one.")))
 
         // Your own videos
         val mine = SaverLibrary.mine(this)
@@ -47,9 +53,9 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
         val mc = u.card()
         mine.forEach { m ->
             val on = SaverLibrary.isOn(this, m.clip().id)
-            u.addRow(mc, u.row(u.icon(emoji = if (m.uri.startsWith("content:")) "🎞" else "🌐"), m.title,
+            u.addRow(mc, u.row(u.icon(emoji = if (SaverLibrary.pinned(this) == m.clip().id) "✅" else if (m.uri.startsWith("content:")) "🎞" else "🌐"), m.title,
                 SaverLibrary.timeLabel(m.time) + if (m.uri.startsWith("content:")) tr(" · on this phone") else tr(" · web link"),
-                { askTime(tr("When should “%1\$s” play?", m.title)) { t -> SaverLibrary.setTime(this, m.id, t); render() } },
+                { choose(m.clip(), m) },
                 toggle(listOf(m.clip().id), on),
                 u.pill("✕", PhoneUi.RED) { confirmRemove(m) }).apply { alpha = if (on) 1f else 0.55f })
         }
@@ -71,14 +77,37 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
             }))
             clips.forEach { clip ->
                 val on = SaverLibrary.isOn(this, clip.id)
-                u.addRow(c, u.row(null, clip.title, null, { SaverLibrary.setOn(this, listOf(clip.id), !on); render() },
-                    toggle(listOf(clip.id), on)).apply { alpha = if (on) 1f else 0.55f })
+                val picked = SaverLibrary.pinned(this) == clip.id
+                u.addRow(c, u.row(if (picked) u.icon(emoji = "✅") else null, tr(clip.title), if (picked) tr("Plays on its own") else null, { choose(clip, null) },
+                    toggle(listOf(clip.id), on)).apply { alpha = if (on || picked) 1f else 0.55f })
             }
             col.addView(c)
         }
         col.addView(u.note(tr("Built-in videos are free-licence clips streamed from Mixkit. ") +
             tr("If everything for a time of day is switched off, the screensaver plays your other videos instead.")))
         col.addView(u.space(24))
+    }
+
+    /** A video tapped: play just this one, or (your own videos) change when it plays. */
+    private fun choose(clip: ScreensaverView.Clip, mine: SaverLibrary.Mine?) {
+        val items = arrayListOf(tr("Play only this video"))
+        if (mine != null) items += tr("Change when it plays")
+        AlertDialog.Builder(this).setTitle(tr(clip.title))
+            .setItems(items.toTypedArray()) { _, i ->
+                if (i == 0) { SaverLibrary.pin(this, clip.id); render(); playOnCar() }
+                else mine?.let { m -> askTime(tr("When should “%1\$s” play?", m.title)) { t -> SaverLibrary.setTime(this, m.id, t); render() } }
+            }
+            .setNegativeButton(tr("Cancel"), null).show()
+    }
+
+    /** Opens the screensaver on the car, or as soon as the phone connects to it. */
+    private fun playOnCar() {
+        val ui = CarController.ui
+        when {
+            ui == null -> { SaverLibrary.startOnConnect(this, true); Toast.makeText(this, tr("It starts on the car when you connect."), Toast.LENGTH_LONG).show() }
+            ui.isDriving -> Toast.makeText(this, tr("The screensaver plays when you're parked."), Toast.LENGTH_LONG).show()
+            else -> { ui.post { ui.showSaver() }; Toast.makeText(this, tr("Playing on the car"), Toast.LENGTH_SHORT).show() }
+        }
     }
 
     private fun toggle(ids: List<String>, on: Boolean) =

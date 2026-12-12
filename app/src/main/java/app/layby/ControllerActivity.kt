@@ -124,6 +124,15 @@ class ControllerActivity : AppCompatActivity(), SensorEventListener {
         } catch (_: Exception) {}
     }
 
+    /** What a game is and who can play it, from the "i" on its tile. */
+    fun gameInfo(g: Game) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(g.icon + "  " + g.title)
+            .setMessage(Games.modes(g).let { if (it.isEmpty()) g.blurb else "👥  $it\n\n${g.blurb}" })
+            .setPositiveButton(tr("Play")) { _, _ -> startGame(g) }
+            .setNegativeButton(tr("Close"), null).show()
+    }
+
     fun editOnlineName() {
         val input = android.widget.EditText(this).apply { setText(Games.onlineName(this@ControllerActivity)); isSingleLine = true; setSelection(text.length) }
         val share = android.widget.CheckBox(this).apply { text = tr("Put my Snake and racer scores on the world high scores"); isChecked = Scores.enabled(this@ControllerActivity) }
@@ -563,6 +572,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
     private var pickMax = 0f
     private var pickDownY = 0f; private var pickLastY = 0f; private var pickDragging = false
     private val pickRects = ArrayList<Pair<android.graphics.RectF, Any>>() // Game, Friends.Friend or ADD
+    private val infoRects = ArrayList<Pair<android.graphics.RectF, Game>>() // the "i" on each game tile
     private val ADD = "add"
     private val RETRO_LIB = "retrolib"
     private fun pickHeader() = height * (if (width > height) 0.2f else 0.16f)
@@ -594,9 +604,9 @@ class PadView(private val act: ControllerActivity) : View(act) {
             t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
             c.drawText(icon, icx, icy + ic * 0.38f, t)
             val textW = tw - 2 * pad
-            t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.15f
+            t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = if (text.isEmpty()) th * 0.17f else th * 0.15f
             while (t.measureText(title) > textW && t.textSize > th * 0.09f) t.textSize *= 0.93f
-            val titleY = icy + ic + th * 0.2f
+            val titleY = icy + ic + th * (if (text.isEmpty()) 0.27f else 0.2f)
             c.drawText(title, x + pad, titleY, t)
             t.typeface = Typeface.DEFAULT; t.textSize = th * 0.1f; t.color = 0xDDFFFFFF.toInt()
             wrap(text, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, x + pad, titleY + th * 0.15f + k * th * 0.125f, t) }
@@ -608,12 +618,22 @@ class PadView(private val act: ControllerActivity) : View(act) {
         t.textAlign = Paint.Align.CENTER; t.textSize = ic * 1.05f; t.color = Color.WHITE
         c.drawText(icon, icx, icy + ic * 0.38f, t)
         val tx = x + th; val textW = tw - th - th * 0.12f
-        t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * 0.2f
+        t.textAlign = Paint.Align.LEFT; t.typeface = Typeface.DEFAULT_BOLD; t.textSize = th * (if (text.isEmpty()) 0.23f else 0.2f)
         while (t.measureText(title) > textW && t.textSize > th * 0.12f) t.textSize *= 0.93f
-        c.drawText(title, tx, ty + th * 0.38f, t)
+        c.drawText(title, tx, ty + th * (if (text.isEmpty()) 0.58f else 0.38f), t)
         t.typeface = Typeface.DEFAULT; t.textSize = th * 0.12f; t.color = 0xDDFFFFFF.toInt()
         wrap(text, t, textW, 2).forEachIndexed { k, line -> c.drawText(line, tx, ty + th * 0.6f + k * th * 0.15f, t) }
         t.typeface = Typeface.DEFAULT_BOLD
+    }
+
+    /** The "i" in a game tile's top-right corner. */
+    private fun info(c: Canvas, r: android.graphics.RectF, g: Game) {
+        val s = r.height() * 0.13f; val cx = r.right - s * 1.5f; val cy = r.top + s * 1.5f
+        p.style = Paint.Style.FILL; p.color = 0x44FFFFFF; c.drawCircle(cx, cy, s, p)
+        t.textAlign = Paint.Align.CENTER; t.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC); t.textSize = s * 1.3f; t.color = Color.WHITE
+        c.drawText("i", cx, cy + s * 0.45f, t); t.typeface = Typeface.DEFAULT_BOLD
+        // A finger-sized place to tap, bigger than the circle.
+        infoRects.add(android.graphics.RectF(cx - s * 2.2f, cy - s * 2.2f, cx + s * 2.2f, cy + s * 2.2f) to g)
     }
 
     private fun drawPicker(c: Canvas, w: Float, h: Float) {
@@ -624,7 +644,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
         val th = if (land) h * 0.16f else tw * 0.82f
         val headH = if (land) h * 0.065f else h * 0.04f
         // tiles (drawn first, under the fixed header)
-        pickRects.clear()
+        pickRects.clear(); infoRects.clear()
         c.save(); c.clipRect(0f, pickHeader(), w, h)
         var y = pickHeader() + h * 0.01f - pickScroll
         // The flagship game, big at the top
@@ -632,7 +652,8 @@ class PadView(private val act: ControllerActivity) : View(act) {
             val kh = if (land) th * 1.35f else tw * 0.55f
             val r = android.graphics.RectF(m, y, w - m, y + kh)
             pickRects.add(r to g)
-            tile(c, r, g.color, g.icon, g.title, g.blurb)
+            tile(c, r, g.color, g.icon, g.title, Games.modes(g))
+            info(c, r, g)
             y += kh + gap + h * 0.01f
         }
         // Friends: who is online, and a tile to add one
@@ -672,7 +693,8 @@ class PadView(private val act: ControllerActivity) : View(act) {
                 val x = m + (i % cols) * (tw + gap); val ty = y + (i / cols) * (th + gap)
                 val r = android.graphics.RectF(x, ty, x + tw, ty + th)
                 pickRects.add(r to g)
-                if (g is Game) tile(c, r, g.color, g.icon, if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title, g.blurb)
+                // Just the game's name: what it is and who can play are one tap away, on the "i".
+                if (g is Game) { tile(c, r, g.color, g.icon, if (g.genre == Game.ONLINE) g.title.substringAfter(" · ") else g.title, ""); info(c, r, g) }
                 else tile(c, r, 0xFF1A2A4A.toInt(), "📁", tr("My retro games"), tr("%1\$s games · tap to add", Retro.all(context).size))
             }
             y += ((items.size + cols - 1) / cols) * (th + gap) + h * 0.015f
@@ -724,6 +746,7 @@ class PadView(private val act: ControllerActivity) : View(act) {
                 val onName = if (width > height) e.y < pickHeader() * 0.65f && e.x > width * 0.6f else e.y > pickHeader() * 0.42f && e.y < pickHeader() * 0.66f
                 if (onName) { act.editOnlineName(); return }
                 if (e.y < pickHeader()) return
+                infoRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, g) -> act.vibrate(10); act.gameInfo(g); return }
                 pickRects.firstOrNull { it.first.contains(e.x, e.y) }?.let { (_, item) ->
                     act.vibrate(20)
                     when (item) { is Game -> act.startGame(item); is Friends.Friend -> act.friendTapped(item); ADD -> act.addFriend(); RETRO_LIB -> act.startActivity(android.content.Intent(act, RetroLibraryActivity::class.java)) }
