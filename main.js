@@ -106,3 +106,34 @@
   // Reveal ordinary sections without blocking readability or keyboard navigation.
   if(!reduced.matches){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('revealed');observer.unobserve(e.target)}}),{threshold:.12});$$('.intro-grid,.interlude-grid,.section-head,.install-grid li,.support-card,.faq-grid').forEach(e=>{e.classList.add('reveal');observer.observe(e)})}
 })();
+
+// Stable and beta versions, read from GitHub so the page is always current (the HTML has the values at publish time).
+(async () => {
+  const q = (k) => document.querySelector(`[data-v="${k}"]`);
+  const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const nums = (v) => v.replace(/^v/, '').split('-')[0].split('.').map(Number);
+  const betaN = (v) => { const m = v.split('-')[1]; return m ? Number((m.match(/\d+/) || [0])[0]) : null; };
+  const newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    const p = betaN(a), r = betaN(b); return p === null ? r !== null : r !== null && p > r; };
+  const apk = (r) => (r.assets || []).find((a) => /^Layby-.*\.apk$/.test(a.name)) || (r.assets || []).find((a) => a.name.endsWith('.apk'));
+  try {
+    const res = await fetch('https://api.github.com/repos/macchinina/layby/releases?per_page=30');
+    if (!res.ok) return;
+    const all = (await res.json()).filter((r) => !r.draft && apk(r));
+    const stable = all.filter((r) => !r.prerelease).sort((a, b) => newer(a.tag_name, b.tag_name) ? -1 : 1)[0];
+    const beta = all.filter((r) => r.prerelease).sort((a, b) => newer(a.tag_name, b.tag_name) ? -1 : 1)[0];
+    if (stable) {
+      q('stable').textContent = stable.tag_name.replace(/^v/, '');
+      q('stable-date').textContent = 'Released ' + fmt(stable.published_at);
+      q('stable-notes').href = stable.html_url;
+    }
+    if (beta && (!stable || newer(beta.tag_name, stable.tag_name))) {
+      q('beta-title').textContent = 'Layby ' + beta.tag_name.replace(/^v/, '');
+      q('beta-text').textContent = 'Released ' + fmt(beta.published_at) + '. Test version: it can have rough edges. Report problems from the app.';
+      const b = q('beta-apk'); b.href = apk(beta).browser_download_url; b.hidden = false;
+      q('beta-notes').href = beta.html_url; q('beta-notes').textContent = "What's new ↗";
+    } else if (stable) {
+      q('beta-text').textContent = stable.tag_name.replace(/^v/, '') + ' is the newest version. The next beta will appear here and in the app (Help & settings › Beta versions).';
+    }
+  } catch (_) { /* keep the values written in the page */ }
+})();
