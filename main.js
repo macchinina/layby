@@ -1,124 +1,108 @@
 (() => {
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const range = (v, a, b) => clamp((v - a) / (b - a));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // ---------- one loop for the page ----------
-  const subs = new Set();
-  let lenis = null;
-  if (!reduced && window.Lenis) lenis = new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
-  const loop = (t) => { lenis?.raf(t); subs.forEach((f) => f(t)); requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
-  const pin = (el) => { const r = el.getBoundingClientRect(), vh = innerHeight; return { p: clamp(-r.top / Math.max(1, r.height - vh)), r, vh }; };
-  const drive = (el, render) => { let last = -1; subs.add(() => { const { p, r, vh } = pin(el); if (r.bottom < 0 || r.top > vh) return; if (Math.abs(p - last) < 0.00005) return; last = p; render(p); }); };
-  document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-    const id = a.getAttribute('href'); if (id.length < 2) return; const t = document.querySelector(id); if (!t) return;
-    e.preventDefault(); lenis ? lenis.scrollTo(t, { duration: 1.4 }) : t.scrollIntoView();
-  }));
-
-  // ---------- hero sky: stars, a shooting star now and then ----------
-  const cv = document.querySelector('.hero__sky');
-  if (cv) {
-    const cx = cv.getContext('2d'); let W, H, stars = [], shoot = null;
-    const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
-      stars = Array.from({ length: Math.round(W * H / 5200) }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.82, r: Math.random() * 1.3 + 0.3, s: Math.random() * 2 + 0.5, o: Math.random() * 6 })); };
-    size(); addEventListener('resize', size);
-    let heroOn = true; new IntersectionObserver(([e]) => (heroOn = e.isIntersecting)).observe(cv);
-    subs.add((t) => {
-      if (!heroOn) return;
-      cx.clearRect(0, 0, W, H);
-      for (const s of stars) { const a = reduced ? 0.7 : 0.45 + 0.45 * Math.sin(t / 1000 * s.s + s.o); cx.fillStyle = `rgba(255,246,214,${a})`; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill(); }
-      if (!reduced) {
-        if (!shoot && Math.random() < 0.004) shoot = { x: Math.random() * W * 0.7 + W * 0.2, y: Math.random() * H * 0.3, l: 0 };
-        if (shoot) { shoot.l += 1; const k = shoot.l / 45; const x = shoot.x - k * 260, y = shoot.y + k * 110;
-          const g = cx.createLinearGradient(x, y, x + 90, y - 38); g.addColorStop(0, 'rgba(255,246,214,.9)'); g.addColorStop(1, 'rgba(255,246,214,0)');
-          cx.strokeStyle = g; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 90, y - 38); cx.stroke(); if (shoot.l > 45) shoot = null; }
-      }
-    });
+  'use strict';
+  const asset = path => (window.LAYBY_ASSETS && window.LAYBY_ASSETS[path]) || path;
+  const $ = (s, el=document) => el.querySelector(s), $$ = (s,el=document) => [...el.querySelectorAll(s)];
+  const clamp = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile=matchMedia('(max-width:700px)');
+  const small=matchMedia('(max-height:560px)');
+  const native=()=>mobile.matches||reduced.matches||small.matches;
+  const nav=$('.nav'), menu=$('.mobile-menu'), toggle=$('.nav-toggle');
+  toggle.addEventListener('click',()=>{let open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));toggle.setAttribute('aria-label',open?'Open menu':'Close menu');toggle.textContent=open?'☰':'×';menu.hidden=open});
+  $$('a',menu).forEach(a=>a.addEventListener('click',()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open menu');toggle.textContent='☰'}));
+  $$('a[href="#top"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:reduced.matches?'auto':'smooth'})}));
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggle.click();toggle.focus()}});
+  const field=$('.popcorn-field');
+  for(let i=0;i<15;i++){
+    const k=document.createElement('span');k.className='kernel';
+    k.style.setProperty('--x',38+(i*29%30)+'%');k.style.setProperty('--sz',16+i%5*4+'px');k.style.setProperty('--dx',(i%2?1:-1)*(45+i*9)+'px');k.style.setProperty('--dy',(-80-(i%7)*24)+'px');k.style.setProperty('--rot',(i%2?1:-1)*(80+i*47)+'deg');k.style.setProperty('--dur',5.5+(i%4)*.69+'s');k.style.setProperty('--delay',(-i*.47)+'s');field.append(k);
   }
-
-  // ---------- popcorn popping out of the tub ----------
-  const kernels = document.querySelector('.kernels');
-  if (kernels && !reduced) {
-    for (let i = 0; i < 9; i++) {
-      const k = document.createElement('i'); k.className = 'kernel';
-      k.style.left = `${34 + Math.random() * 32}%`; k.style.top = `${24 + Math.random() * 8}%`;
-      k.style.setProperty('--dx', `${(Math.random() - 0.5) * 220}px`); k.style.setProperty('--r', `${(Math.random() - 0.5) * 540}deg`);
-      k.style.animationDelay = `${i * 0.5 + Math.random()}s`; kernels.appendChild(k);
+  const hero=$('.hero'), heroPhoto=$('.hero-photo'), art=$('.hero-art');
+  let heroVisible=true;
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.target===hero){heroVisible=e.isIntersecting;hero.classList.toggle('offscreen',!heroVisible)}}),{threshold:0});
+  io.observe(hero);
+  let mx=0,my=0,tx=0,ty=0;
+  art.addEventListener('pointermove',e=>{if(reduced.matches||mobile.matches)return;const r=art.getBoundingClientRect();tx=(e.clientX-r.left-r.width/2)/r.width*11;ty=(e.clientY-r.top-r.height/2)/r.height*9});
+  art.addEventListener('pointerleave',()=>{tx=ty=0});
+  const stage=$('.experience'), pin=$('.experience-pin'), viewport=$('.scene-viewport'), track=$('.scene-track'), scenes=$$('.scene'), tabs=$$('.tabs button'), prev=$('#prev'), next=$('#next'), progress=$('#progress');
+  const count=scenes.length;let current=0, visual=0,target=0,frame=0,stageVisible=true, lastMode=native();
+  const stageWatch=new IntersectionObserver(([e])=>{stageVisible=e.isIntersecting;request()}, {threshold:0});stageWatch.observe(stage);
+  function setCurrent(n){
+    n=clamp(Math.round(n),0,count-1);if(n===current&&scenes[n].classList.contains('is-current'))return;
+    current=n;$('#active-num').textContent=String(n+1).padStart(2,'0');
+    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+    scenes.forEach((s,i)=>s.classList.toggle('is-current',i===n));
+    prev.disabled=n===0;next.disabled=n===count-1;
+    const tabsEl=$('.tabs'), b=tabs[n], br=b.getBoundingClientRect(), tr=tabsEl.getBoundingClientRect();if(br.left<tr.left||br.right>tr.right){tabsEl.scrollTo({left:tabsEl.scrollLeft+br.left-tr.left-tabsEl.clientWidth/2+br.width/2,behavior:reduced.matches?'auto':'smooth'})}
+    // Offscreen panels shouldn't receive keyboard focus, but remain available with JS disabled.
+    scenes.forEach((s,i)=>{ s.querySelectorAll('button').forEach(b=>b.tabIndex=i===n?0:-1);});
+  }
+  function go(n){
+    n=clamp(n,0,count-1);
+    if(native()){
+      viewport.scrollTo({left:viewport.clientWidth*n,behavior:reduced.matches?'auto':'smooth'});
+    }else{
+      const start=window.scrollY+stage.getBoundingClientRect().top;
+      const travel=Math.max(1,stage.offsetHeight-pin.offsetHeight);
+      window.scrollTo({top:start+travel*n/(count-1),behavior:reduced.matches?'auto':'smooth'});
     }
   }
-
-  // ---------- the car screen stage ----------
-  // 7 steps over the stage; inside each step its own little film.
-  const stage = document.querySelector('#features');
-  if (stage) {
-    const steps = [...stage.querySelectorAll('.step')];
-    const scrs = [...stage.querySelectorAll('.scr')];
-    const glow = stage.querySelector('.stage__glow img');
-    const rail = stage.querySelector('.stage__rail span');
-    const phone = stage.querySelector('.phone');
-    const fill = stage.querySelector('.pl__fill'), time = stage.querySelector('.pl__time');
-    const lines = [...stage.querySelectorAll('.ly__lines li')], lyProg = stage.querySelector('.ly__prog span');
-    const games = [...stage.querySelectorAll('.scr--games .g')], cockpits = [...stage.querySelectorAll('.scr--cockpit .c')];
-    const pads = [...stage.querySelectorAll('.pad__d i, .pad__ab b')];
-    const drv = stage.querySelector('.scr--drive'), drvPic = stage.querySelector('.dr__pic');
-    const spd = stage.querySelector('.hud__speed'), state = stage.querySelector('.hud__state');
-    const glowSrc = ['01-home', null, '05-live-tv', '02-spotify-lyrics', '15-kart', '12-cockpit-gt', '06-while-driving'];
-    const N = steps.length; let cur = -1, sub = -1, line = -1, pad = -1;
-    const setOn = (list, i) => list.forEach((el, j) => el.classList.toggle('is-on', j === i));
-    drive(stage, (p) => {
-      const k = range(p, 0.03, 0.97);
-      const s = Math.min(N - 1, Math.floor(k * N));
-      const local = k * N - s; // 0..1 inside the step
-      if (s !== cur) {
-        cur = s; setOn(steps, s); setOn(scrs, s);
-        if (glowSrc[s]) glow.src = `img/shots/${glowSrc[s]}.webp`;
-        phone.classList.toggle('is-on', s === 4);
-      }
-      rail.style.transform = `scaleX(${k})`;
-      // speed: 0 everywhere, rising in the last step
-      let v = 0;
-      if (s === 1) { fill.style.transform = `scaleX(${0.08 + local * 0.6})`; const sec = Math.floor(1260 + local * 1500); time.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
-      if (s === 3) { const l = Math.min(lines.length - 1, Math.floor(local * lines.length)); if (l !== line) { line = l; lines.forEach((li, j) => li.classList.toggle('on', j === l)); } lyProg.style.transform = `scaleX(${0.2 + local * 0.6})`; }
-      if (s === 4) { const g = Math.min(2, Math.floor(local * 3)); if (g !== sub) { sub = g; setOn(games, g); }
-        const pd = Math.floor(local * 24) % pads.length; if (pd !== pad) { pad = pd; pads.forEach((b, j) => b.classList.toggle('hit', j === pd)); } }
-      if (s === 5) { const c = Math.min(2, Math.floor(local * 3)); if (c + 10 !== sub) { sub = c + 10; setOn(cockpits, c); } }
-      if (s === 6) { v = Math.round(clamp((local - 0.15) / 0.6) * 50); }
-      spd.textContent = v;
-      const moving = v > 7;
-      state.textContent = moving ? 'MOVING · PICTURE HIDDEN' : 'PARKED';
-      state.classList.toggle('moving', moving);
-      drv.classList.toggle('moving', moving);
-      drvPic.style.filter = s === 6 ? `blur(${clamp((v - 2) / 6) * 14}px)` : '';
-    });
+  tabs.forEach((b,i)=>b.addEventListener('click',()=>go(i)));
+  prev.addEventListener('click',()=>go(current-1));next.addEventListener('click',()=>go(current+1));
+  $('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=clamp(current+(e.key==='ArrowRight'?1:-1),0,count-1);go(n);tabs[n].focus({preventScroll:true})}});
+  function request(){if(!frame)frame=requestAnimationFrame(tick)}
+  function tick(){
+    frame=0;nav.classList.toggle('scrolled',scrollY>45);
+    let mode=native();if(mode!==lastMode){lastMode=mode;visual=target=current;track.style.transform='';if(mode)viewport.scrollLeft=viewport.clientWidth*current}
+    if(mode){let n=viewport.scrollLeft/Math.max(1,viewport.clientWidth);setCurrent(n);progress.style.width=((n+1)/count*100)+'%'}
+    else if(stageVisible){
+      const r=stage.getBoundingClientRect();target=clamp(-r.top/Math.max(1,stage.offsetHeight-pin.offsetHeight))*(count-1);
+      visual+=(target-visual)*.24;if(Math.abs(target-visual)<.002)visual=target;
+      track.style.transform='translate3d('+(-visual*100)+'%,0,0)';setCurrent(visual);
+      progress.style.width=((visual+1)/count*100)+'%';
+    }
+    if(heroVisible&&!reduced.matches&&!mobile.matches){
+      heroPhoto.style.transform='translate3d(0,'+clamp(scrollY,0,500)*.15+'px,0) scale(1.03)';
+      mx+=(tx-mx)*.1;my+=(ty-my)*.1;
+      art.style.transform='rotateY('+mx+'deg) rotateX('+(-my)+'deg)';
+    }
+    if((!mode&&stageVisible&&Math.abs(target-visual)>.003)||(heroVisible&&Math.abs(tx-mx)+Math.abs(ty-my)>.03))request();
   }
-
-  // ---------- the reel ----------
-  const reelStage = document.querySelector('#ideas');
-  if (reelStage) {
-    const track = reelStage.querySelector('.reel__track'), cards = [...reelStage.querySelectorAll('.reel__card')];
-    const imgs = cards.map((c) => c.querySelector('img')), bar = reelStage.querySelector('.bar > span'), now = reelStage.querySelector('.now');
-    const mobile = () => innerWidth < 900;
-    drive(reelStage, (p) => {
-      const vw = innerWidth, k = range(p, 0.04, 0.96), FOCUS = mobile() ? 0.5 : 0.62;
-      const travel = Math.max(0, track.offsetLeft + track.scrollWidth - vw * 0.94);
-      track.style.transform = `translate3d(${-k * travel}px,0,0)`;
-      let near = 0, best = Infinity; const rects = cards.map((c) => c.getBoundingClientRect());
-      rects.forEach((r, i) => { const off = (r.left + r.width / 2 - vw * FOCUS) / vw, a = clamp(Math.abs(off) * 1.6);
-        cards[i].style.opacity = String(1 - a * 0.55); cards[i].style.transform = `scale(${1 - a * 0.07})`;
-        if (!reduced) imgs[i].style.transform = `translate3d(${off * -60}px,0,0) scale(1.15)`;
-        if (Math.abs(off) < best) { best = Math.abs(off); near = i; } });
-      bar.style.transform = `scaleX(${k})`; now.textContent = String(near + 1).padStart(2, '0');
-    });
+  addEventListener('scroll',request,{passive:true});addEventListener('resize',request,{passive:true});viewport.addEventListener('scroll',request,{passive:true});art.addEventListener('pointermove',request);art.addEventListener('pointerleave',request);reduced.addEventListener('change',request);mobile.addEventListener('change',request);setCurrent(0);request();
+  // Clickable previews retain the supplied application screenshots.
+  $$('[data-game]').forEach(b=>b.addEventListener('click',()=>{ $$('[data-game]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const img=$('#game-shot');img.src=asset('img/shots/'+b.dataset.game+'.webp');img.alt='Layby '+b.textContent+' game'}));
+  const safeShot=$('#safety-shot'), safePanel=$('#safe-panel'), safeStatus=$('#safe-status'), safeScreen=$('.safety-screen');
+  $$('[data-safety]').forEach(b=>b.addEventListener('click',()=>{const parked=b.dataset.safety==='parked';$$('[data-safety]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));safeScreen.classList.toggle('parked',parked);safeShot.src=asset('img/shots/'+(parked?'05-live-tv':'06-while-driving')+'.webp');safeShot.alt=parked?'TV interface while parked':'Layby hides video while moving';safePanel.textContent=parked?'Video allowed.':'Video off.';safeStatus.innerHTML='<i></i> '+(parked?'PARKED':'MOVING · VIDEO OFF')}));
+  // A deliberately simulated instrument cluster, never a video player.
+  const canvas=$('#cockpit'),ctx=canvas.getContext('2d');let skin='neon';
+  const skins={neon:{bg:'#0a1028',color:'#68E2F8',second:'#E945C9',text:'#F4F1EA',shot:'13-cockpit-neon',name:'NEON FIELD'},gt:{bg:'#1a1012',color:'#FFD166',second:'#E94560',text:'#F4F1EA',shot:'12-cockpit-gt',name:'GT CLASSIC'},cartoon:{bg:'#FFE5A3',color:'#E94560',second:'#1E2340',text:'#14162B',shot:'14-cockpit-cartoon',name:'CARTOON'}};
+  $$('[data-skin]').forEach(b=>b.addEventListener('click',()=>{skin=b.dataset.skin;$$('[data-skin]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#cockpit-shot').src=asset('img/shots/'+skins[skin].shot+'.webp');$('.cockpit-fallback').src=asset('img/shots/'+skins[skin].shot+'.webp');draw(performance.now())}));
+  function line(x1,y1,x2,y2,c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  function txt(t,x,y,size,c,align='center',family='Inter'){ctx.fillStyle=c;ctx.font='600 '+size+'px '+family;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y)}
+  function circle(x,y,r,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()}
+  function draw(t){
+    if(!ctx)return;
+    const W=960,H=440,s=skins[skin],ts=t/1000, speed=Math.round(62+37*Math.sin(ts*.78)),rpm=1800+3100*(speed/100),phase=(rpm-1000)/6500;
+    ctx.fillStyle=s.bg;ctx.fillRect(0,0,W,H);
+    const grad=ctx.createRadialGradient(480,240,20,480,240,420);grad.addColorStop(0,s.color+'33');grad.addColorStop(1,s.bg+'00');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    let grid=skin==='cartoon'?'#14162B15':s.color+'18';
+    for(let i=0;i<15;i++)line(0,140+i*24,W,140+i*24,grid);
+    for(let i=0;i<20;i++)line(480+i*28-280,140,i*120-650,H,grid);
+    txt(s.name,480,35,16,s.color);txt('SIMULATION',885,35,11,s.text);
+    for(let i=0;i<36;i++){let x=168+i*17.4;ctx.fillStyle=i/36<phase?(i>27?s.second:s.color):s.color+'24';ctx.fillRect(x,62,12,10)}
+    const cx=480,cy=239,r=139;
+    for(let i=0;i<49;i++){let a=Math.PI*.77+i/48*Math.PI*1.46,lit=i/48<speed/128;ctx.strokeStyle=lit?(i>37?s.second:s.color):s.color+'25';ctx.lineWidth=lit?7:4;if(lit&&skin!=='cartoon'){ctx.shadowColor=s.color;ctx.shadowBlur=12}ctx.beginPath();ctx.arc(cx,cy,r,a,a+.045);ctx.stroke();ctx.shadowBlur=0}
+    circle(cx,cy,116,s.color+'66',1);
+    txt(String(speed).padStart(2,'0'),cx,cy-8,102,s.text);txt('KM/H',cx,cy+55,16,s.color, 'center','Mono');txt('DEMO DATA',cx,cy+86,12,s.text);
+    const gx=150,gy=222;circle(gx,gy,62,s.color+'90',2);circle(gx,gy,35,s.color+'55',1);line(gx-62,gy,gx+62,gy,s.color+'77');line(gx,gy-62,gx,gy+62,s.color+'77');ctx.fillStyle=s.second;ctx.beginPath();ctx.arc(gx+Math.sin(ts*1.2)*25,gy+Math.cos(ts*.95)*19,8,0,Math.PI*2);ctx.fill();
+    txt('G-FORCE',gx,gy+96,13,s.color);txt('0.'+String(Math.round(12+Math.abs(Math.sin(ts))*45)).padStart(2,'0'),gx,gy+119,24,s.text);
+    txt('GEAR',800,160,14,s.color);txt(String(Math.max(1,Math.floor(speed/22)+1)),800,214,85,s.text);txt('TRIP • 12.4 KM',800,285,14,s.color);txt('21°C  /  CLEAR',800,315,14,s.text);
+    for(let i=0;i<32;i++){ctx.fillStyle=i%2?s.color+'95':s.second+'95';let ht=8+Math.abs(Math.sin(ts*3+i*.55))*19;ctx.fillRect(304+i*11,406-ht,6,ht)}
+    txt('LAYBY COCKPIT',36,405,12,s.color,'left','Mono');txt('DASHBOARD ONLY · NO VIDEO',922,405,10,s.text,'right','Mono');
   }
-
-  // ---------- reveals ----------
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' }) : null;
-  document.querySelectorAll('[data-reveal]').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
-  setTimeout(() => document.querySelectorAll('[data-reveal]').forEach((el) => { const r = el.getBoundingClientRect(); if (r.top < innerHeight) el.classList.add('is-in'); }), 2000);
-
-  // ---------- footer wordmark fits the width ----------
-  const wm = document.querySelector('.wordmark');
-  if (wm) { const fit = () => { wm.style.fontSize = '100px'; const avail = wm.parentElement.clientWidth; wm.style.fontSize = `${(100 * avail) / wm.offsetWidth}px`; };
-    fit(); document.fonts?.ready.then(fit); new ResizeObserver(fit).observe(wm.parentElement); }
+  let last=0;
+  function cockpitLoop(t){if(current===5&&stageVisible&&!reduced.matches&&!document.hidden&&t-last>33){draw(t);last=t}requestAnimationFrame(cockpitLoop)}
+  draw(0);requestAnimationFrame(cockpitLoop);
+  // Reveal ordinary sections without blocking readability or keyboard navigation.
+  if(!reduced.matches){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('revealed');observer.unobserve(e.target)}}),{threshold:.12});$$('.intro-grid,.interlude-grid,.section-head,.install-grid li,.support-card,.faq-grid').forEach(e=>{e.classList.add('reveal');observer.observe(e)})}
 })();
