@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>document.documentElement.classList.add('js')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Layby · Your car screen, for when you're parked</title>
+<meta name="description" content="Layby is a free, open-source Android Auto app: streaming websites, live TV from your own playlists, Spotify lyrics, games with your phone as the controller and 17 cockpits, on the car screen while you're parked.">
+<meta name="theme-color" content="#1E2340">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:title" content="Layby · Your car screen, for when you're parked">
+<meta property="og:description" content="Free and open source. Streaming, live TV, lyrics and games on Android Auto, while you're parked.">
+<meta property="og:image" content="https://getlayby.com/img/og.png">
+<meta property="og:url" content="https://getlayby.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <a class="nav__brand" href="#top" aria-label="Layby home">
+    <img src="img/icon-rounded.svg" alt="" width="36" height="36">
+    <span>Layby</span>
+  </a>
+  <nav class="nav__links" aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="#premium">Premium</a>
+    <a href="#support">Support</a>
+    <a href="https://github.com/macchinina/layby">GitHub</a>
+  </nav>
+  <a class="btn btn--red btn--sm" href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk">Download</a>
+</header>
+
+<main id="main">
+
+<!-- HERO: the night sky, the kerb, the popcorn tub -->
+<section class="hero" aria-labelledby="hero-title">
+  <canvas class="hero__sky" aria-hidden="true"></canvas>
+  <div class="hero__glow hero__glow--a" aria-hidden="true"></div>
+  <div class="hero__glow hero__glow--b" aria-hidden="true"></div>
+  <div class="hero__inner">
+    <div class="hero__copy">
+      <p class="eyebrow"><span class="dot"></span> Free · Open source · Android Auto</p>
+      <h1 id="hero-title">Your car screen,<br>for when you're <em>parked.</em></h1>
+      <p class="hero__sub">Streaming websites, live TV from your own playlists, lyrics in time with the song, and games played with your phone. On the Android Auto display, while you wait, charge or take a break.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--red" href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk">Download the APK</a>
+        <a class="btn btn--ghost" href="#install">How to install</a>
+      </div>
+      <ul class="hero__facts">
+        <li><b>9</b> languages</li>
+        <li><b>17</b> cockpits</li>
+        <li><b>0</b> video while moving</li>
+      </ul>
+    </div>
+    <div class="hero__art" aria-hidden="true">
+      <div class="tub"><img src="img/popcorn-transparent.svg" alt="" width="520" height="520"></div>
+      <div class="kernels"></div>
+    </div>
+  </div>
+  <div class="kerb" aria-hidden="true"><div class="kerb__stripes"></div><div class="kerb__dash"></div></div>
+</section>
+
+<!-- STAGE: scrolling changes what the car screen shows -->
+<section class="stage" id="features" aria-labelledby="features-title">
+  <div class="stage__pin">
+    <div class="stage__glow" aria-hidden="true"><img alt="" src="img/shots/01-home.webp"></div>
+    <div class="stage__grid">
+      <div class="stage__text">
+        <p class="eyebrow">On the car screen</p>
+        <h2 id="features-title" class="visually-hidden">What Layby does</h2>
+        <ol class="steps">
+          <li class="step is-on" data-step="0"><span class="step__n">01</span><h3>Your apps, as big tiles</h3><p>Next games for your teams, your services in your order, a calm moving sky behind. Tap once and it opens.</p></li>
+          <li class="step" data-step="1"><span class="step__n">02</span><h3>Your streaming websites</h3><p>Each tile opens the service's own website, signed in once on the phone. "Continue watching" picks up where you stopped.</p></li>
+          <li class="step" data-step="2"><span class="step__n">03</span><h3>Live TV, your playlists</h3><p>M3U and Xtream with a TV guide, favourites and automatic backups when a channel drops. Layby ships with no channels.</p></li>
+          <li class="step" data-step="3"><span class="step__n">04</span><h3>Lyrics in time with the song</h3><p>Follow what's playing, with the words line by line and the song's video one tap away.</p></li>
+          <li class="step" data-step="4"><span class="step__n">05</span><h3>Games, your phone is the pad</h3><p>Kart, Briscola, Burraco, Tanks, Frontline, Air hockey and more. Alone, against the computer, or online with friends.</p></li>
+          <li class="step" data-step="5"><span class="step__n">06</span><h3>17 cockpits to pick from</h3><p>Futuristic, classic GT and cartoon dashboards with speed, horizon, G-force, weather and trip.</p></li>
+          <li class="step" data-step="6"><span class="step__n">07</span><h3>Parked only. Always.</h3><p>As soon as the car moves the picture hides and the sound keeps playing. There is no setting to turn this off.</p></li>
+        </ol>
+        <div class="stage__rail" aria-hidden="true"><span></span></div>
+      </div>
+
+      <div class="car" aria-hidden="true">
+        <div class="car__dash">
+          <div class="car__screen">
+            <!-- 0 home -->
+            <div class="scr is-on" data-scr="0"><img src="img/shots/01-home.webp" alt=""></div>
+            <!-- 1 streaming: a web player with a film -->
+            <div class="scr scr--player" data-scr="1">
+              <div class="pl__bar"><span class="pl__dot"></span><span class="pl__url">player.example · Rainy night</span></div>
+              <div class="pl__video"><img class="kb" src="https://images.unsplash.com/photo-1761579340221-e50ba39c3e57?w=1400&q=70&auto=format&fit=crop" alt="" loading="lazy"><span class="pl__title">Rainy night · Episode 4</span></div>
+              <div class="pl__ctrl"><span class="pl__play"></span><span class="pl__track"><span class="pl__fill"></span></span><span class="pl__time mono">00:00</span></div>
+            </div>
+            <!-- 2 live tv -->
+            <div class="scr scr--tv" data-scr="2">
+              <img src="img/shots/05-live-tv.webp" alt="">
+              <div class="tv__live"><img class="kb" src="https://images.unsplash.com/photo-1767376133991-a3306ad0817f?w=1200&q=70&auto=format&fit=crop" alt="" loading="lazy"><span class="tv__badge"><i></i> LIVE</span><span class="tv__ch mono">CH 01 · Demo Music</span></div>
+            </div>
+            <!-- 3 lyrics -->
+            <div class="scr scr--lyrics" data-scr="3">
+              <div class="ly__bg"><img src="https://images.unsplash.com/photo-1767376133991-a3306ad0817f?w=1200&q=70&auto=format&fit=crop" alt="" loading="lazy"></div>
+              <div class="ly__art"><img src="https://images.unsplash.com/photo-1767376133991-a3306ad0817f?w=600&q=75&auto=format&fit=crop&crop=faces" alt="" loading="lazy"><b>Midnight Drive</b><span>The Example Band</span><span class="ly__prog"><span></span></span></div>
+              <ol class="ly__lines">
+                <li>The city lights are fading out behind us</li>
+                <li>Just the hum of tyres on an empty road</li>
+                <li>We said we'd only drive until the morning</li>
+                <li>Now the sun is somewhere we don't know</li>
+                <li>Turn it up, the radio's still playing</li>
+                <li>Every mile a little further from the cold</li>
+                <li>Windows down, the air is warm and salty</li>
+                <li>Every sign we pass is pointing to the sea</li>
+              </ol>
+            </div>
+            <!-- 4 games -->
+            <div class="scr scr--games" data-scr="4">
+              <img class="g g1 is-on" src="img/shots/15-kart.webp" alt="">
+              <img class="g g2" src="img/shots/17-briscola-online.webp" alt="">
+              <img class="g g3" src="img/shots/27-tanks.webp" alt="">
+            </div>
+            <!-- 5 cockpits -->
+            <div class="scr scr--cockpit" data-scr="5">
+              <img class="c c1 is-on" src="img/shots/12-cockpit-gt.webp" alt="">
+              <img class="c c2" src="img/shots/13-cockpit-neon.webp" alt="">
+              <img class="c c3" src="img/shots/14-cockpit-cartoon.webp" alt="">
+            </div>
+            <!-- 6 parked only -->
+            <div class="scr scr--drive" data-scr="6">
+              <img class="dr__pic" src="img/shots/05-live-tv.webp" alt="">
+              <img class="dr__hidden" src="img/shots/06-while-driving.webp" alt="">
+            </div>
+          </div>
+          <div class="car__hud mono"><span class="hud__speed">0</span> km/h <span class="hud__state">PARKED</span></div>
+        </div>
+        <div class="phone">
+          <div class="phone__screen">
+            <div class="ph ph--pad is-on">
+              <div class="pad__d"><i></i><i></i><i></i><i></i></div>
+              <div class="pad__ab"><b>B</b><b>A</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REEL: what people put on the screen -->
+<section class="stage reel-stage" id="ideas" aria-labelledby="ideas-title">
+  <div class="stage__pin reel">
+    <div class="reel__intro">
+      <p class="eyebrow">Waiting is better with popcorn</p>
+      <h2 id="ideas-title">Ten minutes at the kerb, <em>sorted.</em></h2>
+      <p class="reel__count mono" aria-hidden="true"><span class="now">01</span> / 05 <span class="bar"><span></span></span></p>
+    </div>
+    <ol class="reel__track">
+      <li class="reel__card"><figure><div class="reel__frame"><img src="https://images.unsplash.com/photo-1767376133991-a3306ad0817f?w=900&q=70&auto=format&fit=crop" alt="A singer on stage under red lights" loading="lazy"></div><figcaption><b>Music videos</b><span>The song's video next to its lyrics</span></figcaption></figure></li>
+      <li class="reel__card"><figure><div class="reel__frame"><img src="https://images.unsplash.com/photo-1761579340221-e50ba39c3e57?w=900&q=70&auto=format&fit=crop" alt="A rainy city street at night with car lights" loading="lazy"></div><figcaption><b>Films and series</b><span>Your services' own websites</span></figcaption></figure></li>
+      <li class="reel__card"><figure><div class="reel__frame"><img src="img/shots/15-kart.webp" alt="Kart racing on the car screen" loading="lazy" class="contain"></div><figcaption><b>Games</b><span>Race the kids, or a friend online</span></figcaption></figure></li>
+      <li class="reel__card"><figure><div class="reel__frame"><img src="https://images.unsplash.com/photo-1730503068800-81df2e28c25b?w=900&q=70&auto=format&fit=crop" alt="Aerial view of a road through a forest in the mountains" loading="lazy"></div><figcaption><b>Screensaver drives</b><span>Day, sunset and night, by the clock</span></figcaption></figure></li>
+      <li class="reel__card"><figure><div class="reel__frame"><img src="https://images.unsplash.com/photo-1768851062753-4face8de185c?w=900&q=70&auto=format&fit=crop" alt="A bowl overflowing with popcorn" loading="lazy"></div><figcaption><b>Movie night</b><span>While the car charges</span></figcaption></figure></li>
+    </ol>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section class="section" id="install" aria-labelledby="install-title">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>Install</p>
+    <h2 id="install-title" data-reveal>Three steps, about five minutes</h2>
+    <ol class="cards3">
+      <li class="card" data-reveal style="--i:0"><span class="card__n mono">01</span><h3>Download</h3><p>Get the latest Layby APK on your phone, straight from GitHub.</p><a class="link" href="https://github.com/macchinina/layby/releases/latest/download/Layby.apk">Layby.apk →</a></li>
+      <li class="card" data-reveal style="--i:1"><span class="card__n mono">02</span><h3>Install the Android Auto way</h3><p>Use AAAI, UnknownAuto or KingInstaller. Tapping the file isn't enough: Android Auto only lists apps that look like they came from a store.</p></li>
+      <li class="card" data-reveal style="--i:2"><span class="card__n mono">03</span><h3>Open it in the car</h3><p>Check Layby is ticked in Android Auto › Customize launcher, connect, and sign in to your services once on the phone.</p></li>
+    </ol>
+    <p class="guides" data-reveal>Step-by-step guide:
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.md">English</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.it.md">Italiano</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.fr.md">Français</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.es.md">Español</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.de.md">Deutsch</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.pl.md">Polski</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.tr.md">Türkçe</a> ·
+      <a href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.ar.md">العربية</a>
+    </p>
+  </div>
+</section>
+
+<!-- PREMIUM -->
+<section class="section section--cream" id="premium" aria-labelledby="premium-title">
+  <div class="wrap premium">
+    <div data-reveal>
+      <p class="eyebrow">Layby Premium</p>
+      <h2 id="premium-title">€5 once. Or <em>free</em> with two friends.</h2>
+      <p class="lead">Layby stays free. Premium unlocks the extras: the games and the retro console, Spaceship mode's cockpits, lyrics and music videos. Your code arrives by email and works on up to three of your phones.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--red" href="https://ko-fi.com/s/4e071f731c">Buy Premium · €5</a>
+        <a class="btn btn--ink" href="#invite">Get it free</a>
+      </div>
+    </div>
+    <div class="invite" id="invite" data-reveal style="--i:1">
+      <p class="mono invite__code">LB-······</p>
+      <h3>Invite 2 friends</h3>
+      <p>In Layby › Help &amp; settings › Layby Premium you'll find your invite code. When two friends enter it and open Layby in their car, Premium unlocks by itself.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SUPPORT -->
+<section class="section" id="support" aria-labelledby="support-title">
+  <div class="wrap support">
+    <div data-reveal>
+      <p class="eyebrow">Support</p>
+      <h2 id="support-title">Made by one person, with <em>Claude.</em></h2>
+      <p class="lead">Layby is an experiment, designed and written together with Claude, Anthropic's AI assistant, and shared in case it's useful to someone else. If it made a wait shorter, you can buy me a coffee.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--red" href="https://ko-fi.com/macchinina">Buy me a coffee on Ko-fi</a>
+        <a class="btn btn--ghost" href="https://github.com/macchinina/layby/issues">Report a problem</a>
+      </div>
+    </div>
+    <dl class="faq" data-reveal style="--i:1">
+      <div><dt>Is it really free?</dt><dd>Yes, and open source under the MIT licence. Premium only adds extras.</dd></div>
+      <div><dt>Does it work while driving?</dt><dd>Sound yes, picture no. Videos and web pages hide as soon as the car moves; only the calm drive view stays.</dd></div>
+      <div><dt>Does it come with channels or films?</dt><dd>No. You bring your own services and playlists, and you must have the rights to what you load.</dd></div>
+      <div><dt>What does it collect?</dt><dd>Anonymous usage statistics you can switch off, never what you watch. <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md">Privacy details</a>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot__mark"><span class="wordmark" aria-hidden="true">LAYBY</span></div>
+  <div class="foot__row">
+    <p>© 2026 Layby · <a href="https://github.com/macchinina/layby/releases">All versions</a> · <a href="https://github.com/macchinina/layby">Source code</a> · <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md">Privacy</a> · <a href="https://ko-fi.com/macchinina">Ko-fi</a></p>
+    <p class="credits">Photos: Amonwat Dumkrut, Bridget Adolfo, Pascal Scholl and barak ziv on <a href="https://unsplash.com">Unsplash</a>. Car screen pictures show made-up example content. Android Auto is a trademark of Google LLC; Layby is not affiliated with Google.</p>
+  </div>
+</footer>
+
+<script src="vendor/lenis.min.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
