@@ -33,6 +33,7 @@ Pocket of SNK; WonderSwan of Bandai Namco. None of them has any connection with 
 use in paid apps (for example the usual Super Nintendo and Mega Drive emulators) are left out, because Layby Premium is paid.
 
 ## Data and media used at runtime
+- **F1 team radio messages** (from 4.1.0-beta10): 40 short clips made with [CMU Flite](http://www.festvox.org/flite/) and its "awb" voice (free, BSD-style licence in `app/src/main/assets/radio/FLITE_LICENSE.txt`), with a radio effect added; how they are made is in `tools/radio/`.
 - **Channel logos:** looked up from the public [iptv-org database](https://github.com/iptv-org/database)
   (public domain / CC0) when your playlist doesn't provide one.
 - **Website icons:** fetched from each site's own favicon through Google's favicon service.

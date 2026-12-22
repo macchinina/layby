@@ -78,17 +78,24 @@ object TeamRadio {
 
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    /** The clips last under 4 s: if the player never says it finished (the audio route went away), give the sound back anyway. */
+    private val watchdog = Runnable { appRef?.let { stop(it) } }
+    private var appRef: Context? = null
+    /** Why the last [play] said no, for the phone's soundboard. */
+    private var busyBecause: String? = null
 
     /** Plays the recording [id] with the music lowered. False if a message is already playing or the sound is busy. */
     fun play(c: Context, id: String): Boolean {
-        if (player != null) return false
+        if (player != null) { busyBecause = tr("A message is already playing."); return false }
         val app = c.applicationContext
         val am = app.getSystemService(AudioManager::class.java)
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val f = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs)
             .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS || it == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stop(app) }.build()
-        if (am.requestAudioFocus(f) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
+        if (am.requestAudioFocus(f) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { busyBecause = tr("The sound is busy, for example with a call."); return false }
         focus = f
+        appRef = app
         return try {
             val mp = MediaPlayer()
             player = mp
@@ -96,13 +103,16 @@ object TeamRadio {
             mp.setAudioAttributes(attrs)
             mp.setOnCompletionListener { stop(app) }
             mp.setOnErrorListener { _, _, _ -> stop(app); true }
-            mp.prepare(); mp.start()
+            mp.setOnPreparedListener { if (player === it) it.start() }
+            mp.prepareAsync()
+            main.postDelayed(watchdog, 6_000)
             true
-        } catch (_: Exception) { stop(app); false }
+        } catch (_: Exception) { stop(app); busyBecause = tr("A message is already playing."); false }
     }
 
     /** Stops the message playing, if any, and gives the sound back. */
     fun stop(c: Context) {
+        main.removeCallbacks(watchdog)
         player?.let { try { it.release() } catch (_: Exception) {} }
         player = null
         focus?.let { try { c.applicationContext.getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) } catch (_: Exception) {} }
@@ -128,17 +138,23 @@ object TeamRadio {
         val now = System.currentTimeMillis()
         if (now - lastAuto < 4 * 60_000L) return
         if (nextFun == 0L) nextFun = now + (6 + (Math.random() * 8).toLong()) * 60_000L
-        val id = when {
-            fuelPct != null && fuelPct <= 15 && said.add("fuel") -> "pit_box_now"
-            driveMin >= 120 && said.add("break" + driveMin / 120) -> "pit_box_this_lap"
-            rainSoon && said.add("rain") -> "weather_rain"
-            tripKm.toInt() / 100 > lastHundred -> { lastHundred = tripKm.toInt() / 100; "radio_well_done" }
-            now >= nextFun -> { nextFun = now + (12 + (Math.random() * 10).toLong()) * 60_000L; BOARD.random().id }
-            else -> null
+        // Real events first; each is marked as said only once it really played, so a call doesn't swallow it.
+        val fuelKey = "fuel"; val breakKey = "break" + driveMin / 120; val hundred = tripKm.toInt() / 100
+        val (id, done) = when {
+            fuelPct != null && fuelPct <= 15 && fuelKey !in said -> "pit_box_now" to { said.add(fuelKey); Unit }
+            driveMin >= 120 && breakKey !in said -> "pit_box_this_lap" to { said.add(breakKey); Unit }
+            rainSoon && "rain" !in said -> "weather_rain" to { said.add("rain"); Unit }
+            hundred > lastHundred -> "radio_well_done" to { lastHundred = hundred }
+            now >= nextFun -> CALM.random() to { nextFun = now + (12 + (Math.random() * 10).toLong()) * 60_000L }
+            else -> null to {}
         }
-        if (id != null && play(c, id)) lastAuto = now
+        if (id != null && play(c, id)) { lastAuto = now; done() }
     }
 
+    /** Random lines while driving are only calm ones: the alerts above (box, rain, warnings) never play at random. */
+    private val CALM = listOf("radio_check", "radio_copy", "radio_no_action", "pace_consistent", "pace_manage", "tyre_good", "tyre_smooth", "battery_good", "strategy_confirm")
+        .filter { id -> BOARD.any { it.id == id } }.ifEmpty { listOf("radio_check") }
+
     /** From the phone's soundboard. */
-    fun press(c: Context, l: Line): String? = if (play(c, l.id)) null else tr("A message is already playing.")
+    fun press(c: Context, l: Line): String? = if (play(c, l.id)) null else busyBecause ?: tr("A message is already playing.")
 }
