@@ -99,7 +99,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         }
     }
     private val dock = SideDock(ctx,
-        now = { nowLine(it) },
+        now = { cb -> soundSource { own, ext ->
+            when {
+                own != null -> cb(DockNow(own.title, own.subtitle, own.playing))
+                ext != null -> cb(DockNow(ext.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+                    ext.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                    ext.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING, ext))
+                else -> cb(DockNow("", "", false))
+            }
+        } },
         playPause = { homePlayPause() }, skip = { homeSkip(it) },
         onRatio = { val sp = Prefs.sp(context); sp.edit().putInt("split_ratio", app.layby.core.Split.nextRatio(sp.getInt("split_ratio", 70))).apply(); applySplit() },
         onClose = { setSplit(false) }).apply { visibility = GONE }
