@@ -161,7 +161,7 @@ class ClockGridView(
 
     // ---------- one widget ----------
 
-    private inner class Widget(val id: String) : LinearLayout(context) {
+    private inner class Widget(val wid: String) : LinearLayout(context) {
         private val big: TextView = TextView(context).apply { setTextColor(Color.WHITE); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; includeFontPadding = false; setTypeface(typeface, Typeface.BOLD) }
         private val small: TextView = TextView(context).apply { setTextColor(0xFFCFD6E6.toInt()); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         private val third: TextView = TextView(context).apply { setTextColor(0xFFCFD6E6.toInt()); maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
@@ -176,11 +176,11 @@ class ClockGridView(
             orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL
             background = bg
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            when (id) {
+            when (wid) {
                 "clock", "date" -> {
                     gravity = Gravity.CENTER
-                    val tc = TextClock(context).apply { setTextColor(if (id == "clock") Color.WHITE else 0xFFCFD6E6.toInt()); gravity = Gravity.CENTER; includeFontPadding = false; maxLines = 1 }
-                    if (id == "clock") { tc.format24Hour = "HH:mm"; tc.format12Hour = "h:mm"; bg.setColor(0x00000000) }
+                    val tc = TextClock(context).apply { setTextColor(if (wid == "clock") Color.WHITE else 0xFFCFD6E6.toInt()); gravity = Gravity.CENTER; includeFontPadding = false; maxLines = 1 }
+                    if (wid == "clock") { tc.format24Hour = "HH:mm"; tc.format12Hour = "h:mm"; bg.setColor(0x00000000) }
                     else { val pat = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"); tc.format24Hour = pat; tc.format12Hour = pat; tc.maxLines = 2 }
                     clock = tc; addView(tc, LayoutParams(MATCH, WRAP))
                 }
@@ -221,7 +221,7 @@ class ClockGridView(
         fun mark(on: Boolean) {
             marked = on
             bg.setStroke(if (on) dp(3) else 0, 0xFFFFC46B.toInt())
-            if (id == "clock") bg.setColor(if (editing) 0x22FFFFFF else 0x00000000)
+            if (wid == "clock") bg.setColor(if (editing) 0x22FFFFFF else 0x00000000)
         }
 
         private var sizedW = -1; private var sizedH = -1
@@ -229,9 +229,9 @@ class ClockGridView(
             if (w == sizedW && h == sizedH) return
             sizedW = w; sizedH = h
             val unit = TypedValue.COMPLEX_UNIT_PX
-            val rows = ClockGrid.kind(id)?.h ?: 1
+            val rows = ClockGrid.kind(wid)?.h ?: 1
             val cellH = h / rows.toFloat()
-            when (id) {
+            when (wid) {
                 "clock" -> clock?.setTextSize(unit, minOf(h * 0.62f, w * 0.30f))
                 "date" -> clock?.setTextSize(unit, minOf(cellH * 0.30f, w * 0.10f))
                 "temp", "compass" -> { big.setTextSize(unit, minOf(h * 0.38f, w * 0.30f)); small.setTextSize(unit, h * 0.14f) }
@@ -246,7 +246,7 @@ class ClockGridView(
             }
         }
 
-        fun blank() { big.text = ""; small.text = ""; third.text = ""; icon.setImageDrawable(null); if (id != "clock" && id != "date") alpha = 0.35f }
+        fun blank() { big.text = ""; small.text = ""; third.text = ""; icon.setImageDrawable(null); if (wid != "clock" && wid != "date") alpha = 0.35f }
 
         private fun show(label: String, main: String, sub: String = "") {
             alpha = 1f; small.text = label; big.text = main; third.text = sub
@@ -256,7 +256,7 @@ class ClockGridView(
         /** Sample data for the phone's preview, so each widget shows what it will look like. */
         fun showDemo() {
             alpha = 1f
-            when (id) {
+            when (wid) {
                 "clock", "date" -> {}
                 "weather" -> { sky.set(DriveModes.Sky.PARTLY, true); big.text = "18°"; small.text = tr("Wind %1\$s", "12 km/h") }
                 "temp" -> { big.text = "18°"; small.text = tr("Outside") }
@@ -274,7 +274,7 @@ class ClockGridView(
         }
 
         fun showLive(c: Context) {
-            when (id) {
+            when (wid) {
                 "clock", "date" -> alpha = 1f
                 "weather", "temp" -> {
                     val w = CockpitData.weather
@@ -282,7 +282,7 @@ class ClockGridView(
                     alpha = 1f
                     val t = if (Prefs.miles(c)) "%d°".format((w.tempC * 9 / 5 + 32).toInt()) else "%d°".format(Math.round(w.tempC).toInt())
                     big.text = t
-                    if (id == "weather") { sky.set(DriveModes.sky(w.code), w.isDay); small.text = tr("Wind %1\$s", if (Prefs.miles(c)) "%.0f mph".format(w.windKmh * 0.621371) else "%.0f km/h".format(w.windKmh)) }
+                    if (wid == "weather") { sky.set(DriveModes.sky(w.code), w.isDay); small.text = tr("Wind %1\$s", if (Prefs.miles(c)) "%.0f mph".format(w.windKmh * 0.621371) else "%.0f km/h".format(w.windKmh)) }
                     else small.text = tr("Outside")
                 }
                 "turns" -> {
