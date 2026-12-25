@@ -141,7 +141,7 @@ Some IPTV playlists also list films and series. Layby reads that list from **you
 
 - Layby connects to the services you open, the same way a browser does. Their own privacy policies apply.
 - It checks GitHub for new versions, and uses free public sources when you use those features: LRCLIB
-  (lyrics), LibriVox and Project Gutenberg (books), ESPN and Jolpica (sports schedules).
+  (lyrics), LibriVox and Project Gutenberg (books), ESPN and Jolpica (sports schedules and, on the Clock screen, live scores of the teams you follow).
 - Radio (from 4.1.0-beta8): the station lists come from Radio Browser (radio-browser.info), which receives only what
   you ask for: your country (from the phone's region setting, not your location), a genre or the words you search.
   Layby doesn't use its play or vote counters, so it isn't told which stations you listen to. The sound comes
