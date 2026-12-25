@@ -55,6 +55,23 @@ class TvPlayer(
 
     private val stallCheck = Runnable { if (!released && player.playbackState == Player.STATE_BUFFERING) failover(tr("the stream stalled")) }
 
+    // 5.1 films and episodes: where to start again after any restart (pause timeout, network change, failover),
+    // saved every 20 s while playing and whenever the stream is stopped.
+    private val isVod: Boolean get() = channel?.key?.startsWith("vod:") == true
+    private var resumeMs = 0L
+    private fun vodUrl() = channel?.streams?.values?.firstOrNull()
+    private fun remember() {
+        if (released || !isVod) return
+        val pos = try { player.currentPosition } catch (_: Exception) { 0L }
+        if (pos <= 0 || player.playbackState == Player.STATE_IDLE) return
+        resumeMs = pos
+        val dur = try { player.duration } catch (_: Exception) { 0L }
+        vodUrl()?.let { VodRepo.savePosition(ctx, it, pos, if (dur > 0) dur else 0) }
+    }
+    private val keepPosition = object : Runnable {
+        override fun run() { if (!released && isVod) { if (player.isPlaying) remember(); Net.main.postDelayed(this, 20_000) } }
+    }
+
     /** Why each source failed this round, for a clear message when none works. */
     private val reasons = LinkedHashMap<String, String>()
     /** Automatic retries while a playlist's account is still marked "in use" by the provider. */
@@ -79,6 +96,7 @@ class TvPlayer(
                 if (before == null || before == network) return@post
                 if (channel != null && !parked && player.playWhenReady) {
                     onStatus(tr("Network changed · reconnecting…"))
+                    remember()
                     player.stop()
                     Net.main.postDelayed({ if (!released && channel != null && !parked) start() }, 1500)
                 }
@@ -127,7 +145,11 @@ class TvPlayer(
         val cfgs = TvSources.all(ctx).associateBy { it.id }
         streams = TvRepo.streamsFor(ctx, ch).flatMap { (id, url) -> TvSources.alternatives(cfgs[id], url).map { id to it } }
         index = 0
-        TvRepo.markWatched(ctx, ch.key)
+        Net.main.removeCallbacks(keepPosition)
+        if (ch.key.startsWith("vod:")) {
+            resumeMs = vodUrl()?.let { VodRepo.position(ctx, it) } ?: 0L
+            Net.main.postDelayed(keepPosition, 20_000)
+        } else { resumeMs = 0L; TvRepo.markWatched(ctx, ch.key) }
         start()
     }
 
@@ -173,7 +195,7 @@ class TvPlayer(
         // instead of crashing Layby (seen on Live TV in 2.1.1).
         if (released) return
         try {
-            player.setMediaItem(item)
+            if (isVod && resumeMs > 0) player.setMediaItem(item, resumeMs) else player.setMediaItem(item)
             player.prepare()
             player.playWhenReady = true
         } catch (e: IllegalStateException) {
@@ -185,11 +207,13 @@ class TvPlayer(
         Net.main.removeCallbacks(stallCheck)
         if (released) return
         val failed = streams.getOrNull(index)?.first ?: return
+        remember()
         reasons[failed] = "$reason (${host(index)})"
         index++
         // All of its servers failed: only when none of this source's other streams is left to try. The list is
         // ordered by quality first, so the next one can be another source while this one's HD is still to come.
-        if (streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
+        // A film or episode that fails says nothing about the playlist's live channels.
+        if (!isVod && streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
         if (index < streams.size) {
             onStatus(tr("%1\$s: %2\$s · trying %3\$s…", label(index - 1), reason, label(index)))
         }
@@ -299,6 +323,7 @@ class TvPlayer(
         if (released || channel == null) return
         Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val wasParked = parked
+        remember()
         parked = true
         player.stop(); player.clearMediaItems()
         TvRepo.playingSource = null
@@ -313,8 +338,9 @@ class TvPlayer(
     }
 
     fun stop() {
-        Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
+        Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop); Net.main.removeCallbacks(keepPosition)
         if (released) return
+        remember()
         player.stop(); player.clearMediaItems()
         TvRepo.playingSource = null; subtitles.setCues(emptyList()); channel = null; parked = false
     }

@@ -53,12 +53,16 @@ object VodRepo {
 
     /** M3U films and episodes, kept by the live-channel loader while it reads the same file (no second download). */
     internal val fromM3u = java.util.concurrent.ConcurrentHashMap<String, List<RawChannel>>()
+    /** Keep M3U films and episodes only for Premium (the hub is Premium): everyone else's playlists stay light. */
+    @Volatile internal var collect = false
 
     fun all(): List<VodItem> = movies + series
     fun find(key: String) = movies.firstOrNull { it.key == key } ?: series.firstOrNull { it.key == key }
 
     fun ensureLoaded(c: Context) {
         val app = c.applicationContext
+        collect = true
+        if (lastRefresh == 0L) lastRefresh = cacheFile(app).takeIf { it.exists() }?.lastModified() ?: 0L
         val due = System.currentTimeMillis() - lastRefresh > REFRESH_MS
         if (movies.isEmpty() && series.isEmpty()) Net.io.execute { loadCache(app); changed(); if (due) refresh(app) }
         else if (due) refresh(app)
@@ -77,15 +81,17 @@ object VodRepo {
     private fun doRefresh(c: Context) {
         val m = ArrayList<VodItem>(); val s = ArrayList<VodItem>()
         var err = ""
+        val failed = HashSet<String>()
         for (src in TvSources.all(c)) {
             try {
                 val x = TvSources.xtreamOf(src)
                 if (x != null) { m += xtreamMovies(src, x); s += xtreamSeries(src, x) }
-                else (fromM3u[src.id] ?: TvLoader.vodOnly(src)).let { raws -> val (mm, ss) = fromM3uRaws(src.id, raws); m += mm; s += ss }
-            } catch (e: Exception) { err = "${src.name}: ${e.message ?: "error"}" }
+                else (fromM3u.remove(src.id) ?: TvLoader.vodOnly(src)).let { raws -> val (mm, ss) = fromM3uRaws(src.id, raws); m += mm; s += ss }
+            } catch (e: Exception) { err = "${src.name}: ${e.message ?: "error"}"; failed += src.id }
         }
-        // A playlist that failed this time keeps what it had.
+        // A playlist that failed this time keeps what it had; a removed playlist's titles go.
         val ok = TvSources.all(c).map { it.id }.toSet()
+        m += movies.filter { it.sourceId in failed }; s += series.filter { it.sourceId in failed }
         if (m.isEmpty() && s.isEmpty() && err.isNotEmpty()) { lastError = err; return }
         movies = m.distinctBy { it.key }.filter { it.sourceId in ok }
         series = s.distinctBy { it.key }.filter { it.sourceId in ok }
@@ -103,6 +109,7 @@ object VodRepo {
     /** Reads a big JSON array of objects item by item, every value as text. */
     private fun eachObject(url: String, block: (Map<String, String>) -> Unit) = TvNet.open(url, 240_000) { inp ->
         JsonReader(inp.bufferedReader()).use { r ->
+            r.isLenient = true
             if (r.peek() != JsonToken.BEGIN_ARRAY) { r.skipValue(); return@use }
             r.beginArray()
             while (r.hasNext()) {
@@ -135,7 +142,7 @@ object VodRepo {
             val ext = o["container_extension"].orEmpty().ifBlank { "mp4" }
             val name = o["name"].orEmpty()
             out += VodItem(src.id, VodItem.MOVIE, id, name, o["stream_icon"].orEmpty(), names[o["category_id"]].orEmpty(),
-                yearOf(name, o["year"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty(),
+                yearOf(name, o["year"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty().take(400),
                 o["tmdb"].orEmpty().takeIf { it != "0" }.orEmpty(), "${x.base}/movie/$u/$p/$id.$ext", (o["added"]?.toLongOrNull() ?: 0L) * 1000)
         }
         return out
@@ -150,7 +157,7 @@ object VodRepo {
             val id = o["series_id"] ?: return@eachObject
             val name = o["name"].orEmpty()
             out += VodItem(src.id, VodItem.SERIES, id, name, o["cover"].orEmpty(), names[o["category_id"]].orEmpty().ifBlank { o["genre"].orEmpty() },
-                yearOf(name, o["releaseDate"] ?: o["release_date"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty(),
+                yearOf(name, o["releaseDate"] ?: o["release_date"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty().take(400),
                 o["tmdb"].orEmpty().takeIf { it != "0" }.orEmpty(), "", (o["last_modified"]?.toLongOrNull() ?: 0L) * 1000)
         }
         return out
@@ -158,16 +165,18 @@ object VodRepo {
 
     /** A series' episodes: from the server (Xtream) or from the playlist's lines (M3U). Call off the main thread. */
     fun episodes(c: Context, s: VodItem): List<Episode> {
-        m3uEpisodes[s.key]?.let { return it }
+        if (s.url.startsWith("eps:")) return decodeEpisodes(s.url)
         val src = TvSources.all(c).firstOrNull { it.id == s.sourceId } ?: return emptyList()
         val x = TvSources.xtreamOf(src) ?: return emptyList()
         val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
         val o = JSONObject(TvNet.text("${x.base}/player_api.php?$auth&action=get_series_info&series_id=${s.id}", 60_000))
-        val eps = o.optJSONObject("episodes") ?: return emptyList()
         val u = TvSources.enc(x.user); val p = TvSources.enc(x.pass)
         val out = ArrayList<Episode>()
-        eps.keys().forEach { season ->
-            val arr = eps.optJSONArray(season) ?: return@forEach
+        // Seasons by number ({"1":[…]}), or a plain list of seasons when they start from 0 ([[…],[…]]).
+        val bySeason = LinkedHashMap<String, JSONArray>()
+        o.optJSONObject("episodes")?.let { eo -> eo.keys().forEach { k -> eo.optJSONArray(k)?.let { bySeason[k] = it } } }
+        o.optJSONArray("episodes")?.let { ea -> for (i in 0 until ea.length()) ea.optJSONArray(i)?.let { bySeason["$i"] = it } }
+        bySeason.forEach { (season, arr) ->
             for (i in 0 until arr.length()) {
                 val e = arr.optJSONObject(i) ?: continue
                 val inf = e.optJSONObject("info")
@@ -183,7 +192,13 @@ object VodRepo {
     // ---------- M3U ----------
 
     private val SXE = Regex("(?i)^(.*?)[\\s._\\-|]*S(\\d{1,2})[\\s._\\-]*E(\\d{1,3})")
-    private val m3uEpisodes = java.util.concurrent.ConcurrentHashMap<String, List<Episode>>()
+
+    /** M3U episodes travel inside their series' url field ("eps:" + JSON), so they are kept with the catalogue. */
+    private fun encodeEpisodes(l: List<Episode>) = "eps:" + JSONArray(l.map { JSONArray(listOf(it.season, it.num, it.title, it.url, it.image)) }).toString()
+    private fun decodeEpisodes(s: String): List<Episode> = try {
+        JSONArray(s.removePrefix("eps:")).let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { e ->
+            Episode(e.optInt(0), e.optInt(1), e.optString(2), e.optString(3), "", e.optString(4), 0) } } }
+    } catch (_: Exception) { emptyList() }
 
     private fun fromM3uRaws(sourceId: String, raws: List<RawChannel>): Pair<List<VodItem>, List<VodItem>> {
         val movies = ArrayList<VodItem>()
@@ -197,8 +212,8 @@ object VodRepo {
             } else movies += VodItem(sourceId, VodItem.MOVIE, Integer.toHexString(r.url.hashCode()), r.name, r.logo, r.group, yearOf(r.name, null), "", "", "", r.url, 0)
         }
         val series = shows.values.map { (first, eps) ->
-            VodItem(sourceId, VodItem.SERIES, Integer.toHexString(first.name.lowercase().hashCode()), first.name, first.logo, first.group, yearOf(first.name, null), "", "", "", "", 0)
-                .also { m3uEpisodes[it.key] = eps.sortedWith(compareBy({ e -> e.season }, { e -> e.num })) }
+            VodItem(sourceId, VodItem.SERIES, Integer.toHexString(first.name.lowercase().hashCode()), first.name, first.logo, first.group, yearOf(first.name, null), "", "", "",
+                encodeEpisodes(eps.sortedWith(compareBy({ e -> e.season }, { e -> e.num }))), 0)
         }
         return movies to series
     }
@@ -207,8 +222,10 @@ object VodRepo {
         given?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) } ?: Regex("\\((19|20)\\d{2}\\)").find(name)?.value?.trim('(', ')').orEmpty()
 
     /** The title without the playlist's noise ("IT | Matrix (1999) [4K]" → "Matrix"). */
-    fun cleanName(n: String): String = n.replace(Regex("^\\s*[A-Z]{2,3}\\s*[|:\\-]\\s*"), "").replace(Regex("\\((19|20)\\d{2}\\)"), "")
-        .replace(Regex("\\[[^\\]]*\\]"), "").replace(Regex("(?i)\\b(4K|UHD|FHD|HD|SD|HEVC|MULTI)\\b"), "").replace(Regex("\\s{2,}"), " ").trim().ifBlank { n }
+    private val CN = listOf(Regex("^\\s*[A-Z]{2,3}\\s*[|:\\-]\\s*"), Regex("\\((19|20)\\d{2}\\)"), Regex("\\[[^\\]]*\\]"),
+        Regex("(?i)\\b(4K|UHD|FHD|HD|SD|HEVC|MULTI)\\b"))
+    private val SPACES = Regex("\\s{2,}")
+    fun cleanName(n: String): String = CN.fold(n) { acc, r -> acc.replace(r, "") }.replace(SPACES, " ").trim().ifBlank { n }
 
     // ---------- the user's lists ----------
 
@@ -284,14 +301,24 @@ object VodInfo {
 
     fun cached(v: VodItem): TitleInfo? = mem[v.key]
 
-    fun get(c: Context, v: VodItem, done: (TitleInfo) -> Unit) {
+    /** One lookup at a time, on its own thread; for rows, only the latest few are kept (a fast scroll drops the rest). */
+    private val rows = java.util.concurrent.ThreadPoolExecutor(1, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.LinkedBlockingDeque<Runnable>(24), java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy())
+    private val asked = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    fun get(c: Context, v: VodItem, rowLookup: Boolean = false, done: (TitleInfo) -> Unit) {
         mem[v.key]?.let { done(it); return }
+        val now = System.currentTimeMillis()
+        // A row asks once a minute at most (in flight, failed or dropped), so scrolling back doesn't ask again.
+        if (rowLookup && (asked[v.key] ?: 0L) > now - 60_000) return
+        asked[v.key] = now
         val app = c.applicationContext
-        Net.io.execute {
+        val task = Runnable {
             val info = try { load(app, v) } catch (_: Exception) { TitleInfo(false) }
-            if (info.found) mem[v.key] = info
+            mem[v.key] = info
             Net.main.post { done(info) }
         }
+        if (rowLookup) rows.execute(task) else Net.io.execute(task)
     }
 
     private fun load(c: Context, v: VodItem): TitleInfo {
@@ -339,14 +366,20 @@ object VodDownloads {
         val ext = link.substringBefore('?').substringAfterLast('.', "mp4").take(4).ifBlank { "mp4" }
         val safe = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(80).ifBlank { "video" }
         val f = File(dir(c), "$safe-${Integer.toHexString(key.hashCode())}.$ext")
+        if (!link.startsWith("http", true)) return false
         val dm = c.getSystemService(DownloadManager::class.java) ?: return false
-        val req = DownloadManager.Request(Uri.parse(link)).setTitle(title)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationUri(Uri.fromFile(f)).setAllowedOverMetered(true)
-        TvLink.split(url).second.forEach { (k, v) -> req.addRequestHeader(k, v) }
-        val id = dm.enqueue(req)
-        save(c, all(c) + Item(key, title, f.path, id, poster))
-        return true
+        return try {
+            val headers = TvLink.split(url).second
+            val req = DownloadManager.Request(Uri.parse(link)).setTitle(title)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationUri(Uri.fromFile(f)).setAllowedOverMetered(true)
+            // The same name the player uses (many providers refuse unknown apps).
+            if (headers.keys.none { it.equals("User-Agent", true) }) req.addRequestHeader("User-Agent", TvNet.UA)
+            headers.forEach { (k, v) -> req.addRequestHeader(k, v) }
+            val id = dm.enqueue(req)
+            save(c, all(c) + Item(key, title, f.path, id, poster))
+            true
+        } catch (_: Exception) { false }
     }
 
     /** "Saved", "45%", "Waiting", "Failed". */

@@ -43,9 +43,9 @@ object TvLoader {
     private val ATTR = Regex("([a-zA-Z0-9-]+)=\"([^\"]*)\"")
 
     /** 5.1: only the films and episodes of an M3U playlist (when the channel pass hasn't kept them yet). */
-    fun vodOnly(s: SourceCfg): List<RawChannel> { loadM3u(s); return VodRepo.fromM3u[s.id].orEmpty() }
+    fun vodOnly(s: SourceCfg): List<RawChannel> { loadM3u(s, keepVod = true); return VodRepo.fromM3u.remove(s.id).orEmpty() }
 
-    private fun loadM3u(s: SourceCfg): Result {
+    private fun loadM3u(s: SourceCfg, keepVod: Boolean = VodRepo.collect && s.type != "xtream" && TvSources.xtreamOf(s) == null): Result {
         val out = ArrayList<RawChannel>()
         val vod = ArrayList<RawChannel>()
         var epg = s.epgUrl
@@ -98,7 +98,7 @@ object TvLoader {
                 }
             }
         }
-        VodRepo.fromM3u[s.id] = vod
+        if (keepVod) VodRepo.fromM3u[s.id] = vod
         return Result(out, epg)
     }
 

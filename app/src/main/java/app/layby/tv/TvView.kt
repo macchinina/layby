@@ -93,11 +93,12 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private val vodListener: () -> Unit = { if (!isPlaying && (page == null || page!!.startsWith("vod"))) render() }
     /** 5.1 Films & series: sort of the list ("added", "az", "rating", "year"). */
     private var vodSort = "added"
+    private var lastVodSig = ""
     /** On the phone: open Layby Premium (on the car the phone is asked). */
     var onPremium: (() -> Unit)? = null
     private val recListener: () -> Unit = { if (!isPlaying && (page == "recordings" || page == null)) render() }
     private val ticker = object : Runnable {
-        override fun run() { if (!isPlaying) render(); postDelayed(this, 60_000) }
+        override fun run() { if (!isPlaying && page?.startsWith("vod") != true) render(); postDelayed(this, 60_000) }
     }
     private val hideOverlays = Runnable { fullOverlay.visibility = GONE; miniOverlay.visibility = GONE }
 
@@ -323,6 +324,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     private fun renderPage(p: String) {
         val c = context
+        headerCount.setOnClickListener(null)
         if (p == "recordings") { renderRecordings(); return }
         if (p.startsWith("vod")) { renderVodPage(p); return }
         val (title, list) = when {
@@ -546,13 +548,19 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         chipsScroll.removeAllViews(); chipsScroll.addView(chips); chipsScroll.visibility = VISIBLE
         var shown = base.filter { group == null || it.category == group }
         if (!ordered) shown = when (vodSort) {
-            "az" -> shown.sortedBy { VodRepo.cleanName(it.name).lowercase() }
-            "rating" -> shown.sortedByDescending { (VodInfo.cached(it)?.imdbRating?.toDoubleOrNull() ?: VodInfo.cached(it)?.tmdbRating?.toDoubleOrNull() ?: it.rating.toDoubleOrNull() ?: 0.0) }
+            "az" -> shown.map { VodRepo.cleanName(it.name).lowercase() to it }.sortedBy { it.first }.map { it.second }
+            "rating" -> shown.map { (VodInfo.cached(it)?.imdbRating?.toDoubleOrNull() ?: VodInfo.cached(it)?.tmdbRating?.toDoubleOrNull() ?: it.rating.toDoubleOrNull() ?: 0.0) to it }
+                .sortedByDescending { it.first }.map { it.second }
             "year" -> shown.sortedByDescending { it.year }
             else -> shown.sortedByDescending { it.added }
         }
         headerCount.text = "${shown.size}"
+        // Same page and order as before (new data arrived): keep the place in the list.
+        val sig = "$p|$vodSort|$group"
+        val keep = if (sig == lastVodSig) pageList.firstVisiblePosition else 0
+        lastVodSig = sig
         pageList.adapter = VodAdapter(shown)
+        if (keep > 0) pageList.setSelection(keep.coerceAtMost(shown.size - 1))
     }
 
     private inner class VodAdapter(val items: List<VodItem>) : BaseAdapter() {
@@ -595,7 +603,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             }
             line(VodInfo.cached(v))
             // Information for what's on screen, a row at a time (cached on the phone and on Layby's server).
-            if (VodInfo.cached(v) == null) VodInfo.get(c, v) { i -> if (key == v.key) line(i) }
+            if (VodInfo.cached(v) == null) postDelayed({ if (key == v.key && isAttachedToWindow) VodInfo.get(c, v, rowLookup = true) { i -> if (key == v.key) line(i) } }, 400)
         }
     }
 
@@ -626,6 +634,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
                 if (onAddSources != null && VodDownloads.canSave(v.url)) items += (if (VodDownloads.has(c, v.key)) tr("Remove the download") else tr("Download to watch later")) to {
                     if (VodDownloads.has(c, v.key)) VodDownloads.remove(c, v.key)
                     else if (VodDownloads.start(c, v.key, VodRepo.cleanName(v.name), v.url, v.poster)) toast(tr("Downloading: see Downloads"))
+                    else toast(tr("Failed"))
                     render()
                 }
             }
@@ -680,26 +689,10 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val c = context
         val ch = VodRepo.asChannel(title, url, v?.sourceId ?: "local", v?.poster.orEmpty()).apply { }
         if (v != null) VodRepo.markWatched(c, v.key)
-        val start = VodRepo.position(c, url)
-        play(ch, listOf(ch))
-        if (start > 0) player?.player?.let { ex ->
-            ex.addListener(object : androidx.media3.common.Player.Listener {
-                override fun onPlaybackStateChanged(state: Int) {
-                    if (state == androidx.media3.common.Player.STATE_READY) { ex.removeListener(this); try { ex.seekTo(start) } catch (_: Exception) {} }
-                }
-            })
-        }
+        play(ch, listOf(ch)) // the player resumes where it was left and keeps the place
     }
 
     private fun seekBy(ms: Long) { player?.player?.let { ex -> try { ex.seekTo((ex.currentPosition + ms).coerceAtLeast(0)) } catch (_: Exception) {} } }
-
-    private fun saveVodPosition() {
-        val ch = player?.channel ?: return
-        if (!ch.key.startsWith("vod:")) return
-        val ex = player?.player ?: return
-        val url = ch.streams.values.firstOrNull() ?: return
-        try { VodRepo.savePosition(context, url, ex.currentPosition, ex.duration.takeIf { it > 0 } ?: 0) } catch (_: Exception) {}
-    }
 
     private fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_SHORT).show()
 
@@ -1047,7 +1040,6 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     private fun closePlayer() {
         app.layby.CarLog.add(context, "tv player closed (mode=$mode, full=$fullRequested)"); app.layby.CarLog.watchTaps()
-        saveVodPosition()
         player?.stop()
         sheet.visibility = GONE
         playerArea.visibility = GONE
