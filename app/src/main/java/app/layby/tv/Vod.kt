@@ -237,7 +237,7 @@ object VodRepo {
 
     private fun cacheFile(c: Context) = File(File(c.filesDir, "vod").apply { mkdirs() }, "catalog.json")
 
-    private fun saveCache(c: Context) = try {
+    private fun saveCache(c: Context) { try {
         val f = cacheFile(c); val tmp = File(f.path + ".tmp")
         android.util.JsonWriter(tmp.bufferedWriter()).use { w ->
             w.beginArray()
@@ -249,9 +249,9 @@ object VodRepo {
             w.endArray()
         }
         tmp.renameTo(f)
-    } catch (_: Exception) { false }
+    } catch (_: Exception) {} }
 
-    private fun loadCache(c: Context) = try {
+    private fun loadCache(c: Context) { try {
         val f = cacheFile(c)
         if (f.exists()) {
             val m = ArrayList<VodItem>(); val s = ArrayList<VodItem>()
@@ -267,7 +267,7 @@ object VodRepo {
             }
             movies = m; series = s
         }
-    } catch (_: Exception) {}
+    } catch (_: Exception) {} }
 
     /** A film or episode as a "channel", so the same player plays it (with resume). */
     fun asChannel(title: String, url: String, sourceId: String, logo: String = ""): Channel =
