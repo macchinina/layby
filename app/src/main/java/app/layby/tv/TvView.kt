@@ -27,6 +27,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import app.layby.CarLog
 import app.layby.Images
+import app.layby.Net
 import app.layby.R
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -89,6 +90,11 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private var group: String? = null
 
     private val listener: () -> Unit = { if (!isPlaying) render() }
+    private val vodListener: () -> Unit = { if (!isPlaying && (page == null || page!!.startsWith("vod"))) render() }
+    /** 5.1 Films & series: sort of the list ("added", "az", "rating", "year"). */
+    private var vodSort = "added"
+    /** On the phone: open Layby Premium (on the car the phone is asked). */
+    var onPremium: (() -> Unit)? = null
     private val recListener: () -> Unit = { if (!isPlaying && (page == "recordings" || page == null)) render() }
     private val ticker = object : Runnable {
         override fun run() { if (!isPlaying) render(); postDelayed(this, 60_000) }
@@ -115,6 +121,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         TvRepo.addListener(listener)
         TvRecorder.listeners.add(recListener)
         TvRepo.ensureLoaded(context)
+        VodRepo.addListener(vodListener)
+        if (app.layby.Premium.unlocked(context)) VodRepo.ensureLoaded(context)
         render()
         postDelayed(ticker, 60_000)
     }
@@ -127,6 +135,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     override fun onDetachedFromWindow() {
         TvRepo.removeListener(listener)
         TvRecorder.listeners.remove(recListener)
+        VodRepo.removeListener(vodListener)
         removeCallbacks(ticker)
         player?.release(); player = null
         super.onDetachedFromWindow()
@@ -234,6 +243,8 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             ).joinToString(" · ")) { openPage("recordings") })
         }
 
+        renderVodHome()
+
         homeCol.addView(sectionTitle("Countries"))
         TvRepo.byCountry().forEach { (code, list) ->
             homeCol.addView(listRow(Countries.flag(code), Countries.name(code), "${list.size} channels") { openPage("country:$code") })
@@ -313,6 +324,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private fun renderPage(p: String) {
         val c = context
         if (p == "recordings") { renderRecordings(); return }
+        if (p.startsWith("vod")) { renderVodPage(p); return }
         val (title, list) = when {
             p.startsWith("country:") -> p.removePrefix("country:").let { code -> "${Countries.flag(code)}  ${Countries.name(code)}" to TvRepo.channels.filter { it.country == code } }
             p.startsWith("folder:") -> p.removePrefix("folder:").let { n -> n to TvRepo.folders(c)[n].orEmpty().mapNotNull { TvRepo.find(it) } }
@@ -337,6 +349,12 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         } else chipsScroll.visibility = GONE
         val shown = list.filter { group == null || group in it.groups }
         headerCount.text = "${shown.size} channels"
+        if (p.startsWith("search:") && app.layby.Premium.unlocked(c)) {
+            val q = p.removePrefix("search:")
+            val n = vodSearch(q).size
+            if (n > 0) headerCount.text = "${shown.size} channels · " + tr("%1\$s films and series", n) + " ›"
+            headerCount.setOnClickListener(if (n > 0) View.OnClickListener { openPage("vod:search:$q") } else null)
+        } else headerCount.setOnClickListener(null)
         pageList.adapter = ChannelAdapter(shown, null, showWhere = !p.startsWith("country:")) { ch -> play(ch, shown) }
     }
 
@@ -442,6 +460,250 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         }
         if (n == 0 || transparent < total / 10) PLATE_DARK else if (lum / n < 0.42) PLATE_LIGHT else PLATE_DARK
     }
+
+    // ---------- 5.1 Films & series (from the playlists that offer them; Premium) ----------
+
+    private fun renderVodHome() {
+        val c = context
+        if (!app.layby.Premium.unlocked(c)) {
+            homeCol.addView(sectionTitle(tr("Films & series")))
+            homeCol.addView(listRow("🎬", tr("Films & series from your playlists"), tr("Part of Layby Premium: genres, ratings, watch later and downloads")) { askPremium() })
+            return
+        }
+        val movies = VodRepo.movies; val series = VodRepo.series
+        val saved = VodDownloads.all(c)
+        if (movies.isEmpty() && series.isEmpty() && saved.isEmpty()) {
+            if (VodRepo.loading) { homeCol.addView(sectionTitle(tr("Films & series"))); homeCol.addView(listRow("⏳", tr("Loading films and series…"), "") {}) }
+            return
+        }
+        val byKey = (movies + series).associateBy { it.key }
+        val recent = VodRepo.recents(c).mapNotNull { byKey[it] }
+        val later = VodRepo.later(c).mapNotNull { byKey[it] }
+        if (recent.isNotEmpty()) homeCol.addView(posterRow(tr("Keep watching"), recent) { openPage("vod:recent") })
+        if (later.isNotEmpty()) homeCol.addView(posterRow(tr("Watch later"), later) { openPage("vod:later") })
+        homeCol.addView(sectionTitle(tr("Films & series")))
+        if (movies.isNotEmpty()) homeCol.addView(listRow("🎬", tr("Films"), tr("%1\$s films", movies.size)) { openPage("vod:movie") })
+        if (series.isNotEmpty()) homeCol.addView(listRow("📺", tr("Series"), tr("%1\$s series", series.size)) { openPage("vod:series") })
+        val favs = VodRepo.favourites(c).count { it in byKey }
+        if (favs > 0) homeCol.addView(listRow("♥", tr("Favourite films and series"), "$favs") { openPage("vod:fav") })
+        if (saved.isNotEmpty()) homeCol.addView(listRow("⬇", tr("Downloads"), tr("%1\$s saved on the phone", saved.size)) { openPage("vod:downloads") })
+    }
+
+    private fun askPremium() { val p = onPremium; if (p != null) p() else app.layby.Premium.askOnPhone(context) }
+
+    private fun vodSearch(q: String): List<VodItem> {
+        val n = q.trim().lowercase(); if (n.isEmpty()) return emptyList()
+        return VodRepo.all().filter { it.name.lowercase().contains(n) || it.category.lowercase().contains(n) }
+    }
+
+    private fun posterRow(title: String, list: List<VodItem>, seeAll: () -> Unit): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(sectionTitle(title), LinearLayout.LayoutParams(0, WRAP, 1f))
+            if (list.size > 4) addView(text(tr("See all"), 13f, bold = true, color = MUTED).apply { setPadding(dp(12), dp(18), dp(20), dp(8)); setOnClickListener { seeAll() } })
+        })
+        val r = LinearLayout(context).apply { setPadding(dp(20), 0, dp(12), 0) }
+        list.take(30).forEach { v ->
+            r.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                val img = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(CARD, dp(10).toFloat()); clipToOutline = true }
+                addView(img, LinearLayout.LayoutParams(dp(96), dp(140)))
+                Images.load(v.poster.ifBlank { null }, img)
+                addView(text(VodRepo.cleanName(v.name), 12f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0) })
+                setOnClickListener { vodSheet(v) }
+            }, LinearLayout.LayoutParams(dp(96), WRAP).apply { rightMargin = dp(12) })
+        }
+        addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(r) })
+    }
+
+    private fun renderVodPage(p: String) {
+        val c = context
+        if (!app.layby.Premium.unlocked(c)) { page = null; askPremium(); render(); return }
+        if (p == "vod:downloads") { renderDownloads(); return }
+        val byKey by lazy { VodRepo.all().associateBy { it.key } }
+        val (title, base) = when {
+            p == "vod:movie" -> tr("Films") to VodRepo.movies
+            p == "vod:series" -> tr("Series") to VodRepo.series
+            p == "vod:later" -> tr("Watch later") to VodRepo.later(c).mapNotNull { byKey[it] }
+            p == "vod:recent" -> tr("Keep watching") to VodRepo.recents(c).mapNotNull { byKey[it] }
+            p == "vod:fav" -> tr("Favourite films and series") to VodRepo.favourites(c).mapNotNull { byKey[it] }
+            p.startsWith("vod:search:") -> p.removePrefix("vod:search:").let { "“$it”" to vodSearch(it) }
+            else -> tr("Films & series") to emptyList()
+        }
+        headerTitle.text = title
+        val ordered = p == "vod:later" || p == "vod:recent"
+        // Chips: how to sort, then the playlist's categories (often genres or countries), biggest first.
+        val chips = LinearLayout(c).apply { setPadding(dp(16), dp(2), dp(16), dp(10)) }
+        fun chip(label: String, on: Boolean, click: () -> Unit) = chips.addView(text(label, 13f, bold = on, color = if (on) BG else 0xFFC9CAD4.toInt()).apply {
+            background = rounded(if (on) TEXT else CARD, dp(10).toFloat()); setPadding(dp(14), dp(9), dp(14), dp(9)); setOnClickListener { click() }
+        }, LinearLayout.LayoutParams(WRAP, WRAP).apply { rightMargin = dp(8) })
+        if (!ordered) listOf("added" to tr("Newest"), "az" to tr("A–Z"), "rating" to tr("Top rated"), "year" to tr("Year")).forEach { (k, l) ->
+            chip(l, vodSort == k) { vodSort = k; render() }
+        }
+        val cats = base.groupingBy { it.category }.eachCount().filterKeys { it.isNotBlank() }.entries.sortedByDescending { it.value }.take(40).map { it.key }
+        if (cats.size > 1) { chip(tr("All"), group == null) { group = null; render() }; cats.forEach { g -> chip(g, group == g) { group = g; render() } } }
+        chipsScroll.removeAllViews(); chipsScroll.addView(chips); chipsScroll.visibility = VISIBLE
+        var shown = base.filter { group == null || it.category == group }
+        if (!ordered) shown = when (vodSort) {
+            "az" -> shown.sortedBy { VodRepo.cleanName(it.name).lowercase() }
+            "rating" -> shown.sortedByDescending { (VodInfo.cached(it)?.imdbRating?.toDoubleOrNull() ?: VodInfo.cached(it)?.tmdbRating?.toDoubleOrNull() ?: it.rating.toDoubleOrNull() ?: 0.0) }
+            "year" -> shown.sortedByDescending { it.year }
+            else -> shown.sortedByDescending { it.added }
+        }
+        headerCount.text = "${shown.size}"
+        pageList.adapter = VodAdapter(shown)
+    }
+
+    private inner class VodAdapter(val items: List<VodItem>) : BaseAdapter() {
+        override fun getCount() = maxOf(1, items.size)
+        override fun getItem(p: Int) = items.getOrNull(p)
+        override fun getItemId(p: Int) = p.toLong()
+        override fun getView(p: Int, convert: View?, parent: ViewGroup?): View {
+            val v = items.getOrNull(p) ?: return text(if (VodRepo.loading) tr("Loading films and series…") else tr("Nothing here yet."), 15f, color = MUTED).apply { setPadding(dp(20), dp(20), dp(20), dp(20)) }
+            val row = (convert as? VodRow) ?: VodRow()
+            row.bind(v)
+            row.setOnClickListener { vodSheet(v) }
+            row.setOnLongClickListener { VodRepo.toggleLater(context, v.key); notifyDataSetChanged(); true }
+            return row
+        }
+    }
+
+    private inner class VodRow : LinearLayout(context) {
+        val img = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = rounded(CARD, dp(8).toFloat()); clipToOutline = true }
+        val name = text("", 15f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val sub = text("", 13f, color = MUTED).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val tags = text("", 12f, color = 0xFF7FA7E8.toInt()).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        var key = ""
+        init {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            addView(img, LinearLayout.LayoutParams(dp(48), dp(70)))
+            addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(8), 0); addView(name); addView(sub); addView(tags) }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        }
+        fun bind(v: VodItem) {
+            key = v.key
+            img.setImageDrawable(null); Images.load(v.poster.ifBlank { null }, img)
+            name.text = VodRepo.cleanName(v.name)
+            val c = context
+            fun line(i: TitleInfo?) {
+                sub.text = listOfNotNull(v.year.ifBlank { i?.year?.ifBlank { null } }, rating(v, i), v.category.ifBlank { null }).joinToString(" · ")
+                tags.text = listOfNotNull(
+                    if (VodRepo.isFavourite(c, v.key)) "♥" else null, if (VodRepo.isLater(c, v.key)) tr("Watch later") else null,
+                    if (VodDownloads.has(c, v.key)) tr("Downloaded") else null, i?.genres?.take(3)?.joinToString(", ")?.ifBlank { null },
+                ).joinToString(" · ")
+            }
+            line(VodInfo.cached(v))
+            // Information for what's on screen, a row at a time (cached on the phone and on Layby's server).
+            if (VodInfo.cached(v) == null) VodInfo.get(c, v) { i -> if (key == v.key) line(i) }
+        }
+    }
+
+    private fun rating(v: VodItem, i: TitleInfo?): String? = when {
+        !i?.imdbRating.isNullOrBlank() -> "IMDb ${i!!.imdbRating}"
+        !i?.tmdbRating.isNullOrBlank() && i!!.tmdbRating != "0" -> "TMDB ${i.tmdbRating}"
+        v.rating.isNotBlank() -> "★ ${v.rating}"
+        else -> null
+    }
+
+    /** A film's or series' card: information, then what to do. */
+    private fun vodSheet(v: VodItem) {
+        val c = context
+        VodInfo.get(c, v) { i ->
+            val note = listOfNotNull(
+                listOfNotNull(v.year.ifBlank { i.year.ifBlank { null } }, rating(v, i), i.runtime.takeIf { it > 0 }?.let { tr("%1\$s min", it) }).joinToString(" · ").ifBlank { null },
+                i.genres.joinToString(", ").ifBlank { null },
+                (i.overview.ifBlank { v.plot }).take(500).ifBlank { null },
+                if (i.cast.isNotEmpty()) tr("With %1\$s", i.cast.take(4).joinToString(", ")) else null,
+                if (i.found) tr("Information: %1\$s", i.source) else null,
+            ).joinToString("\n\n")
+            val items = ArrayList<Pair<String, () -> Unit>>()
+            if (v.isSeries) items += tr("Episodes") to { episodesSheet(v) }
+            else {
+                val pos = VodRepo.position(c, v.url)
+                items += (if (pos > 0) tr("Resume from %1\$s", clock(pos)) else tr("Play")) to { playVod(v, VodRepo.cleanName(v.name), v.url) }
+                if (pos > 0) items += tr("Play from the start") to { VodRepo.savePosition(c, v.url, 0, 0); playVod(v, VodRepo.cleanName(v.name), v.url) }
+                if (onAddSources != null && VodDownloads.canSave(v.url)) items += (if (VodDownloads.has(c, v.key)) tr("Remove the download") else tr("Download to watch later")) to {
+                    if (VodDownloads.has(c, v.key)) VodDownloads.remove(c, v.key)
+                    else if (VodDownloads.start(c, v.key, VodRepo.cleanName(v.name), v.url, v.poster)) toast(tr("Downloading: see Downloads"))
+                    render()
+                }
+            }
+            items += (if (VodRepo.isLater(c, v.key)) tr("Remove from Watch later") else tr("Add to Watch later")) to { VodRepo.toggleLater(c, v.key); render() }
+            items += (if (VodRepo.isFavourite(c, v.key)) tr("Remove from favourites") else tr("Add to favourites")) to { VodRepo.toggleFavourite(c, v.key); render() }
+            showSheet(VodRepo.cleanName(v.name), note, items)
+        }
+    }
+
+    private fun episodesSheet(v: VodItem) {
+        val c = context
+        Net.io.execute {
+            val eps = try { VodRepo.episodes(c, v) } catch (_: Exception) { emptyList() }
+            Net.main.post {
+                if (eps.isEmpty()) { showSheet(VodRepo.cleanName(v.name), tr("No episodes found in the playlist."), emptyList()); return@post }
+                val items = eps.map { e ->
+                    val pos = VodRepo.position(c, e.url)
+                    ("${e.label()}  ${e.title.removePrefix(v.name).trim(' ', '-', '|').ifBlank { "" }}" + if (pos > 0) "  · ${clock(pos)}" else "") to {
+                        playVod(v, "${VodRepo.cleanName(v.name)} · ${e.label()}", e.url)
+                    }
+                }
+                showSheet(VodRepo.cleanName(v.name), tr("%1\$s episodes", eps.size), items)
+            }
+        }
+    }
+
+    private fun renderDownloads() {
+        val c = context
+        chipsScroll.visibility = GONE
+        headerTitle.text = tr("Downloads")
+        val list = VodDownloads.all(c)
+        headerCount.text = "${list.size}"
+        pageList.adapter = object : BaseAdapter() {
+            override fun getCount() = maxOf(1, list.size)
+            override fun getItem(p: Int) = list.getOrNull(p)
+            override fun getItemId(p: Int) = p.toLong()
+            override fun getView(p: Int, convert: View?, parent: ViewGroup?): View {
+                val d = list.getOrNull(p) ?: return text(tr("Nothing downloaded yet. On a film, tap Download to watch it later without the internet."), 15f, color = MUTED).apply { setPadding(dp(20), dp(20), dp(20), dp(20)) }
+                val (state, ready) = VodDownloads.status(c, d)
+                return listRow(if (ready) "🎬" else "⬇", d.title, state) {
+                    val items = ArrayList<Pair<String, () -> Unit>>()
+                    if (ready) items += tr("Play") to { playVod(VodRepo.find(d.key), d.title, android.net.Uri.fromFile(java.io.File(d.file)).toString()) }
+                    items += tr("Delete the download") to { VodDownloads.remove(c, d.key); render() }
+                    showSheet(d.title, state, items)
+                }
+            }
+        }
+    }
+
+    /** Plays a film or episode with the same player as live TV, resuming where it was left. */
+    private fun playVod(v: VodItem?, title: String, url: String) {
+        val c = context
+        val ch = VodRepo.asChannel(title, url, v?.sourceId ?: "local", v?.poster.orEmpty()).apply { }
+        if (v != null) VodRepo.markWatched(c, v.key)
+        val start = VodRepo.position(c, url)
+        play(ch, listOf(ch))
+        if (start > 0) player?.player?.let { ex ->
+            ex.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == androidx.media3.common.Player.STATE_READY) { ex.removeListener(this); try { ex.seekTo(start) } catch (_: Exception) {} }
+                }
+            })
+        }
+    }
+
+    private fun seekBy(ms: Long) { player?.player?.let { ex -> try { ex.seekTo((ex.currentPosition + ms).coerceAtLeast(0)) } catch (_: Exception) {} } }
+
+    private fun saveVodPosition() {
+        val ch = player?.channel ?: return
+        if (!ch.key.startsWith("vod:")) return
+        val ex = player?.player ?: return
+        val url = ch.streams.values.firstOrNull() ?: return
+        try { VodRepo.savePosition(context, url, ex.currentPosition, ex.duration.takeIf { it > 0 } ?: 0) } catch (_: Exception) {}
+    }
+
+    private fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_SHORT).show()
+
+    private fun clock(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
     // ---------- recordings ----------
 
@@ -589,14 +851,22 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val c = context
         fun b(icon: Int, action: () -> Unit) = into.addView(iconButton(icon) { action(); if (full) showOverlay() },
             LinearLayout.LayoutParams(dp(size), dp(size)).apply { setMargins(dp(5), 0, dp(5), 0) })
-        b(R.drawable.ic_prev) { step(-1) }
-        b(R.drawable.ic_playpause) { player?.togglePause() }
-        b(R.drawable.ic_next) { step(1) }
+        val vodNow = player?.channel?.key?.startsWith("vod:") == true
+        if (vodNow) {
+            // Films and episodes: back 15 s, forward 30 s.
+            b(R.drawable.ic_prev) { seekBy(-15_000) }
+            b(R.drawable.ic_playpause) { player?.togglePause() }
+            b(R.drawable.ic_next) { seekBy(30_000) }
+        } else {
+            b(R.drawable.ic_prev) { step(-1) }
+            b(R.drawable.ic_playpause) { player?.togglePause() }
+            b(R.drawable.ic_next) { step(1) }
+        }
         val ch = player?.channel
-        b(if (ch != null && TvRepo.isFavourite(c, ch.key)) R.drawable.ic_heart_filled else R.drawable.ic_heart) {
+        if (!vodNow) b(if (ch != null && TvRepo.isFavourite(c, ch.key)) R.drawable.ic_heart_filled else R.drawable.ic_heart) {
             player?.channel?.let { TvRepo.toggleFavourite(c, it.key); updateInfo() }
         }
-        into.addView(text("⏺", size * 0.36f, color = ACCENT).apply {
+        if (!vodNow) into.addView(text("⏺", size * 0.36f, color = ACCENT).apply {
             gravity = Gravity.CENTER; background = rounded(0x33F0F0F5, dp(14).toFloat())
             setOnClickListener { recordSheet() }
         }, LinearLayout.LayoutParams(dp(size), dp(size)).apply { setMargins(dp(5), 0, dp(5), 0) })
@@ -777,6 +1047,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     private fun closePlayer() {
         app.layby.CarLog.add(context, "tv player closed (mode=$mode, full=$fullRequested)"); app.layby.CarLog.watchTaps()
+        saveVodPosition()
         player?.stop()
         sheet.visibility = GONE
         playerArea.visibility = GONE
@@ -792,6 +1063,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val now = Epg.now(ch)
         val next = Epg.upcoming(ch, 1).firstOrNull()
         fullTitle.text = ch.name + if (TvRepo.isFavourite(context, ch.key)) "  ♥" else ""
+        if (ch.key.startsWith("vod:")) { fullSub.text = ch.group; controls(fullButtons, 52, full = true); refreshPanel(); return }
         fullSub.text = listOfNotNull(
             now?.let { "${it.title} · ${hm(it.start)}–${hm(it.stop)}" },
             next?.let { tr("Next: %1\$s at %2\$s", it.title, hm(it.start)) },

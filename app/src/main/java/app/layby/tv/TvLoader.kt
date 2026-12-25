@@ -42,8 +42,12 @@ object TvLoader {
 
     private val ATTR = Regex("([a-zA-Z0-9-]+)=\"([^\"]*)\"")
 
+    /** 5.1: only the films and episodes of an M3U playlist (when the channel pass hasn't kept them yet). */
+    fun vodOnly(s: SourceCfg): List<RawChannel> { loadM3u(s); return VodRepo.fromM3u[s.id].orEmpty() }
+
     private fun loadM3u(s: SourceCfg): Result {
         val out = ArrayList<RawChannel>()
+        val vod = ArrayList<RawChannel>()
         var epg = s.epgUrl
         TvNet.open(s.url, 120_000) { input ->
             var info: String? = null
@@ -84,7 +88,8 @@ object TvLoader {
                                 Regex("\\.(mkv|mp4|avi)$", RegexOption.IGNORE_CASE).containsMatchIn(line)
                             // Some lines carry the next entry glued on ("…m3u8#EXTINF:-1,Name"): keep the link only.
                             val link = TvLink.withHeaders(line.substringBefore("#EXTINF").trim(), opts.toMap())
-                            if (!isVod) out += RawChannel(s.id, title, attrs["tvg-logo"].orEmpty(), attrs["tvg-id"].orEmpty(), group, link)
+                            val raw = RawChannel(s.id, title, attrs["tvg-logo"].orEmpty(), attrs["tvg-id"].orEmpty(), group, link)
+                            if (!isVod) out += raw else vod += raw // films and series: kept for the Films & series hub
                         }
                         // A glued next entry starts here.
                         info = line.substringAfter("#EXTINF", "").takeIf { it.isNotEmpty() }?.let { "#EXTINF$it" }
@@ -93,6 +98,7 @@ object TvLoader {
                 }
             }
         }
+        VodRepo.fromM3u[s.id] = vod
         return Result(out, epg)
     }
 

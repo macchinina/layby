@@ -1,0 +1,377 @@
+package app.layby.tv
+
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.util.JsonReader
+import android.util.JsonToken
+import app.layby.Net
+import app.layby.Prefs
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/*
+ * 5.1: films and series that some IPTV playlists offer besides live channels (Xtream "VOD" and "Series", or the
+ * /movie/ and /series/ links of an M3U). Layby only reads what the user's own playlist lists; it adds information
+ * (genres, plot, ratings) from TMDB and IMDb through Layby's server, which receives only the title. Part of Premium.
+ * Written for Layby (MIT).
+ */
+
+/** A film or a series as one playlist lists it. For a film, [url] is the file; a series has episodes. */
+data class VodItem(
+    val sourceId: String, val kind: String, val id: String, val name: String, val poster: String, val category: String,
+    val year: String, val rating: String, val plot: String, val tmdb: String, val url: String, val added: Long,
+) {
+    val key: String get() = "vod:$sourceId:$kind:$id"
+    val isSeries: Boolean get() = kind == SERIES
+    companion object { const val MOVIE = "movie"; const val SERIES = "series" }
+}
+
+data class Episode(val season: Int, val num: Int, val title: String, val url: String, val plot: String, val image: String, val secs: Int) {
+    fun label() = "S%02d E%02d".format(season, num)
+}
+
+/** What TMDB (and IMDb, when the server has an OMDb key) says about a title. */
+data class TitleInfo(
+    val found: Boolean, val title: String = "", val year: String = "", val overview: String = "", val genres: List<String> = emptyList(),
+    val poster: String = "", val backdrop: String = "", val runtime: Int = 0, val cast: List<String> = emptyList(),
+    val tmdbRating: String = "", val imdbId: String = "", val imdbRating: String = "", val source: String = "",
+)
+
+object VodRepo {
+    @Volatile var movies: List<VodItem> = emptyList(); private set
+    @Volatile var series: List<VodItem> = emptyList(); private set
+    @Volatile var loading = false; private set
+    @Volatile var lastError = ""; private set
+    @Volatile private var lastRefresh = 0L
+    private const val REFRESH_MS = 24 * 3600_000L
+    private val listeners = mutableListOf<() -> Unit>()
+    fun addListener(l: () -> Unit) { listeners += l }
+    fun removeListener(l: () -> Unit) { listeners -= l }
+    private fun changed() = Net.main.post { listeners.toList().forEach { it() } }
+
+    /** M3U films and episodes, kept by the live-channel loader while it reads the same file (no second download). */
+    internal val fromM3u = java.util.concurrent.ConcurrentHashMap<String, List<RawChannel>>()
+
+    fun all(): List<VodItem> = movies + series
+    fun find(key: String) = movies.firstOrNull { it.key == key } ?: series.firstOrNull { it.key == key }
+
+    fun ensureLoaded(c: Context) {
+        val app = c.applicationContext
+        val due = System.currentTimeMillis() - lastRefresh > REFRESH_MS
+        if (movies.isEmpty() && series.isEmpty()) Net.io.execute { loadCache(app); changed(); if (due) refresh(app) }
+        else if (due) refresh(app)
+    }
+
+    fun refresh(c: Context) {
+        if (loading) return
+        val app = c.applicationContext
+        loading = true; lastRefresh = System.currentTimeMillis(); changed()
+        Net.io.execute {
+            try { doRefresh(app) } catch (e: Throwable) { lastError = e.message ?: "Error" }
+            loading = false; changed()
+        }
+    }
+
+    private fun doRefresh(c: Context) {
+        val m = ArrayList<VodItem>(); val s = ArrayList<VodItem>()
+        var err = ""
+        for (src in TvSources.all(c)) {
+            try {
+                val x = TvSources.xtreamOf(src)
+                if (x != null) { m += xtreamMovies(src, x); s += xtreamSeries(src, x) }
+                else (fromM3u[src.id] ?: TvLoader.vodOnly(src)).let { raws -> val (mm, ss) = fromM3uRaws(src.id, raws); m += mm; s += ss }
+            } catch (e: Exception) { err = "${src.name}: ${e.message ?: "error"}" }
+        }
+        // A playlist that failed this time keeps what it had.
+        val ok = TvSources.all(c).map { it.id }.toSet()
+        if (m.isEmpty() && s.isEmpty() && err.isNotEmpty()) { lastError = err; return }
+        movies = m.distinctBy { it.key }.filter { it.sourceId in ok }
+        series = s.distinctBy { it.key }.filter { it.sourceId in ok }
+        lastError = err
+        saveCache(c)
+    }
+
+    // ---------- Xtream ----------
+
+    private fun cats(api: String, action: String): Map<String, String> = try {
+        val a = JSONArray(TvNet.text("$api&action=$action", 60_000))
+        (0 until a.length()).associate { a.getJSONObject(it).let { o -> o.optString("category_id") to o.optString("category_name") } }
+    } catch (_: Exception) { emptyMap() }
+
+    /** Reads a big JSON array of objects item by item, every value as text. */
+    private fun eachObject(url: String, block: (Map<String, String>) -> Unit) = TvNet.open(url, 240_000) { inp ->
+        JsonReader(inp.bufferedReader()).use { r ->
+            if (r.peek() != JsonToken.BEGIN_ARRAY) { r.skipValue(); return@use }
+            r.beginArray()
+            while (r.hasNext()) {
+                if (r.peek() != JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
+                val o = HashMap<String, String>()
+                r.beginObject()
+                while (r.hasNext()) {
+                    val k = r.nextName()
+                    when (r.peek()) {
+                        JsonToken.STRING, JsonToken.NUMBER -> o[k] = r.nextString()
+                        JsonToken.BOOLEAN -> o[k] = r.nextBoolean().toString()
+                        else -> r.skipValue()
+                    }
+                }
+                r.endObject()
+                block(o)
+            }
+            r.endArray()
+        }
+    }
+
+    private fun xtreamMovies(src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
+        val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
+        val api = "${x.base}/player_api.php?$auth"
+        val names = cats(api, "get_vod_categories")
+        val u = TvSources.enc(x.user); val p = TvSources.enc(x.pass)
+        val out = ArrayList<VodItem>()
+        eachObject("$api&action=get_vod_streams") { o ->
+            val id = o["stream_id"] ?: return@eachObject
+            val ext = o["container_extension"].orEmpty().ifBlank { "mp4" }
+            val name = o["name"].orEmpty()
+            out += VodItem(src.id, VodItem.MOVIE, id, name, o["stream_icon"].orEmpty(), names[o["category_id"]].orEmpty(),
+                yearOf(name, o["year"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty(),
+                o["tmdb"].orEmpty().takeIf { it != "0" }.orEmpty(), "${x.base}/movie/$u/$p/$id.$ext", (o["added"]?.toLongOrNull() ?: 0L) * 1000)
+        }
+        return out
+    }
+
+    private fun xtreamSeries(src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
+        val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
+        val api = "${x.base}/player_api.php?$auth"
+        val names = cats(api, "get_series_categories")
+        val out = ArrayList<VodItem>()
+        eachObject("$api&action=get_series") { o ->
+            val id = o["series_id"] ?: return@eachObject
+            val name = o["name"].orEmpty()
+            out += VodItem(src.id, VodItem.SERIES, id, name, o["cover"].orEmpty(), names[o["category_id"]].orEmpty().ifBlank { o["genre"].orEmpty() },
+                yearOf(name, o["releaseDate"] ?: o["release_date"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty(),
+                o["tmdb"].orEmpty().takeIf { it != "0" }.orEmpty(), "", (o["last_modified"]?.toLongOrNull() ?: 0L) * 1000)
+        }
+        return out
+    }
+
+    /** A series' episodes: from the server (Xtream) or from the playlist's lines (M3U). Call off the main thread. */
+    fun episodes(c: Context, s: VodItem): List<Episode> {
+        m3uEpisodes[s.key]?.let { return it }
+        val src = TvSources.all(c).firstOrNull { it.id == s.sourceId } ?: return emptyList()
+        val x = TvSources.xtreamOf(src) ?: return emptyList()
+        val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
+        val o = JSONObject(TvNet.text("${x.base}/player_api.php?$auth&action=get_series_info&series_id=${s.id}", 60_000))
+        val eps = o.optJSONObject("episodes") ?: return emptyList()
+        val u = TvSources.enc(x.user); val p = TvSources.enc(x.pass)
+        val out = ArrayList<Episode>()
+        eps.keys().forEach { season ->
+            val arr = eps.optJSONArray(season) ?: return@forEach
+            for (i in 0 until arr.length()) {
+                val e = arr.optJSONObject(i) ?: continue
+                val inf = e.optJSONObject("info")
+                val id = e.optString("id"); if (id.isBlank()) continue
+                out += Episode(e.optString("season", season).toIntOrNull() ?: season.toIntOrNull() ?: 0, e.optString("episode_num").toIntOrNull() ?: (i + 1),
+                    e.optString("title"), "${x.base}/series/$u/$p/$id.${e.optString("container_extension").ifBlank { "mp4" }}",
+                    inf?.optString("plot").orEmpty(), inf?.optString("movie_image").orEmpty(), inf?.optInt("duration_secs") ?: 0)
+            }
+        }
+        return out.sortedWith(compareBy({ it.season }, { it.num }))
+    }
+
+    // ---------- M3U ----------
+
+    private val SXE = Regex("(?i)^(.*?)[\\s._\\-|]*S(\\d{1,2})[\\s._\\-]*E(\\d{1,3})")
+    private val m3uEpisodes = java.util.concurrent.ConcurrentHashMap<String, List<Episode>>()
+
+    private fun fromM3uRaws(sourceId: String, raws: List<RawChannel>): Pair<List<VodItem>, List<VodItem>> {
+        val movies = ArrayList<VodItem>()
+        val shows = LinkedHashMap<String, Pair<RawChannel, ArrayList<Episode>>>()
+        for (r in raws) {
+            val m = SXE.find(r.name)
+            if (r.url.contains("/series/", true) || m != null) {
+                val show = (m?.groupValues?.get(1) ?: r.name).trim().trimEnd('-', '|', ':').trim().ifBlank { r.name }
+                val ep = Episode(m?.groupValues?.get(2)?.toIntOrNull() ?: 1, m?.groupValues?.get(3)?.toIntOrNull() ?: 1, r.name, r.url, "", r.logo, 0)
+                shows.getOrPut(show.lowercase()) { r.copy(name = show) to ArrayList() }.second += ep
+            } else movies += VodItem(sourceId, VodItem.MOVIE, Integer.toHexString(r.url.hashCode()), r.name, r.logo, r.group, yearOf(r.name, null), "", "", "", r.url, 0)
+        }
+        val series = shows.values.map { (first, eps) ->
+            VodItem(sourceId, VodItem.SERIES, Integer.toHexString(first.name.lowercase().hashCode()), first.name, first.logo, first.group, yearOf(first.name, null), "", "", "", "", 0)
+                .also { m3uEpisodes[it.key] = eps.sortedWith(compareBy({ e -> e.season }, { e -> e.num })) }
+        }
+        return movies to series
+    }
+
+    private fun yearOf(name: String, given: String?): String =
+        given?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) } ?: Regex("\\((19|20)\\d{2}\\)").find(name)?.value?.trim('(', ')').orEmpty()
+
+    /** The title without the playlist's noise ("IT | Matrix (1999) [4K]" → "Matrix"). */
+    fun cleanName(n: String): String = n.replace(Regex("^\\s*[A-Z]{2,3}\\s*[|:\\-]\\s*"), "").replace(Regex("\\((19|20)\\d{2}\\)"), "")
+        .replace(Regex("\\[[^\\]]*\\]"), "").replace(Regex("(?i)\\b(4K|UHD|FHD|HD|SD|HEVC|MULTI)\\b"), "").replace(Regex("\\s{2,}"), " ").trim().ifBlank { n }
+
+    // ---------- the user's lists ----------
+
+    fun favourites(c: Context) = list(c, "vod_fav")
+    fun isFavourite(c: Context, key: String) = key in favourites(c)
+    fun toggleFavourite(c: Context, key: String) { val l = favourites(c); putList(c, "vod_fav", if (key in l) l - key else listOf(key) + l) }
+    /** "Watch later": the queue, in the order it was added. */
+    fun later(c: Context) = list(c, "vod_later")
+    fun isLater(c: Context, key: String) = key in later(c)
+    fun toggleLater(c: Context, key: String) { val l = later(c); putList(c, "vod_later", if (key in l) l - key else l + key) }
+    fun recents(c: Context) = list(c, "vod_recent")
+    fun markWatched(c: Context, key: String) = putList(c, "vod_recent", (listOf(key) + recents(c).filter { it != key }).take(30))
+    /** Where a film or episode was left, to resume it. */
+    fun position(c: Context, url: String) = Prefs.sp(c).getLong("vod_pos_" + url.hashCode(), 0L)
+    fun savePosition(c: Context, url: String, ms: Long, dur: Long) {
+        val done = dur > 0 && ms > dur - 120_000 // the last two minutes: watched
+        Prefs.sp(c).edit().apply { if (done || ms < 30_000) remove("vod_pos_" + url.hashCode()) else putLong("vod_pos_" + url.hashCode(), ms) }.apply()
+    }
+
+    private fun list(c: Context, k: String): List<String> = try {
+        JSONArray(Prefs.sp(c).getString(k, "[]")).let { a -> (0 until a.length()).map { a.getString(it) } }
+    } catch (_: Exception) { emptyList() }
+    private fun putList(c: Context, k: String, l: List<String>) = Prefs.sp(c).edit().putString(k, JSONArray(l).toString()).apply()
+
+    // ---------- cache ----------
+
+    private fun cacheFile(c: Context) = File(File(c.filesDir, "vod").apply { mkdirs() }, "catalog.json")
+
+    private fun saveCache(c: Context) = try {
+        val f = cacheFile(c); val tmp = File(f.path + ".tmp")
+        android.util.JsonWriter(tmp.bufferedWriter()).use { w ->
+            w.beginArray()
+            for (v in movies + series) {
+                w.beginArray()
+                listOf(v.sourceId, v.kind, v.id, v.name, v.poster, v.category, v.year, v.rating, v.plot.take(400), v.tmdb, v.url, v.added.toString()).forEach { w.value(it) }
+                w.endArray()
+            }
+            w.endArray()
+        }
+        tmp.renameTo(f)
+    } catch (_: Exception) { false }
+
+    private fun loadCache(c: Context) = try {
+        val f = cacheFile(c)
+        if (f.exists()) {
+            val m = ArrayList<VodItem>(); val s = ArrayList<VodItem>()
+            JsonReader(f.bufferedReader()).use { r ->
+                r.beginArray()
+                while (r.hasNext()) {
+                    r.beginArray(); val a = ArrayList<String>(12); while (r.hasNext()) a += r.nextString(); r.endArray()
+                    if (a.size < 12) continue
+                    val v = VodItem(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11].toLongOrNull() ?: 0)
+                    if (v.isSeries) s += v else m += v
+                }
+                r.endArray()
+            }
+            movies = m; series = s
+        }
+    } catch (_: Exception) {}
+
+    /** A film or episode as a "channel", so the same player plays it (with resume). */
+    fun asChannel(title: String, url: String, sourceId: String, logo: String = ""): Channel =
+        Channel("vod:" + url.hashCode(), title, "", "").apply {
+            this.logo = logo; streams[sourceId] = url; variants += Variant(sourceId, "", url)
+        }
+}
+
+/** Information about a title, from Layby's server (TMDB + IMDb), kept on the phone for a month. */
+object VodInfo {
+    private const val FN = "https://lbxoiugztewxuozsrwda.supabase.co/functions/v1/title-info"
+    private val mem = java.util.concurrent.ConcurrentHashMap<String, TitleInfo>()
+    private const val MONTH = 30L * 86_400_000L
+
+    fun cached(v: VodItem): TitleInfo? = mem[v.key]
+
+    fun get(c: Context, v: VodItem, done: (TitleInfo) -> Unit) {
+        mem[v.key]?.let { done(it); return }
+        val app = c.applicationContext
+        Net.io.execute {
+            val info = try { load(app, v) } catch (_: Exception) { TitleInfo(false) }
+            if (info.found) mem[v.key] = info
+            Net.main.post { done(info) }
+        }
+    }
+
+    private fun load(c: Context, v: VodItem): TitleInfo {
+        val f = File(File(c.filesDir, "vod/info").apply { mkdirs() }, Integer.toHexString(v.key.hashCode()) + ".json")
+        val text = if (f.exists() && System.currentTimeMillis() - f.lastModified() < MONTH) f.readText() else {
+            val lang = java.util.Locale.getDefault().language
+            val q = Uri.Builder().appendQueryParameter("kind", if (v.isSeries) "tv" else "movie")
+                .apply { if (v.tmdb.isNotBlank()) appendQueryParameter("tmdb", v.tmdb) else appendQueryParameter("q", VodRepo.cleanName(v.name)) }
+                .appendQueryParameter("year", v.year).appendQueryParameter("lang", lang).build().encodedQuery
+            TvNet.text("$FN?$q", 20_000).also { f.writeText(it) }
+        }
+        val o = JSONObject(text)
+        if (!o.optBoolean("found")) return TitleInfo(false)
+        fun strs(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        fun s(k: String) = if (o.isNull(k)) "" else o.optString(k)
+        return TitleInfo(true, s("title"), s("year"), s("overview"), strs("genres"), s("poster"), s("backdrop"), o.optInt("runtime"),
+            strs("cast"), s("tmdbRating"), s("imdbId"), s("imdbRating"), s("source"))
+    }
+}
+
+/** Films and episodes saved on the phone (Layby's own space: removed with the app). Part of Premium. */
+object VodDownloads {
+    data class Item(val key: String, val title: String, val file: String, val id: Long, val poster: String)
+
+    fun dir(c: Context): File = File(c.getExternalFilesDir(null) ?: c.filesDir, "downloads").apply { mkdirs() }
+
+    /** Only whole files can be saved (a film or episode link), not streamed playlists (.m3u8). */
+    fun canSave(url: String) = !TvLink.bare(url).substringBefore('?').endsWith(".m3u8", true)
+
+    fun all(c: Context): List<Item> = try {
+        JSONArray(Prefs.sp(c).getString("vod_downloads", "[]")).let { a ->
+            (0 until a.length()).map { a.getJSONObject(it).let { o -> Item(o.getString("k"), o.getString("t"), o.getString("f"), o.getLong("id"), o.optString("p")) } }
+        }
+    } catch (_: Exception) { emptyList() }
+
+    private fun save(c: Context, l: List<Item>) = Prefs.sp(c).edit().putString("vod_downloads", JSONArray(l.map {
+        JSONObject().put("k", it.key).put("t", it.title).put("f", it.file).put("id", it.id).put("p", it.poster)
+    }).toString()).apply()
+
+    fun has(c: Context, key: String) = all(c).any { it.key == key }
+
+    fun start(c: Context, key: String, title: String, url: String, poster: String): Boolean {
+        if (!canSave(url) || has(c, key)) return false
+        val link = TvLink.bare(url)
+        val ext = link.substringBefore('?').substringAfterLast('.', "mp4").take(4).ifBlank { "mp4" }
+        val safe = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(80).ifBlank { "video" }
+        val f = File(dir(c), "$safe-${Integer.toHexString(key.hashCode())}.$ext")
+        val dm = c.getSystemService(DownloadManager::class.java) ?: return false
+        val req = DownloadManager.Request(Uri.parse(link)).setTitle(title)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationUri(Uri.fromFile(f)).setAllowedOverMetered(true)
+        TvLink.split(url).second.forEach { (k, v) -> req.addRequestHeader(k, v) }
+        val id = dm.enqueue(req)
+        save(c, all(c) + Item(key, title, f.path, id, poster))
+        return true
+    }
+
+    /** "Saved", "45%", "Waiting", "Failed". */
+    fun status(c: Context, it: Item): Pair<String, Boolean> {
+        val dm = c.getSystemService(DownloadManager::class.java) ?: return "" to false
+        dm.query(DownloadManager.Query().setFilterById(it.id))?.use { q ->
+            if (q.moveToFirst()) {
+                val st = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                val done = q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                val tot = q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                return when (st) {
+                    DownloadManager.STATUS_SUCCESSFUL -> app.layby.tr("Saved") to true
+                    DownloadManager.STATUS_FAILED -> app.layby.tr("Failed") to false
+                    DownloadManager.STATUS_RUNNING -> (if (tot > 0) "${done * 100 / tot}%" else app.layby.tr("Downloading")) to false
+                    else -> app.layby.tr("Waiting") to false
+                }
+            }
+        }
+        return (if (File(it.file).exists()) app.layby.tr("Saved") to true else app.layby.tr("Failed") to false)
+    }
+
+    fun remove(c: Context, key: String) {
+        val l = all(c); val it = l.firstOrNull { it.key == key } ?: return
+        try { c.getSystemService(DownloadManager::class.java)?.remove(it.id) } catch (_: Exception) {}
+        File(it.file).delete()
+        save(c, l.filter { x -> x.key != key })
+    }
+}

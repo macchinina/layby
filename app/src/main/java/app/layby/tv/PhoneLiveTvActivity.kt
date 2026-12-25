@@ -78,6 +78,7 @@ class PhoneLiveTvActivity : AppCompatActivity() {
                 .putExtra("url", url).putExtra("desktop", desktop).putExtra("name", "Web"))
         }
         tv.onAddSources = { startActivity(Intent(this, PhoneTvActivity::class.java)) }
+        tv.onPremium = { startActivity(Intent(this, app.layby.PremiumActivity::class.java)) }
         tv.onPlayerMode = { m -> applyMode(m) }
         tv.onFullScreen = { on -> rotate(on) }
         tv.onExternal = { ch, url -> openExternal(ch, url) }
