@@ -212,6 +212,7 @@ class PhoneTvActivity : AppCompatActivity() {
      */
     /** One line of "What this playlist loads": what, how much, and a Change button. */
     private fun loadsRow(what: String, summary: String, onChange: () -> Unit) = LinearLayout(this).apply {
+        val u = ui; val P = app.layby.PhoneUi
         gravity = android.view.Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(6), 0, dp(2))
         addView(LinearLayout(this@PhoneTvActivity).apply {
