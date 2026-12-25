@@ -212,6 +212,8 @@ download one yourself from the [**Releases**](../../releases) page: betas are th
 off and install the latest finished version over it. Betas can have rough edges: please
 [open an issue](../../issues/new) if something breaks.
 
+**Now in beta (5.1.0-beta1):** Live TV › **Films & series** from your own IPTV playlists (Xtream VOD and series, M3U film and episode links) with TMDB and IMDb information, sorting, favourites, Watch later, resume and downloads (Layby Premium); and the side panel's **Now playing** with the album cover, the playing app, progress and the app's own buttons.
+
 **Layby 5.0.0** is the finished version of the 5.0 betas: a new phone app and set-up guide; the car home in families (Watch, Listen, Play, Relax); Home, Music, Cockpit and Clock buttons on the car screen, with only the home shown while driving in Home mode; the calm Clock screen with weather and, in Italy, the next fuel station and service area ahead; Fit, Fill or Stretch for full-screen video; a side panel on wide screens; podcasts, your music and the Break screen; EV mode and Italian fuel prices; Live TV with IPTV playlists and Select all; and Google Maps keeps the screen behind the steering wheel unless you give it to Layby in Settings › Car screen. Layby 4.1.0 is the finished version of the 4.1 betas: internet radio, the set-up guide and Sign in on your phone, painted cockpits that fit your car's screen, painted F1 race wheels with recorded team radio, Fix with Shizuku and the LSPosed / Vector module.
 
 ## Privacy

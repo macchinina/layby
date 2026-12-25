@@ -129,6 +129,14 @@ Entering a Premium code sends the code and an anonymous fingerprint of your phon
 - **Android Auto's media list**: from 5.0, Layby's radio, podcasts and music appear in Android Auto's own media
   screen by default. This sends nothing anywhere; you can turn it off in Settings.
 
+## Films & series from your IPTV playlists (from 5.1.0-beta1)
+
+Some IPTV playlists also list films and series. Layby reads that list from **your own playlist**, the same way it reads the live channels. It doesn't share your playlist, your login or what you watch with anyone.
+
+- **Information about a title:** to show genres, plot, cast and ratings, Layby sends **only the title** (or the TMDB number the playlist gives), the year and your language to Layby's own server. The server looks the title up on **TMDB** and, for the IMDb rating, on **OMDb**, and keeps the answer for a week so the same title isn't asked again. Nothing about you, your device or your playlist is sent. The answer is also kept on your phone for a month.
+- **Your lists** (favourites, Watch later, Keep watching and where you stopped a film) stay on your phone.
+- **Downloads** go straight from your playlist's server to Layby's own space on your phone. They are deleted when you delete them in Downloads or uninstall Layby.
+
 ## Everything else
 
 - Layby connects to the services you open, the same way a browser does. Their own privacy policies apply.
