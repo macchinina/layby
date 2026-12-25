@@ -50,8 +50,7 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
                 Entry("x:streaming", tr("Find a film or series"), tr("Where it's streaming in your country"), R.drawable.ms_web) { go(FindActivity::class.java) },
                 Entry("b:media", tr("My media"), tr("Plex, Jellyfin, Emby and Kodi"), R.drawable.ms_folder) { go(MediaServersActivity::class.java) },
                 Entry("b:videos", tr("Phone videos"), tr("The videos saved on this phone, on the car"), R.drawable.ms_video) {
-                    if (VideosView.hasAccess(a)) android.widget.Toast.makeText(a, tr("On · the Phone videos tile plays the videos saved on this phone"), android.widget.Toast.LENGTH_LONG).show()
-                    else a.startActivity(android.content.Intent(a, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_PAGE, WelcomeActivity.P_PERMS))
+                    go(PhoneVideosActivity::class.java)
                 },
             ),
             Family.LISTEN to listOf(
@@ -127,7 +126,33 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
         if (watched.isNotEmpty() && Tiles.on(c, "x:continue")) {
             list.addView(u.section(tr("Continue watching")))
             val wc = u.card()
-            watched.take(12).forEach { w -> u.addRow(wc, u.row(u.icon(res = R.drawable.ms_video), w.title, null)) }
+            val sites = Sites.load(c)
+            watched.take(12).forEach { w ->
+                val site = sites.firstOrNull { it.name == w.platform }
+                val pct = (w.progress * 100).toInt()
+                val sub = if (pct in 1..99) tr("On %1\$s · %2\$s%% watched", w.platform, pct) else tr("On %1\$s", w.platform)
+                val row = u.row(u.icon(url = w.poster.ifBlank { null }, res = R.drawable.ms_video), w.title, sub, {
+                    val ui = CarController.ui
+                    val why = if (ui == null) tr("Open Layby on the car screen first") else ui.openUrlFromPhone(w.resumeUrl, site?.desktop ?: true)
+                    android.widget.Toast.makeText(a, why ?: tr("Continuing on the car"), android.widget.Toast.LENGTH_SHORT).show()
+                }, u.pill(tr("Continue"), PhoneUi.ACCENT, filled = true) {
+                    val ui = CarController.ui
+                    val why = if (ui == null) tr("Open Layby on the car screen first") else ui.openUrlFromPhone(w.resumeUrl, site?.desktop ?: true)
+                    android.widget.Toast.makeText(a, why ?: tr("Continuing on the car"), android.widget.Toast.LENGTH_SHORT).show()
+                })
+                // Long press: remove just this one.
+                row.setOnLongClickListener {
+                    android.app.AlertDialog.Builder(a).setMessage(tr("Remove “%1\$s” from Continue watching?", w.title))
+                        .setPositiveButton(tr("Remove")) { _, _ -> WatchStore.remove(c, w.platform); rerender() }
+                        .setNegativeButton(tr("Cancel"), null).show()
+                    true
+                }
+                u.addRow(wc, row)
+            }
+            u.addRow(wc, u.row(null, tr("Remove everything"), tr("Hold an item to remove just that one"), null, u.pill(tr("Clear"), PhoneUi.RED) {
+                android.app.AlertDialog.Builder(a).setMessage(tr("Empty Continue watching on the phone and the car?"))
+                    .setPositiveButton(tr("Clear")) { _, _ -> WatchStore.clear(c); rerender() }.setNegativeButton(tr("Cancel"), null).show()
+            }))
             list.addView(wc)
         }
     }

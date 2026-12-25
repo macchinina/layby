@@ -99,7 +99,7 @@ class PodcastsActivity : AppCompatActivity() {
             val d = e.durationMs?.let { (it / 60_000).toString() + " min" }
             val state = if (e.played) tr("Played") else if (e.positionMs > 0) tr("Started") else null
             u.addRow(ec, u.row(null, e.title, listOfNotNull(d, state).joinToString(" · ").ifBlank { null }, null,
-                u.pill(tr("Play"), PhoneUi.ACCENT, filled = true) { if (CarController.ui == null) toast(tr("Open Layby on the car screen first")) else { Listen.play(this, items, i); CarController.ui?.let { u -> u.post { u.listenStarted() } }; toast(tr("Playing on the car")) } }))
+                u.pill(tr("Play media"), PhoneUi.ACCENT, filled = true) { if (CarController.ui == null) toast(tr("Open Layby on the car screen first")) else { Listen.play(this, items, i); CarController.ui?.let { u -> u.post { u.listenStarted() } }; toast(tr("Playing on the car")) } }))
         }
         col.addView(ec)
         col.addView(u.space(24))

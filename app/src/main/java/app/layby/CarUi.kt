@@ -330,6 +330,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tvFull(tv.isPlayerFull)
     }
 
+    /** A film or series from the IPTV playlists, picked in the phone's Find a film or series (parked only). */
+    fun openVodFromPhone(key: String): String? {
+        if (isDriving) return tr("When parked")
+        if (sectionOff("b:tv") || sectionOff("b:vod")) return tr("Turned off in Sections")
+        showTv()
+        if (tv.visibility != VISIBLE) return tr("Turned off in Sections")
+        return if (tv.openVodItem(key)) null else tr("Not in the playlist any more")
+    }
+
     /** 5.1: Films & series from the IPTV playlists, on their own page of Live TV. */
     fun showVod() {
         showTv()
@@ -1231,6 +1240,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     fun simpleStepTv(delta: Int) { if (tv.visibility == VISIBLE) tv.stepChannel(delta) }
 
+    /** A phone video picked on the phone's Phone videos list (parked only). */
+    fun playVideoFromPhone(id: Long): String? {
+        if (isDriving) return tr("When parked")
+        if (sectionOff("b:videos")) return tr("Turned off in Sections")
+        simplePlayVideo(id); return null
+    }
+
     /** Plays a phone video picked in the car's list. */
     fun simplePlayVideo(id: Long) { showVideos(); if (videos.visibility == VISIBLE) videos.playById(id) }
 
@@ -1608,7 +1624,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             }
             addView(frame, LinearLayout.LayoutParams(w, h))
 
+            // A clear "Continue" badge on the poster, and the platform under the title.
+            frame.addView(label("▶  " + tr("Continue"), 12f, bold = true, color = Color.BLACK).apply {
+                setPadding(dp(8), dp(3), dp(8), dp(3)); background = rounded(0xFFFFC46B.toInt(), dp(99).toFloat())
+            }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START).apply { setMargins(dp(6), dp(6), 0, 0) })
             addView(label(e.title, 13f, color = homeP.text).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(4), 0, 0) })
+            addView(label(tr("On %1\$s", e.platform), 12f, color = homeP.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            contentDescription = tr("Continue %1\$s on %2\$s", e.title, e.platform)
             setOnClickListener { open(e.resumeUrl, site?.desktop ?: true) }
         }
     }

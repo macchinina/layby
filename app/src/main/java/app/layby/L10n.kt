@@ -50,7 +50,10 @@ object L10n {
 
     fun set(c: Context, choice: String) { Prefs.sp(c).edit().putString(PREF, choice).commit() }
 
-    fun t(s: String): String = map[s] ?: s
+    /** English text for keys that only exist to tell two meanings apart (a game's "Play" and a video's "Play"). */
+    private val EN = mapOf("Play media" to "Play")
+
+    fun t(s: String): String = map[s] ?: EN[s] ?: s
 }
 
 /** Translated text. With [args], the text has %1$s, %2$s… placeholders. */

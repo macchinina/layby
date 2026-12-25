@@ -180,6 +180,12 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     /** Opens Films & series on their own (the car home's tile, the phone's launchpad). */
     fun openVod() { if (isPlaying) closePlayer(); sheet.visibility = GONE; vodHub = true; page = "vod"; group = null; render() }
 
+    /** A film or series picked on the phone (Find a film or series): its page in Films & series. False when it's gone. */
+    fun openVodItem(key: String): Boolean {
+        val v = VodRepo.find(key) ?: return false
+        openVod(); vodSheet(v); return true
+    }
+
     fun home() { app.layby.CarLog.add(context, "tv home (playing=$isPlaying)"); sheet.visibility = GONE; if (isPlaying) closePlayer(); page = null; vodHub = false; group = null; render() }
 
     fun openPage(p: String) { if (isPlaying) closePlayer(); page = p; group = null; render() }
@@ -659,7 +665,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             if (v.isSeries) items += tr("Episodes") to { episodesSheet(v) }
             else {
                 val pos = VodRepo.position(c, v.url)
-                items += (if (pos > 0) tr("Resume from %1\$s", clock(pos)) else tr("Play")) to { playVod(v, VodRepo.cleanName(v.name), v.url) }
+                items += (if (pos > 0) tr("Resume from %1\$s", clock(pos)) else tr("Play media")) to { playVod(v, VodRepo.cleanName(v.name), v.url) }
                 if (pos > 0) items += tr("Play from the start") to { VodRepo.savePosition(c, v.url, 0, 0); playVod(v, VodRepo.cleanName(v.name), v.url) }
                 if (onAddSources != null && VodDownloads.canSave(v.url)) items += (if (VodDownloads.has(c, v.key)) tr("Remove the download") else tr("Download to watch later")) to {
                     if (VodDownloads.has(c, v.key)) VodDownloads.remove(c, v.key)
@@ -706,7 +712,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
                 val (state, ready) = VodDownloads.status(c, d)
                 return listRow(if (ready) "🎬" else "⬇", d.title, state) {
                     val items = ArrayList<Pair<String, () -> Unit>>()
-                    if (ready) items += tr("Play") to { playVod(VodRepo.find(d.key), d.title, android.net.Uri.fromFile(java.io.File(d.file)).toString()) }
+                    if (ready) items += tr("Play media") to { playVod(VodRepo.find(d.key), d.title, android.net.Uri.fromFile(java.io.File(d.file)).toString()) }
                     items += tr("Delete the download") to { VodDownloads.remove(c, d.key); render() }
                     showSheet(d.title, state, items)
                 }
@@ -760,7 +766,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     private fun recordingActions(r: Recording) {
         val c = context
         val items = ArrayList<Pair<String, () -> Unit>>()
-        if (r.status == TvRecorder.DONE && onOpenRecording != null) items += "Play" to { onOpenRecording?.invoke(r) }
+        if (r.status == TvRecorder.DONE && onOpenRecording != null) items += tr("Play media") to { onOpenRecording?.invoke(r) }
         if (r.status == TvRecorder.RECORDING) items += tr("Stop recording now") to { TvRecorder.cancel(c, r.id) }
         if (r.status == TvRecorder.SCHEDULED) items += tr("Cancel this recording") to { TvRecorder.cancel(c, r.id); render() }
         if (r.status != TvRecorder.RECORDING && r.status != TvRecorder.SCHEDULED) items += tr("Remove from this list (the file stays)") to { TvRecorder.remove(c, r.id); render() }

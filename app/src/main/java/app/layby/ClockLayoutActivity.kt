@@ -34,6 +34,8 @@ class ClockLayoutActivity : AppCompatActivity() {
             editing = true
             setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
             onCell = { c, r -> tapped(c, r) }
+            onCheck = { id, c, r -> ClockGrid.drop(cur, id, c, r).list != null }
+            onDrop = { id, c, r -> dropped(id, c, r) }
         }
         render()
     }
@@ -48,12 +50,7 @@ class ClockLayoutActivity : AppCompatActivity() {
         }
     }
 
-    private fun name(id: String) = when (id) {
-        "clock" -> tr("Clock"); "music" -> tr("What's playing"); "turns" -> tr("Next turns"); "stops" -> tr("Stops ahead")
-        "weather" -> tr("Weather"); "date" -> tr("Date"); "eta" -> tr("Arrival"); "speed" -> tr("Speed")
-        "energy" -> tr("Fuel or battery"); "trip" -> tr("This trip"); "score" -> tr("Live score"); "match" -> tr("Next game")
-        "temp" -> tr("Temperature"); else -> tr("Compass")
-    }
+    private fun name(id: String) = ClockGridView.nameOf(id)
 
     private fun about(k: ClockGrid.Kind): String {
         val size = tr("%1\$s × %2\$s cells", k.w.toString(), k.h.toString())
@@ -72,6 +69,19 @@ class ClockLayoutActivity : AppCompatActivity() {
         return if (what.isEmpty()) size else "$size · $what"
     }
 
+    /** A widget dragged and let go: moved, swapped with the one it was dropped on, or back with the reason. */
+    private fun dropped(id: String, c: Int, r: Int) {
+        val d = ClockGrid.drop(cur, id, c, r)
+        val l = d.list
+        if (l != null) {
+            cur = l; grid.selected = null
+            if (d.swapped != null) toast(tr("%1\$s and %2\$s swapped places", name(id), name(d.swapped)))
+        } else if (d.blockers.isNotEmpty()) {
+            toast(tr("No room there: %1\$s is in the way. Move or remove it first.", d.blockers.joinToString(", ") { name(it) }))
+        }
+        render()
+    }
+
     private fun tapped(c: Int, r: Int) {
         val at = ClockGrid.at(cur, c, r)
         val sel = grid.selected
@@ -79,9 +89,14 @@ class ClockLayoutActivity : AppCompatActivity() {
             at != null -> grid.selected = if (sel == at.id) null else at.id
             sel != null -> {
                 val moved = ClockGrid.moveTo(cur, sel, c, r)
-                if (moved == null) toast(tr("It doesn't fit there: move or remove something first")) else { cur = moved; grid.setLayout(cur) }
+                if (moved == null) {
+                    val k = ClockGrid.kind(sel)!!
+                    val p = ClockGrid.Place(sel, c.coerceIn(0, ClockGrid.COLS - k.w), r.coerceIn(0, ClockGrid.ROWS - k.h))
+                    val who = cur.filter { it.id != sel && it.overlaps(p) }.joinToString(", ") { name(it.id) }
+                    toast(tr("No room there: %1\$s is in the way. Move or remove it first.", who))
+                } else { cur = moved; grid.setLayout(cur) }
             }
-            else -> toast(tr("Tap a widget first, then the free cell where it should go"))
+            else -> toast(tr("Hold a widget and drag it where it should go"))
         }
         render()
     }
@@ -89,7 +104,7 @@ class ClockLayoutActivity : AppCompatActivity() {
     private fun render() {
         col.removeAllViews()
         val u = ui
-        col.addView(u.note(tr("This is the car's Clock screen. Tap a widget to pick it, then tap a free cell to move it there. Each widget has its own size; a widget with nothing to show stays empty, so the others never move.")))
+        col.addView(u.note(tr("This is the car's Clock screen. Hold a widget and drag it: green means it fits, red means another widget is in the way. Drop it on a widget of the same size to swap them. Tap a widget to remove it. Empty cells are free space.")))
         val frame = Wide(this).apply {
             val sp = Prefs.sp(this@ClockLayoutActivity)
             background = if (DriveModes.bg(sp.getString(DriveModes.BG, null), sp.getString(DriveModes.PHOTO, null) != null) == "color")
@@ -105,7 +120,7 @@ class ClockLayoutActivity : AppCompatActivity() {
         val sel = grid.selected
         if (sel != null) {
             val bar = u.card()
-            u.addRow(bar, u.row(null, name(sel), tr("Picked: tap a free cell to move it"), null,
+            u.addRow(bar, u.row(null, name(sel), tr("Picked: drag it, or tap a free cell to move it there"), null,
                 u.pill(tr("Remove"), PhoneUi.RED) { cur = ClockGrid.remove(cur, sel); grid.selected = null; grid.setLayout(cur); render() },
                 u.pill(tr("Done"), PhoneUi.BLUE) { grid.selected = null; render() }))
             col.addView(bar, u.lp(10))
@@ -142,7 +157,7 @@ class ClockLayoutActivity : AppCompatActivity() {
 
         col.addView(u.section(tr("Start again")))
         val again = u.card()
-        u.addRow(again, u.row(null, tr("The ready layout"), tr("Clock, next turns, weather, speed, arrival, live score, music and more"), null,
+        u.addRow(again, u.row(null, tr("The ready layout"), tr("Clock, next turns, weather, date and music, with room to add more"), null,
             u.pill(tr("Use"), PhoneUi.BLUE) { cur = ClockGrid.DEFAULT; grid.selected = null; render() }))
         u.addRow(again, u.row(null, tr("An empty screen"), null, null,
             u.pill(tr("Clear"), PhoneUi.BLUE) { cur = emptyList(); grid.selected = null; render() }))

@@ -83,7 +83,6 @@ class PhoneTvActivity : AppCompatActivity() {
                 details += tr("%1\$s channels · guide %2\$s", status.channels, if (status.hasEpg) "yes" else "no") +
                     (if (status.maxConn > 0) tr(" · connections %1\$s/%2\$s", status.activeConn, status.maxConn) else "")
             }
-            if (s.filterMode != "all") details += TvSources.filterLabel(s)
             if (s.mirrors.isNotEmpty()) details += tr("%1\$s backup server%2\$s", s.mirrors.size, if (s.mirrors.size == 1) "" else "s")
             if (details.isNotEmpty()) card.addView(u.text(details.joinToString("\n"), 13f, P.MUTED).apply { setPadding(dp(16), dp(4), 0, 0) })
             card.addView(LinearLayout(this).apply {
@@ -98,15 +97,13 @@ class PhoneTvActivity : AppCompatActivity() {
                         .setNegativeButton(tr("Cancel"), null).show()
                 })
             })
+            // What this playlist loads, spelled out: the channels and the films & series, each with its own Change.
+            card.addView(u.text(tr("What this playlist loads"), 14f, P.TEXT).apply { setPadding(dp(16), dp(14), 0, dp(2)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
+            card.addView(loadsRow(tr("Channels"), TvSources.filterLabel(s)) { chooseFilter(s, isNew = false) })
+            card.addView(loadsRow(tr("Films & series"), vodSummary(s)) { pickVod(s) })
             card.addView(LinearLayout(this).apply {
                 setPadding(0, dp(8), 0, 0)
-                addView(u.pill(tr("Channels to load"), P.BLUE) { chooseFilter(s, isNew = false) })
-                addView(u.space(0), LinearLayout.LayoutParams(dp(8), 1))
                 addView(u.pill(tr("Backup servers"), P.BLUE) { backupsDialog(s) })
-            })
-            card.addView(LinearLayout(this).apply {
-                setPadding(0, dp(8), 0, 0)
-                addView(u.pill(tr("Films & series to load"), P.BLUE) { pickVod(s) })
             })
             list.addView(card, u.lp(if (i == 0) 0 else 10))
         }
@@ -213,6 +210,31 @@ class PhoneTvActivity : AppCompatActivity() {
      * The playlist's film and series categories, grouped by country (from the "IT | …" prefix most providers use),
      * with a search and "Select all". Only the ticked ones load: a playlist with 50,000 films stays light.
      */
+    /** One line of "What this playlist loads": what, how much, and a Change button. */
+    private fun loadsRow(what: String, summary: String, onChange: () -> Unit) = LinearLayout(this).apply {
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        setPadding(dp(16), dp(6), 0, dp(2))
+        addView(LinearLayout(this@PhoneTvActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(u.text(what, 14f, P.TEXT))
+            addView(u.text(summary, 13f, P.MUTED))
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(u.pill(tr("Change"), P.BLUE) { onChange() })
+    }
+
+    /** "12 categories · about 3,400 titles", or what loads when nothing was picked yet. */
+    private fun vodSummary(s: SourceCfg): String {
+        if (!app.layby.Premium.unlocked(this)) return tr("Premium · choose the countries, languages and genres to load")
+        val cats = VodRepo.knownCats(this, s.id)
+        val picked = VodRepo.picked(this, s.id)
+        if (cats.isEmpty()) return if (picked == null) tr("Not chosen yet · tap Change to see what it offers") else tr("%1\$s categories chosen", picked.size)
+        val keys = VodRepo.loadedKeys(this, s.id, cats)
+        if (keys.isEmpty()) return tr("Nothing · no films or series load")
+        val titles = cats.filter { it.key in keys }.sumOf { maxOf(it.count, 0) }
+        val head = if (picked == null) tr("Your country's categories (not chosen yet)") else tr("%1\$s of %2\$s categories", keys.size, cats.size)
+        return if (titles > 0) head + " · " + tr("about %1\$s titles", java.text.NumberFormat.getIntegerInstance().format(titles)) else head
+    }
+
     private fun pickVod(s: SourceCfg) {
         if (!app.layby.Premium.unlocked(this)) { startActivity(android.content.Intent(this, app.layby.PremiumActivity::class.java)); return }
         val wait = AlertDialog.Builder(this).setTitle(tr("Films & series · %1\$s", s.name)).setMessage(tr("Reading the playlist's categories…")).setCancelable(true).show()

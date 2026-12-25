@@ -188,6 +188,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".PhoneVideosActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".PhoneWebActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
         <activity android:name=".WelcomeActivity" android:exported="false" android:screenOrientation="portrait" />

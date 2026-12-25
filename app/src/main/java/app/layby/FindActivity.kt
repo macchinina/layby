@@ -45,6 +45,7 @@ class FindActivity : AppCompatActivity() {
         countryLine = (ui.note("") as android.widget.TextView).apply { setOnClickListener { pickCountry() }; setTextColor(PhoneUi.ACCENT) }
         page.addView(countryLine, ui.lp(12))
         showCountry()
+        if (Premium.unlocked(this) && app.layby.tv.TvSources.all(this).isNotEmpty()) app.layby.tv.VodRepo.ensureLoaded(this)
         page.addView(ui.note(tr("Where it streams in your country. Streaming data: TMDB and JustWatch.")), ui.lp(6))
         intent.getStringExtra("q")?.let { box.setText(it); go() } ?: box.requestFocus()
     }
@@ -81,16 +82,50 @@ class FindActivity : AppCompatActivity() {
         val app = applicationContext
         Net.io.execute {
             val r = try { WhereToWatch.search(app, q) } catch (e: Exception) { null }
-            runOnUiThread { if (!isFinishing && asked == q) show(r) }
+            val mine = playlistMatches(q)
+            runOnUiThread { if (!isFinishing && asked == q) show(r, mine) }
         }
     }
 
-    private fun show(list: List<WhereToWatch.Title>?) {
+    /** Films and series in the IPTV playlists whose name holds every word of [q] (Premium, like Films & series). */
+    private fun playlistMatches(q: String): List<app.layby.tv.VodItem> {
+        if (!Premium.unlocked(this)) return emptyList()
+        val words = norm(q).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return emptyList()
+        return app.layby.tv.VodRepo.all().asSequence()
+            .filter { v -> val n = norm(v.name); words.all { n.contains(it) } }
+            .distinctBy { norm(app.layby.tv.VodRepo.cleanName(it.name)) + it.kind }
+            .take(30).toList()
+    }
+
+    private fun norm(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
+    private fun showPlaylist(mine: List<app.layby.tv.VodItem>) {
+        if (mine.isEmpty()) return
+        col.addView(ui.section(tr("In your IPTV playlists")))
+        val names = app.layby.tv.TvSources.all(this).associate { it.id to it.name }
+        val card = ui.card()
+        mine.forEach { v ->
+            val kind = if (v.isSeries) tr("Series") else tr("Film")
+            val sub = listOfNotNull(kind, v.year.ifBlank { null }, names[v.sourceId]).joinToString(" · ")
+            ui.addRow(card, ui.row(ui.icon(48, url = v.poster.ifBlank { null }), app.layby.tv.VodRepo.cleanName(v.name), sub, {
+                val car = CarController.ui
+                val why = if (car == null) tr("Open Layby on the car screen first") else car.openVodFromPhone(v.key)
+                Toast.makeText(this, why ?: tr("Opened on the car screen"), Toast.LENGTH_SHORT).show()
+            }, ui.chevron()))
+        }
+        col.addView(card, ui.lp(4))
+    }
+
+    private fun show(list: List<WhereToWatch.Title>?, mine: List<app.layby.tv.VodItem> = emptyList()) {
         col.removeAllViews()
+        showPlaylist(mine)
         when {
             list == null -> { col.addView(ui.note(tr("The search isn't reachable right now. Try again in a moment."))); return }
-            list.isEmpty() -> { col.addView(ui.note(tr("Nothing found. Try another title."))); return }
+            list.isEmpty() -> { if (mine.isEmpty()) col.addView(ui.note(tr("Nothing found. Try another title."))); return }
         }
+        if (mine.isNotEmpty()) col.addView(ui.section(tr("On streaming services")))
         val card = ui.card()
         list!!.forEach { t ->
             val mine = t.mine

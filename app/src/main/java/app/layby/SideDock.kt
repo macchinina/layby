@@ -152,7 +152,7 @@ class SideDock(
                 line2.text = n.sub
                 line3.text = ""
                 playBtn.setImageResource(if (n.playing) R.drawable.ms_pause else R.drawable.ms_play)
-                playBtn.contentDescription = if (n.playing) tr("Pause") else tr("Play")
+                playBtn.contentDescription = if (n.playing) tr("Pause") else tr("Play media")
                 showPlayer(n.ctrl?.takeIf { n.title.isNotBlank() })
             }
         }

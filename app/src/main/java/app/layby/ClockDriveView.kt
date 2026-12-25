@@ -275,7 +275,7 @@ class ClockDriveView(
             else {
                 musicText.text = if (s.isBlank()) t else "$t — $s"
                 musicBtn.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
-                musicBtn.contentDescription = if (playing) tr("Pause") else tr("Play")
+                musicBtn.contentDescription = if (playing) tr("Pause") else tr("Play media")
                 musicBar.visibility = VISIBLE
             }
         }

@@ -40,11 +40,13 @@ object ClockGrid {
         fun overlaps(o: Place) = col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h
     }
 
-    /** A ready layout, so the screen makes sense before anyone touches it: the 32 cells all used. */
+    /**
+     * A ready layout, so the screen makes sense before anyone touches it: the five widgets most people want, with ten
+     * cells left free so widgets can be moved and others added straight away.
+     */
     val DEFAULT = listOf(
         Place("clock", 0, 0), Place("turns", 4, 0), Place("weather", 6, 0),
-        Place("date", 0, 2), Place("speed", 2, 2), Place("eta", 4, 2), Place("score", 6, 2),
-        Place("music", 0, 3), Place("energy", 4, 3), Place("match", 6, 3),
+        Place("date", 0, 2), Place("music", 0, 3),
     )
 
     fun inside(p: Place) = kind(p.id) != null && p.col >= 0 && p.row >= 0 && p.col + p.w <= COLS && p.row + p.h <= ROWS
@@ -67,6 +69,32 @@ object ClockGrid {
         val p = Place(id, col.coerceIn(0, COLS - k.w), row.coerceIn(0, ROWS - k.h))
         if (!fits(list, p)) return null
         return list.filter { it.id != id } + p
+    }
+
+    /** What happened to a dragged widget: the new layout (null = it stays where it was) and who was in the way. */
+    data class Drop(val list: List<Place>?, val swapped: String? = null, val blockers: List<String> = emptyList())
+
+    /**
+     * [id] dragged so that its top-left cell is [col], [row] (pulled back inside the grid). Its own old cells count as
+     * free, so it can shift by a single cell. If one widget is in the way, the two swap places when they fit, or the other
+     * one moves to the first free spot; otherwise nothing changes and [Drop.blockers] says who was in the way.
+     */
+    fun drop(list: List<Place>, id: String, col: Int, row: Int): Drop {
+        val k = kind(id) ?: return Drop(null)
+        val old = list.firstOrNull { it.id == id } ?: return Drop(null)
+        val p = Place(id, col.coerceIn(0, COLS - k.w), row.coerceIn(0, ROWS - k.h))
+        if (p == old) return Drop(null)
+        if (fits(list, p)) return Drop(list.filter { it.id != id } + p)
+        val blockers = list.filter { it.id != id && it.overlaps(p) }
+        if (blockers.size == 1) {
+            val o = blockers[0]
+            val rest = list.filter { it.id != id && it.id != o.id } + p
+            val ok = kind(o.id)!!
+            val there = Place(o.id, old.col.coerceIn(0, COLS - ok.w), old.row.coerceIn(0, ROWS - ok.h))
+            if (fits(rest, there)) return Drop(rest + there, swapped = o.id)
+            firstFree(rest, o.id)?.let { return Drop(rest + it, swapped = o.id) }
+        }
+        return Drop(null, blockers = blockers.map { it.id })
     }
 
     fun add(list: List<Place>, id: String): List<Place>? = if (list.any { it.id == id }) list else firstFree(list, id)?.let { list + it }

@@ -59,7 +59,7 @@ class MusicActivity : AppCompatActivity() {
         val items = tracks.map { LocalMusic.asItem(it) }
         tracks.take(300).forEachIndexed { i, t ->
             u.addRow(tc, u.row(null, t.title, listOf(t.artist, t.album).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }, null,
-                u.pill(tr("Play"), PhoneUi.ACCENT, filled = true) { if (CarController.ui == null) toast(tr("Open Layby on the car screen first")) else { Listen.play(this, items, i); CarController.ui?.let { u -> u.post { u.listenStarted() } }; toast(tr("Playing on the car")) } }))
+                u.pill(tr("Play media"), PhoneUi.ACCENT, filled = true) { if (CarController.ui == null) toast(tr("Open Layby on the car screen first")) else { Listen.play(this, items, i); CarController.ui?.let { u -> u.post { u.listenStarted() } }; toast(tr("Playing on the car")) } }))
         }
         col.addView(tc)
         if (tracks.size > 300) col.addView(u.note(tr("The first 300 are listed here; all of them are on the car screen: Listen › My music.")))

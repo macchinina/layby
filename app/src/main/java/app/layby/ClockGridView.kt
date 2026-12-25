@@ -44,6 +44,9 @@ class ClockGridView(
     var editing = false; set(v) { field = v; setWillNotDraw(!v); invalidate() }
     var selected: String? = null; set(v) { field = v; views.forEach { (id, w) -> w.mark(id == v) }; invalidate() }
     var onCell: ((Int, Int) -> Unit)? = null
+    /** Dragging: can [id] go with its top-left at col, row (moving or swapping)? And the drop itself. */
+    var onCheck: ((String, Int, Int) -> Boolean)? = null
+    var onDrop: ((String, Int, Int) -> Unit)? = null
 
     init { setWillNotDraw(true) }
 
@@ -59,18 +62,19 @@ class ClockGridView(
     /** Which data the layout needs, so the car view starts the GPS or weather only when a widget uses them. */
     fun uses(vararg ids: String) = places.any { it.id in ids }
 
-    private fun gap() = dp(10)
+    private fun gap() = minOf(dp(10), (width.takeIf { it > 0 } ?: measuredWidth) / 90)
     private fun cellW() = ((width.takeIf { it > 0 } ?: measuredWidth) - paddingLeft - paddingRight - gap() * (ClockGrid.COLS - 1)).toFloat() / ClockGrid.COLS
     private fun cellH() = ((height.takeIf { it > 0 } ?: measuredHeight) - paddingTop - paddingBottom - gap() * (ClockGrid.ROWS - 1)).toFloat() / ClockGrid.ROWS
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec); val h = MeasureSpec.getSize(heightMeasureSpec)
         setMeasuredDimension(w, h)
-        val cw = (w - paddingLeft - paddingRight - gap() * (ClockGrid.COLS - 1)).toFloat() / ClockGrid.COLS
-        val ch = (h - paddingTop - paddingBottom - gap() * (ClockGrid.ROWS - 1)).toFloat() / ClockGrid.ROWS
+        val g = minOf(dp(10), w / 90)
+        val cw = (w - paddingLeft - paddingRight - g * (ClockGrid.COLS - 1)).toFloat() / ClockGrid.COLS
+        val ch = (h - paddingTop - paddingBottom - g * (ClockGrid.ROWS - 1)).toFloat() / ClockGrid.ROWS
         for (p in places) {
             val v = views[p.id] ?: continue
-            val pw = (cw * p.w + gap() * (p.w - 1)).toInt().coerceAtLeast(1); val ph = (ch * p.h + gap() * (p.h - 1)).toInt().coerceAtLeast(1)
+            val pw = (cw * p.w + g * (p.w - 1)).toInt().coerceAtLeast(1); val ph = (ch * p.h + g * (p.h - 1)).toInt().coerceAtLeast(1)
             v.sizeTo(pw, ph) // text sizes follow the widget's size, set before it is measured
             v.measure(MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY))
         }
@@ -86,23 +90,92 @@ class ClockGridView(
     }
 
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x44FFFFFF; style = Paint.Style.STROKE; strokeWidth = 2f }
+    private val okFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x3322C55E }
+    private val badFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33EF4444 }
+    private val okLine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF22C55E.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f, 10f), 0f) }
+    private val badLine = Paint(okLine).apply { color = 0xFFEF4444.toInt() }
+
     override fun onDraw(canvas: Canvas) {
         if (!editing) return
         val cw = cellW(); val ch = cellH(); val rr = dp(8).toFloat()
         for (r in 0 until ClockGrid.ROWS) for (c in 0 until ClockGrid.COLS) {
-            if (ClockGrid.at(places, c, r) != null) continue
+            if (ClockGrid.at(places.filter { it.id != dragId }, c, r) != null) continue
             val x = paddingLeft + (cw + gap()) * c; val y = paddingTop + (ch + gap()) * r
             canvas.drawRoundRect(x, y, x + cw, y + ch, rr, rr, line)
         }
     }
 
+    /** While dragging: where the widget would land, green when it can go there, red when not (over the widgets). */
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        val t = target ?: return
+        val cw = cellW(); val ch = cellH(); val g = gap(); val rr = dp(12).toFloat()
+        val x = paddingLeft + (cw + g) * t.col; val y = paddingTop + (ch + g) * t.row
+        val r = android.graphics.RectF(x, y, x + cw * t.w + g * (t.w - 1), y + ch * t.h + g * (t.h - 1))
+        canvas.drawRoundRect(r, rr, rr, if (targetOk) okFill else badFill)
+        canvas.drawRoundRect(r, rr, rr, if (targetOk) okLine else badLine)
+    }
+
+    // ---------- touch: tap a cell, or hold and drag a widget ----------
+
+    private val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
+    private var downX = 0f; private var downY = 0f
+    private var downId: String? = null
+    private var dragId: String? = null
+    private var target: ClockGrid.Place? = null
+    private var targetOk = false
+    private val holdToDrag = Runnable { downId?.let { startDrag(it) } }
+
+    private fun cellAt(x: Float, y: Float) = ((x - paddingLeft) / (cellW() + gap())).toInt().coerceIn(0, ClockGrid.COLS - 1) to
+        ((y - paddingTop) / (cellH() + gap())).toInt().coerceIn(0, ClockGrid.ROWS - 1)
+
+    private fun startDrag(id: String) {
+        if (dragId != null) return
+        dragId = id
+        parent?.requestDisallowInterceptTouchEvent(true)
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        views[id]?.let { it.dragging(true); it.bringToFront() }
+        invalidate()
+    }
+
+    private fun endDrag() {
+        dragId?.let { id -> views[id]?.apply { translationX = 0f; translationY = 0f; dragging(false) } }
+        dragId = null; target = null; downId = null
+        removeCallbacks(holdToDrag)
+        invalidate(); requestLayout()
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent) = editing
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         if (!editing) return false
-        if (ev.action == MotionEvent.ACTION_UP) {
-            val c = ((ev.x - paddingLeft) / (cellW() + gap())).toInt().coerceIn(0, ClockGrid.COLS - 1)
-            val r = ((ev.y - paddingTop) / (cellH() + gap())).toInt().coerceIn(0, ClockGrid.ROWS - 1)
-            onCell?.invoke(c, r)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x; downY = ev.y
+                val (c, r) = cellAt(ev.x, ev.y)
+                downId = ClockGrid.at(places, c, r)?.id
+                // Hold the scroll still while a widget is touched, so a drag isn't taken for a scroll.
+                if (downId != null) { parent?.requestDisallowInterceptTouchEvent(true); postDelayed(holdToDrag, 250) }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val id = downId ?: return true
+                if (dragId == null && Math.hypot((ev.x - downX).toDouble(), (ev.y - downY).toDouble()) > slop) startDrag(id)
+                if (dragId == null) return true
+                val v = views[id] ?: return true
+                v.translationX = ev.x - downX; v.translationY = ev.y - downY
+                val p = places.first { it.id == id }
+                // The cell under the widget's top-left corner as it is now, rounded to the nearest cell.
+                val col = Math.round((v.left + v.translationX - paddingLeft) / (cellW() + gap())).coerceIn(0, ClockGrid.COLS - p.w)
+                val row = Math.round((v.top + v.translationY - paddingTop) / (cellH() + gap())).coerceIn(0, ClockGrid.ROWS - p.h)
+                val t = ClockGrid.Place(id, col, row)
+                if (t != target) { target = t; targetOk = t == p || onCheck?.invoke(id, col, row) == true; invalidate() }
+            }
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(holdToDrag)
+                val id = dragId; val t = target
+                if (id != null) { endDrag(); if (t != null) onDrop?.invoke(id, t.col, t.row) }
+                else { downId = null; val (c, r) = cellAt(ev.x, ev.y); onCell?.invoke(c, r) }
+            }
+            MotionEvent.ACTION_CANCEL -> endDrag()
         }
         return true
     }
@@ -224,13 +297,24 @@ class ClockGridView(
             if (wid == "clock") bg.setColor(if (editing) 0x22FFFFFF else 0x00000000)
         }
 
+        /** Lifted by a drag: see-through with a dashed outline, like moving an app on the home screen. */
+        fun dragging(on: Boolean) {
+            alpha = if (on) 0.55f else 1f
+            if (on) bg.setStroke(dp(2), Color.WHITE, dp(8).toFloat(), dp(6).toFloat()) else mark(marked)
+            invalidate()
+        }
+
         private var sizedW = -1; private var sizedH = -1
         fun sizeTo(w: Int, h: Int) {
             if (w == sizedW && h == sizedH) return
             sizedW = w; sizedH = h
             val unit = TypedValue.COMPLEX_UNIT_PX
             val rows = ClockGrid.kind(wid)?.h ?: 1
-            val cellH = h / rows.toFloat()
+            // Padding follows the widget's size, so small widgets (and the phone's preview) keep room for their text.
+            val pad = (minOf(w, h) * 0.10f).toInt().coerceIn(dp(4), dp(14))
+            setPadding(pad, (pad * 0.7f).toInt(), pad, (pad * 0.7f).toInt())
+            val inner = h - (pad * 1.4f)
+            val cellH = inner / rows.toFloat()
             when (wid) {
                 "clock" -> clock?.setTextSize(unit, minOf(h * 0.62f, w * 0.30f))
                 "date" -> clock?.setTextSize(unit, minOf(cellH * 0.30f, w * 0.10f))
@@ -242,15 +326,32 @@ class ClockGridView(
                 "music" -> { big.setTextSize(unit, h * 0.26f); small.setTextSize(unit, h * 0.18f)
                     for (i in 1 until childCount) (getChildAt(i).layoutParams as? LayoutParams)?.let { it.width = (h * 0.62f).toInt(); it.height = it.width } }
                 "stops" -> { small.setTextSize(unit, cellH * 0.15f); big.setTextSize(unit, cellH * 0.19f); third.setTextSize(unit, cellH * 0.17f) }
-                else -> { small.setTextSize(unit, h * 0.17f); big.setTextSize(unit, minOf(h * 0.34f, w * 0.11f)); third.setTextSize(unit, h * 0.15f) }
+                // One row: a label line and the main line only (the extra detail joins the label), both fitted to the width.
+                else -> { fit(small, inner * 0.30f); fit(big, minOf(inner * 0.52f, w * 0.14f)); third.setTextSize(unit, inner * 0.22f) }
             }
         }
 
-        fun blank() { big.text = ""; small.text = ""; third.text = ""; icon.setImageDrawable(null); if (wid != "clock" && wid != "date") alpha = 0.35f }
+        /** Shrinks [t] to fit its width, from [max] px down to 8 sp, so nothing gets cut. */
+        private fun fit(t: TextView, max: Float) {
+            val min = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 8f, resources.displayMetrics).toInt()
+            val hi = max.toInt().coerceAtLeast(min + 1)
+            t.maxLines = 1
+            t.setAutoSizeTextTypeUniformWithConfiguration(min, hi, 1, TypedValue.COMPLEX_UNIT_PX)
+        }
+
+        private val oneRow get() = (ClockGrid.kind(wid)?.h ?: 1) == 1 && wid !in setOf("clock", "date", "music", "temp", "compass")
+
+        /** Nothing to show right now: the widget's name, faint, so the screen still says what goes there. */
+        fun blank() {
+            big.text = ""; third.text = ""; icon.setImageDrawable(null)
+            small.text = if (wid == "clock" || wid == "date") "" else nameOf(wid)
+            if (wid != "clock" && wid != "date") alpha = 0.35f
+        }
 
         private fun show(label: String, main: String, sub: String = "") {
-            alpha = 1f; small.text = label; big.text = main; third.text = sub
-            third.visibility = if (sub.isBlank()) GONE else VISIBLE
+            alpha = 1f; big.text = main
+            if (oneRow) { small.text = if (sub.isBlank()) label else "$label · $sub"; third.text = ""; third.visibility = GONE }
+            else { small.text = label; third.text = sub; third.visibility = if (sub.isBlank()) GONE else VISIBLE }
         }
 
         /** Sample data for the phone's preview, so each widget shows what it will look like. */
@@ -314,7 +415,7 @@ class ClockGridView(
                     if (t.isBlank()) { blank(); return@show }
                     alpha = 1f; big.text = t; small.text = s
                     playBtn?.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
-                    playBtn?.contentDescription = if (playing) tr("Pause") else tr("Play")
+                    playBtn?.contentDescription = if (playing) tr("Pause") else tr("Play media")
                 }
                 "speed" -> {
                     val v = CarController.freshCarSpeed() ?: run { blank(); return }
@@ -363,5 +464,15 @@ class ClockGridView(
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private companion object { const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT; const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT }
+    companion object {
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT; private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
+        /** A widget's name, for the editor and for an empty widget on the car. */
+        fun nameOf(id: String) = when (id) {
+            "clock" -> tr("Clock"); "music" -> tr("What's playing"); "turns" -> tr("Next turns"); "stops" -> tr("Stops ahead")
+            "weather" -> tr("Weather"); "date" -> tr("Date"); "eta" -> tr("Arrival"); "speed" -> tr("Speed")
+            "energy" -> tr("Fuel or battery"); "trip" -> tr("This trip"); "score" -> tr("Live score"); "match" -> tr("Next game")
+            "temp" -> tr("Temperature"); else -> tr("Compass")
+        }
+    }
 }
