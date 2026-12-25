@@ -40,6 +40,9 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
             // Watch, in two parts: Live TV from the user's own IPTV playlists, then streaming services and videos.
             Family.WATCH to listOf(
                 Entry("b:tv", tr("Live TV"), tr("Channels, the guide, favourites and recordings"), R.drawable.ic_tv) { go(app.layby.tv.PhoneLiveTvActivity::class.java) },
+                Entry("b:vod", tr("Films & series"), tr("From your IPTV playlists: genres, ratings, watch later"), R.drawable.ms_movie) {
+                    a.startActivity(android.content.Intent(a, app.layby.tv.PhoneLiveTvActivity::class.java).putExtra("page", "vod"))
+                },
                 Entry("b:tv", tr("IPTV playlists"), tr("Your M3U or Xtream playlists, backup order, expiry, folders"), R.drawable.ms_folder) { go(app.layby.tv.PhoneTvActivity::class.java) },
             ),
             Family.WATCH to listOf(

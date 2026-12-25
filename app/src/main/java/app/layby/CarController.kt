@@ -248,6 +248,8 @@ object CarController {
     }
 
     private var sessionStart = 0L
+    /** When the car session started (0 = none): the clock screen's trip widget. */
+    val sessionStartedAt: Long get() = sessionStart
 
     fun release() {
         visibleArea = null // the next car tells its own

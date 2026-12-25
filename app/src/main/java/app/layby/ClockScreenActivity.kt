@@ -31,6 +31,8 @@ class ClockScreenActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
+    override fun onResume() { super.onResume(); if (::col.isInitialized) render() } // back from "Your own layout"
+
     private fun render() {
         col.removeAllViews()
         val u = ui
@@ -49,6 +51,22 @@ class ClockScreenActivity : AppCompatActivity() {
         }
         col.addView(mc)
 
+        // 5.1: the layout — the classic clock with its pieces, or your own grid of widgets
+        col.addView(u.section(tr("Layout")))
+        val lc = u.card()
+        val kind = sp.getString(app.layby.core.ClockGrid.KIND_PREF, null)
+        val hasGrid = app.layby.core.ClockGrid.decode(sp.getString(app.layby.core.ClockGrid.GRID_PREF, null)).isNotEmpty()
+        val gridOn = app.layby.core.ClockGrid.usesGrid(kind, sp.getString(app.layby.core.ClockGrid.GRID_PREF, null))
+        fun edit() = startActivity(Intent(this, ClockLayoutActivity::class.java))
+        u.addRow(lc, u.row(null, tr("Classic"), tr("The big clock with the pieces chosen below"), { sp.edit().putString(app.layby.core.ClockGrid.KIND_PREF, "classic").apply(); render() },
+            u.pill(if (!gridOn) "✓" else tr("Choose"), if (!gridOn) PhoneUi.GREEN else PhoneUi.BLUE, filled = !gridOn) { sp.edit().putString(app.layby.core.ClockGrid.KIND_PREF, "classic").apply(); render() }))
+        u.addRow(lc, u.row(null, tr("Your own layout"), tr("Place the clock, weather, music, next turns, live score and more on a grid, with a preview"), { edit() },
+            u.pill(tr("Edit"), PhoneUi.BLUE) { edit() },
+            u.pill(if (gridOn) "✓" else tr("Choose"), if (gridOn) PhoneUi.GREEN else PhoneUi.BLUE, filled = gridOn) {
+                if (hasGrid) { sp.edit().putString(app.layby.core.ClockGrid.KIND_PREF, "grid").apply(); render() } else edit()
+            }))
+        col.addView(lc)
+
         // Clock style
         col.addView(u.section(tr("Clock style")))
         val sc = u.card()
@@ -61,7 +79,7 @@ class ClockScreenActivity : AppCompatActivity() {
         col.addView(sc)
 
         // Pieces under the clock
-        col.addView(u.section(tr("What it shows")))
+        col.addView(u.section(tr("What it shows") + (if (gridOn) " · " + tr("Classic") else "")))
         val wc = u.card()
         for (w in DriveModes.WIDGETS) {
             val key = DriveModes.widgetKey(w)

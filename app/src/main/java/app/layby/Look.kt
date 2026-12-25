@@ -97,6 +97,7 @@ object Look {
 
     fun tile(key: String, label: String): TileLook = when {
         key == "b:tv" -> TileLook(tr("Live TV"), R.drawable.ic_tv, TV)
+        key == "b:vod" -> TileLook(tr("Films & series"), R.drawable.ms_movie, TV)
         key.startsWith("s:") -> TileLook(label, R.drawable.ms_video, STREAM)
         key == "b:radio" -> TileLook(tr("Radio"), R.drawable.ms_radio, RADIO)
         key == "b:podcasts" -> TileLook(tr("Podcasts"), R.drawable.ms_mic, RETRO)

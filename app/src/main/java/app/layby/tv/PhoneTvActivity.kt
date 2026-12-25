@@ -104,6 +104,10 @@ class PhoneTvActivity : AppCompatActivity() {
                 addView(u.space(0), LinearLayout.LayoutParams(dp(8), 1))
                 addView(u.pill(tr("Backup servers"), P.BLUE) { backupsDialog(s) })
             })
+            card.addView(LinearLayout(this).apply {
+                setPadding(0, dp(8), 0, 0)
+                addView(u.pill(tr("Films & series to load"), P.BLUE) { pickVod(s) })
+            })
             list.addView(card, u.lp(if (i == 0) 0 else 10))
         }
         list.addView(u.space(14))
@@ -203,6 +207,104 @@ class PhoneTvActivity : AppCompatActivity() {
             .show()
     }
 
+    // ---------- 5.1: which films and series a playlist loads ----------
+
+    /**
+     * The playlist's film and series categories, grouped by country (from the "IT | …" prefix most providers use),
+     * with a search and "Select all". Only the ticked ones load: a playlist with 50,000 films stays light.
+     */
+    private fun pickVod(s: SourceCfg) {
+        if (!app.layby.Premium.unlocked(this)) { startActivity(android.content.Intent(this, app.layby.PremiumActivity::class.java)); return }
+        val wait = AlertDialog.Builder(this).setTitle(tr("Films & series · %1\$s", s.name)).setMessage(tr("Reading the playlist's categories…")).setCancelable(true).show()
+        Thread {
+            val cats = try { VodRepo.fetchCats(this, s) } catch (_: Exception) { emptyList() }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                wait.dismiss()
+                if (cats.isEmpty()) { toast(tr("This playlist has no films or series")); return@runOnUiThread }
+                showVodPicker(s, cats)
+            }
+        }.start()
+    }
+
+    /** A new Xtream playlist (they usually have films and series): choose what to load straight away (Premium). */
+    private fun offerVod(s: SourceCfg) {
+        if (!app.layby.Premium.unlocked(this) || TvSources.xtreamOf(s) == null) return
+        AlertDialog.Builder(this).setTitle(tr("Films & series"))
+            .setMessage(tr("This playlist may have films and series too. Choose the countries, languages and genres to load?"))
+            .setPositiveButton(tr("Choose")) { _, _ -> pickVod(s) }
+            .setNegativeButton(tr("Later"), null).show()
+    }
+
+    private fun showVodPicker(s: SourceCfg, cats: List<VodRepo.Cat>) {
+        val home = Countries.PREFERRED.firstOrNull()
+        val sizeOf = cats.groupBy { it.country }.mapValues { (_, l) -> l.sumOf { maxOf(it.count, 0) } }
+        val all = cats.sortedWith(compareBy<VodRepo.Cat>({ it.country != home }, { it.country == "OTHER" }, { -(sizeOf[it.country] ?: 0) },
+            { it.country }, { it.kind != VodItem.MOVIE }, { it.label.lowercase() }))
+        val picked = LinkedHashSet(VodRepo.loadedKeys(this, s.id, cats))
+        var shown = all
+        val lv = ListView(this).apply { choiceMode = ListView.CHOICE_MODE_MULTIPLE }
+        val all_ = Button(this).apply { isAllCaps = false }
+        val count = text("", 13f)
+        fun label(k: VodRepo.Cat) = "${Countries.flag(k.country)}  " + (if (k.kind == VodItem.MOVIE) "🎬 " else "📺 ") + k.label +
+            (if (k.count >= 0) "  ·  ${k.count}" else "")
+        fun updateBar() {
+            val every = shown.isNotEmpty() && shown.all { it.key in picked }
+            all_.text = if (every) tr("Deselect these %1\$s", shown.size) else tr("Select all %1\$s", shown.size)
+            all_.isEnabled = shown.isNotEmpty()
+            val titles = cats.filter { it.key in picked }.sumOf { maxOf(it.count, 0) }
+            count.text = tr("%1\$s chosen", picked.size) + (if (titles > 0) " · " + tr("%1\$s titles", titles) else "") +
+                (if (titles > 5000) "\n" + tr("That's a lot: the first load takes a while and uses more memory.") else "")
+        }
+        fun refresh() {
+            lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice, shown.map { label(it) })
+            shown.forEachIndexed { i, k -> lv.setItemChecked(i, k.key in picked) }
+            updateBar()
+        }
+        lv.setOnItemClickListener { _, _, pos, _ ->
+            val k = shown[pos].key
+            if (lv.isItemChecked(pos)) picked += k else picked -= k
+            updateBar()
+        }
+        all_.setOnClickListener {
+            if (shown.all { it.key in picked }) shown.forEach { picked -= it.key } else shown.forEach { picked += it.key }
+            refresh()
+        }
+        val search = EditText(this).apply { hint = tr("Search: country, language, genre, film or series") }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(e: Editable?) {
+                val q = e.toString().trim().lowercase()
+                val films = q in setOf("film", "films", "movie", "movies", "cinema"); val shows = q in setOf("serie", "series", "tv", "show", "shows")
+                shown = if (q.isEmpty()) all else all.filter { k ->
+                    k.name.lowercase().contains(q) || Countries.name(k.country).lowercase().contains(q) || tr(Countries.name(k.country)).lowercase().contains(q) ||
+                        k.country.lowercase() == q || (films && k.kind == VodItem.MOVIE) || (shows && k.kind == VodItem.SERIES)
+                }
+                refresh()
+            }
+            override fun beforeTextChanged(e: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(e: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        refresh()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), 0)
+            addView(text(tr("Tick what you want in Films & series. Only these load, so big playlists stay quick. You can change it any time."), 13f))
+            addView(search)
+            addView(LinearLayout(this@PhoneTvActivity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(all_); addView(count.apply { setPadding(dp(12), 0, 0, 0) })
+            })
+            addView(lv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(380)))
+        }
+        AlertDialog.Builder(this).setTitle(tr("Films & series · %1\$s", s.name)).setView(box)
+            .setPositiveButton(tr("Save")) { _, _ ->
+                VodRepo.setPicked(this, s.id, picked)
+                VodRepo.refresh(this)
+                toast(tr("Saved. Loading films and series…"))
+            }
+            .setNegativeButton(tr("Cancel"), null)
+            .show()
+    }
+
     /**
      * Paste backup server addresses (one per line). Each is tried with this playlist's login; the ones that
      * work are kept as backups and used straight away when the main server fails.
@@ -268,7 +370,7 @@ class PhoneTvActivity : AppCompatActivity() {
         val labels = arrayOf(tr("All channels"), tr("Only some countries…"), tr("Only specific channels…"))
         val modes = arrayOf("all", "countries", "channels")
         var done = false
-        val finishNew = { if (isNew && !done) { done = true; TvRepo.refresh(this); toast(tr("Added. Loading channels…")) } }
+        val finishNew = { if (isNew && !done) { done = true; TvRepo.refresh(this); toast(tr("Added. Loading channels…")); offerVod(s) } }
         val d = AlertDialog.Builder(this).setTitle(tr("What should %1\$s load?", s.name))
             .setSingleChoiceItems(labels, modes.indexOf(s.filterMode).coerceAtLeast(0)) { dlg, which ->
                 dlg.dismiss()
@@ -317,6 +419,7 @@ class PhoneTvActivity : AppCompatActivity() {
             TvRepo.refresh(this)
             toast(if (isNew) tr("Added. Loading channels…") else tr("Saved. Reloading channels…"))
             render()
+            if (isNew) offerVod(s)
         }
         if (others.isEmpty()) { apply(listOf(s.id)); return }
         val checked = BooleanArray(others.size) { true }

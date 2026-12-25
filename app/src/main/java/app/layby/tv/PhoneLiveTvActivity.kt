@@ -99,11 +99,13 @@ class PhoneLiveTvActivity : AppCompatActivity() {
         TvHealthWorker.schedule(this)
         tv.post { app.layby.CrashLog.showIfAny(this) }
         if (intent?.getStringExtra("page") == "recordings") tv.post { tv.openPage("recordings") }
+        if (intent?.getStringExtra("page") == "vod") tv.post { tv.openVod() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getStringExtra("page") == "recordings") tv.openPage("recordings")
+        if (intent.getStringExtra("page") == "vod") tv.openVod()
     }
 
     /** Left the Live TV screen (home button, another app, screen off): close the stream, don't keep it running. */

@@ -60,6 +60,47 @@ object Fixtures {
         return e.match
     }
 
+    // ---------- 5.1: the score of a game being played (the clock screen's live score) ----------
+
+    /** A game's score now: [clock] is ESPN's short status ("67'", "HT", "Q3 4:12"). */
+    data class Score(val home: String, val away: String, val homeScore: String, val awayScore: String, val clock: String, val live: Boolean)
+
+    private class ScoreEntry(@Volatile var score: Score? = null, @Volatile var at: Long = 0L)
+    private val scores = java.util.concurrent.ConcurrentHashMap<String, ScoreEntry>()
+
+    /** The score of [m] while it's on, refreshed about once a minute in the background; null before it starts. */
+    fun liveScore(m: Match): Score? {
+        if (!m.isLive()) return null
+        val key = "${m.leagueSlug}/${m.title}/${m.kickoff.epochSecond}"
+        val e = scores.getOrPut(key) { ScoreEntry() }
+        val now = System.currentTimeMillis()
+        if (now - e.at > 60_000L) {
+            e.at = now
+            Net.io.execute { try { fetchScore(m)?.let { e.score = it } } catch (_: Exception) {} }
+        }
+        return e.score
+    }
+
+    private fun fetchScore(m: Match): Score? {
+        val a = JSONObject(Net.getText("$ESPN/${m.sport}/${m.leagueSlug}/scoreboard")).optJSONArray("events") ?: return null
+        for (i in 0 until a.length()) {
+            val comp = a.getJSONObject(i).optJSONArray("competitions")?.optJSONObject(0) ?: continue
+            val teams = comp.optJSONArray("competitors") ?: continue
+            var home = ""; var away = ""; var hs = ""; var aws = ""
+            for (j in 0 until teams.length()) {
+                val t = teams.getJSONObject(j)
+                val name = t.optJSONObject("team")?.let { it.optString("shortDisplayName").ifBlank { it.optString("displayName") } }.orEmpty()
+                    .replace("Internazionale", "Inter")
+                if (t.optString("homeAway") == "home") { home = name; hs = t.optString("score") } else { away = name; aws = t.optString("score") }
+            }
+            if (home != m.home || away != m.away) continue
+            val type = comp.optJSONObject("status")?.optJSONObject("type")
+            val clock = type?.optString("shortDetail").orEmpty().ifBlank { comp.optJSONObject("status")?.optString("displayClock").orEmpty() }
+            return Score(home, away, hs.ifBlank { "0" }, aws.ifBlank { "0" }, clock, type?.optString("state") == "in")
+        }
+        return null
+    }
+
     /** A club also plays its national cups and in Europe; ESPN lists each competition separately. */
     private fun competitions(f: Follow): List<String> {
         if (f.sport != "soccer") return listOf(f.league)

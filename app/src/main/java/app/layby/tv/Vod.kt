@@ -59,6 +59,79 @@ object VodRepo {
     fun all(): List<VodItem> = movies + series
     fun find(key: String) = movies.firstOrNull { it.key == key } ?: series.firstOrNull { it.key == key }
 
+    // ---------- 5.1: which categories each playlist loads ----------
+    // Big playlists list 50,000 films and 10,000 series: only the categories the user picks are loaded (for an
+    // Xtream playlist only those are even downloaded). A category is "movie|<name>" or "series|<name>". Nothing
+    // picked yet: the categories of the phone's own country (from the "IT | …" prefix), or all when none is marked.
+
+    /** A category a playlist offers, with how many titles it had the last time it was read (-1 = not known). */
+    data class Cat(val kind: String, val name: String, val count: Int) {
+        val key get() = "$kind|$name"
+        val country: String get() = countryOf(name)
+        /** The name without its country prefix: "IT | Azione" → "Azione" (often the genre). */
+        val label: String get() = labelOf(name)
+    }
+
+    private val countryCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun countryOf(category: String): String = countryCache.getOrPut(category) { Countries.detect(category, "", "") }
+    private val PREFIX = Regex("^\\W*[A-Za-z]{2,3}\\W*[|:\\-\\]]\\s*")
+    fun labelOf(category: String): String = if (countryOf(category) == "OTHER") category.trim() else category.replace(PREFIX, "").trim().ifBlank { category.trim() }
+
+    /** The categories picked for this playlist, or null when nothing was picked yet. */
+    fun picked(c: Context, sourceId: String): Set<String>? = Prefs.sp(c).getString("vod_pick_$sourceId", null)?.let { s ->
+        try { JSONArray(s).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } } catch (_: Exception) { null }
+    }
+
+    fun setPicked(c: Context, sourceId: String, keys: Set<String>) {
+        Prefs.sp(c).edit().putString("vod_pick_$sourceId", JSONArray(keys.toList()).toString()).apply()
+    }
+
+    /** The categories that load for this playlist, out of [all] it offers. */
+    fun loadedKeys(c: Context, sourceId: String, all: Collection<Cat>): Set<String> {
+        picked(c, sourceId)?.let { return it }
+        val home = Countries.PREFERRED.firstOrNull()
+        val mine = all.filter { it.country == home }.map { it.key }.toSet()
+        return if (mine.isNotEmpty()) mine else all.map { it.key }.toSet()
+    }
+
+    private fun catsFile(c: Context, sourceId: String) = File(File(c.filesDir, "vod").apply { mkdirs() }, "cats_$sourceId.json")
+
+    /** The categories last seen for a playlist (kept on the phone, so the picker opens at once). */
+    fun knownCats(c: Context, sourceId: String): List<Cat> = try {
+        val a = JSONArray(catsFile(c, sourceId).readText())
+        (0 until a.length()).map { a.getJSONArray(it).let { e -> Cat(e.getString(0), e.getString(1), e.optInt(2, -1)) } }
+    } catch (_: Exception) { emptyList() }
+
+    private fun saveCats(c: Context, sourceId: String, cats: Collection<Cat>) { try {
+        catsFile(c, sourceId).writeText(JSONArray(cats.map { JSONArray(listOf(it.kind, it.name, it.count)) }).toString())
+    } catch (_: Exception) {} }
+
+    /**
+     * Every category a playlist offers, for the picker. Xtream: two small lists from the server (counts kept from
+     * the last load); M3U: the whole file is read (its films and episodes are in it). Call off the main thread.
+     */
+    fun fetchCats(c: Context, src: SourceCfg): List<Cat> {
+        val known = knownCats(c, src.id).associateBy { it.key }
+        val x = TvSources.xtreamOf(src)
+        val out = if (x != null) {
+            val api = "${x.base}/player_api.php?username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
+            cats(api, "get_vod_categories").values.map { Cat(VodItem.MOVIE, it, known["${VodItem.MOVIE}|$it"]?.count ?: -1) } +
+                cats(api, "get_series_categories").values.map { Cat(VodItem.SERIES, it, known["${VodItem.SERIES}|$it"]?.count ?: -1) }
+        } else {
+            val (m, s) = fromM3uRaws(src.id, TvLoader.vodOnly(src))
+            countCats(m, s)
+        }
+        if (out.isNotEmpty()) saveCats(c, src.id, mergeCounts(out, known))
+        return mergeCounts(out, known)
+    }
+
+    private fun countCats(m: List<VodItem>, s: List<VodItem>): List<Cat> =
+        m.groupingBy { it.category }.eachCount().map { Cat(VodItem.MOVIE, it.key, it.value) } +
+            s.groupingBy { it.category }.eachCount().map { Cat(VodItem.SERIES, it.key, it.value) }
+
+    private fun mergeCounts(fresh: List<Cat>, known: Map<String, Cat>) =
+        fresh.map { f -> if (f.count < 0) known[f.key]?.let { f.copy(count = it.count) } ?: f else f }.distinctBy { it.key }
+
     fun ensureLoaded(c: Context) {
         val app = c.applicationContext
         collect = true
@@ -85,8 +158,14 @@ object VodRepo {
         for (src in TvSources.all(c)) {
             try {
                 val x = TvSources.xtreamOf(src)
-                if (x != null) { m += xtreamMovies(src, x); s += xtreamSeries(src, x) }
-                else (fromM3u.remove(src.id) ?: TvLoader.vodOnly(src)).let { raws -> val (mm, ss) = fromM3uRaws(src.id, raws); m += mm; s += ss }
+                if (x != null) { m += xtreamMovies(c, src, x); s += xtreamSeries(c, src, x) }
+                else (fromM3u.remove(src.id) ?: TvLoader.vodOnly(src)).let { raws ->
+                    val (mm, ss) = fromM3uRaws(src.id, raws)
+                    val all = countCats(mm, ss)
+                    saveCats(c, src.id, all) // the whole file was read: every category with its count
+                    val keep = loadedKeys(c, src.id, all)
+                    m += mm.filter { "${it.kind}|${it.category}" in keep }; s += ss.filter { "${it.kind}|${it.category}" in keep }
+                }
             } catch (e: Exception) { err = "${src.name}: ${e.message ?: "error"}"; failed += src.id }
         }
         // A playlist that failed this time keeps what it had; a removed playlist's titles go.
@@ -131,14 +210,31 @@ object VodRepo {
         }
     }
 
-    private fun xtreamMovies(src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
+    /**
+     * The calls that fetch only the picked categories: one per category when few are picked, otherwise the whole
+     * list once (filtered here). Records how many titles each fetched category has.
+     */
+    private fun xtreamPicked(c: Context, src: SourceCfg, kind: String, names: Map<String, String>, api: String, action: String, block: (Map<String, String>) -> Unit) {
+        val known = knownCats(c, src.id)
+        val all = names.values.map { n -> known.firstOrNull { it.kind == kind && it.name == n } ?: Cat(kind, n, -1) } + known.filter { it.kind != kind }
+        val keep = loadedKeys(c, src.id, all)
+        val ids = names.filter { "$kind|${it.value}" in keep }.keys
+        val counts = HashMap<String, Int>()
+        val count: (Map<String, String>) -> Unit = { o -> names[o["category_id"]]?.let { n -> counts[n] = (counts[n] ?: 0) + 1 } }
+        if (ids.isEmpty()) { } else if (ids.size <= 25 && ids.size < names.size) ids.forEach { id ->
+            eachObject("$api&action=$action&category_id=${TvSources.enc(id)}") { o -> if (o["category_id"] == null || o["category_id"] == id) { count(o); block(o) } }
+        } else eachObject("$api&action=$action") { o -> count(o); if (o["category_id"] in ids) block(o) }
+        saveCats(c, src.id, all.map { if (it.kind == kind && counts.containsKey(it.name)) it.copy(count = counts[it.name]!!) else it })
+    }
+
+    private fun xtreamMovies(c: Context, src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
         val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
         val api = "${x.base}/player_api.php?$auth"
         val names = cats(api, "get_vod_categories")
         val u = TvSources.enc(x.user); val p = TvSources.enc(x.pass)
         val out = ArrayList<VodItem>()
-        eachObject("$api&action=get_vod_streams") { o ->
-            val id = o["stream_id"] ?: return@eachObject
+        xtreamPicked(c, src, VodItem.MOVIE, names, api, "get_vod_streams") { o ->
+            val id = o["stream_id"] ?: return@xtreamPicked
             val ext = o["container_extension"].orEmpty().ifBlank { "mp4" }
             val name = o["name"].orEmpty()
             out += VodItem(src.id, VodItem.MOVIE, id, name, o["stream_icon"].orEmpty(), names[o["category_id"]].orEmpty(),
@@ -148,13 +244,13 @@ object VodRepo {
         return out
     }
 
-    private fun xtreamSeries(src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
+    private fun xtreamSeries(c: Context, src: SourceCfg, x: TvSources.Xtream): List<VodItem> {
         val auth = "username=${TvSources.enc(x.user)}&password=${TvSources.enc(x.pass)}"
         val api = "${x.base}/player_api.php?$auth"
         val names = cats(api, "get_series_categories")
         val out = ArrayList<VodItem>()
-        eachObject("$api&action=get_series") { o ->
-            val id = o["series_id"] ?: return@eachObject
+        xtreamPicked(c, src, VodItem.SERIES, names, api, "get_series") { o ->
+            val id = o["series_id"] ?: return@xtreamPicked
             val name = o["name"].orEmpty()
             out += VodItem(src.id, VodItem.SERIES, id, name, o["cover"].orEmpty(), names[o["category_id"]].orEmpty().ifBlank { o["genre"].orEmpty() },
                 yearOf(name, o["releaseDate"] ?: o["release_date"]), o["rating"].orEmpty().takeIf { it != "0" }.orEmpty(), o["plot"].orEmpty().take(400),

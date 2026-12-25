@@ -330,6 +330,12 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tvFull(tv.isPlayerFull)
     }
 
+    /** 5.1: Films & series from the IPTV playlists, on their own page of Live TV. */
+    fun showVod() {
+        showTv()
+        if (tv.visibility == VISIBLE) tv.openVod()
+    }
+
     /**
      * Something picked on the phone's launchpad. Checked here, when it runs (not when it was tapped): while driving
      * only the cockpit and the driving screen open. Returns null when done, or a short reason to show on the phone.
@@ -341,6 +347,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         when {
             key == "home" -> showHome()
             key == "b:tv" -> showTv()
+            key == "b:vod" -> showVod()
             key.startsWith("s:") -> open(Sites.load(c).firstOrNull { it.url == key.removePrefix("s:") } ?: return tr("Not found"))
             key == "b:media" -> showMedia()
             key == "b:games" -> showGames()
@@ -1347,7 +1354,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         listOf(tr("Live TV"), tr("Radio"), tr("Listen"), tr("Streaming"), tr("My media"), tr("Games"), tr("Extras"), tr("Phone")).forEach { sections[it] = ArrayList() }
         Tiles.visible(c).filter { t -> homeFamily == null || app.layby.core.Features.familyOf(t.key) == homeFamily }.forEach { t ->
             val sec = when {
-                t.key == "b:tv" -> tr("Live TV")
+                t.key == "b:tv" || t.key == "b:vod" -> tr("Live TV")
                 t.key == "b:radio" -> tr("Radio")
                 t.key == "b:podcasts" || t.key == "b:music" || t.key == "b:books" -> tr("Listen")
                 t.key.startsWith("s:") -> tr("Streaming")

@@ -15,7 +15,7 @@ object Tiles {
     class Tile(val key: String, val label: String, val builtIn: Boolean)
 
     private val BUILT_IN = listOf(
-        "b:tv" to "Live TV", "b:radio" to "Radio", "b:podcasts" to "Podcasts", "b:music" to "My music", "b:spotify" to "Spotify · Lyrics", "b:books" to "Books",
+        "b:tv" to "Live TV", "b:vod" to "Films & series", "b:radio" to "Radio", "b:podcasts" to "Podcasts", "b:music" to "My music", "b:spotify" to "Spotify · Lyrics", "b:books" to "Books",
         "b:remoteplay" to "Phone screen", "b:saver" to "Screensaver", "b:pause" to "Break", "b:videos" to "Phone videos", "b:spaceship" to "Spaceship mode", "b:games" to "Games", "b:retro" to "Retro console", "b:media" to "My media",
     )
 
@@ -24,7 +24,9 @@ object Tiles {
         val tiles = BUILT_IN.map { Tile(it.first, it.second, true) } +
             Sites.load(c).map { Tile("s:" + it.url, it.name, false) } +
             PhoneApps.chosenApps(c).map { Tile("a:" + it.pkg, it.label, false) }
-        val order = Prefs.sp(c).getString(ORDER, "")!!.split('\n').filter { it.isNotBlank() }
+        val order = Prefs.sp(c).getString(ORDER, "")!!.split('\n').filter { it.isNotBlank() }.toMutableList()
+        // 5.1: Films & series joins a saved order right after Live TV, not at the end
+        if ("b:vod" !in order) order.indexOf("b:tv").let { if (it >= 0) order.add(it + 1, "b:vod") }
         return tiles.sortedBy { t -> order.indexOf(t.key).let { if (it < 0) 1000 + tiles.indexOf(t) else it } }
     }
 
@@ -69,6 +71,7 @@ object Tiles {
     internal fun sectionOf(key: String) = when {
         key.startsWith("s:") -> "x:streaming"
         key.startsWith("a:") || key == "b:remoteplay" -> "x:phone"
+        key == "b:vod" -> "b:tv" // part of Live TV (IPTV)
         else -> key
     }
 

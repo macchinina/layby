@@ -56,7 +56,7 @@ class TilesActivity : AppCompatActivity() {
     }
 
     private fun emoji(t: Tiles.Tile) = when (t.key) {
-        "b:tv" -> app.layby.R.drawable.ic_tv; "b:radio" -> app.layby.R.drawable.ms_radio; "b:spotify" -> app.layby.R.drawable.ms_lyrics; "b:books" -> app.layby.R.drawable.ms_book; "b:remoteplay" -> app.layby.R.drawable.ms_screen; "b:saver" -> app.layby.R.drawable.ms_landscape
+        "b:tv" -> app.layby.R.drawable.ic_tv; "b:vod" -> app.layby.R.drawable.ms_movie; "b:radio" -> app.layby.R.drawable.ms_radio; "b:spotify" -> app.layby.R.drawable.ms_lyrics; "b:books" -> app.layby.R.drawable.ms_book; "b:remoteplay" -> app.layby.R.drawable.ms_screen; "b:saver" -> app.layby.R.drawable.ms_landscape
         else -> if (t.key.startsWith("s:")) app.layby.R.drawable.ms_play else app.layby.R.drawable.ms_screen
     }
 }

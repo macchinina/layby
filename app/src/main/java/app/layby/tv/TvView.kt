@@ -162,11 +162,25 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
             if (mode == 2 && fullRequested && onFullScreen != null) setFull(false) else closePlayer()
             return true
         }
-        if (page != null) { page = null; group = null; render(); return true }
+        if (page != null) {
+            // 5.1: a films & series page opened from the "Films & series" hub goes back to the hub
+            page = if (vodHub && page != "vod" && page!!.startsWith("vod")) "vod" else null
+            if (page == null) vodHub = false
+            group = null; render(); return true
+        }
         return false
     }
 
-    fun home() { app.layby.CarLog.add(context, "tv home (playing=$isPlaying)"); sheet.visibility = GONE; if (isPlaying) closePlayer(); page = null; group = null; render() }
+    /** 5.1: the country picked among the films and series (null = all). */
+    private var vodCountry: String? = null
+
+    /** 5.1: the page opened from the car home's "Films & series" tile, so its pages go back to it. */
+    private var vodHub = false
+
+    /** Opens Films & series on their own (the car home's tile, the phone's launchpad). */
+    fun openVod() { if (isPlaying) closePlayer(); sheet.visibility = GONE; vodHub = true; page = "vod"; group = null; render() }
+
+    fun home() { app.layby.CarLog.add(context, "tv home (playing=$isPlaying)"); sheet.visibility = GONE; if (isPlaying) closePlayer(); page = null; vodHub = false; group = null; render() }
 
     fun openPage(p: String) { if (isPlaying) closePlayer(); page = p; group = null; render() }
 
@@ -202,7 +216,14 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
     }
 
     fun render() {
-        if (page == null) {
+        if (page == "vod") {
+            header.visibility = VISIBLE; chipsScroll.visibility = GONE; pageList.visibility = GONE
+            homeScroll.visibility = VISIBLE
+            headerTitle.text = tr("Films & series"); headerCount.text = ""; headerCount.setOnClickListener(null)
+            homeCol.removeAllViews()
+            renderVodHome(standalone = true)
+            homeCol.addView(View(context), LinearLayout.LayoutParams(1, dp(28)))
+        } else if (page == null) {
             header.visibility = GONE; chipsScroll.visibility = GONE; pageList.visibility = GONE
             homeScroll.visibility = VISIBLE
             renderHome()
@@ -465,17 +486,19 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
 
     // ---------- 5.1 Films & series (from the playlists that offer them; Premium) ----------
 
-    private fun renderVodHome() {
+    private fun renderVodHome(standalone: Boolean = false) {
         val c = context
         if (!app.layby.Premium.unlocked(c)) {
-            homeCol.addView(sectionTitle(tr("Films & series")))
+            if (!standalone) homeCol.addView(sectionTitle(tr("Films & series")))
             homeCol.addView(listRow("🎬", tr("Films & series from your playlists"), tr("Part of Layby Premium: genres, ratings, watch later and downloads")) { askPremium() })
             return
         }
         val movies = VodRepo.movies; val series = VodRepo.series
         val saved = VodDownloads.all(c)
         if (movies.isEmpty() && series.isEmpty() && saved.isEmpty()) {
-            if (VodRepo.loading) { homeCol.addView(sectionTitle(tr("Films & series"))); homeCol.addView(listRow("⏳", tr("Loading films and series…"), "") {}) }
+            if (VodRepo.loading) { if (!standalone) homeCol.addView(sectionTitle(tr("Films & series"))); homeCol.addView(listRow("⏳", tr("Loading films and series…"), "") {}) }
+            else if (standalone) homeCol.addView(listRow("🎬", tr("No films or series yet"),
+                tr("They come from IPTV playlists that offer them. On the phone: Live TV › IPTV playlists › Films & series to load.")) {})
             return
         }
         val byKey = (movies + series).associateBy { it.key }
@@ -483,7 +506,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         val later = VodRepo.later(c).mapNotNull { byKey[it] }
         if (recent.isNotEmpty()) homeCol.addView(posterRow(tr("Keep watching"), recent) { openPage("vod:recent") })
         if (later.isNotEmpty()) homeCol.addView(posterRow(tr("Watch later"), later) { openPage("vod:later") })
-        homeCol.addView(sectionTitle(tr("Films & series")))
+        if (!standalone) homeCol.addView(sectionTitle(tr("Films & series")))
         if (movies.isNotEmpty()) homeCol.addView(listRow("🎬", tr("Films"), tr("%1\$s films", movies.size)) { openPage("vod:movie") })
         if (series.isNotEmpty()) homeCol.addView(listRow("📺", tr("Series"), tr("%1\$s series", series.size)) { openPage("vod:series") })
         val favs = VodRepo.favourites(c).count { it in byKey }
@@ -543,10 +566,17 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         if (!ordered) listOf("added" to tr("Newest"), "az" to tr("A–Z"), "rating" to tr("Top rated"), "year" to tr("Year")).forEach { (k, l) ->
             chip(l, vodSort == k) { vodSort = k; render() }
         }
-        val cats = base.groupingBy { it.category }.eachCount().filterKeys { it.isNotBlank() }.entries.sortedByDescending { it.value }.take(40).map { it.key }
-        if (cats.size > 1) { chip(tr("All"), group == null) { group = null; render() }; cats.forEach { g -> chip(g, group == g) { group = g; render() } } }
+        // 5.1: country / language (from the category's "IT | …" prefix), then the genres of that country.
+        val countries = base.groupingBy { VodRepo.countryOf(it.category) }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+        if (vodCountry != null && vodCountry !in countries) vodCountry = null
+        if (countries.size > 1) countries.take(12).forEach { k ->
+            chip(Countries.flag(k) + (if (k == "OTHER") " " + tr("Other") else ""), vodCountry == k) { vodCountry = if (vodCountry == k) null else k; group = null; render() }
+        }
+        val inCountry = if (vodCountry == null) base else base.filter { VodRepo.countryOf(it.category) == vodCountry }
+        val cats = inCountry.groupingBy { it.category }.eachCount().filterKeys { it.isNotBlank() }.entries.sortedByDescending { it.value }.take(40).map { it.key }
+        if (cats.size > 1) { chip(tr("All"), group == null) { group = null; render() }; cats.forEach { g -> chip(VodRepo.labelOf(g), group == g) { group = g; render() } } }
         chipsScroll.removeAllViews(); chipsScroll.addView(chips); chipsScroll.visibility = VISIBLE
-        var shown = base.filter { group == null || it.category == group }
+        var shown = inCountry.filter { group == null || it.category == group }
         if (!ordered) shown = when (vodSort) {
             "az" -> shown.map { VodRepo.cleanName(it.name).lowercase() to it }.sortedBy { it.first }.map { it.second }
             "rating" -> shown.map { (VodInfo.cached(it)?.imdbRating?.toDoubleOrNull() ?: VodInfo.cached(it)?.tmdbRating?.toDoubleOrNull() ?: it.rating.toDoubleOrNull() ?: 0.0) to it }
@@ -556,7 +586,7 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
         }
         headerCount.text = "${shown.size}"
         // Same page and order as before (new data arrived): keep the place in the list.
-        val sig = "$p|$vodSort|$group"
+        val sig = "$p|$vodSort|$group|$vodCountry"
         val keep = if (sig == lastVodSig) pageList.firstVisiblePosition else 0
         lastVodSig = sig
         pageList.adapter = VodAdapter(shown)

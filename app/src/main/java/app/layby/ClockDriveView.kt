@@ -71,6 +71,9 @@ class ClockDriveView(
     private var weatherOn = false
     private var stopsOn = false
     private val tick = object : Runnable { override fun run() { refresh(); if (active) postDelayed(this, 2000) } }
+    /** 5.1: the user's own layout (Settings › Clock screen › Your layout), shown instead of the pieces above. */
+    private var grid: ClockGridView? = null
+    private var gridOn = false
 
     init {
         setBackgroundColor(DriveModes.COLORS[0])
@@ -176,9 +179,17 @@ class ClockDriveView(
         val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM")
         date.format24Hour = pattern; date.format12Hour = pattern
         date.visibility = if (widget("date")) VISIBLE else GONE
-        val wantWeather = widget("weather")
+        gridOn = app.layby.core.ClockGrid.usesGrid(sp.getString(app.layby.core.ClockGrid.KIND_PREF, null), sp.getString(app.layby.core.ClockGrid.GRID_PREF, null))
+        if (gridOn) {
+            val g = grid ?: ClockGridView(context, demo = false, now = now, playPause = playPause, skip = skip).also {
+                grid = it; it.setPadding(dp(20), dp(16), dp(20), dp(16)); addView(it, LayoutParams(MATCH, MATCH))
+            }
+            g.setLayout(app.layby.core.ClockGrid.decode(sp.getString(app.layby.core.ClockGrid.GRID_PREF, null)))
+            g.visibility = VISIBLE; row.visibility = GONE; musicBar.visibility = GONE
+        } else { grid?.visibility = GONE; row.visibility = VISIBLE }
+        val wantWeather = if (gridOn) grid!!.uses("weather", "temp") else widget("weather")
         if (wantWeather != weatherOn) { if (wantWeather) CockpitData.start(context, true) else CockpitData.stop(true); weatherOn = wantWeather }
-        val wantStops = widget("stops") // the GPS course, for what is ahead
+        val wantStops = if (gridOn) grid!!.uses("stops", "compass") else widget("stops") // the GPS course, for what is ahead
         if (wantStops != stopsOn) { if (wantStops) CockpitData.start(context, false) else CockpitData.stop(false); stopsOn = wantStops }
         val photoUri = sp.getString(DriveModes.PHOTO, null)
         bgKind = DriveModes.bg(sp.getString(DriveModes.BG, null), photoUri != null)
@@ -209,6 +220,7 @@ class ClockDriveView(
 
     private fun refresh() {
         if (!active) return
+        if (gridOn) { grid?.refresh(); return }
         val c = context
         // Weather: only the picture and the temperature, when there is a reading.
         val w = if (weatherOn) CockpitData.weather else null
