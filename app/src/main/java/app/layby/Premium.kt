@@ -11,8 +11,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Layby Premium: Games, the Spaceship cockpit, and Spotify lyrics and music videos, for €5 once (Ko-fi shop), or free by
- * inviting 2 friends (see Referral). Buying on Ko-fi emails a code; the code is checked once with Layby's server and then remembered on the phone.
+ * Layby Premium: Games, the Spaceship cockpit, and Spotify lyrics and music videos, bought on Ko-fi, or free by inviting
+ * 2 friends (see Referral). Buying on Ko-fi emails a code; the code is checked with Layby's server and remembered on the phone.
+ * Until the server lists offers (see [offers]) Premium is €5 once, for good. From 5.2 the server can list time offers
+ * (1 month, 12 months) and a Ko-fi monthly membership: then a code lasts a number of days, codes add up, and the phone
+ * asks once or twice a day until when it is Premium (see [PremiumWorker]).
  * It is a symbolic gesture, not a lock: Layby stays open source. Everything that was free before stays free:
  *  - phones that already had Layby before 3.0 keep Spaceship mode, lyrics and music videos,
  *  - Spotify's player in the car (play, pause, queue, library) is never locked,
@@ -23,7 +26,7 @@ object Premium {
     const val KOFI = "https://ko-fi.com/macchinina"
     /** Where Premium is bought (€5): the Layby Premium product in the Ko-fi shop. */
     const val KOFI_SHOP = "https://ko-fi.com/s/4e071f731c"
-    private const val REDEEM = "https://lbxoiugztewxuozsrwda.supabase.co/rest/v1/rpc/redeem_premium"
+    private const val RPC = "https://lbxoiugztewxuozsrwda.supabase.co/rest/v1/rpc/"
     internal const val KEY = "sb_publishable_zKf-Ah1pA7b2AJJQQk-iZw_IglNZfkS" // publishable: can only call the Premium and invite functions
 
     /** Once, on the first start of a version with Premium: was Layby already set up on this phone? */
@@ -34,7 +37,88 @@ object Premium {
         sp.edit().putBoolean("premium_checked", true).putBoolean("legacy_ship", existing).apply()
     }
 
-    fun unlocked(c: Context) = Prefs.sp(c).getBoolean("premium", false)
+    /** Premium for good (bought before time codes, or a code without an end), or a time code that hasn't ended yet. */
+    fun unlocked(c: Context): Boolean {
+        val sp = Prefs.sp(c)
+        return sp.getBoolean("premium", false) || System.currentTimeMillis() < sp.getLong("premium_until", 0)
+    }
+    fun forever(c: Context) = Prefs.sp(c).getBoolean("premium", false)
+    /** When a time code ends (ms), 0 if this phone never had one. */
+    fun until(c: Context) = Prefs.sp(c).getLong("premium_until", 0)
+    /** Renewed every month by a Ko-fi membership. */
+    fun member(c: Context) = Prefs.sp(c).getBoolean("premium_member", false)
+    fun untilText(c: Context): String =
+        java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, Locale.forLanguageTag(L10n.lang)).format(Date(until(c)))
+
+    /** Something Premium offers in the Ko-fi shop, as Layby's server lists it. */
+    data class Offer(val id: String, val kind: String, val days: Int, val price: String, val url: String) {
+        val label: String get() = when {
+            kind == "member" -> tr("Monthly, renews by itself · %1\$s a month", price)
+            days in 28..31 -> tr("1 month · %1\$s", price)
+            days % 365 == 0 -> if (days == 365) tr("12 months · %1\$s", price) else tr("%1\$d years · %2\$s", days / 365, price)
+            else -> tr("%1\$d days · %2\$s", days, price)
+        }
+    }
+
+    /** The offers the server listed last (empty = Premium is still €5 once, for good). */
+    fun offers(c: Context): List<Offer> = try {
+        val a = org.json.JSONArray(Prefs.sp(c).getString("premium_offers", "[]") ?: "[]")
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val url = o.optString("url")
+            if (!url.startsWith("https://ko-fi.com/")) null // only Ko-fi links are opened from here
+            else Offer(o.optString("id"), o.optString("kind"), o.optInt("days"), o.optString("price"), url)
+        }
+    } catch (_: Exception) { emptyList() }
+    fun timeBased(c: Context) = offers(c).isNotEmpty()
+    /** The cheapest monthly price for short texts ("€3"), or null before the switch. */
+    fun monthPrice(c: Context): String? = offers(c).firstOrNull { it.days in 28..31 }?.price
+
+    private fun call(fn: String, body: JSONObject): String {
+        val conn = URL(RPC + fn).openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = 12000; conn.readTimeout = 12000
+        conn.setRequestProperty("apikey", KEY)
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        return (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream).bufferedReader().readText()
+    }
+
+    private fun parseTime(s: String?): Long =
+        if (s.isNullOrBlank() || s == "null") 0 else try { java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli() } catch (_: Exception) {
+            try { java.time.OffsetDateTime.parse(s.replace(" ", "T").replace(Regex("([+-]\\d\\d)$"), "$1:00")).toInstant().toEpochMilli() } catch (_: Exception) { 0 }
+        }
+
+    /** Keeps what the server said about this phone. Never takes away Premium for good. */
+    private fun keep(c: Context, j: JSONObject) {
+        val e = Prefs.sp(c).edit()
+        if (j.optBoolean("forever")) e.putBoolean("premium", true)
+        val u = parseTime(j.optString("until", ""))
+        if (u > 0 || !j.isNull("until")) e.putLong("premium_until", u)
+        e.putBoolean("premium_member", j.optBoolean("member")).putLong("premium_status_at", System.currentTimeMillis()).apply()
+    }
+
+    /** Asks the server until when this phone is Premium, and which offers there are. Blocking: call off the main thread. */
+    fun refreshNow(c: Context, force: Boolean = false) {
+        val app = c.applicationContext; val sp = Prefs.sp(app); val now = System.currentTimeMillis()
+        if (force || now - sp.getLong("premium_offers_at", 0) > 12 * 3_600_000L) try {
+            val a = org.json.JSONArray(call("premium_offers", JSONObject()))
+            sp.edit().putString("premium_offers", a.toString()).putLong("premium_offers_at", now).apply()
+        } catch (_: Exception) {}
+        // Only phones with a time code have anything to refresh; Premium for good never changes.
+        if (forever(app) || (until(app) == 0L && !member(app))) return
+        if (!force && now - sp.getLong("premium_status_at", 0) < 10 * 3_600_000L) return
+        try {
+            val j = JSONObject(call("premium_status", JSONObject().put("p_device", device(app))))
+            if (j.optBoolean("ok")) keep(app, j)
+        } catch (_: Exception) {}
+    }
+
+    /** [refreshNow] off the main thread; [done] runs on the main thread. */
+    fun refresh(c: Context, force: Boolean = false, done: (() -> Unit)? = null) {
+        val app = c.applicationContext
+        Net.io.execute { refreshNow(app, force); if (done != null) Net.main.post(done) }
+    }
 
     /** Spaceship mode (the parked cockpit): with Premium, or for anyone who had Layby before it became Premium. */
     fun shipIncluded(c: Context) = unlocked(c) || Prefs.sp(c).getBoolean("legacy_ship", false)
@@ -65,16 +149,18 @@ object Premium {
         val app = c.applicationContext
         Net.io.execute {
             val (ok, msg) = try {
-                val conn = URL(REDEEM).openConnection() as HttpURLConnection
-                conn.requestMethod = "POST"; conn.doOutput = true
-                conn.connectTimeout = 12000; conn.readTimeout = 12000
-                conn.setRequestProperty("apikey", KEY)
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(JSONObject().put("p_code", code.trim()).put("p_device", device(app)).toString().toByteArray()) }
-                val body = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream).bufferedReader().readText()
-                val j = JSONObject(body)
+                val j = JSONObject(call("redeem_premium2", JSONObject().put("p_code", code.trim()).put("p_device", device(app))))
                 when {
-                    j.optBoolean("ok") -> { Prefs.sp(app).edit().putBoolean("premium", true).apply(); true to tr("Thank you! Games, Spaceship mode, lyrics and music videos are unlocked.") }
+                    j.optBoolean("ok") -> {
+                        keep(app, j)
+                        val bonus = j.optInt("bonus")
+                        true to when {
+                            forever(app) -> tr("Thank you! Games, Spaceship mode, lyrics and music videos are unlocked.")
+                            bonus > 0 -> tr("Thank you! Premium is on until %1\$s, with %2\$d bonus days.", untilText(app), bonus)
+                            unlocked(app) -> tr("Thank you! Premium is on until %1\$s.", untilText(app))
+                            else -> tr("This code has already ended.")
+                        }
+                    }
                     j.optString("reason") == "used" -> false to tr("This code is already used on the maximum number of phones.")
                     else -> false to tr("That code isn't valid. Check it and try again.")
                 }
@@ -82,6 +168,62 @@ object Premium {
             Net.main.post { done(ok, msg) }
         }
     }
+
+    /** Once or twice a day in the background (see [PremiumWorker]): refreshes the state and reminds before and after the end. */
+    fun schedule(c: Context) {
+        try {
+            val req = androidx.work.PeriodicWorkRequestBuilder<PremiumWorker>(12, java.util.concurrent.TimeUnit.HOURS)
+                .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                .build()
+            androidx.work.WorkManager.getInstance(c).enqueueUniquePeriodicWork("premium-check", androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Reminders for time codes, each once per end date, on the phone only (never on the car screen): 7 days and 1 day
+     * before (not for a membership, which renews by itself), on the day it ends, and once a week later.
+     */
+    fun remind(c: Context) {
+        if (forever(c)) return
+        val end = until(c); if (end == 0L) return
+        val now = System.currentTimeMillis(); val day = 86_400_000L
+        val stage = when {
+            !member(c) && end - now in (day + 1)..(7 * day) -> "7"
+            !member(c) && end - now in 1..day -> "1"
+            now - end in 0 until 2 * day -> "0"
+            now - end in (7 * day) until (14 * day) -> "after"
+            else -> return
+        }
+        val sp = Prefs.sp(c)
+        if (sp.getLong("premium_reminded_$stage", 0) == end) return
+        sp.edit().putLong("premium_reminded_$stage", end).apply()
+        val date = untilText(c)
+        val (title, text) = when (stage) {
+            "7" -> tr("Premium ends on %1\$s", date) to tr("Renew now and keep the days you have left, plus a bonus: 3 days on 1 month, a whole month on 12 months.")
+            "1" -> tr("Premium ends tomorrow") to tr("Renew now and keep the days you have left, plus a bonus: 3 days on 1 month, a whole month on 12 months.")
+            "0" -> (if (member(c)) tr("Your membership payment hasn't arrived") else tr("Premium has ended")) to
+                tr("Your settings are kept. Tap to renew whenever you like.")
+            else -> tr("Missing Premium?") to tr("Come back within 30 days of the end with 12 months and get a month free.")
+        }
+        notify(c, title, text)
+    }
+
+    private fun notify(c: Context, title: String, text: String) {
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            nm.createNotificationChannel(android.app.NotificationChannel("premium", tr("Layby Premium"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = android.app.PendingIntent.getActivity(c, 8,
+            android.content.Intent(c, PremiumActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = androidx.core.app.NotificationCompat.Builder(c, "premium")
+            .setSmallIcon(R.drawable.ms_rocket).setContentTitle(title).setContentText(text)
+            .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi).setAutoCancel(true).build()
+        try { nm.notify(42, n) } catch (_: SecurityException) {}
+    }
+
+    /** "€5 once, or free with 2 friends", or from the switch "From €3 a month, or free with 2 friends". */
+    fun shortOffer(c: Context): String = monthPrice(c)?.let { tr("From %1\$s a month, or free with 2 friends", it) } ?: tr("€5 once, or free with 2 friends")
 
     /**
      * A locked part was opened on the car: a notification on the phone leads straight to the Premium page,
@@ -101,7 +243,8 @@ object Premium {
         val n = androidx.core.app.NotificationCompat.Builder(c, "premium")
             .setSmallIcon(R.drawable.ms_rocket)
             .setContentTitle(tr("Thank you for using Layby!"))
-            .setContentText(tr("Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how."))
+            .setContentText(monthPrice(c)?.let { tr("Premium: from %1\$s a month, or free if 2 friends join with your invite code. Tap to see how.", it) }
+                ?: tr("Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how."))
             .setContentIntent(pi).setAutoCancel(true)
             .build()
         try { nm.notify(41, n) } catch (_: SecurityException) {}
@@ -138,7 +281,8 @@ object Premium {
         sp.edit().putLong("premium_reminded", now).apply()
         android.app.AlertDialog.Builder(a)
             .setTitle(tr("Enjoying Layby?"))
-            .setMessage(tr("Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code."))
+            .setMessage(monthPrice(a)?.let { tr("Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: from %1\$s a month, or free if 2 friends join with your invite code.", it) }
+                ?: tr("Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code."))
             .setPositiveButton(tr("Support")) { _, _ -> a.startActivity(android.content.Intent(a, PremiumActivity::class.java).putExtra("thanks", true)) }
             .setNegativeButton(tr("Not now"), null)
             .show()

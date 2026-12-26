@@ -19,6 +19,8 @@ class LaybyApp : Application() {
         try { CrashLog.install(this) } catch (_: Exception) {}
         Premium.init(this)
         L10n.init(this)
+        Premium.schedule(this) // time codes: until when, offers and end reminders, twice a day
+        Premium.refresh(this) { try { Premium.remind(this) } catch (_: Exception) {} }
         Updates.schedule(this) // new versions are announced even when Layby isn't opened
         // While any Layby screen is open on the phone, friends can see you're online and ping you.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

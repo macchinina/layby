@@ -193,11 +193,11 @@ class WelcomeActivity : AppCompatActivity() {
             Triple(R.drawable.ms_folder, tr("My media"), tr("Your own Plex, Jellyfin, Emby or Kodi library on the car")),
         ).forEach { (ic, t, d) -> u.addRow(card, u.row(u.icon(res = ic, bg = 0xFF26304A.toInt()), t, d)) }
         col.addView(card)
-        col.addView(u.bigButton(tr("Get Premium · €5, forever")) {
+        col.addView(u.bigButton((Premium.monthPrice(this)?.let { tr("Get Premium · from %1\$s a month", it) } ?: tr("Get Premium · €5, forever"))) {
             picked?.let { startActivity(Intent(this, it)) } // the set-up waits underneath Premium
             markDone(); startActivity(Intent(this, PremiumActivity::class.java)); finish()
         }, u.lp(16))
-        col.addView(u.note(tr("One payment, no subscription. Or get it free when 2 friends join with your invite code.")))
+        col.addView(u.note(if (Premium.timeBased(this)) tr("1 month, 12 months, or monthly by itself. Or get it free when 2 friends join with your invite code.") else tr("One payment, no subscription. Or get it free when 2 friends join with your invite code.")))
         col.addView(u.bigButton(if (picked != null) tr("Not now · start setting up") else tr("Not now · open Layby"), PhoneUi.BLUE, filled = false) { finishWizard() }, u.lp(12))
     }
 

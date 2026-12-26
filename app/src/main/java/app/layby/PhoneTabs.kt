@@ -22,7 +22,7 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
         // Premium: a slim banner that stays until it's on (Settings › Layby Premium has the details).
         if (!Premium.unlocked(a)) {
             val pc = u.card()
-            u.addRow(pc, u.row(u.icon(res = R.drawable.ms_rocket, bg = PhoneUi.GREEN), tr("Layby Premium"), Premium.cardLine() + " · " + tr("€5 once, or free with 2 friends"),
+            u.addRow(pc, u.row(u.icon(res = R.drawable.ms_rocket, bg = PhoneUi.GREEN), tr("Layby Premium"), Premium.cardLine() + " · " + Premium.shortOffer(a),
                 { a.startActivity(android.content.Intent(a, PremiumActivity::class.java)) },
                 u.pill(tr("Get it"), PhoneUi.GREEN, filled = true) { a.startActivity(android.content.Intent(a, PremiumActivity::class.java)) }))
             list.addView(pc, u.lp(8))

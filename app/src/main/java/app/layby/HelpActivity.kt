@@ -91,7 +91,8 @@ class HelpActivity : AppCompatActivity() {
             "The skip button jumps in the video instead of the next one" to "In Settings › Car screen › Next/previous buttons in videos, choose \"Next video\". It works on YouTube; other sites keep jumping 30 seconds.",
             "A Live TV channel doesn't play" to "Playlists change often. If a source stops working, the next one takes over by itself; check them in Explore › IPTV playlists. Some channels only work in their own country.",
             "A streaming service doesn't play" to "Some services limit playback inside apps like Layby. In Your services, tap the service › Reset sign-in, then sign in again.",
-            "How do I get Layby Premium?" to "Buy it once for €5 in Layby's Ko-fi shop: the code arrives by email; enter it in Layby Premium. Or get it free: share your invite code from Layby Premium, and when 2 friends have used it and opened Layby on their car, Premium unlocks.",
+            "How do I get Layby Premium?" to (if (Premium.timeBased(this)) "Buy 1 month, 12 months or a monthly membership in Layby's Ko-fi shop: the code arrives by email; enter it in Layby Premium. Codes add up, so renewing early keeps your days. Or get it free: share your invite code from Layby Premium, and when 2 friends have used it and opened Layby on their car, Premium unlocks."
+                else "Buy it once for €5 in Layby's Ko-fi shop: the code arrives by email; enter it in Layby Premium. Or get it free: share your invite code from Layby Premium, and when 2 friends have used it and opened Layby on their car, Premium unlocks."),
         ).forEach { (t, d) -> u.addRow(steps, u.row(null, tr(t), tr(d))) }
         page.addView(steps)
 
@@ -184,7 +185,7 @@ class HelpActivity : AppCompatActivity() {
         // ---- Premium ----
         val pr = u.card()
         u.addRow(pr, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Premium.unlocked(this)) PhoneUi.GREEN else 0xFF5A1050.toInt()), tr("Layby Premium"),
-            if (Premium.unlocked(this)) tr("On · thank you!") else tr("Games, Spaceship mode, lyrics and music videos: €5 once, or invite 2 friends"),
+            if (Premium.unlocked(this)) (if (Premium.forever(this)) tr("On · thank you!") else tr("On until %1\$s · thank you!", Premium.untilText(this))) else (Premium.monthPrice(this)?.let { tr("Games, Spaceship mode, lyrics and music videos: from %1\$s a month, or invite 2 friends", it) } ?: tr("Games, Spaceship mode, lyrics and music videos: €5 once, or invite 2 friends")),
             { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
         page.addView(pr)
 

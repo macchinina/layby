@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
         if (!Premium.unlocked(this)) {
             val card = u.card()
             u.addRow(card, u.row(u.icon(res = R.drawable.ms_rocket, bg = PhoneUi.GREEN), tr("Layby Premium"),
-                Premium.cardLine() + " · " + tr("€5 once, or free with 2 friends"),
+                Premium.cardLine() + " · " + Premium.shortOffer(this),
                 { startActivity(Intent(this, PremiumActivity::class.java)) },
                 u.pill(tr("Get it"), PhoneUi.GREEN, filled = true) { startActivity(Intent(this, PremiumActivity::class.java)) }))
             list.addView(card, u.lp(12))
@@ -527,7 +527,7 @@ class MainActivity : AppCompatActivity() {
                 tr("All games, every cockpit look, lyrics and music videos. Layby itself stays free."), null))
             u.addRow(pr, LinearLayout(this).apply {
                 setPadding(u.dp(12), u.dp(2), u.dp(12), u.dp(12))
-                addView(u.pill(tr("Buy · €5 once"), PhoneUi.GREEN, filled = true) { startActivity(Intent(this@MainActivity, PremiumActivity::class.java)) },
+                addView(u.pill((Premium.monthPrice(this@MainActivity)?.let { tr("Buy · from %1\$s a month", it) } ?: tr("Buy · €5 once")), PhoneUi.GREEN, filled = true) { startActivity(Intent(this@MainActivity, PremiumActivity::class.java)) },
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = u.dp(8) })
                 addView(u.pill(tr("Free: invite 2 friends"), PhoneUi.BLUE) { startActivity(Intent(this@MainActivity, PremiumActivity::class.java)) },
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))

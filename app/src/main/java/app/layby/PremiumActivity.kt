@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
-/** Help & settings › Premium: what it is, buying it on Ko-fi (€5), entering the code, or inviting 2 friends. */
+/** Help & settings › Premium: what it is, buying it on Ko-fi (€5 once, or from 5.2 the offers the server lists), entering the code, or inviting 2 friends. */
 class PremiumActivity : AppCompatActivity() {
     private lateinit var ui: PhoneUi
     private lateinit var page: LinearLayout
@@ -34,24 +34,51 @@ class PremiumActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
 
+    private var checked = false
+
     private fun render() {
         page.removeAllViews()
         val u = ui
         val on = Premium.unlocked(this)
-        page.addView(u.title(tr("Layby Premium"), tr("Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.")))
+        val forever = Premium.forever(this)
+        val offers = Premium.offers(this)
+        val end = Premium.until(this)
+        page.addView(u.title(tr("Layby Premium"),
+            if (offers.isNotEmpty()) tr("Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: 1 month, 12 months or monthly by itself, or free by inviting 2 friends.")
+            else tr("Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.")))
         val st = u.card()
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (on) PhoneUi.GREEN else 0xFF5A1050.toInt()),
-            if (on) tr("Premium is on · thank you!") else tr("Premium is off"),
-            if (on) tr("Games, Spaceship mode, lyrics and music videos are unlocked on this phone.")
-            else tr("Without it: one free game a day. Spotify's player and the drive view while moving are always free, and phones that had Layby before keep Spaceship mode, lyrics and videos."), null))
+        val (head, sub) = when {
+            on && forever -> tr("Premium is on · thank you!") to tr("Games, Spaceship mode, lyrics and music videos are unlocked on this phone.")
+            on -> tr("Premium is on until %1\$s", Premium.untilText(this)) to
+                (if (Premium.member(this)) tr("Your Ko-fi membership adds a month on every payment, by itself.")
+                 else tr("Buy another code before then: the days add up, with bonus days."))
+            end > 0 -> tr("Premium ended on %1\$s", Premium.untilText(this)) to
+                tr("Without it: one free game a day. Spotify's player and the drive view while moving are always free, and phones that had Layby before keep Spaceship mode, lyrics and videos.")
+            else -> tr("Premium is off") to
+                tr("Without it: one free game a day. Spotify's player and the drive view while moving are always free, and phones that had Layby before keep Spaceship mode, lyrics and videos.")
+        }
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (on) PhoneUi.GREEN else 0xFF5A1050.toInt()), head, sub, null))
         page.addView(st)
-        if (!on) {
-            if (intent.getBooleanExtra("thanks", false)) page.addView(u.note(tr("Thank you for using Layby! Premium is €5 once, or free if 2 friends join with your invite code.")))
-            page.addView(u.section(tr("1 · Buy Premium · €5")))
-            page.addView(u.bigButton(tr("Buy on Ko-fi · €5")) {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Premium.KOFI_SHOP))) } catch (_: Exception) {}
-            })
-            page.addView(u.note(tr("One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.")))
+        val buy = !forever && (!on || offers.isNotEmpty())
+        if (buy) {
+            if (offers.isNotEmpty()) {
+                if (!on && intent.getBooleanExtra("thanks", false)) page.addView(u.note(tr("Thank you for using Layby! Premium starts at %1\$s a month, or is free if 2 friends join with your invite code.", Premium.monthPrice(this) ?: offers.first().price)))
+                page.addView(u.section(if (on) tr("1 · Renew Premium") else tr("1 · Choose Premium")))
+                offers.forEachIndexed { i, o ->
+                    if (i > 0) page.addView(u.space(8))
+                    page.addView(u.bigButton(o.label, if (o.kind == "member") PhoneUi.BLUE else PhoneUi.GREEN) {
+                        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url))) } catch (_: Exception) {}
+                    })
+                }
+                page.addView(u.note(tr("Card or PayPal on Ko-fi. Your code arrives by email within a few minutes (check spam too). Codes add up: if Premium is still on, the new time starts when the old one ends, plus 3 bonus days on 1 month or a bonus month on 12 months. The monthly membership renews by itself; cancel it any time on Ko-fi.")))
+            } else {
+                if (intent.getBooleanExtra("thanks", false)) page.addView(u.note(tr("Thank you for using Layby! Premium is €5 once, or free if 2 friends join with your invite code.")))
+                page.addView(u.section(tr("1 · Buy Premium · €5")))
+                page.addView(u.bigButton(tr("Buy on Ko-fi · €5")) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Premium.KOFI_SHOP))) } catch (_: Exception) {}
+                })
+                page.addView(u.note(tr("One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.")))
+            }
             page.addView(u.section(tr("2 · Enter your code")))
             val cc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }
             (code.parent as? android.view.ViewGroup)?.removeView(code)
@@ -62,10 +89,14 @@ class PremiumActivity : AppCompatActivity() {
                 if (busy) return@bigButton
                 if (code.text.isBlank()) { toast(tr("Enter the code first")); return@bigButton }
                 busy = true; toast(tr("Checking…"))
-                Premium.redeem(this, code.text.toString()) { ok, msg -> busy = false; toast(msg); if (ok) render() }
+                Premium.redeem(this, code.text.toString()) { ok, msg -> busy = false; toast(msg); if (ok) { code.setText(""); render() } }
             })
             page.addView(u.note(tr("A code works on up to 3 of your phones. Layby sends only the code and an anonymous fingerprint of this phone.")))
-            invites()
+        }
+        if (!on) invites()
+        if (!checked) {
+            checked = true // the latest offers and end date, once per visit
+            Premium.refresh(this, force = true) { if (!isFinishing && !isDestroyed) render() }
         }
     }
 
