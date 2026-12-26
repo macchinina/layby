@@ -84,6 +84,10 @@ object Games {
     fun onlineName(c: Context): String = Prefs.sp(c).getString("online_name", null) ?: ("Player " + onlineId(c).takeLast(3).uppercase())
     fun setOnlineName(c: Context, n: String) { Prefs.sp(c).edit().putString("online_name", n).apply(); Hub.nameChanged() }
     fun cleanName(n: String): String? = n.trim().replace(Regex("\\s+"), " ").takeIf { it.length in 3..16 && it.all { ch -> ch.isLetterOrDigit() || ch == ' ' } }
+    /** 5.2: music and race commentary in the games (Settings › Music in games). */
+    fun musicOn(c: Context) = Prefs.sp(c).getBoolean("game_music", true)
+    fun setMusic(c: Context, v: Boolean) = Prefs.sp(c).edit().putBoolean("game_music", v).apply()
+
     fun onlineId(c: Context): String {
         val sp = Prefs.sp(c)
         return sp.getString("online_id", null) ?: ("p" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)).also { sp.edit().putString("online_id", it).apply() }
@@ -323,7 +327,7 @@ class GamesView(ctx: Context) : FrameLayout(ctx) {
         val base = if (retro) "${RetroClient.ORIGIN}/assets/games/retro/retro.html" else "file:///android_asset/games/${g.id}.html"
         val title = if (g.id in Games.TITLED) "&title=1&tname=${enc(g.title)}&tmodes=${enc(Games.modes(g))}&tgo=${enc(tr("START"))}" +
             "&thint=${enc(tr("A on the phone, or tap START"))}" else ""
-        w.loadUrl("$base?lang=${L10n.lang}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with$title")
+        w.loadUrl("$base?lang=${L10n.lang}&music=${if (Games.musicOn(context)) 1 else 0}&pid=${Games.onlineId(context)}&name=${enc(Games.onlineName(context))}&me=${Friends.myCode(context)}$with$title")
         Hub.setBusy(true)
         GameInput.listeners += inputListener
         GameInput.setGame(g)

@@ -495,6 +495,10 @@ class MainActivity : AppCompatActivity() {
         u.addRow(pref, u.row(u.icon(emoji = "📳"), tr("Vibration on the phone"),
             tr("A short tick when you press a button for the car or play a game"), null,
             u.pill(if (hap) tr("On") else tr("Off"), if (hap) PhoneUi.GREEN else PhoneUi.MUTED, filled = hap) { Haptics.set(this, !hap); if (!hap) Haptics.tap(this); render() }))
+        val mus = Games.musicOn(this)
+        u.addRow(pref, u.row(u.icon(emoji = "🎵"), tr("Music in games"),
+            tr("Music and race commentary while you play"), null,
+            u.pill(if (mus) tr("On") else tr("Off"), if (mus) PhoneUi.GREEN else PhoneUi.MUTED, filled = mus) { Games.setMusic(this, !mus); render() }))
         val beta = Updates.beta(this)
         if (Updates.fromStore(this)) u.addRow(pref, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Updates"),
             tr("Updates come from the app you installed Layby with")))

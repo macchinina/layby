@@ -12,7 +12,7 @@ function quad(c, x1, y1, x2, y2, x3, y3, x4, y4) { ctx.fillStyle = c; ctx.beginP
 function prepView(tr) {
   const key = tr.id + W + 'x' + H; if (RV.key === key) return; RV.key = key;
   RV.P = H * 1.0; RV.hy = Math.round(H * HORI);
-  const kp = Math.max(96, Math.min(420, Math.round(H * 0.34))); if (ART.kartPx !== kp) buildKarts(kp);
+  const kp = Math.max(96, Math.min(420, Math.round(H * 0.34))); if (ART.kartPx !== kp) { buildKarts(kp); FX.glossed = false; } fxGloss();
   if (!ART.icon[0]) buildIcons();
   const q = 0.5, pw = Math.round(Math.PI * RV.P * q); RV.pano = buildPano(tr.def, pw, Math.round(RV.hy * q) + 2, RV.hy * q); RV.panoW = pw / q;
   // minimap
@@ -61,6 +61,7 @@ function drawWorld(race, camDist, camXn, dt) {
   // sky and far background, scrolled by the heading
   const bs = segs[base], pw = RV.panoW; let off = -((bs.bh + bs.curve / SEG * bp) * P) % pw; if (off > 0) off -= pw;
   for (let x = off; x < W; x += pw) ctx.drawImage(RV.pano, x, 0, pw + 1, hy + 2);
+  RV.dt = dt; RV.tun = ps.tun; RV.sunX = off + pw * 0.72; if (RV.sunX < -pw * 0.2) RV.sunX += pw; // where the panorama's sun is now
   ctx.fillStyle = tr.grounds[ps.g][0]; ctx.fillRect(0, hy, W, H - hy);
   // project every segment edge once
   let xa = 0, dx = -bs.curve * bp;
@@ -198,6 +199,7 @@ function drawWorld(race, camDist, camXn, dt) {
     })());
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
+  fxScreen(race, dt);
 }
 
 function drawDyn(race, d, i, bp, P, hy, camX, camY) {
@@ -206,21 +208,13 @@ function drawDyn(race, d, i, bp, P, hy, camX, camY) {
   if (d.kind === 1) { // kart
     const w = KARTW * sc; if (w < 4 || sx < -w || sx > W + w) return;
     const h = w * 0.9, me = o === race.cam;
-    // soft two-stage contact shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(sx, sy + w * 0.01, w * 0.56, w * 0.11, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.44, w * 0.075, 0, 0, 6.3); ctx.fill();
+    // shadow, smoke, splashes and boost flames (fx.js)
+    fxKartUnder(race, o, sx, sy, w, h, t, RV.dt || 0);
     let fr = Math.round(o.steer * 2 + (me ? 0 : (o.x - race.cam.x) * 0.5 * Math.min(1, 3000 / d.rel))); fr = fr < -2 ? 0 : fr > 2 ? 4 : fr + 2;
     const im = ART.kart[o.ch][fr], by = sy + h * 0.045 - (o.off ? Math.abs(Math.sin(t * 31 + o.slot)) * h * 0.04 : 0) - (o.v > 500 ? Math.abs(Math.sin(t * 43 + o.slot * 2)) * h * 0.008 : 0);
-    // dual-layer turbo afterburner flames
-    if (o.boost > 0 || o.mt > 0) {
-      const fl = h * (0.24 + 0.1 * Math.sin(t * 60));
-      for (let q = -1; q <= 1; q += 2) {
-        ctx.fillStyle = '#ff7b14'; ctx.beginPath(); ctx.moveTo(sx + q * w * 0.15 - w * 0.06, sy - h * 0.1); ctx.lineTo(sx + q * w * 0.15 + w * 0.06, sy - h * 0.1); ctx.lineTo(sx + q * w * 0.15, sy - h * 0.1 + fl); ctx.fill();
-        ctx.fillStyle = '#5ff2ff'; ctx.beginPath(); ctx.moveTo(sx + q * w * 0.15 - w * 0.032, sy - h * 0.1); ctx.lineTo(sx + q * w * 0.15 + w * 0.032, sy - h * 0.1); ctx.lineTo(sx + q * w * 0.15, sy - h * 0.1 + fl * 0.65); ctx.fill();
-      }
-    }
     if (o.spin > 0) { ctx.save(); ctx.translate(sx, by); ctx.scale(Math.cos(o.spin * 13), 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
     else ctx.drawImage(im, sx - w / 2, by - h, w, h);
+    fxKartOver(o, sx, by, w, h, t);
     // crisp drift sparks (gold -> turbo orange)
     if (o.drift > 0.15 && o.v > 3000) {
       const hot = o.drift > 0.6;

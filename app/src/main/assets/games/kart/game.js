@@ -63,20 +63,25 @@ function engine(sp, on) {
   } catch (e) {}
 }
 function say(m, col, sub, t) { hud.msg = m; hud.col = col || '#fff'; hud.sub = sub || ''; hud.t = t || 2; }
+// Race commentary (5.2): short spoken lines in the app's language, recorded for Layby (tools/kart_voice).
+const VLANG = ['en', 'it', 'es', 'fr', 'de', 'pl', 'tr', 'zh', 'ar'].indexOf(L.lang) >= 0 ? L.lang : 'en';
+function line(id) { if (id) voice('kart/voice/' + VLANG + '/' + id + '.ogg'); }
+
 function onEvent(ev, k, a) {
   const r = race; if (!r || this !== r) return; const me = k && k === r.me;
   if (ev === 'count') { beep(440, 160, 'square', 0.07); hud.lights = 4 - a; }
-  else if (ev === 'go') { beep(880, 420, 'square', 0.08); hud.lights = 5; say(KT.go, '#39ff7a', '', 1.1); }
+  else if (ev === 'go') { beep(880, 420, 'square', 0.08); hud.lights = 5; say(KT.go, '#39ff7a', '', 1.1); line('go'); }
   else if (!me) return;
   else if (ev === 'lap') { const id = r.track.id, nb = !bests[id] || a < bests[id]; if (nb) { bests[id] = a; L.save('kartbest', { t: bests }); }
-    say(k.lapc === r.laps - 1 ? KT.finalLap : KT.lap + ' ' + (k.lapc + 1) + '/' + r.laps, '#ffd23f', (nb ? KT.newBest + '  ' : '') + fmt(a), 2.4); beep(660, 100, 'triangle'); setTimeout(() => beep(880, 160, 'triangle'), 110); }
+    say(k.lapc === r.laps - 1 ? KT.finalLap : KT.lap + ' ' + (k.lapc + 1) + '/' + r.laps, '#ffd23f', (nb ? KT.newBest + '  ' : '') + fmt(a), 2.4);
+    line(k.lapc === r.laps - 1 ? 'final' : nb ? 'best' : '');  beep(660, 100, 'triangle'); setTimeout(() => beep(880, 160, 'triangle'), 110); }
   else if (ev === 'fin') { const lt = k.laps[k.laps.length - 1], id = r.track.id; if (!bests[id] || lt < bests[id]) { bests[id] = lt; L.save('kartbest', { t: bests }); }
-    say(KT.finish, '#ffd23f', '', 4); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 200, 'triangle', 0.08), i * 140)); L.rumble(200); }
+    say(KT.finish, '#ffd23f', '', 4); line(k.place === 1 ? 'win' : k.place <= 3 ? 'podium' : 'finish'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 200, 'triangle', 0.08), i * 140)); L.rumble(200); }
   else if (ev === 'pick') sfx('coin', 0.6);
   else if (ev === 'got') sfx('pick');
   else if (ev === 'use') beep(a === 1 ? 300 : 520, 180, 'sawtooth', 0.05);
   else if (ev === 'turbo') { sfx('power', 0.8); J.shake(0.12); say(KT.turbo, '#ff9f1c', '', 0.7); }
-  else if (ev === 'hit') { sfx('boom', 0.8); J.shake(0.6); J.flash('#fff', 0.18); L.rumble(350); }
+  else if (ev === 'hit') { if (Math.random() < 0.5) line('hit'); sfx('boom', 0.8); J.shake(0.6); J.flash('#fff', 0.18); L.rumble(350); }
   else if (ev === 'pop') { beep(1500, 90, 'sine', 0.06); L.rumble(60); }
   else if (ev === 'bump') { sfx('thud', 0.7); J.shake(0.22); L.rumble(70); }
   else if (ev === 'wall') { sfx('thud', 0.5); J.shake(0.15); L.rumble(45); }
@@ -616,6 +621,7 @@ function runRace(dt, A, B) {
   const n = KART.fast > 1 ? KART.fast : 1, sdt = n > 1 ? 1 / 60 : dt;
   for (let i = 0; i < n && scr === 'race'; i++) stepRace(r, sdt, steer, L.a && r.t > 0.35, B && i === 0);
   r.cam = me; drawWorld(r, me.dist, me.x, dt); drawHud(dt);
+  if (me.place === 1 && r.lastPlace > 1 && r.t > 4 && !me.fin && r.t > (r.leadT || 0)) { line('lead'); r.leadT = r.t + 12; } r.lastPlace = me.place;
   engine(me.v / MAXV, r.t > -4);
   if (r.mode === 'online') { if (r.result && (!me.fin || r.t > me.finT + 3)) endRace(); }
   else if (me.fin) { if (!r.overT) r.overT = r.t + 3; if (r.t > r.overT) { r.result = classify(r); endRace(); } }
@@ -627,6 +633,7 @@ loop(dt => {
   ON.tick(dt);
   if (scr === 'race' && race) runRace(dt, A, B);
   else { runDemo(dt); menus(dt, A, B, L.dir(300)); }
+  if (!L.waiting) music(scr === 'race' && race ? 'music/kart_race.ogg' : 'music/kart_menu.ogg', scr === 'race' ? 0.26 : 0.32);
   if (dt > 0.037 && KART.fast <= 1) { if (++KART.slow > 150 && KART.cap > 480) { KART.cap = Math.max(480, Math.round(Math.min(KART.cap, H) * 0.8)); KART.slow = 0; refit(); } } else if (KART.slow > 0) KART.slow -= 0.5;
   const ms = performance.now() - t0; KART.frames++; KART.ms += ms; if (ms > KART.worst) KART.worst = ms; if (dt > KART.gap) KART.gap = dt;
 });

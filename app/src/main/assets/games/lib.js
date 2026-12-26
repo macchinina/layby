@@ -91,7 +91,7 @@ if (_gid === 'snake' || _gid === 'racer') L.level = 1;
 try { const v = +localStorage.getItem('level_' + _gid); if (v >= 0 && v <= 2 && localStorage.getItem('level_' + _gid) !== null) L.level = v; } catch (e) {}
 function setLevel(v) { v = Math.max(0, Math.min(2, v)); if (v === L.level) return; L.level = v; beep(520 + v * 160, 50, 'triangle', 0.05); try { localStorage.setItem('level_' + _gid, v); } catch (e) {} }
 let _chips = [];
-function startGame() { if (!L.waiting) return; L.waiting = false; beep(660, 90, 'triangle', 0.07); setTimeout(() => beep(990, 140, 'triangle', 0.07), 90); try { LaybyGame.started && LaybyGame.started(); } catch (e) {} }
+function startGame() { if (!L.waiting) return; L.waiting = false; autoMusic(); beep(660, 90, 'triangle', 0.07); setTimeout(() => beep(990, 140, 'triangle', 0.07), 90); try { LaybyGame.started && LaybyGame.started(); } catch (e) {} }
 addEventListener('pointerdown', e => {
   if (!L.waiting || performance.now() - (TITLE ? TITLE.t0 : 0) <= 400) return;
   const x = e.clientX * devicePixelRatio, y = e.clientY * devicePixelRatio, c = _chips.find(c => x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h);
@@ -318,6 +318,40 @@ const Ease = {
 };
 const lerp = (a, b, k) => a + (b - a) * k;
 const clip = (v, a, b) => Math.max(a, Math.min(b, v)); // (named clip: Kart has its own clamp)
+
+// ---- Music and voice (5.2) ---------------------------------------------------------------------------------------
+// Looping music per game (assets/games/music/*.ogg) and short spoken lines, both off when Layby opens the game with
+// music=0 (Settings › Music in games). HTML audio, since the games load from file:// where fetch can't read files.
+const MUSIC = { on: new URLSearchParams(location.search).get('music') !== '0', el: null, src: '', vol: 0.3, duck: 1 };
+function music(src, vol = 0.3) {
+  if (!MUSIC.on || MUSIC.src === (src || '')) return;
+  const old = MUSIC.el; MUSIC.src = src || ''; MUSIC.el = null; MUSIC.vol = vol;
+  if (old) { let v = old.volume; const f = setInterval(() => { v -= 0.05; if (v <= 0) { clearInterval(f); old.pause(); } else old.volume = v; }, 40); }
+  if (!src) return;
+  try {
+    const a = new Audio(src); a.loop = true; a.volume = 0; MUSIC.el = a;
+    const p = a.play(); if (p && p.catch) p.catch(() => {});
+    let v = 0; const f = setInterval(() => { if (MUSIC.el !== a) return clearInterval(f); v = Math.min(vol * MUSIC.duck, v + 0.02); a.volume = v; if (v >= vol * MUSIC.duck) clearInterval(f); }, 50);
+  } catch (e) {}
+}
+function _musicLevel() { if (MUSIC.el) MUSIC.el.volume = Math.min(1, MUSIC.vol * MUSIC.duck); }
+document.addEventListener('visibilitychange', () => { if (!MUSIC.el) return; if (document.hidden) MUSIC.el.pause(); else { const p = MUSIC.el.play(); if (p && p.catch) p.catch(() => {}); } });
+/** Games with their own track start it here: at load, or after the title screen's START. Kart picks its own. */
+const MUSIC_FOR = { racer: 'racer', frontline: 'frontline', tanks: 'tanks', hockey: 'hockey', sumo: 'sumo', chase: 'chase', snake: 'snake',
+  briscola: 'cards', burraco: 'cards', onlinebriscola: 'cards', guesswho: 'cards', fourrow: 'cards', online: 'cards' };
+function autoMusic() { const id = (location.pathname.split('/').pop() || '').replace('.html', ''), m = MUSIC_FOR[id]; if (m) music('music/' + m + '.ogg'); }
+addEventListener('load', () => { if (!L.waiting) autoMusic(); });
+let _voiceEl = null;
+/** Plays a spoken line once, dipping the music under it. Skipped while another line is still speaking. */
+function voice(src) {
+  if (!MUSIC.on || (_voiceEl && !_voiceEl.ended && !_voiceEl.paused)) return;
+  try {
+    const a = new Audio(src); a.volume = 1; _voiceEl = a;
+    MUSIC.duck = 0.35; _musicLevel();
+    a.onended = a.onerror = () => { MUSIC.duck = 1; _musicLevel(); };
+    const p = a.play(); if (p && p.catch) p.catch(() => { MUSIC.duck = 1; _musicLevel(); });
+  } catch (e) {}
+}
 
 // ---- Sounds (audio-design: one bus, each sound slightly different every time so repeats don't grate) -------------
 let _noise = null, _bus = null;
