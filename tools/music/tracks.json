@@ -1,0 +1,12 @@
+[
+ {"id": "kart_menu", "bpm": 112, "key": "C major", "seed": 1101, "caption": "Cheerful retro arcade racing menu theme, bright synth lead, funky slap bass, light drums, upbeat and friendly, loopable instrumental"},
+ {"id": "kart_race", "bpm": 150, "key": "E minor", "seed": 1102, "caption": "Fast energetic kart racing music, driving drums, punchy synth bass, catchy bright synth melody, rock guitar stabs, exciting arcade race, loopable instrumental"},
+ {"id": "racer", "bpm": 138, "key": "A minor", "seed": 1103, "caption": "Retro synthwave driving music, pulsing bass, gated drums, warm analog pads, neon night highway mood, loopable instrumental"},
+ {"id": "frontline", "bpm": 120, "key": "D minor", "seed": 1104, "caption": "Light-hearted action game music, marching snare, brass stabs, playful strings, cartoon military adventure, loopable instrumental"},
+ {"id": "tanks", "bpm": 128, "key": "G minor", "seed": 1105, "caption": "Chunky electronic battle music, heavy synth bass, crunchy drums, arcade arena duel energy, loopable instrumental"},
+ {"id": "hockey", "bpm": 124, "key": "F major", "seed": 1106, "caption": "Groovy disco funk arcade music, four on the floor beat, funky guitar, bright synth chords, fun table game mood, loopable instrumental"},
+ {"id": "sumo", "bpm": 118, "key": "B flat major", "seed": 1107, "caption": "Bouncy comedic game music, tuba bass, boingy synths, playful percussion, silly bumper car party, loopable instrumental"},
+ {"id": "chase", "bpm": 140, "key": "C minor", "seed": 1108, "caption": "8-bit chiptune chase music, square wave melody, triangle bass, noise drums, fast retro maze game, loopable instrumental"},
+ {"id": "snake", "bpm": 110, "key": "A minor", "seed": 1109, "caption": "Minimal chiptune groove, soft square lead, steady bass, gentle 8-bit percussion, focused calm retro game, loopable instrumental"},
+ {"id": "cards", "bpm": 92, "key": "G major", "seed": 1110, "caption": "Relaxed lounge jazz for a card table, soft brushed drums, upright bass, warm piano and light vibraphone, cosy cafe mood, loopable instrumental"}
+]

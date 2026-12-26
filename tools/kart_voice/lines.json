@@ -1,11 +1,92 @@
 {
- "en": {"go": "Lights out, and away we go!", "final": "Final lap! Give it everything!", "best": "New best lap!", "lead": "You're in the lead!", "win": "Yes! You win the race!", "podium": "On the podium! Great drive!", "finish": "Across the line. Well done!", "hit": "Ouch! Keep going!"},
- "it": {"go": "Semafori spenti, si parte!", "final": "Ultimo giro! Dai tutto!", "best": "Nuovo giro record!", "lead": "Sei in testa!", "win": "Sì! Hai vinto la gara!", "podium": "Sul podio! Bella gara!", "finish": "Traguardo. Ben fatto!", "hit": "Ahi! Non mollare!"},
- "es": {"go": "¡Se apagan los semáforos, arrancamos!", "final": "¡Última vuelta! ¡A por todas!", "best": "¡Nueva mejor vuelta!", "lead": "¡Vas en cabeza!", "win": "¡Sí! ¡Has ganado la carrera!", "podium": "¡En el podio! ¡Gran carrera!", "finish": "Cruzas la meta. ¡Bien hecho!", "hit": "¡Ay! ¡Sigue!"},
- "fr": {"go": "Feux éteints, c'est parti !", "final": "Dernier tour ! Donne tout !", "best": "Nouveau meilleur tour !", "lead": "Tu es en tête !", "win": "Oui ! Tu gagnes la course !", "podium": "Sur le podium ! Belle course !", "finish": "Ligne d'arrivée. Bien joué !", "hit": "Aïe ! Continue !"},
- "de": {"go": "Lichter aus, und los geht's!", "final": "Letzte Runde! Gib alles!", "best": "Neue schnellste Runde!", "lead": "Du führst!", "win": "Ja! Du gewinnst das Rennen!", "podium": "Auf dem Podium! Starkes Rennen!", "finish": "Im Ziel. Gut gemacht!", "hit": "Autsch! Weiter so!"},
- "pl": {"go": "Światła gasną, ruszamy!", "final": "Ostatnie okrążenie! Daj z siebie wszystko!", "best": "Nowe najlepsze okrążenie!", "lead": "Prowadzisz!", "win": "Tak! Wygrywasz wyścig!", "podium": "Na podium! Świetna jazda!", "finish": "Meta. Dobra robota!", "hit": "Auć! Jedź dalej!"},
- "tr": {"go": "Işıklar söndü, yarış başladı!", "final": "Son tur! Her şeyini ver!", "best": "Yeni en iyi tur!", "lead": "Liderliğe geçtin!", "win": "Evet! Yarışı kazandın!", "podium": "Podyumdasın! Harika yarış!", "finish": "Bitiş çizgisi. Aferin!", "hit": "Ah! Devam et!"},
- "zh": {"go": "灯灭，比赛开始！", "final": "最后一圈！全力以赴！", "best": "新的最快圈！", "lead": "你领先了！", "win": "太好了！你赢得了比赛！", "podium": "登上领奖台！跑得漂亮！", "finish": "冲过终点。干得好！", "hit": "哎呀！继续加油！"},
- "ar": {"go": "انطفأت الأضواء، وانطلقنا!", "final": "اللفة الأخيرة! أعطِ كل ما لديك!", "best": "أسرع لفة جديدة!", "lead": "أنت في المقدمة!", "win": "نعم! لقد فزت بالسباق!", "podium": "على منصة التتويج! قيادة رائعة!", "finish": "عبرت خط النهاية. أحسنت!", "hit": "آه! استمر!"}
+  "en": {
+    "go": "Lights out, and away we go!",
+    "final": "Final lap! Give it everything!",
+    "best": "New best lap!",
+    "lead": "You're in the lead!",
+    "win": "Yes! You win the race!",
+    "podium": "On the podium! Great drive!",
+    "finish": "Across the line. Well done!",
+    "hit": "Ouch! Keep going!"
+  },
+  "it": {
+    "go": "Semafori spenti, si parte!",
+    "final": "Ultimo giro! Dai tutto!",
+    "best": "Nuovo giro record!",
+    "lead": "Sei in testa!",
+    "win": "Sì! Hai vinto la gara!",
+    "podium": "Sul podio! Bella gara!",
+    "finish": "Traguardo. Ben fatto!",
+    "hit": "Ahi! Non mollare!"
+  },
+  "es": {
+    "go": "¡Se apagan los semáforos, arrancamos!",
+    "final": "¡Última vuelta! ¡A por todas!",
+    "best": "¡Nueva mejor vuelta!",
+    "lead": "¡Vas en cabeza!",
+    "win": "¡Sí! ¡Has ganado la carrera!",
+    "podium": "¡En el podio! ¡Gran carrera!",
+    "finish": "Cruzas la meta. ¡Bien hecho!",
+    "hit": "¡Ay! ¡Sigue!"
+  },
+  "fr": {
+    "go": "Feux éteints, c'est parti !",
+    "final": "Dernier tour ! Donne tout !",
+    "best": "Nouveau meilleur tour !",
+    "lead": "Tu es en tête !",
+    "win": "Oui ! Tu gagnes la course !",
+    "podium": "Sur le podium ! Belle course !",
+    "finish": "Ligne d'arrivée. Bien joué !",
+    "hit": "Aïe ! Continue !"
+  },
+  "de": {
+    "go": "Lichter aus, und los geht's!",
+    "final": "Letzte Runde! Gib alles!",
+    "best": "Neue schnellste Runde!",
+    "lead": "Du führst!",
+    "win": "Ja! Du gewinnst das Rennen!",
+    "podium": "Auf dem Podium! Starkes Rennen!",
+    "finish": "Im Ziel. Gut gemacht!",
+    "hit": "Autsch! Weiter so!"
+  },
+  "pl": {
+    "go": "Światła gasną, ruszamy!",
+    "final": "Ostatnie okrążenie! Daj z siebie wszystko!",
+    "best": "Nowe najlepsze okrążenie!",
+    "lead": "Prowadzisz!",
+    "win": "Tak! Wygrywasz wyścig!",
+    "podium": "Na podium! Świetna jazda!",
+    "finish": "Meta. Dobra robota!",
+    "hit": "Auć! Jedź dalej!"
+  },
+  "tr": {
+    "go": "Işıklar söndü, yarış başladı!",
+    "final": "Son tur! Her şeyini ver!",
+    "best": "Yeni en iyi tur!",
+    "lead": "Liderliğe geçtin!",
+    "win": "Evet! Yarışı kazandın!",
+    "podium": "Podyumdasın! Harika yarış!",
+    "finish": "Bitiş çizgisi. Aferin!",
+    "hit": "Ah! Devam et!"
+  },
+  "zh": {
+    "go": "比赛开始，出发！",
+    "final": "最后一圈！全力以赴！",
+    "best": "新的最快圈！",
+    "lead": "你领先了！",
+    "win": "太好了！你赢得了比赛！",
+    "podium": "登上领奖台！跑得漂亮！",
+    "finish": "冲过终点。干得好！",
+    "hit": "哎呀！继续加油！"
+  },
+  "ar": {
+    "go": "انطفأت الأضواء، وانطلقنا!",
+    "final": "اللفة الأخيرة! أعطِ كل ما لديك!",
+    "best": "أسرع لفة جديدة!",
+    "lead": "أنت في المقدمة!",
+    "win": "نعم! لقد فزت بالسباق!",
+    "podium": "على منصة التتويج! قيادة رائعة!",
+    "finish": "عبرت خط النهاية. أحسنت!",
+    "hit": "آه! استمر!"
+  }
 }

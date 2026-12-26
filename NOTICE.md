@@ -33,7 +33,9 @@ Pocket of SNK; WonderSwan of Bandai Namco. None of them has any connection with 
 use in paid apps (for example the usual Super Nintendo and Mega Drive emulators) are left out, because Layby Premium is paid.
 
 ## Data and media used at runtime
-- **F1 team radio messages** (from 4.1.0-beta10): 40 short clips made with [CMU Flite](http://www.festvox.org/flite/) and its "awb" voice (free, BSD-style licence in `app/src/main/assets/radio/FLITE_LICENSE.txt`), with a radio effect added; how they are made is in `tools/radio/`.
+- **F1 team radio messages** (from 4.1.0-beta10; new voice from 5.2.0-beta1): 40 short clips spoken by a built-in voice of [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), with a radio effect added; how they are made is in `tools/radio/`. Earlier versions used [CMU Flite](http://www.festvox.org/flite/) (licence in `app/src/main/assets/radio/FLITE_LICENSE.txt`).
+- **Kart race commentary** (from 5.2.0-beta1): short lines in 9 languages spoken by a built-in voice of Chatterbox Multilingual (MIT); see `tools/kart_voice/`. No one's voice is cloned.
+- **Game music** (from 5.2.0-beta1): 10 original instrumental tracks made with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); see `tools/music/`.
 - **Channel logos:** looked up from the public [iptv-org database](https://github.com/iptv-org/database)
   (public domain / CC0) when your playlist doesn't provide one.
 - **Website icons:** fetched from each site's own favicon through Google's favicon service.

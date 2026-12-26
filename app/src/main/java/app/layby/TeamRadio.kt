@@ -8,7 +8,7 @@ import android.media.MediaPlayer
 
 /**
  * "Team radio" for the Formula One cockpits: 40 short pit-wall messages, recorded once for Layby with a free
- * synthetic voice (CMU Flite, see assets/radio/FLITE_LICENSE.txt and tools/radio/) and given a radio sound. They are
+ * synthetic voice (Chatterbox, MIT, see tools/radio/) and given a radio sound. They are
  * in English whatever Layby's language; the phone's list shows them translated. No real team or broadcast
  * recordings. The music is lowered for a moment, like a navigation prompt, and nothing plays while something
  * else is talking (navigation, a call).
