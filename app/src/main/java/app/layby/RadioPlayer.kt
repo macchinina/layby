@@ -31,6 +31,10 @@ object RadioPlayer {
     var station: Radio.Station? = null; private set
     var song: String? = null; private set
     var errorText: String? = null; private set
+    /** Logos found later for stations saved without one (see [Radio.logoFor]); "" = none. */
+    private val logos = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private var id3Title: String? = null
+    private var id3Artist: String? = null
     private var retries = 0
     /** The list a station was picked from: next / previous go through it when there are no favourites. */
     private var queue: List<Radio.Station> = emptyList()
@@ -46,6 +50,15 @@ object RadioPlayer {
             for (i in 0 until metadata.length()) {
                 val e = metadata.get(i)
                 if (e is IcyInfo) { song = e.title?.trim()?.takeIf { it.isNotBlank() && it != "-" }; changed() }
+                // HLS stations send the song as ID3 frames instead: title (TIT2) and artist (TPE1).
+                if (e is androidx.media3.extractor.metadata.id3.TextInformationFrame) {
+                    val v = e.values.firstOrNull()?.trim().orEmpty()
+                    if (v.isNotBlank()) when (e.id) { "TIT2" -> id3Title = v; "TPE1" -> id3Artist = v }
+                }
+            }
+            if (id3Title != null) {
+                val s = listOfNotNull(id3Artist, id3Title).joinToString(" - ")
+                if (s != song) { song = s; changed() }
             }
         }
         override fun onPlayerError(error: PlaybackException) {
@@ -82,13 +95,16 @@ object RadioPlayer {
         val s = station ?: return null
         val p = playerOrNull ?: return null
         val playing = p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)
-        return NowInfo(playing, s.name, song ?: errorText ?: tr("Radio · %1\$s", s.country.ifBlank { "Layby" }), s.logo.ifBlank { null })
+        // The album cover of the song when it can be found, otherwise the station's logo.
+        val cover = if (Radio.coversOn(app)) SongArt.get(song, s.name) { changed() } else null
+        val logo = s.logo.ifBlank { logos[s.id]?.ifBlank { null } }
+        return NowInfo(playing, s.name, song ?: errorText ?: tr("Radio · %1\$s", s.country.ifBlank { "Layby" }), cover ?: logo)
     }
 
     /** Plays a station; [from] is the list it was picked in. [count]: a station picked, not next / previous. */
     fun play(c: Context, s: Radio.Station, from: List<Radio.Station> = emptyList(), count: Boolean = true) {
         val p = player(c)
-        station = s; song = null; errorText = null; retries = 0
+        station = s; song = null; errorText = null; retries = 0; id3Title = null; id3Artist = null
         if (from.isNotEmpty()) queue = from
         Playback.claim("radio")
         val item = MediaItem.Builder().setUri(s.url)
@@ -96,6 +112,10 @@ object RadioPlayer {
             .setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).build())
             .build()
         p.setMediaItem(item); p.prepare(); p.play()
+        if (s.logo.isBlank() && s.id.length > 20 && !logos.containsKey(s.id)) {
+            logos[s.id] = ""
+            Net.io.execute { val l = Radio.logoFor(s.id); if (l.isNotBlank()) { logos[s.id] = l; main.post { changed() } } }
+        }
         Radio.played(app, s)
         History.add(app, "radio", s.id, s.name)
         if (count) Stats.track(app, "feature_open", mapOf("feature" to "radio"))

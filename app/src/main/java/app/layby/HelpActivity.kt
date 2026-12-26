@@ -216,6 +216,10 @@ class HelpActivity : AppCompatActivity() {
         u.addRow(st, u.row(u.icon(emoji = "🎵"), tr("Music in games"),
             tr("Music and race commentary while you play"), null,
             u.pill(if (mus) tr("On") else tr("Off"), if (mus) PhoneUi.GREEN else PhoneUi.MUTED, filled = mus) { Games.setMusic(this, !mus); render() }))
+        val cov = Radio.coversOn(this)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_radio), tr("Radio covers"),
+            tr("The album cover of the song on the radio, found by its title on Apple's iTunes"), null,
+            u.pill(if (cov) tr("On") else tr("Off"), if (cov) PhoneUi.GREEN else PhoneUi.MUTED, filled = cov) { Radio.setCovers(this, !cov); render() }))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_rocket, bg = 0xFF283593.toInt()), tr("Speed and distances"),
             tr("In Spaceship mode. Tap to switch."), { Prefs.setMiles(this, !miles); render() },
             u.pill(if (miles) "mph" else "km/h", PhoneUi.BLUE, filled = true) { Prefs.setMiles(this, !miles); render() }))

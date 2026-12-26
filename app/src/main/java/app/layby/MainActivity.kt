@@ -499,6 +499,10 @@ class MainActivity : AppCompatActivity() {
         u.addRow(pref, u.row(u.icon(emoji = "🎵"), tr("Music in games"),
             tr("Music and race commentary while you play"), null,
             u.pill(if (mus) tr("On") else tr("Off"), if (mus) PhoneUi.GREEN else PhoneUi.MUTED, filled = mus) { Games.setMusic(this, !mus); render() }))
+        val cov = Radio.coversOn(this)
+        u.addRow(pref, u.row(u.icon(res = R.drawable.ms_radio), tr("Radio covers"),
+            tr("The album cover of the song on the radio, found by its title on Apple's iTunes"), null,
+            u.pill(if (cov) tr("On") else tr("Off"), if (cov) PhoneUi.GREEN else PhoneUi.MUTED, filled = cov) { Radio.setCovers(this, !cov); render() }))
         val beta = Updates.beta(this)
         if (Updates.fromStore(this)) u.addRow(pref, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Updates"),
             tr("Updates come from the app you installed Layby with")))

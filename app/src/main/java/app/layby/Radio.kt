@@ -78,11 +78,32 @@ object Radio {
         if (!url.startsWith("http")) return null
         val name = o.optString("name").trim().ifBlank { return null }
         return Station(
-            o.optString("stationuuid"), name, url, o.optString("favicon").trim().takeIf { it.startsWith("http") }.orEmpty(),
+            o.optString("stationuuid"), name, url, logoOf(o.optString("favicon"), o.optString("homepage")),
             o.optString("country"), o.optString("countrycode"), o.optString("tags"), o.optString("codec"),
             o.optInt("bitrate"), o.optInt("hls") == 1,
         )
     }
+
+    /**
+     * The station's own logo; when Radio Browser has none, the icon of the station's website (through Google's
+     * favicon service, as Layby does for websites). Pure, for tests.
+     */
+    fun logoOf(favicon: String, homepage: String): String {
+        val f = favicon.trim()
+        if (f.startsWith("http")) return f
+        val host = try { android.net.Uri.parse(homepage.trim()).host.orEmpty() } catch (_: Exception) { "" }
+        return if (host.contains('.')) "https://www.google.com/s2/favicons?domain=$host&sz=128" else ""
+    }
+
+    /** A logo for a station saved before 5.2 without one: asked from Radio Browser once. Runs on a background thread. */
+    fun logoFor(id: String): String = try {
+        val a = JSONArray(get("/json/stations/byuuid/${enc(id)}"))
+        if (a.length() == 0) "" else logoOf(a.getJSONObject(0).optString("favicon"), a.getJSONObject(0).optString("homepage"))
+    } catch (_: Exception) { "" }
+
+    /** Album covers for the song playing (Settings › Radio covers), on unless turned off. */
+    fun coversOn(c: android.content.Context) = Prefs.sp(c).getBoolean("radio_covers", true)
+    fun setCovers(c: android.content.Context, on: Boolean) { Prefs.sp(c).edit().putBoolean("radio_covers", on).apply() }
 
     private const val COMMON = "hidebroken=true&order=clickcount&reverse=true"
 
