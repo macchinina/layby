@@ -170,5 +170,5 @@ class CarSelfTestActivity : Activity() {
     private fun onEmulator() = android.os.Build.HARDWARE.let { it == "ranchu" || it == "goldfish" } ||
         android.os.Build.FINGERPRINT.startsWith("generic") || android.os.Build.PRODUCT.contains("sdk")
 
-    private companion object { val SCENES = setOf("home", "music", "clock", "clock-nav", "clock-stops", "split") }
+    private companion object { val SCENES = setOf("home", "music", "clock", "clock-nav", "clock-stops", "split", "clock-player") }
 }

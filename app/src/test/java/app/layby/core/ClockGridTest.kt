@@ -16,6 +16,15 @@ class ClockGridTest {
         assertThat(l.sumOf { it.w * it.h }).isEqualTo(ClockGrid.COLS * ClockGrid.ROWS - 10)
     }
 
+    @Test fun tallPlayerFitsOnlyFullHeight() {
+        assertThat(ClockGrid.kind("player")!!.h).isEqualTo(ClockGrid.ROWS)
+        assertThat(ClockGrid.decode("player,6,0").single()).isEqualTo(ClockGrid.Place("player", 6, 0))
+        assertThat(ClockGrid.decode("player,6,1")).isEqualTo(emptyList())
+        // next to the ready layout: the two free columns on the right
+        assertThat(ClockGrid.add(ClockGrid.DEFAULT, "player")).isNull()
+        assertThat(ClockGrid.add(ClockGrid.DEFAULT.filter { it.id != "weather" }, "player")!!.last()).isEqualTo(ClockGrid.Place("player", 6, 0))
+    }
+
     @Test fun roundTrip() {
         assertThat(ClockGrid.decode(ClockGrid.encode(ClockGrid.DEFAULT))).isEqualTo(ClockGrid.DEFAULT)
     }

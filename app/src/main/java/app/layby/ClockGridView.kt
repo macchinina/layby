@@ -242,6 +242,13 @@ class ClockGridView(
         private val sky = SkyGlyph(context)
         private var clock: TextClock? = null
         private var playBtn: ImageView? = null
+        // The tall player ("player"): cover, app, progress and the app's own buttons (Spotify: like, shuffle, repeat…).
+        private var art: ImageView? = null
+        private var bar: android.widget.ProgressBar? = null
+        private var controls: LinearLayout? = null
+        private var extras: LinearLayout? = null
+        private var artKey: String? = null
+        private var extrasKey = ""
         private val bg = GradientDrawable().apply { setColor(0x40000000); cornerRadius = dp(18).toFloat() }
         private var marked = false
 
@@ -286,6 +293,36 @@ class ClockGridView(
                     addView(playBtn, LayoutParams(dp(48), dp(48)))
                     addView(btn(R.drawable.ms_next, tr("Next")) { skip(true) }, LayoutParams(dp(48), dp(48)))
                 }
+                "player" -> {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    val a = ImageView(context).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                        background = GradientDrawable().apply { setColor(0x33FFFFFF); cornerRadius = dp(14).toFloat() }
+                    }
+                    art = a; addView(a, LayoutParams(MATCH, 0, 1f))
+                    addView(third.apply { setTextColor(0xFF8FB8FF.toInt()); maxLines = 1; gravity = Gravity.CENTER }, LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+                    addView(big.apply { gravity = Gravity.CENTER }, LayoutParams(MATCH, WRAP).apply { topMargin = dp(2) })
+                    addView(small.apply { maxLines = 1; gravity = Gravity.CENTER }, LayoutParams(MATCH, WRAP))
+                    bar = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                        max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                        progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55FFFFFF)
+                    }
+                    addView(bar, LayoutParams(MATCH, dp(4)).apply { topMargin = dp(8) })
+                    fun btn(res: Int, desc: String, click: () -> Unit) = ImageView(context).apply {
+                        setImageResource(res); contentDescription = desc; scaleType = ImageView.ScaleType.FIT_CENTER
+                        setOnClickListener { if (!demo) { Haptics.tap(context); click(); postDelayed({ refresh() }, 500) } }
+                    }
+                    val row = LinearLayout(context).apply { gravity = Gravity.CENTER }
+                    row.addView(btn(R.drawable.ms_prev, tr("Previous")) { skip(false) })
+                    playBtn = btn(R.drawable.ms_pause, tr("Pause")) { playPause() }.apply {
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
+                    }
+                    row.addView(playBtn)
+                    row.addView(btn(R.drawable.ms_next, tr("Next")) { skip(true) })
+                    controls = row; addView(row, LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
+                    extras = LinearLayout(context).apply { gravity = Gravity.CENTER }
+                    addView(extras, LayoutParams(MATCH, WRAP))
+                }
                 "temp", "compass" -> { gravity = Gravity.CENTER; addView(big.apply { gravity = Gravity.CENTER }, LayoutParams(MATCH, WRAP)); addView(small.apply { gravity = Gravity.CENTER; maxLines = 1 }, LayoutParams(MATCH, WRAP)) }
                 else -> { addView(small.apply { setTextColor(0xFF8FB8FF.toInt()); maxLines = 1 }, LayoutParams(MATCH, WRAP)); addView(big, LayoutParams(MATCH, WRAP).apply { topMargin = dp(2) }); addView(third.apply { maxLines = 1 }, LayoutParams(MATCH, WRAP)) }
             }
@@ -305,6 +342,7 @@ class ClockGridView(
         }
 
         private var sizedW = -1; private var sizedH = -1
+        private var extraSize = dp(40)
         fun sizeTo(w: Int, h: Int) {
             if (w == sizedW && h == sizedH) return
             sizedW = w; sizedH = h
@@ -325,6 +363,18 @@ class ClockGridView(
                     (icon.layoutParams as? LayoutParams)?.let { it.width = (cellH * 0.55f).toInt(); it.height = it.width } }
                 "music" -> { big.setTextSize(unit, h * 0.26f); small.setTextSize(unit, h * 0.18f)
                     for (i in 1 until childCount) (getChildAt(i).layoutParams as? LayoutParams)?.let { it.width = (h * 0.62f).toInt(); it.height = it.width } }
+                "player" -> {
+                    val inW = w - pad * 2
+                    big.setTextSize(unit, minOf(h * 0.050f, inW * 0.10f)); small.setTextSize(unit, minOf(h * 0.038f, inW * 0.08f))
+                    third.setTextSize(unit, minOf(h * 0.030f, inW * 0.065f))
+                    val b = (minOf(inW / 3.6f, h * 0.11f)).toInt(); val p = (b * 1.25f).toInt()
+                    controls?.let { r -> for (i in 0 until r.childCount) r.getChildAt(i).let { v ->
+                        val s = if (v === playBtn) p else b
+                        v.setPadding(s / 6, s / 6, s / 6, s / 6)
+                        v.layoutParams = LinearLayout.LayoutParams(s, s).apply { setMargins(b / 8, 0, b / 8, 0) } } }
+                    extraSize = (minOf(inW / 4.6f, h * 0.085f)).toInt()
+                    extras?.let { r -> for (i in 0 until r.childCount) r.getChildAt(i).layoutParams = LinearLayout.LayoutParams(extraSize, extraSize).apply { setMargins(extraSize / 10, 0, extraSize / 10, 0) } }
+                }
                 "stops" -> { small.setTextSize(unit, cellH * 0.15f); big.setTextSize(unit, cellH * 0.19f); third.setTextSize(unit, cellH * 0.17f) }
                 // One row: a label line and the main line only (the extra detail joins the label), both fitted to the width.
                 else -> { fit(small, inner * 0.30f); fit(big, minOf(inner * 0.52f, w * 0.14f)); third.setTextSize(unit, inner * 0.22f) }
@@ -346,6 +396,8 @@ class ClockGridView(
             big.text = ""; third.text = ""; icon.setImageDrawable(null)
             small.text = if (wid == "clock" || wid == "date") "" else nameOf(wid)
             if (wid != "clock" && wid != "date") alpha = 0.35f
+            if (wid == "player") { art?.setImageResource(R.drawable.ms_music); art?.scaleType = ImageView.ScaleType.CENTER_INSIDE; artKey = null
+                bar?.progress = 0; setExtras(null, emptyList()) }
         }
 
         private fun show(label: String, main: String, sub: String = "") {
@@ -364,6 +416,11 @@ class ClockGridView(
                 "turns" -> { icon.setImageResource(R.drawable.ms_next); big.text = "300 m"; small.text = tr("Turn right onto Via Roma") + " · " + tr("example") }
                 "stops" -> { small.text = tr("Ahead"); big.text = "⛽  Q8 · 4.2 km · 1.799"; third.text = "🅿  " + tr("Service area") + " · 18 km" }
                 "music" -> { big.text = tr("Song title"); small.text = tr("Artist") + " · " + tr("example") }
+                "player" -> {
+                    big.text = tr("Song title"); small.text = tr("Artist") + " · " + tr("example"); third.text = "Spotify"
+                    art?.scaleType = ImageView.ScaleType.CENTER_INSIDE; art?.setImageResource(R.drawable.ms_music); bar?.progress = 380
+                    setExtras(null, listOf(R.drawable.ms_shuffle to tr("Shuffle"), R.drawable.ms_favorite to tr("Like"), R.drawable.ms_repeat to tr("Repeat")))
+                }
                 "eta" -> show(tr("Arrival"), "18:42", "35 min · 42 km")
                 "speed" -> show(tr("Speed"), if (Prefs.miles(context)) "54 mph" else "87 km/h")
                 "energy" -> show(tr("Battery"), "64% · 210 km")
@@ -372,6 +429,89 @@ class ClockGridView(
                 "match" -> show(tr("Next game"), "Juventus – Roma", tr("In %1\$s min", "15"))
                 "compass" -> { big.text = "↗"; small.text = "45°" }
             }
+        }
+
+        /** The tall player: the same sound as the car's other players (a music app, or Layby's own radio and videos). */
+        private fun showPlayer(c: Context) {
+            val ui = CarController.ui ?: run { blank(); return }
+            ui.soundSource { own, ext ->
+                val m = ext?.metadata
+                if (own == null && ext != null && m != null) {
+                    val title = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+                    if (title.isBlank()) { blank(); return@soundSource }
+                    val st = ext.playbackState
+                    val playing = st?.state == android.media.session.PlaybackState.STATE_PLAYING
+                    player(title, m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), PhoneApps.label(c, ext.packageName), playing)
+                    // The cover only when the song changes: reading it every refresh is slow on a car screen.
+                    val k = ext.packageName + title + m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
+                    if (k != artKey) {
+                        artKey = k
+                        val b = m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+                        if (b != null) { art?.scaleType = ImageView.ScaleType.CENTER_CROP; art?.setImageBitmap(b) }
+                        else { art?.scaleType = ImageView.ScaleType.CENTER_INSIDE; art?.setImageResource(R.drawable.ms_music) }
+                    }
+                    val dur = m.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION)
+                    var pos = st?.position ?: 0L
+                    if (playing && st != null && st.lastPositionUpdateTime > 0)
+                        pos += ((android.os.SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+                    progress(pos, dur)
+                    appExtras(ext, st)
+                } else if (own != null) {
+                    player(own.title, own.subtitle, "Layby", own.playing)
+                    val k = "own:" + own.art
+                    if (k != artKey) {
+                        artKey = k
+                        art?.let { a -> if (own.art != null) { a.scaleType = ImageView.ScaleType.CENTER_CROP; Images.load(own.art, a) }
+                            else { a.scaleType = ImageView.ScaleType.CENTER_INSIDE; a.setImageResource(R.drawable.ms_music) } }
+                    }
+                    progress(own.positionMs, own.durationMs)
+                    setExtras(null, emptyList())
+                } else blank()
+            }
+        }
+
+        private fun player(title: String, sub: String, from: String, playing: Boolean) {
+            alpha = 1f; big.text = title; small.text = sub; third.text = from
+            playBtn?.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
+            playBtn?.contentDescription = if (playing) tr("Pause") else tr("Play media")
+        }
+
+        private fun progress(pos: Long, dur: Long) {
+            bar?.visibility = if (dur > 0) VISIBLE else INVISIBLE
+            bar?.progress = if (dur > 0) (pos * 1000 / dur).toInt().coerceIn(0, 1000) else 0
+        }
+
+        /** The app's own buttons (Spotify: like, shuffle, repeat…) with the app's own icons. At most four. */
+        private fun appExtras(mc: android.media.session.MediaController, st: android.media.session.PlaybackState?) {
+            val acts = st?.customActions.orEmpty().take(4)
+            val key = mc.packageName + acts.joinToString { it.action + it.icon }
+            if (key == extrasKey) return
+            extrasKey = key
+            val ex = extras ?: return
+            ex.removeAllViews()
+            val pkg = try { context.createPackageContext(mc.packageName, 0) } catch (_: Exception) { null }
+            acts.forEach { a ->
+                ex.addView(extraButton(a.name.toString()) { try { mc.transportControls.sendCustomAction(a, null) } catch (_: Exception) {}; extrasKey = ""; postDelayed({ refresh() }, 500) }.apply {
+                    try { setImageDrawable(pkg?.getDrawable(a.icon)) } catch (_: Exception) {}
+                })
+            }
+        }
+
+        /** Buttons with Layby's own icons (the phone's preview), or none. */
+        private fun setExtras(mc: android.media.session.MediaController?, l: List<Pair<Int, String>>) {
+            val key = "own" + l.joinToString { it.second }
+            if (mc == null && key == extrasKey) return
+            extrasKey = key
+            val ex = extras ?: return
+            ex.removeAllViews()
+            l.forEach { (res, name) -> ex.addView(extraButton(name) {}.apply { setImageResource(res) }) }
+        }
+
+        private fun extraButton(desc: String, click: () -> Unit) = ImageView(context).apply {
+            contentDescription = desc; scaleType = ImageView.ScaleType.FIT_CENTER; setColorFilter(Color.WHITE)
+            val pd = extraSize / 5; setPadding(pd, pd, pd, pd)
+            layoutParams = LinearLayout.LayoutParams(extraSize, extraSize).apply { setMargins(extraSize / 10, 0, extraSize / 10, 0) }
+            setOnClickListener { if (!demo) { Haptics.tap(context); click() } }
         }
 
         fun showLive(c: Context) {
@@ -417,6 +557,7 @@ class ClockGridView(
                     playBtn?.setImageResource(if (playing) R.drawable.ms_pause else R.drawable.ms_play)
                     playBtn?.contentDescription = if (playing) tr("Pause") else tr("Play media")
                 }
+                "player" -> if (demoPlayer) showDemo() else showPlayer(c)
                 "speed" -> {
                     val v = CarController.freshCarSpeed() ?: run { blank(); return }
                     show(tr("Speed"), if (Prefs.miles(c)) "%.0f mph".format(v * 2.23694f) else "%.0f km/h".format(v * 3.6f))
@@ -465,11 +606,13 @@ class ClockGridView(
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     companion object {
+        /** Car pictures (CarSelfTestActivity "clock-player"): the player shows its sample song. Never set in use. */
+        @Volatile var demoPlayer = false
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT; private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
         /** A widget's name, for the editor and for an empty widget on the car. */
         fun nameOf(id: String) = when (id) {
-            "clock" -> tr("Clock"); "music" -> tr("What's playing"); "turns" -> tr("Next turns"); "stops" -> tr("Stops ahead")
+            "clock" -> tr("Clock"); "music" -> tr("What's playing"); "player" -> tr("Player"); "turns" -> tr("Next turns"); "stops" -> tr("Stops ahead")
             "weather" -> tr("Weather"); "date" -> tr("Date"); "eta" -> tr("Arrival"); "speed" -> tr("Speed")
             "energy" -> tr("Fuel or battery"); "trip" -> tr("This trip"); "score" -> tr("Live score"); "match" -> tr("Next game")
             "temp" -> tr("Temperature"); else -> tr("Compass")

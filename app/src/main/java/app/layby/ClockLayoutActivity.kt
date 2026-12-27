@@ -64,6 +64,7 @@ class ClockLayoutActivity : AppCompatActivity() {
             "compass" -> tr("Which way you're heading (uses your location)")
             "trip" -> tr("How long and how far since the phone connected to the car")
             "music" -> tr("Song and artist, with previous, play/pause and next")
+            "player" -> tr("Tall, like a phone held upright: the cover, the song and all the music app's buttons (Spotify: like, shuffle, repeat)")
             else -> ""
         }
         return if (what.isEmpty()) size else "$size · $what"

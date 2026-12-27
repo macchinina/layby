@@ -16,6 +16,7 @@ object ClockGrid {
     val KINDS = listOf(
         Kind("clock", 4, 2),
         Kind("music", 4, 1),
+        Kind("player", 2, 4), // 6.0: a tall player, like a phone held upright: the cover, the song and all the app's buttons
         Kind("turns", 2, 2, "nav"),
         Kind("stops", 2, 2, "location"),
         Kind("weather", 2, 2, "location"),

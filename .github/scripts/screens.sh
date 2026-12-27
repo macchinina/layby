@@ -57,7 +57,7 @@ a shell am force-stop "$PKG"
 # Car screen: wide (1920x720) and common (1280x720), each main state
 for c in "wide 1920 720 240" "common 1280 720 160"; do
   set -- $c
-  for sc in home music clock clock-nav clock-stops split; do
+  for sc in home music clock clock-nav clock-stops split clock-player; do
     a shell am start -W -n "$PKG/.CarSelfTestActivity" --es name "car-$1-$sc" --ei w "$2" --ei h "$3" --ei dpi "$4" --es scene "$sc" >/dev/null
     sleep 10
   done

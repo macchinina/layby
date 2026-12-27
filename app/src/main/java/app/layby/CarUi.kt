@@ -1050,6 +1050,13 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             "clock-nav" -> { NavInfo.demo(); sceneMode = "clock"; setDriving(true) }
             "clock-stops" -> { NavInfo.clearDemo(); AheadFeed.demo(); clockDrive.demoNow = "Song title" to "Artist"; Prefs.sp(context).edit().putBoolean(app.layby.core.DriveModes.widgetKey("stops"), true).apply(); sceneMode = "clock"; setDriving(true) }
             "split" -> { sceneSplit = true; showHome(); applySplit() }
+            // 6.0: the tall player on a clock grid, with sample data (the test phone plays nothing).
+            "clock-player" -> {
+                ClockGridView.demoPlayer = true
+                Prefs.sp(context).edit().putString(app.layby.core.ClockGrid.KIND_PREF, "grid")
+                    .putString(app.layby.core.ClockGrid.GRID_PREF, "clock,0,0;weather,4,0;date,0,2;music,0,3;player,6,0").apply()
+                sceneMode = "clock"; setDriving(true)
+            }
             else -> showHome()
         }
         refreshModeSwitches()
