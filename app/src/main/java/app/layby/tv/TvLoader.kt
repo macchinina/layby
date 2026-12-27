@@ -81,7 +81,8 @@ object TvLoader {
                         val inf = info
                         if (inf != null) {
                             val attrs = ATTR.findAll(inf).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
-                            val title = M3uTitle.of(inf).ifBlank { attrs["tvg-name"].orEmpty() }
+                            // An odd quote before the comma leaves no title: the old reading, then tvg-name (5.2.0-beta3).
+                            val title = M3uTitle.of(inf).ifBlank { if (',' in inf) M3uTitle.legacy(inf) else "" }.ifBlank { attrs["tvg-name"].orEmpty() }
                             val legacyTitle = M3uTitle.legacy(inf).ifBlank { attrs["tvg-name"].orEmpty() }
                             val group = attrs["group-title"]?.ifBlank { null } ?: groupFromExtgrp
                             // Skip films/series libraries: this section is for live channels.
@@ -90,7 +91,7 @@ object TvLoader {
                             // Some lines carry the next entry glued on ("…m3u8#EXTINF:-1,Name"): keep the link only.
                             val link = TvLink.withHeaders(line.substringBefore("#EXTINF").trim(), opts.toMap())
                             val raw = RawChannel(s.id, title, attrs["tvg-logo"].orEmpty(), attrs["tvg-id"].orEmpty(), group, link, legacyTitle)
-                            if (!isVod) out += raw else vod += raw // films and series: kept for the Films & series hub
+                            if (!isVod) out += raw else if (keepVod) vod += raw // films and series: kept for the Films & series hub
                         }
                         // A glued next entry starts here.
                         info = line.substringAfter("#EXTINF", "").takeIf { it.isNotEmpty() }?.let { "#EXTINF$it" }

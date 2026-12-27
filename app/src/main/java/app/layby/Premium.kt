@@ -94,7 +94,8 @@ object Premium {
         val e = Prefs.sp(c).edit()
         if (j.optBoolean("forever")) e.putBoolean("premium", true)
         val u = parseTime(j.optString("until", ""))
-        if (u > 0 || !j.isNull("until")) e.putLong("premium_until", u)
+        // An end date that can't be read doesn't wipe the one kept (5.2.0-beta3): only a real date or "none" is stored.
+        if (u > 0 || j.isNull("until")) e.putLong("premium_until", u)
         e.putBoolean("premium_member", j.optBoolean("member")).putLong("premium_status_at", System.currentTimeMillis()).apply()
     }
 
@@ -154,11 +155,11 @@ object Premium {
                     j.optBoolean("ok") -> {
                         keep(app, j)
                         val bonus = j.optInt("bonus")
-                        true to when {
-                            forever(app) -> tr("Thank you! Games, Spaceship mode, lyrics and music videos are unlocked.")
-                            bonus > 0 -> tr("Thank you! Premium is on until %1\$s, with %2\$d bonus days.", untilText(app), bonus)
-                            unlocked(app) -> tr("Thank you! Premium is on until %1\$s.", untilText(app))
-                            else -> tr("This code has already ended.")
+                        when {
+                            forever(app) -> true to tr("Thank you! Games, Spaceship mode, lyrics and music videos are unlocked.")
+                            bonus > 0 && unlocked(app) -> true to tr("Thank you! Premium is on until %1\$s, with %2\$d bonus days.", untilText(app), bonus)
+                            unlocked(app) -> true to tr("Thank you! Premium is on until %1\$s.", untilText(app))
+                            else -> false to tr("This code has already ended.")
                         }
                     }
                     j.optString("reason") == "used" -> false to tr("This code is already used on the maximum number of phones.")
@@ -208,8 +209,10 @@ object Premium {
         notify(c, title, text)
     }
 
-    private fun notify(c: Context, title: String, text: String) {
-        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+    /** False when notifications are off for Layby (Android 13+ asks first): the caller can try again later. */
+    private fun notify(c: Context, title: String, text: String): Boolean {
+        if (!androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled()) return false
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return false
         if (android.os.Build.VERSION.SDK_INT >= 26)
             nm.createNotificationChannel(android.app.NotificationChannel("premium", tr("Layby Premium"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
         val pi = android.app.PendingIntent.getActivity(c, 8,
@@ -219,7 +222,7 @@ object Premium {
             .setSmallIcon(R.drawable.ms_rocket).setContentTitle(title).setContentText(text)
             .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pi).setAutoCancel(true).build()
-        try { nm.notify(42, n) } catch (_: SecurityException) {}
+        return try { nm.notify(42, n); true } catch (_: SecurityException) { false }
     }
 
     // ---------- 5.2: three streaming services free, all of them with Premium ----------
@@ -266,17 +269,17 @@ object Premium {
         val sp = Prefs.sp(c)
         if (forever(c)) {
             if (sp.getBoolean("premium_owner_notice", false)) return
-            sp.edit().putBoolean("premium_owner_notice", true).apply()
-            notify(c, tr("Layby Premium is changing"),
-                tr("You already have Premium: it stays yours for life, nothing changes for you. Layby 6.0 brings monthly and yearly plans for new users."))
+            if (notify(c, tr("Layby Premium is changing"),
+                    tr("You already have Premium: it stays yours for life, nothing changes for you. Layby 6.0 brings monthly and yearly plans for new users.")))
+                sp.edit().putBoolean("premium_owner_notice", true).apply()
             return
         }
         if (!lastDaysForever(c)) return
         if (sp.getBoolean("premium_forever_notice", false)) return
         if (System.currentTimeMillis() - sp.getLong("premium_first_open", System.currentTimeMillis()) < 86_400_000L) return // not on the first day
-        sp.edit().putBoolean("premium_forever_notice", true).apply()
-        notify(c, tr("Layby Premium is changing"),
-            tr("Layby 6.0 brings monthly and yearly plans. Buy Premium before 1 January and it's yours for life, €5 once. If you already have Premium, you keep it for life."))
+        if (notify(c, tr("Layby Premium is changing"),
+                tr("Layby 6.0 brings monthly and yearly plans. Buy Premium before 1 January and it's yours for life, €5 once. If you already have Premium, you keep it for life.")))
+            sp.edit().putBoolean("premium_forever_notice", true).apply()
     }
 
     /** "€5 once, or free with 2 friends", or from the switch "From €3 a month, or free with 2 friends". */
