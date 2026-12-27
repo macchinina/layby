@@ -17,7 +17,7 @@ android {
         applicationId = "app.layby"
         minSdk = 26
         targetSdk = 35
-        versionCode = 148
+        versionCode = 150
         versionName = "6.0.0-beta1"
     }
 
