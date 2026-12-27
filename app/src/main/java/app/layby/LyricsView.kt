@@ -175,17 +175,22 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
                 background = rounded(0x55E62117, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
                 setOnClickListener { if (videoOn) closeVideo() else openVideo() }
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
-            addView(TextView(ctx).apply {
-                text = tr("Player"); textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD)
-                background = rounded(0x33FFFFFF, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
-                setOnClickListener { onOpenPlayer?.invoke() }
+            // "Player" and Spotify's own app side by side: one line less, so the column fits short car screens.
+            addView(LinearLayout(ctx).apply {
+                gravity = Gravity.CENTER
+                addView(TextView(ctx).apply {
+                    text = tr("Player"); textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setTypeface(typeface, Typeface.BOLD)
+                    background = rounded(0x33FFFFFF, 999); setPadding(dp(14), dp(8), dp(14), dp(8))
+                    setOnClickListener { onOpenPlayer?.invoke() }
+                })
+                addView(TextView(ctx).apply {
+                    spotifyAppBtn = this
+                    text = tr("Spotify's own app  ›"); textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
+                    maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                    setPadding(dp(10), dp(6), dp(4), dp(6))
+                    setOnClickListener { onOpenSpotifyApp?.invoke() }
+                }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(6) })
             }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
-            addView(TextView(ctx).apply {
-                spotifyAppBtn = this
-                text = tr("Spotify's own app  ›"); textSize = 12f; setTextColor(0xFFCCCCCC.toInt()); gravity = Gravity.CENTER
-                setPadding(dp(12), dp(6), dp(12), dp(6))
-                setOnClickListener { onOpenSpotifyApp?.invoke() }
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(4) })
         }
 
         // Lyrics
@@ -221,7 +226,7 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         }
 
         addView(LinearLayout(ctx).apply {
-            addView(left, LinearLayout.LayoutParams(dp(270), MATCH))
+            addView(FitColumn(ctx, left, art), LinearLayout.LayoutParams(dp(270), MATCH))
             addView(right, LinearLayout.LayoutParams(0, MATCH, 1f))
         }, LayoutParams(MATCH, MATCH))
         updateMode()
@@ -780,5 +785,35 @@ class LyricsView(ctx: Context) : FrameLayout(ctx) {
         private const val TAB_QUEUE = 0
         private const val TAB_LIBRARY = 1
         private const val TAB_SEARCH = 2
+    }
+}
+
+/**
+ * The now-playing column always inside the screen (a short car screen cut its top and bottom): the cover goes
+ * first, then the whole column shrinks evenly, from the top, to the height there is.
+ */
+private class FitColumn(ctx: Context, private val col: LinearLayout, private val art: View) : FrameLayout(ctx) {
+    init { clipChildren = true; addView(col, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)) }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val w = MeasureSpec.getSize(widthSpec); val h = MeasureSpec.getSize(heightSpec)
+        val cw = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY); val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        col.measure(cw, free)
+        // Height with the cover, whether it's shown now or not; the cover changes only when that answer changes,
+        // so measuring again doesn't loop.
+        val withArt = col.measuredHeight + (if (art.visibility == VISIBLE) 0 else art.layoutParams.height)
+        val want = if (h > 0 && withArt > h) GONE else VISIBLE
+        if (art.visibility != want) { art.visibility = want; col.measure(cw, free) }
+        val ch = col.measuredHeight
+        val k = if (h > 0 && ch > h) h.toFloat() / ch else 1f
+        col.pivotX = w / 2f; col.pivotY = 0f; col.scaleX = k; col.scaleY = k
+        setMeasuredDimension(w, h)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val h = b - t; val ch = col.measuredHeight
+        // Centred like before when it fits; from the top (then scaled into view) when it doesn't.
+        val top = if (ch * col.scaleY <= h) ((h - ch * col.scaleY) / 2).toInt() else 0
+        col.layout(0, top, r - l, top + ch)
     }
 }
