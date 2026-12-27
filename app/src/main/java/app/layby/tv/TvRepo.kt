@@ -287,6 +287,10 @@ object TvRepo {
             e.remove("tv_q_$old"); changed = true
         }
         if (changed) e.apply()
+        // 5.2.0-beta3 (review): recordings scheduled under the old key keep their channel.
+        TvRecorder.all(c).filter { it.status == TvRecorder.SCHEDULED && it.channelKey in moved }.forEach { r ->
+            TvRecorder.update(c, r.id) { it.copy(channelKey = moved[it.channelKey] ?: it.channelKey) }
+        }
     }
 
     private fun putList(c: Context, k: String, l: List<String>) = Prefs.sp(c).edit().putString(k, JSONArray(l).toString()).apply()

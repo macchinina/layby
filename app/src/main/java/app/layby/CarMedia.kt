@@ -115,7 +115,9 @@ object CarMedia {
         val st = idleStation ?: return false
         if (lastPlaying) return false
         val u = CarController.ui
-        if (u != null) u.playRadio(st) else RadioPlayer.play(c, st)
+        if (u == null) { RadioPlayer.play(c, st); return true }
+        // 5.2.0-beta3: a music app paused under Layby (Spotify…) is resumed by ▶, not replaced by the radio.
+        u.soundSource { own, ext -> if (own == null && ext == null) u.playRadio(st) else u.carKey(play = true) }
         return true
     }
 

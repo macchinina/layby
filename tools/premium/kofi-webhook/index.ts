@@ -5,7 +5,7 @@
 // one-time tip, of at least MIN_EUR creates a Premium code that lasts for good.
 // After the switch (active rows in premium_offers, from Layby 5.2):
 //   - a Shop Order for an offer's product (ko-fi.com/s/<code> in its url) creates a code for that offer's days;
-//     the old KOFI_ITEM product still gives Premium for good unless it is itself one of the offers;
+//     the old KOFI_ITEM product (€5, linked from 5.0/5.1) sells the new plans: the longest one its price covers;
 //   - a one-time tip gives the longest time offer it covers (e.g. €25 → 12 months, €3 → 1 month);
 //   - a Ko-fi Membership payment ("Subscription") of at least the member offer's price creates a code on the first
 //     payment and adds the offer's days to the same code on every later one. The member is recognised by a SHA-256
@@ -146,6 +146,8 @@ Deno.serve(async (req) => {
       return ok(`membership extended (${r.note})`);
     }
     let codes: string[] = seen?.codes ?? [];
+    // A retry after the code was saved but not the order: the same code, never a second one.
+    if (codes.length === 0 && mine && mine.note === `member ${tx}`) codes = [mine.code];
     if (codes.length === 0) {
       codes = [newCode()];
       const ins = await db.from("premium_codes").insert({ code: codes[0], note: `member ${tx}`, max_devices: 3, kind: "member", days: member.days, member_key: key });
@@ -176,7 +178,15 @@ Deno.serve(async (req) => {
       const q = Math.min(10, Math.max(1, Number(i?.quantity) || 1));
       const offer = offers.find((o) => o.kind === "time" && linkCode(o.url) === lc && lc !== "");
       if (offer) { for (let k = 0; k < q; k++) grants.push({ kind: "time", days: offer.days }); needEur += offer.amount * 0.98 * q; }
-      else if (!legacy || lc === legacy) { for (let k = 0; k < q; k++) grants.push({ kind: "forever", days: null }); needEur += minEur * q; }
+      else if (!legacy || lc === legacy) {
+        if (!switched) { for (let k = 0; k < q; k++) grants.push({ kind: "forever", days: null }); needEur += minEur * q; }
+        else {
+          // From the switch the old link (in 5.0/5.1 and old pages) sells the new plans: what was paid buys the longest one it covers.
+          const each = eur / q;
+          const best = offers.filter((o) => o.kind === "time" && each >= o.amount * 0.98).sort((a, b) => b.days - a.days)[0];
+          if (best) { for (let k = 0; k < q; k++) grants.push({ kind: "time", days: best.days }); needEur += best.amount * 0.98 * q; }
+        }
+      }
     }
     if (grants.length === 0) return ok(`ignored: other product (got ${items.map((i) => i?.direct_link_code).join(",") || "none"})`);
     grants.splice(10);
@@ -189,9 +199,14 @@ Deno.serve(async (req) => {
   }
 
   let codes: string[] = seen?.codes ?? [];
+  const kind = d.type === "Donation" ? "tip" : "kofi";
+  if (codes.length === 0) {
+    // A retry after the codes were saved but not the order: the same codes, never new ones.
+    const { data: made } = await db.from("premium_codes").select("code").eq("note", `${kind} ${tx}`);
+    if (made && made.length > 0) codes = made.map((m: any) => m.code);
+  }
   if (codes.length === 0) {
     codes = grants.map(newCode);
-    const kind = d.type === "Donation" ? "tip" : "kofi";
     const ins = await db.from("premium_codes").insert(codes.map((code, k) => ({
       code, note: `${kind} ${tx}`, max_devices: 3, kind: grants[k].kind, days: grants[k].days,
     })));
