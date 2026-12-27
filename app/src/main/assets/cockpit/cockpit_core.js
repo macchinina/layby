@@ -1148,7 +1148,9 @@
     // Revs aren't measured (Android Auto doesn't share them): the rev dial follows the speed and the push of
     // acceleration, for the feel of it. The gear is likewise worked out from the speed (N when standing still); the RPM
     // number stays hidden outside the demo.
-    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : clamp(baseRpm + accelKick, 800, 8800);
+    // 6.0: with an OBD adapter the revs are the engine's own.
+    const realRpm = D.obd && D.obd.rpm != null ? D.obd.rpm : null;
+    const goalRpm = sweep > 0.01 ? 850 + sweep * 7800 : realRpm != null ? clamp(realRpm, 0, 9500) : clamp(baseRpm + accelKick, 800, 8800);
     S.gear = (demoMode || v >= 2) ? gear : 0;
     S.rpm = lerp(S.rpm, goalRpm, k);
     S.boost = lerp(S.boost, clamp((S.rpm - 2200) / 5500, 0, 1), k);
@@ -1265,7 +1267,8 @@
   const r0 = v => (v == null || !isFinite(v)) ? '–' : Math.round(v);
   /** Gear and revs as text: invented values only in the demo, a dash in live mode (they aren't measured). */
   const gearTxt = () => S.gear ? String(S.gear) : 'N';
-  const rpmTxt = () => demoMode ? `RPM ${S.rpm | 0}` : 'RPM –';
+  // The RPM number only when real: the demo, or an OBD adapter (6.0).
+  const rpmTxt = () => demoMode || (D.obd && D.obd.rpm != null) ? `RPM ${S.rpm | 0}` : 'RPM –';
   const CK = {
     gearTxt, rpmTxt, r0, isStale, staleMark,
     register, REGISTRY, BY_ID, F, rnd, clamp, lerp, deg, compass, aqiBand,

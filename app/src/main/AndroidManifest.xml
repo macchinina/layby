@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 6.0: an OBD-II Bluetooth LE adapter, only if the user picks one (Settings › While driving › OBD adapter). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Only to reinstall Layby itself with "Fix for Android Auto" (Help & settings / Setup check). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Only if "Sound through the car" is on (Phone apps): the shared apps' sound, played on to the car, never recorded. -->
@@ -181,6 +187,10 @@
 
         <activity
             android:name=".ClockScreenActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ObdActivity"
             android:exported="false" />
 
         <activity

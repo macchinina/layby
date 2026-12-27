@@ -367,7 +367,12 @@
   /** Trip, drive time, and the range when the car shares it (else the altitude), one per line with a label. */
   function dataStack(c, b, D, st) {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2;
-    const rows = [['TRIP', tripStr(D)], ['TIME', drivenStr(D)],
+    const o = D.obd || {};
+    // With an OBD adapter: the engine's own readings first (revs, coolant, battery), else trip, time and range or altitude.
+    const rows = o.rpm != null || o.coolant != null ? [
+      ['RPM', o.rpm != null ? String(Math.round(o.rpm / 10) * 10) : '—'],
+      ['WATER', o.coolant != null ? `${Math.round(o.coolant)}°C` : '—'],
+      o.volts != null ? ['VOLT', `${o.volts.toFixed(1)} V`] : ['TRIP', tripStr(D)]] : [['TRIP', tripStr(D)], ['TIME', drivenStr(D)],
       D.range != null ? ['RANGE', pickStr(D, 'range').slice(6)] : ['ALT', D.alt == null ? '—' : `${D.alt | 0} m`]];
     const lh = h / rows.length, size = Math.min(lh * 0.42, w * 0.13);
     rows.forEach(([k, v], i) => {

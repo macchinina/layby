@@ -264,6 +264,8 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             .put("odo", CarController.odometerMeters?.let { it / 1000.0 * k } ?: JSONObject.NULL)
             .put("fuel", CarController.energyPercent?.toDouble() ?: JSONObject.NULL)
             .put("range", CarController.rangeMeters?.let { it / 1000.0 * k } ?: JSONObject.NULL)
+            .put("obd", Obd.fresh()?.let { l -> JSONObject().put("rpm", num(l.rpm)).put("coolant", num(l.coolantC)).put("throttle", num(l.throttlePct))
+                .put("load", num(l.loadPct)).put("fuel", num(l.fuelPct)).put("air", num(l.airC)).put("volts", num(l.volts)) } ?: JSONObject.NULL)
             .put("trip", tripMeters / 1000.0 * k).put("driveMin", (System.currentTimeMillis() - departed) / 60000)
             .put("driving", driving)
             .put("night", night)

@@ -217,6 +217,7 @@ object CarController {
                     "dpi" to container.dpi, "text_scale" to Prefs.carScale(context), "margins" to Prefs.carMargins(context).joinToString(","),
                     "installed_ok" to Diagnostics.installerLooksOk(Diagnostics.installer(context))))
                 AaInstall.confirmIfFixed(context)
+                try { Obd.start(context) } catch (_: Exception) {} // an OBD adapter the user chose, if any
                 Referral.confirmIfInvited(context)
             } catch (e: Throwable) {
                 Log.e(TAG, "Could not show on car screen", e)
@@ -275,6 +276,7 @@ object CarController {
         }
         sessionStart = 0
         ctx?.let { TeamRadio.stop(it) }
+        try { Obd.stop() } catch (_: Exception) {}
         CarMedia.stop()
         CarFocus.clear(); panMode = false
         try { ui?.leaveTv() } catch (_: Exception) {}

@@ -400,6 +400,10 @@ class MainActivity : AppCompatActivity() {
         u.addRow(yc, u.row(u.icon(res = R.drawable.ms_timer, bg = 0xFF263A5E.toInt()), tr("While driving"),
             tr("Shows: %1\$s · music bar, cockpit or clock, with stops ahead, weather and music controls", when (dm) { "home" -> tr("Home"); "cockpit" -> tr("Cockpit"); "clock" -> tr("Clock"); else -> tr("Music") }),
             { startActivity(Intent(this, ClockScreenActivity::class.java)) }, u.chevron()))
+        // 6.0 (experimental): an OBD-II adapter for the engine's own readings in the cockpits.
+        u.addRow(yc, u.row(u.icon(res = R.drawable.ms_bolt, bg = 0xFF263A5E.toInt()), tr("OBD adapter"),
+            Prefs.sp(this).getString(Obd.PREF_NAME, null)?.let { tr("In use: %1\$s", it) } ?: tr("Experimental · engine revs, coolant and battery in the cockpits"),
+            { startActivity(Intent(this, ObdActivity::class.java)) }, u.chevron()))
         if (kind.charging) u.addRow(yc, u.row(u.icon(res = R.drawable.ms_bolt), tr("Charging details"),
             tr("Battery size, charging target and price, for the estimates"), { startActivity(Intent(this, PauseActivity::class.java)) }, u.chevron()))
         list.addView(yc)
