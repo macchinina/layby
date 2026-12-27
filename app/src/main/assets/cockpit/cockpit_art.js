@@ -7,11 +7,13 @@
 
 (function (CK) {
   const { F, clamp, deg, compass, circle, line, rrect, txt, textW, drawWxIcon, drawNowPlayingDock, drawThemeChip,
-    gearTxt, artImage, artFit, drawArt, BY_ID } = CK;
+    gearTxt, artImage, artFit, drawArt, drawGMeter, BY_ID } = CK;
 
   // ---------------------------------------------------------------------------------------------------------
   // Slots, in fractions of the painting: circles [cx, cy, r] (x of width, y and r of height),
-  // boxes [x0, y0, x1, y1]. Roles: speed, weather, clock, compass, trip, combo (clock + heading + temp).
+  // boxes [x0, y0, x1, y1]. Roles: speed, weather, clock, compass, trip, combo (clock + heading + temp),
+  // gmeter (the G-force ball, from the phone's sensors), data (trip, drive time, and range or altitude).
+  // A reading is never shown twice: combo lines and the speed screen's info leave out what another slot shows.
   // Styles: face (dial colour, null = draw straight on the recess), ink, accent, needle, font, digits.
   // ---------------------------------------------------------------------------------------------------------
   const SANS = 'sans', MONO = 'mono', SERIF = 'serif';
@@ -48,7 +50,7 @@
       st: { face: null, ink: '#ffb030', accent: '#ffac33', needle: '#ffac33', font: MONO, digits: 'seg' },
       slots: [
         { r: [0.325, 0.245, 0.665, 0.630], role: 'speed', info: true },
-        { c: [0.2005, 0.472, 0.148], role: 'compass' }] },
+        { c: [0.2005, 0.472, 0.148], role: 'gmeter' }] },
 
     // ---- Cartoon
     stone: { file: 'stone.webp', keep: 0.66, max: 160,
@@ -94,7 +96,7 @@
       st: { face: null, ink: '#c8fbff', accent: '#2ef2ff', needle: '#2ef2ff', font: SANS, glow: '#2ef2ff' },
       slots: [
         { r: [0.395, 0.425, 0.605, 0.695], role: 'speed' },
-        { r: [0.262, 0.530, 0.362, 0.705], role: 'weather' },
+        { r: [0.262, 0.530, 0.362, 0.705], role: 'data' },
         { r: [0.638, 0.530, 0.738, 0.705], role: 'combo' }] },
     ev: { file: 'ev.webp', keep: 0.80, max: 260,
       st: { face: null, ink: '#e8fbff', accent: '#3ef0ff', needle: '#3ef0ff', font: SANS, glow: '#3ef0ff' },
@@ -106,7 +108,7 @@
       st: { face: '#07070b', ink: '#e9f7ff', accent: '#ff2fb4', needle: '#ff2fb4', font: SANS, glow: '#2ee6ff' },
       slots: [
         { c: [0.3395, 0.4885, 0.290], role: 'speed' },
-        { c: [0.572, 0.578, 0.172], role: 'compass' },
+        { c: [0.572, 0.578, 0.172], role: 'gmeter' },
         { c: [0.744, 0.598, 0.170], role: 'combo' }] },
   };
 
@@ -120,6 +122,25 @@
   const hdgStr = D => `${String(Math.round(hdg(D)) % 360).padStart(3, '0')}° ${compass(D.heading || 0)}`;
   const tempStr = D => D.wx && D.wx.temp != null ? `${Math.round(D.wx.temp)}°C` : '--°';
   const tripStr = D => D.trip != null ? `${(D.trip * (mph(D) ? 0.621371 : 1)).toFixed(1)} ${mph(D) ? 'mi' : 'km'}` : '—';
+
+  /** What a slot already shows, so combo lines and the speed screen don't repeat it. */
+  const SHOWS = { weather: ['wx'], clock: ['clock'], compass: ['hdg'], trip: ['trip'], data: ['trip', 'time', 'alt', 'range'] };
+  const drivenStr = D => { const m = D.driveMin || 0; return `${(m / 60) | 0}:${String(m % 60).padStart(2, '0')}`; };
+  /** Up to [n] short readings for a combo or info screen: clock, heading and weather first, then trip, drive time
+   *  and range or altitude, skipping whatever [shown] (the other slots) already has. */
+  function picks(D, shown, n) {
+    const all = ['clock', 'hdg', 'wx', 'trip', 'time', D.range != null ? 'range' : 'alt'];
+    return all.filter(k => !(shown || []).includes(k)).slice(0, n);
+  }
+  function pickStr(D, k) {
+    if (k === 'clock') return clockStr();
+    if (k === 'hdg') return hdgStr(D);
+    if (k === 'wx') return tempStr(D);
+    if (k === 'trip') return 'TRIP ' + tripStr(D);
+    if (k === 'time') return 'TIME ' + drivenStr(D);
+    if (k === 'range') return 'RANGE ' + Math.round(D.range * (mph(D) ? 0.621371 : 1)) + (mph(D) ? ' mi' : ' km');
+    return 'ALT ' + (D.alt == null ? '—' : `${D.alt | 0} m`);
+  }
 
   /** Text with the look's finish: a soft glow for lit displays, a carved shadow for engraved stone. */
   function ltxt(c, s, x, y, size, col, st, o = {}) {
@@ -189,10 +210,11 @@
   // ---- Instruments ---------------------------------------------------------------------------------------
   /** Round speed dial: face, 240° scale, needle, digits and gear in the lower window. */
   /** One line with what the left-out screens showed: clock, heading, temperature. */
-  function mergedLine(c, cx, cy, size, maxW, D, st) {
-    ltxt(c, `${clockStr()} · ${compass(D.heading || 0)} · ${tempStr(D)}`, cx, cy, size, st.ink, st, { font: F.mono, maxW, noGlow: true });
+  function mergedLine(c, cx, cy, size, maxW, D, st, shown) {
+    const l = picks(D, shown, 3).map(k => k === 'hdg' ? compass(D.heading || 0) : pickStr(D, k));
+    ltxt(c, l.join(' · '), cx, cy, size, st.ink, st, { font: F.mono, maxW, noGlow: true });
   }
-  function speedDial(c, cx, cy, r, D, S, st, max, merge) {
+  function speedDial(c, cx, cy, r, D, S, st, max, merge, shown) {
     if (st.face) {
       const g = c.createRadialGradient(cx - r * 0.2, cy - r * 0.25, r * 0.05, cx, cy, r);
       g.addColorStop(0, st.face); g.addColorStop(1, shade(st.face, -0.25));
@@ -207,13 +229,13 @@
     bigDigits(c, v, cx - ww * 0.1, wy + wh * 0.44, r * 0.2, ww * 0.62, st);
     ltxt(c, unitOf(D), cx - ww * 0.1, wy + wh * 0.86, r * 0.065, st.accent, st, { noGlow: true });
     ltxt(c, gearTxt(), cx + ww * 0.34, wy + wh * 0.5, r * 0.15, st.accent, st, { italic: true, weight: '900' });
-    if (merge) mergedLine(c, cx, wy + wh + r * 0.12, r * 0.075, r * 0.9, D, st);
+    if (merge) mergedLine(c, cx, wy + wh + r * 0.12, r * 0.075, r * 0.9, D, st, shown);
     needle(c, cx, cy, deg(150 + 240 * clamp((v || 0) / top, 0, 1)), r * 0.86, Math.max(2, r * 0.028), st.needle);
     glare(c, cx, cy, r);
   }
 
   /** Half-round dial (cartoon domes): scale along the dome, hub at the bottom middle. */
-  function speedSemi(c, b, D, S, st, max, merge) {
+  function speedSemi(c, b, D, S, st, max, merge, shown) {
     const cx = (b.x0 + b.x1) / 2, cy = b.y1 - (b.y1 - b.y0) * 0.06;
     const r = Math.min((b.x1 - b.x0) / 2, (b.y1 - b.y0)) * 0.9;
     if (st.face) {
@@ -221,15 +243,16 @@
       c.fillStyle = st.face; c.fill(); c.restore();
     }
     const v = speedOf(D, S), top = mph(D) ? Math.round(max * 0.62 / 20) * 20 : max;
-    arcScale(c, cx, cy, r, 180, 180, top, st, 0.74);
+    // 0 and the top speed sit a little above the hub's line, on the dial, not on the rim under it.
+    arcScale(c, cx, cy, r, 190, 160, top, st, 0.74);
     bigDigits(c, v, cx, cy - r * 0.36, r * 0.22, r * 0.9, st);
     ltxt(c, unitOf(D), cx, cy - r * 0.2, r * 0.075, st.accent, st, { noGlow: true });
-    if (merge) mergedLine(c, cx, cy - r * 0.58, r * 0.075, r * 0.8, D, st);
-    needle(c, cx, cy, deg(180 + 180 * clamp((v || 0) / top, 0, 1)), r * 0.88, Math.max(2.5, r * 0.03), st.needle);
+    if (merge) mergedLine(c, cx, cy - r * 0.58, r * 0.075, r * 0.8, D, st, shown);
+    needle(c, cx, cy, deg(190 + 160 * clamp((v || 0) / top, 0, 1)), r * 0.88, Math.max(2.5, r * 0.03), st.needle);
   }
 
   /** Digital speed in a box; wide boxes also carry heading, clock and weather on the right. */
-  function speedBox(c, b, D, S, st, max, info) {
+  function speedBox(c, b, D, S, st, max, info, shown) {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, v = speedOf(D, S);
     const split = info && w / h > 1.6;
     const sw = split ? w * 0.6 : w, scx = b.x0 + sw / 2;
@@ -246,21 +269,28 @@
     const ds = Math.min(h * 0.48, sw * 0.34), inline = info && !split;
     bigDigits(c, v, scx, b.y0 + h * (inline ? 0.5 : 0.55), ds * (inline ? 0.9 : 1), sw * 0.8, st);
     ltxt(c, unitOf(D) + '  ·  ' + gearTxt(), scx, b.y0 + h * (inline ? 0.77 : 0.86), ds * 0.2, st.accent, st, { noGlow: true });
-    if (inline) mergedLine(c, scx, b.y0 + h * 0.9, ds * 0.17, sw * 0.86, D, st);
+    if (inline) mergedLine(c, scx, b.y0 + h * 0.9, ds * 0.17, sw * 0.86, D, st, shown);
     if (split) {
       const ix = b.x0 + sw, iw = w - sw;
       line(c, ix, b.y0 + h * 0.15, ix, b.y1 - h * 0.15, 'rgba(255,255,255,.14)', 1.5);
-      infoStack(c, { x0: ix + iw * 0.08, y0: b.y0 + h * 0.1, x1: b.x1 - iw * 0.06, y1: b.y1 - h * 0.1 }, D, st);
+      infoStack(c, { x0: ix + iw * 0.08, y0: b.y0 + h * 0.1, x1: b.x1 - iw * 0.06, y1: b.y1 - h * 0.1 }, D, st, shown);
     }
   }
 
   /** Heading, clock, temperature, one per line. */
-  function infoStack(c, b, D, st) {
+  function infoStack(c, b, D, st, shown) {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2;
     const size = Math.min(h * 0.2, w * 0.2);
-    ltxt(c, hdgStr(D), cx, b.y0 + h * 0.2, size * 0.9, st.ink, st, { maxW: w * 0.95 });
-    ltxt(c, clockStr(), cx, b.y0 + h * 0.52, size * 1.2, st.ink, st, { font: F.mono, maxW: w * 0.95 });
-    weatherLine(c, cx, b.y0 + h * 0.84, size * 0.85, w * 0.95, D, st);
+    // Clock in the middle, bigger; the other two readings above and below it.
+    const l = picks(D, shown, 3), ys = [0.2, 0.52, 0.84];
+    const order = l.includes('clock') ? [l.find(k => k !== 'clock'), 'clock', l.filter(k => k !== 'clock')[1]] : l;
+    order.forEach((k, i) => {
+      if (!k) return;
+      const y = b.y0 + h * ys[i];
+      if (k === 'clock') ltxt(c, clockStr(), cx, y, size * 1.2, st.ink, st, { font: F.mono, maxW: w * 0.95 });
+      else if (k === 'wx') weatherLine(c, cx, y, size * 0.85, w * 0.95, D, st);
+      else ltxt(c, pickStr(D, k), cx, y, size * 0.9, st.ink, st, { font: k === 'hdg' ? fontOf(st) : F.mono, maxW: w * 0.95 });
+    });
   }
   function weatherLine(c, cx, cy, size, maxW, D, st) {
     const t = tempStr(D), tw = textW(c, t, size, { font: fontOf(st), weight: '800' });
@@ -284,6 +314,7 @@
       const { cx, cy, r } = s;
       if (st.face) circle(c, cx, cy, r, st.face);
       if (s.role === 'compass') return roseDial(c, cx, cy, r, D, st);
+      if (s.role === 'gmeter') return gDial(c, cx, cy, r, st);
       if (s.role === 'clock') return clockDial(c, cx, cy, r, st);
       if (s.role === 'weather') {
         ltxt(c, 'AREA', cx, cy - r * 0.55, r * 0.14, st.accent, st, { noGlow: true });
@@ -297,9 +328,11 @@
         return;
       }
       if (s.role === 'combo') {
-        ltxt(c, clockStr(), cx, cy - r * 0.3, r * 0.34, st.ink, st, { font: F.mono, maxW: r * 1.5 });
-        ltxt(c, hdgStr(D), cx, cy + r * 0.1, r * 0.2, st.accent, st, { maxW: r * 1.5 });
-        weatherLine(c, cx, cy + r * 0.48, r * 0.22, r * 1.4, D, st);
+        const l = picks(D, s.shown, 3), ys = [-0.3, 0.1, 0.48], sz = [0.34, 0.2, 0.22];
+        l.forEach((k, i) => {
+          if (k === 'wx') weatherLine(c, cx, cy + r * ys[i], r * sz[i], r * 1.4, D, st);
+          else ltxt(c, pickStr(D, k), cx, cy + r * ys[i], r * sz[i], i ? st.accent : st.ink, st, { font: k === 'hdg' ? fontOf(st) : F.mono, maxW: r * 1.5 });
+        });
         return;
       }
     }
@@ -307,6 +340,8 @@
     const b = s.b, w = b.x1 - b.x0, h = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     const size = Math.min(h * 0.56, w * 0.2);
     if (s.role === 'weather') return weatherLine(c, cx, cy, size, w * 0.9, D, st);
+    if (s.role === 'gmeter') return gDial(c, cx, cy, Math.min(w, h) * 0.46, st);
+    if (s.role === 'data') return dataStack(c, b, D, st);
     if (s.role === 'clock') return ltxt(c, clockStr(), cx, cy, size * 1.05, st.ink, st, { font: F.mono, maxW: w * 0.9 });
     if (s.role === 'compass') return ltxt(c, hdgStr(D), cx, cy, size * 0.85, st.ink, st, { maxW: w * 0.9 });
     if (s.role === 'trip') return ltxt(c, tripStr(D), cx, cy, size * 0.85, st.ink, st, { font: F.mono, maxW: w * 0.9 });
@@ -318,9 +353,28 @@
       return ltxt(c, `${clockStr()}   ${hdgStr(D)}   ${tempStr(D)}   TRIP ${tripStr(D)}`, cx, cy, Math.min(h * 0.62, w * 0.035), st.accent, st, { font: F.mono, maxW: w * 0.94 });
     }
     if (s.role === 'combo') {
-      if (s.big || h > w * 0.45) return infoStack(c, b, D, st);
-      return ltxt(c, `${clockStr()} · ${compass(D.heading || 0)}`, cx, cy, size * 0.85, st.ink, st, { font: F.mono, maxW: w * 0.92 });
+      if (s.big || h > w * 0.45) return infoStack(c, b, D, st, s.shown);
+      return ltxt(c, picks(D, s.shown, 2).map(k => k === 'hdg' ? compass(D.heading || 0) : pickStr(D, k)).join(' · '), cx, cy, size * 0.85, st.ink, st, { font: F.mono, maxW: w * 0.92 });
     }
+  }
+
+  /** The G-force ball (phone's sensors): where the push comes from, its trail and the peak of the trip. */
+  function gDial(c, cx, cy, r, st) {
+    drawGMeter(c, cx, cy, r * 0.92, { bg: st.face || 'rgba(0,0,0,.55)', ringCol: 'rgba(255,255,255,.22)', dotCol: st.accent,
+      trailCol: st.needle, textCol: st.ink, muted: 'rgba(255,255,255,.6)', glow: !!st.glow });
+  }
+
+  /** Trip, drive time, and the range when the car shares it (else the altitude), one per line with a label. */
+  function dataStack(c, b, D, st) {
+    const w = b.x1 - b.x0, h = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2;
+    const rows = [['TRIP', tripStr(D)], ['TIME', drivenStr(D)],
+      D.range != null ? ['RANGE', pickStr(D, 'range').slice(6)] : ['ALT', D.alt == null ? '—' : `${D.alt | 0} m`]];
+    const lh = h / rows.length, size = Math.min(lh * 0.42, w * 0.13);
+    rows.forEach(([k, v], i) => {
+      const y = b.y0 + lh * (i + 0.5);
+      ltxt(c, k, b.x0 + w * 0.1, y, size * 0.62, st.accent, st, { align: 'left', noGlow: true });
+      ltxt(c, v, b.x1 - w * 0.1, y, size, st.ink, st, { align: 'right', font: F.mono, maxW: w * 0.6 });
+    });
   }
 
   function roseDial(c, cx, cy, r, D, st) {
@@ -389,7 +443,10 @@
       });
       const lost = out.some(o => o.role !== 'speed' && !o.fits);
       out.forEach(o => { if (o.role === 'speed') o.merge = lost; });
-      return out.filter(o => o.role === 'speed' || o.fits);
+      const kept = out.filter(o => o.role === 'speed' || o.fits);
+      // What the kept slots show, so the speed screen and combo lines never repeat it.
+      kept.forEach(o => { o.shown = [].concat(...kept.filter(x => x !== o).map(x => SHOWS[x.role] || [])); });
+      return kept;
     };
     t.buildBg = function (c, W, H, D, CKx) {
       const img = artImage(L.file);
@@ -408,9 +465,9 @@
       place(img, W, H).forEach(s => {
         c.save();
         if (s.role === 'speed') {
-          if (s.semi) speedSemi(c, s.b, D, S, st, L.max, s.merge);
-          else if (s.cx != null) speedDial(c, s.cx, s.cy, s.r, D, S, st, L.max, s.merge);
-          else speedBox(c, s.b, D, S, st, L.max, s.info || s.merge);
+          if (s.semi) speedSemi(c, s.b, D, S, st, L.max, s.merge, s.shown);
+          else if (s.cx != null) speedDial(c, s.cx, s.cy, s.r, D, S, st, L.max, s.merge, s.shown);
+          else speedBox(c, s.b, D, S, st, L.max, s.info || s.merge, s.shown);
         } else {
           s.S = S;
           infoSlot(c, s, D, st);
