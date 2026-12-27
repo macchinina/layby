@@ -30,4 +30,4 @@ many drop the connection or give wrong answers.
 - Some car makers say that devices in the diagnostic socket may affect the warranty if they cause a fault. Check your
   car's warranty terms if in doubt.
 - This feature is experimental and may not work with every car or adapter. Layby isn't made by, linked to or endorsed
-  by any car or adapter maker; the names above only say which adapters are known to work.
+  by any car or adapter maker; the adapters above are a recommendation from their published specifications, not a guarantee.
