@@ -368,14 +368,17 @@
     // Three layouts from the screen's shape: wide (2.1:1 and wider) and standard (16:9) show the painting
     // around its middle; compact (5:3, 4:3) zooms on the main instrument. Any small screen or dial that doesn't
     // fit whole is left out, and its readings move into the main instrument.
+    // The rows of the painting that hold the instruments, with some air: a wider screen may crop above and below.
+    const ys = L.slots.map(s => s.c ? [s.c[1] - s.c[2], s.c[1] + s.c[2]] : [(s.r || s.semi)[1], (s.r || s.semi)[3]]);
+    const band = [Math.max(0, Math.min(...ys.map(y => y[0])) - 0.08), Math.min(1, Math.max(...ys.map(y => y[1])) + 0.06)];
     const fitOf = (img, W, H) => {
-      if (W / H >= 1.75) return { keep: L.keep, fx: 0.5 };
+      if (W / H >= 1.75) return { keep: L.keep, fx: 0.5, band };
       const sp = L.slots.find(s => s.role === 'speed'), asp = img.naturalHeight / img.naturalWidth;
       const x0 = sp.c ? sp.c[0] - sp.c[2] * asp : (sp.r || sp.semi)[0], x1 = sp.c ? sp.c[0] + sp.c[2] * asp : (sp.r || sp.semi)[2];
-      return { keep: clamp((x1 - x0) * 1.2 + 0.04, 0.36, L.keep), fx: (x0 + x1) / 2 };
+      return { keep: clamp((x1 - x0) * 1.2 + 0.04, 0.36, L.keep), fx: (x0 + x1) / 2, band };
     };
     const place = (img, W, H) => {
-      const f = fitOf(img, W, H), m = artFit(img, W, H, f.keep, f.fx), tol = W * 0.01;
+      const f = fitOf(img, W, H), m = artFit(img, W, H, f.keep, f.fx, f.band), tol = W * 0.01;
       const out = L.slots.map(s => {
         if (s.c) {
           const o = { role: s.role, cx: m.x(s.c[0]), cy: m.y(s.c[1]), r: m.h(s.c[2]), info: s.info, big: s.big };
@@ -395,7 +398,7 @@
       const img = artImage(L.file);
       if (!img) return orig.buildBg && orig.buildBg.call(this, c, W, H, D, CKx);
       const f = fitOf(img, W, H);
-      drawArt(c, img, W, H, f.keep, f.fx);
+      drawArt(c, img, W, H, f.keep, f.fx, f.band);
     };
     t.buildFg = function (c, W, H, D, CKx) {
       if (artImage(L.file)) return;

@@ -432,18 +432,22 @@
   /** How a picture sits on a W×H screen: full height, sides cropped, but its middle [keep] part of the width
    *  (where the gauges are) always shows; on narrow screens it is scaled down to that part.
    *  Returns a mapper from picture fractions to pixels. */
-  function artFit(img, W, H, keep = 0.62, fx = 0.5) {
+  function artFit(img, W, H, keep = 0.62, fx = 0.5, band = [0, 1]) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     let s = H / ih;
     if (iw * s * keep > W) s = W / (iw * keep);
-    const dw = iw * s, dh = ih * s, oy = (H - dh) / 2;
+    // A screen wider than the picture: grow it to the full width, cutting only above and below [band] (the
+    // part of the picture with the instruments), instead of leaving blurred strips at the sides.
+    if (iw * s < W) s = Math.max(s, Math.min(W / iw, H / (ih * Math.max(0.05, band[1] - band[0]))));
+    const dw = iw * s, dh = ih * s;
+    const oy = dh > H ? Math.min(0, Math.max(H - dh, H / 2 - (band[0] + band[1]) / 2 * dh)) : (H - dh) / 2;
     // centred on the part that matters (fx), without uncovering an edge when the picture is wider than the screen
     let ox = dw > W ? Math.min(0, Math.max(W - dw, W / 2 - fx * dw)) : (W - dw) / 2;
     return { s, ox, oy, dw, dh, x: f => ox + f * dw, y: f => oy + f * dh, h: f => f * dh };
   }
   /** Draws the picture; any screen area it doesn't cover gets a dark, blurred copy of it (drawn once, cached). */
-  function drawArt(c, img, W, H, keep, fx) {
-    const m = artFit(img, W, H, keep, fx), iw = img.naturalWidth, ih = img.naturalHeight;
+  function drawArt(c, img, W, H, keep, fx, band) {
+    const m = artFit(img, W, H, keep, fx, band), iw = img.naturalWidth, ih = img.naturalHeight;
     c.fillStyle = '#050506'; c.fillRect(0, 0, W, H);
     if (m.ox > 0 || m.oy > 0) {
       const cs = Math.max(W / iw, H / ih);

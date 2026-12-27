@@ -213,15 +213,17 @@
       // Compact screens (5:3, 4:3) zoom on the yellow dial; the side screens that no longer fit are left out.
       const compact = W / H < 1.75, iw = img ? img.naturalWidth : 2560, ih = img ? img.naturalHeight : 960;
       const keep = compact ? Math.max(0.36, L.dial[2] * 2 * ih / iw * 1.2 + 0.04) : L.keep;
-      const m = artFit(img || { naturalWidth: 2560, naturalHeight: 960 }, W, H, keep, compact ? L.dial[0] : 0.5);
+      // Wider screens: fill the width, cropping only above and below the dial (6.0 fix for blurred side strips).
+      const band = [Math.max(0, L.dial[1] - L.dial[2] - 0.03), Math.min(1, L.dial[1] + L.dial[2] + 0.03)];
+      const m = artFit(img || { naturalWidth: 2560, naturalHeight: 960 }, W, H, keep, compact ? L.dial[0] : 0.5, band);
       const rect = a => ({ x: m.x(a[0]), y: m.y(a[1]), w: m.x(a[2]) - m.x(a[0]), h: m.y(a[3]) - m.y(a[1]) });
       const sideFits = b => b.x >= -W * 0.01 && b.x + b.w <= W * 1.01;
-      return { img, keep, fx: compact ? L.dial[0] : 0.5, sideFits, m, cx: m.x(L.dial[0]), cy: m.y(L.dial[1]), r: m.h(L.dial[2]), left: rect(L.left), right: rect(L.right) };
+      return { img, keep, band, fx: compact ? L.dial[0] : 0.5, sideFits, m, cx: m.x(L.dial[0]), cy: m.y(L.dial[1]), r: m.h(L.dial[2]), left: rect(L.left), right: rect(L.right) };
     },
 
     buildBg(c, W, H) {
       const P = this.place(W, H);
-      if (P.img) { drawArt(c, P.img, W, H, P.keep, P.fx); return; }
+      if (P.img) { drawArt(c, P.img, W, H, P.keep, P.fx, P.band); return; }
       // Coded housing until the painted one is there: leather hood, carbon bridge, three empty recesses.
       fillLeather(c, 0, 0, W, H, '#2a080c', '#0b0204', 23);
       c.save();
