@@ -50,4 +50,15 @@ set role anon;
 do $$ begin perform premium_state('device-aaaa'); raise exception 'FAIL: anon called premium_state'; exception when insufficient_privilege then raise notice 'ok  anon cannot call premium_state'; end $$;
 select pg_temp.check((premium_status('device-aaaa')->>'ok')::bool, 'anon can call premium_status');
 reset role;
+
+-- Review S1: a "hub" phone can't hand its carried-over days to other phones.
+insert into premium_codes(code, note, kind, days) values ('LAYBY-HUBY-0000-0001', 'test', 'time', 365), ('LAYBY-HUBM-0000-0001', 'test', 'time', 31);
+select redeem_premium2('LAYBY-HUBY-0000-0001', 'hub-device-1');
+select redeem_premium2('LAYBY-HUBM-0000-0001', 'hub-device-1');
+select pg_temp.check((premium_state('hub-device-1')->>'until')::timestamptz > now() + interval '390 days', 'hub: own days stack');
+select redeem_premium2('LAYBY-HUBM-0000-0001', 'real-phone-2');
+select pg_temp.check((premium_state('real-phone-2')->>'until')::timestamptz < now() + interval '35 days', 'second phone: at most the code''s own month');
+select pg_temp.check((premium_state('real-phone-2')->>'until')::timestamptz > now() + interval '33 days', 'second phone: gets the month (31 + 3 bonus)');
+select pg_temp.check((premium_state('hub-device-1')->>'until')::timestamptz > now() + interval '390 days', 'hub unchanged');
+select pg_temp.check((redeem_premium('LAYBY-OLD1-0000-0001', 'old-phone-77')->>'ok')::boolean, 'old redeem still works');
 \echo ALL TESTS PASSED

@@ -37,7 +37,7 @@ Deno.test("Premium webhook", async () => {
   check(codes().slice(-2).every((c: any) => c.days === 365), "2 × year = two 365-day codes");
   check((await post({ type: "Shop Order", amount: "20", shop_items: [{ direct_link_code: "year12", quantity: 1 }] })).includes("below"), "year below price refused");
   await post({ type: "Shop Order", amount: "5", shop_items: [{ direct_link_code: "4e071f731c", quantity: 1 }] });
-  check(codes().at(-1).kind === "forever", "old product still forever until it becomes an offer");
+  check(codes().at(-1).kind === "time" && codes().at(-1).days === 31, "old €5 link after the switch = 1 month, never forever");
   await post({ type: "Donation", amount: "25" }); check(codes().at(-1).days === 365, "tip 25 = 12 months");
   await post({ type: "Donation", amount: "10" }); check(codes().at(-1).days === 31, "tip 10 = 1 month");
   check((await post({ type: "Donation", amount: "2" })).includes("below"), "tip 2 refused");
@@ -65,6 +65,18 @@ Deno.test("Premium webhook", async () => {
   await post({ tx: "mem4", type: "Subscription", amount: "3" });
   check(Date.parse(mc.ends_at) === e1, "retried renewal adds the days once");
   check((await post({ type: "Subscription", amount: "1" })).includes("below"), "membership below price refused");
+  // retry after the code was saved but the order wasn't: no second code
+  const n0 = codes().length;
+  await post({ tx: "lost1", type: "Donation", amount: "10" });
+  const saved = tables.kofi_orders.find((o: any) => o.transaction_id === "lost1"); tables.kofi_orders.splice(tables.kofi_orders.indexOf(saved), 1);
+  await post({ tx: "lost1", type: "Donation", amount: "10" });
+  check(codes().length === n0 + 1, "lost order row: Ko-fi retry reuses the code");
+  await post({ tx: "lostm", type: "Subscription", amount: "3", email: "new@example.com" });
+  const sm = tables.kofi_orders.find((o: any) => o.transaction_id === "lostm"); tables.kofi_orders.splice(tables.kofi_orders.indexOf(sm), 1);
+  await post({ tx: "lostm", type: "Subscription", amount: "3", email: "new@example.com" });
+  check(codes().length === n0 + 2, "lost order row: membership retry reuses the code");
+  await post({ type: "Shop Order", amount: "25", shop_items: [{ direct_link_code: "4e071f731c", quantity: 1 }] });
+  check(codes().at(-1).days === 365, "old link paid €25 = 12 months");
   check((await post({ type: "Commission", amount: "50" })).startsWith("ignored"), "commission ignored");
   const f = new FormData(); f.set("data", JSON.stringify({ verification_token: "bad" }));
   check((await handler(new Request("http://x", { method: "POST", body: f }))).status === 403, "bad token 403");
