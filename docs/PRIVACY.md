@@ -151,9 +151,15 @@ pick an adapter in Settings › While driving › OBD adapter.
 - **What it reads:** only the standard OBD-II readings every car has to give: engine revs, coolant temperature, throttle,
   engine load, fuel level, outside air and the battery voltage. Layby **only reads**: it never sends a command that
   changes, codes or clears anything in the car (not even fault codes).
-- **Where the readings go:** nowhere. They are shown on the car screen and kept in memory while you drive, then dropped.
-  They are not sent to Layby's server or anyone else and are not part of the usage statistics. Layby keeps only the
-  adapter's name and Bluetooth address on your phone, so it can connect again; *Forget this adapter* removes them.
+- **Stays on the phone, in memory only:** the readings. Layby asks for them only while the phone is connected to the
+  car (or while the OBD adapter screen is open), shows them on the car screen and on that screen, and drops them when
+  the trip ends. They are never written to storage.
+- **Saved on the phone:** only the adapter's Bluetooth name and address, in Layby's settings, so it can connect again.
+  *Forget this adapter* removes them. Like the rest of Layby's settings, they are part of Android's own device backup
+  if you have it turned on.
+- **Sent anywhere:** nothing. No reading, adapter name or address goes to Layby's server, to the usage statistics or to
+  anyone else. The configuration report you can copy in Help & settings leaves them out too (from 6.0.0-beta2; in
+  6.0.0-beta1 the adapter's address could appear in it).
 
 ## Everything else
 
