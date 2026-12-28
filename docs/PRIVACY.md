@@ -139,6 +139,28 @@ Some IPTV playlists also list films and series. Layby reads that list from **you
 - **Your lists** (favourites, Watch later, Keep watching and where you stopped a film) stay on your phone.
 - **Downloads** go straight from your playlist's server to Layby's own space on your phone. They are deleted when you delete them in Downloads or uninstall Layby.
 
+## OBD-II adapter (from 6.0.0-beta1, experimental)
+
+Layby can read the engine's own data through an **OBD-II Bluetooth LE adapter** with an ELM327 chip that you plug into
+your car's diagnostic socket yourself (see [Terms of use](TERMS.md) for the adapters we recommend). It is **off** until you
+pick an adapter in Settings › While driving › OBD adapter.
+
+- **Bluetooth permission:** to find and connect to the adapter, Android asks you to let Layby find and connect to nearby
+  Bluetooth devices. Layby asks only when you tap *Search nearby*, and doesn't use it to work out where you are.
+  On Android 11 and older, Android calls this the location permission, which Layby already uses for speed and weather.
+- **What it reads:** only the standard OBD-II readings every car has to give: engine revs, coolant temperature, throttle,
+  engine load, fuel level, outside air and the battery voltage. Layby **only reads**: it never sends a command that
+  changes, codes or clears anything in the car (not even fault codes).
+- **Stays on the phone, in memory only:** the readings. Layby asks for them only while the phone is connected to the
+  car (or while the OBD adapter screen is open), shows them on the car screen and on that screen, and drops them when
+  the trip ends. They are never written to storage.
+- **Saved on the phone:** only the adapter's Bluetooth name and address, in Layby's settings, so it can connect again.
+  *Forget this adapter* removes them. Like the rest of Layby's settings, they are part of Android's own device backup
+  if you have it turned on.
+- **Sent anywhere:** nothing. No reading, adapter name or address goes to Layby's server, to the usage statistics or to
+  anyone else. The configuration report you can copy in Help & settings leaves them out too (from 6.0.0-beta2; in
+  6.0.0-beta1 the adapter's address could appear in it).
+
 ## Everything else
 
 - Layby connects to the services you open, the same way a browser does. Their own privacy policies apply.
