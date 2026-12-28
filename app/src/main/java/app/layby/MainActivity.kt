@@ -548,7 +548,8 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             })
         }
-        u.addRow(pr, u.row(u.icon(res = R.drawable.ms_rocket), tr("I have a code"), tr("Enter a Premium or invite code"),
+        // Premium for good needs no code; a timed plan keeps the row, to add more time with a new code.
+        if (!Premium.forever(this)) u.addRow(pr, u.row(u.icon(res = R.drawable.ms_rocket), tr("I have a code"), tr("Enter a Premium or invite code"),
             { startActivity(Intent(this, PremiumActivity::class.java)) }, u.chevron()))
         list.addView(pr)
 
