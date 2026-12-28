@@ -17,7 +17,7 @@ import java.util.Locale
  * Never included: sign-ins and cookies, Premium codes, links and playlists, titles and history, e-mail addresses.
  */
 object ConfigReport {
-    private val SECRET = Regex("cookie|code|premium|signin|token|key|pass|mail|url|link|playlist|history|watch|search|query|account|name|title|host", RegexOption.IGNORE_CASE)
+    private val SECRET = Regex("cookie|code|premium|signin|token|key|pass|mail|url|link|playlist|history|watch|search|query|account|name|title|host|addr|obd", RegexOption.IGNORE_CASE)
 
     fun share(a: Activity) {
         // The file is written off the main thread (reads settings and reports); sharing happens back on it.
