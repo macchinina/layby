@@ -89,10 +89,14 @@ object Premium {
             try { java.time.OffsetDateTime.parse(s.replace(" ", "T").replace(Regex("([+-]\\d\\d)$"), "$1:00")).toInstant().toEpochMilli() } catch (_: Exception) { 0 }
         }
 
-    /** Keeps what the server said about this phone. Never takes away Premium for good. */
+    /**
+     * Keeps what the server said about this phone. Premium for good is taken away only when the server says its code
+     * was revoked (6.0: a refund, marked by hand on the server) and no other code of this phone is for good.
+     */
     private fun keep(c: Context, j: JSONObject) {
         val e = Prefs.sp(c).edit()
         if (j.optBoolean("forever")) e.putBoolean("premium", true)
+        else if (j.optBoolean("revoked")) e.putBoolean("premium", false)
         val u = parseTime(j.optString("until", ""))
         // An end date that can't be read doesn't wipe the one kept (5.2.0-beta3): only a real date or "none" is stored.
         if (u > 0 || j.isNull("until")) e.putLong("premium_until", u)
@@ -103,12 +107,17 @@ object Premium {
     fun refreshNow(c: Context, force: Boolean = false) {
         val app = c.applicationContext; val sp = Prefs.sp(app); val now = System.currentTimeMillis()
         if (force || now - sp.getLong("premium_offers_at", 0) > 12 * 3_600_000L) try {
-            val a = org.json.JSONArray(call("premium_offers", JSONObject()))
+            // 6.0 beta: the new plans are listed before 1 January only to beta versions (see premium_offers_beta).
+            val fn = if (BuildConfig.VERSION_NAME.contains("-beta")) "premium_offers_beta" else "premium_offers"
+            val a = org.json.JSONArray(call(fn, JSONObject()))
             sp.edit().putString("premium_offers", a.toString()).putLong("premium_offers_at", now).apply()
         } catch (_: Exception) {}
-        // Only phones with a time code have anything to refresh; Premium for good never changes.
-        if (forever(app) || (until(app) == 0L && !member(app))) return
-        if (!force && now - sp.getLong("premium_status_at", 0) < 10 * 3_600_000L) return
+        // Phones with a time code check twice a day. Premium for good is checked every 3 days, only to learn of a
+        // code revoked after a refund (6.0). Premium from inviting friends has no code, so nothing can revoke it.
+        if (!forever(app) && until(app) == 0L && !member(app)) return
+        if (forever(app) && sp.getString("premium_via", "") == "referral") return
+        val every = if (forever(app)) 72 * 3_600_000L else 10 * 3_600_000L
+        if (!force && now - sp.getLong("premium_status_at", 0) < every) return
         try {
             val j = JSONObject(call("premium_status", JSONObject().put("p_device", device(app))))
             if (j.optBoolean("ok")) keep(app, j)
@@ -162,6 +171,7 @@ object Premium {
                             else -> false to tr("This code has already ended.")
                         }
                     }
+                    j.optString("reason") == "revoked" -> false to tr("This code has been cancelled.")
                     j.optString("reason") == "used" -> false to tr("This code is already used on the maximum number of phones.")
                     else -> false to tr("That code isn't valid. Check it and try again.")
                 }
@@ -227,8 +237,8 @@ object Premium {
 
     // ---------- 5.2: three streaming services free, all of them with Premium ----------
 
-    /** Off in 5.2: the limit comes with Layby 6.0, together with the new Premium plans. */
-    const val STREAMING_LIMIT_ON = false
+    /** On from 6.0: before [STREAMING_LIMIT_FROM] the phone only shows the notice; from that day the limit applies. */
+    const val STREAMING_LIMIT_ON = true
     /** From this day (1 Jan 2027) a phone without Premium opens only its first 3 streaming services. */
     const val STREAMING_LIMIT_FROM = 1798758000000L // 2027-01-01 00:00 Europe/Rome
     const val FREE_STREAMING = 3

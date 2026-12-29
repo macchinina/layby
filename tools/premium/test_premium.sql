@@ -61,4 +61,21 @@ select pg_temp.check((premium_state('real-phone-2')->>'until')::timestamptz < no
 select pg_temp.check((premium_state('real-phone-2')->>'until')::timestamptz > now() + interval '33 days', 'second phone: gets the month (31 + 3 bonus)');
 select pg_temp.check((premium_state('hub-device-1')->>'until')::timestamptz > now() + interval '390 days', 'hub unchanged');
 select pg_temp.check((redeem_premium('LAYBY-OLD1-0000-0001', 'old-phone-77')->>'ok')::boolean, 'old redeem still works');
+
+-- 6.0.0-beta2: offerte solo beta e codici revocati
+update premium_offers set active = false;
+insert into premium_offers(id, kind, days, amount, price, url, sort, active, beta) values
+  ('beta-m1', 'time', 31, 3, '€3', 'https://ko-fi.com/s/beta1', 1, false, true);
+select pg_temp.check(json_array_length(premium_offers()) = 0, 'beta offer hidden from 5.2');
+select pg_temp.check(json_array_length(premium_offers_beta()) = 1, 'beta offer listed for 6.0 beta');
+insert into premium_codes(code, note) values ('LAYBY-REVK-0000-0001', 'test'), ('LAYBY-KEEP-0000-0001', 'test');
+select redeem_premium2('LAYBY-REVK-0000-0001', 'rev-phone-1');
+select redeem_premium2('LAYBY-KEEP-0000-0001', 'rev-phone-2');
+select redeem_premium2('LAYBY-REVK-0000-0001', 'rev-phone-2');
+update premium_codes set revoked = true where code = 'LAYBY-REVK-0000-0001';
+select pg_temp.check(not (premium_state('rev-phone-1')->>'forever')::bool and (premium_state('rev-phone-1')->>'revoked')::bool, 'revoked: phone loses forever');
+select pg_temp.check((premium_state('rev-phone-2')->>'forever')::bool, 'revoked: other valid code still counts');
+select pg_temp.check(redeem_premium2('LAYBY-REVK-0000-0001', 'rev-phone-3')->>'reason' = 'revoked', 'revoked: cannot be redeemed');
+select pg_temp.check(redeem_premium('LAYBY-REVK-0000-0001', 'rev-phone-3')->>'reason' = 'revoked', 'revoked: old app cannot redeem');
+select pg_temp.check(not (premium_state('device-old-1')->>'revoked')::bool, 'others not revoked');
 \echo ALL TESTS PASSED

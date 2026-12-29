@@ -25,6 +25,19 @@ Deno.test("Premium webhook", async () => {
   check((await post({ type: "Subscription", amount: "3", is_subscription_payment: true })).startsWith("ignored"), "membership ignored before switch");
   check((await post({ type: "Donation", amount: "4" })).includes("below"), "tip 4 refused before switch");
 
+  // 6.0 beta, before the switch: beta offers sell through their own links only; everything else unchanged
+  tables.premium_offers.push(
+    { id: "bm", kind: "time", days: 31, amount: 3, url: "https://ko-fi.com/s/month1", active: false, beta: true },
+    { id: "bmem", kind: "member", days: 31, amount: 3, url: "https://ko-fi.com/macchinina/tiers", active: false, beta: true });
+  await post({ type: "Shop Order", amount: "3", shop_items: [{ direct_link_code: "month1", quantity: 1 }] });
+  check(codes().at(-1).kind === "time" && codes().at(-1).days === 31, "beta: month product = 31 days");
+  await post({ type: "Shop Order", amount: "5", shop_items: [{ direct_link_code: "4e071f731c", quantity: 1 }] });
+  check(codes().at(-1).kind === "forever", "beta: old €5 link still forever");
+  await post({ type: "Donation", amount: "5" }); check(codes().at(-1).kind === "forever", "beta: tip 5 still forever");
+  check((await post({ tx: "bmem1", type: "Subscription", amount: "3", is_subscription_payment: true, is_first_subscription_payment: true })).startsWith("membership code"), "beta: membership works");
+  tables.premium_offers.length = 0;
+  tables.premium_codes = tables.premium_codes.filter((c: any) => c.kind !== "member");
+
   // the switch
   tables.premium_offers.push(
     { id: "m", kind: "time", days: 31, amount: 3, url: "https://ko-fi.com/s/month1", active: true },

@@ -1847,5 +1847,15 @@
  "With the ignition on and the adapter's light on": "Con il quadro acceso e la luce dell'adattatore accesa",
  "Layby asks to find and connect to nearby Bluetooth devices": "Layby chiede di trovare e collegarsi ai dispositivi Bluetooth vicini",
  "Looks like an OBD adapter": "Sembra un adattatore OBD",
- "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "Pensato per adattatori Bluetooth LE con chip ELM327; consigliato: Vgate iCar Pro BLE 4.0. Lascialo nella presa solo se va in standby da solo quando l'auto è spenta."
+ "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "Pensato per adattatori Bluetooth LE con chip ELM327; consigliato: Vgate iCar Pro BLE 4.0. Lascialo nella presa solo se va in standby da solo quando l'auto è spenta.",
+ "Next turn on the car screen": "Prossima svolta sullo schermo dell'auto",
+ "While you drive, the next turn of Google Maps or Waze at the top of Layby's screen. Needs notification access.": "Mentre guidi, la prossima svolta di Google Maps o Waze in alto sullo schermo di Layby. Serve l'accesso alle notifiche.",
+ "Free TV": "TV gratis",
+ "Broadcasters' free live channels for your country, on the car's home": "I canali in diretta gratuiti delle emittenti del tuo paese, nella home dell'auto",
+ "Free account": "Account gratuito",
+ "In the UK, watching live TV online needs a TV Licence.": "Nel Regno Unito, per guardare la TV in diretta online serve la TV Licence.",
+ "Free live channels from broadcasters in your country": "I canali in diretta gratuiti delle emittenti del tuo paese",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Le pagine in diretta delle emittenti, gratuite per tutti, aperte nel lettore web di Layby sull'auto quando sei fermo. Paese: %1$s (lo stesso di Trova un film o una serie).",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby conserva solo i link: cosa puoi vedere, e da quale paese, lo decide ogni emittente.",
+ "This code has been cancelled.": "Questo codice è stato annullato."
 }

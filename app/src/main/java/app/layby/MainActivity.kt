@@ -470,6 +470,13 @@ class MainActivity : AppCompatActivity() {
         u.addRow(scr, u.row(u.icon(emoji = "🔆"), tr("Brightness at night"),
             tr("How much Layby's own screens dim when the car is in night mode (garages and carports too)"), { Night.setBrightness(this, (br + 1) % 4); render() },
             u.pill(brName, PhoneUi.BLUE, filled = true) { Night.setBrightness(this, (br + 1) % 4); render() }))
+        val tb = Prefs.sp(this).getBoolean("turn_banner", true)
+        u.addRow(scr, u.row(u.icon(emoji = "↱"), tr("Next turn on the car screen"),
+            tr("While you drive, the next turn of Google Maps or Waze at the top of Layby's screen. Needs notification access."),
+            { Prefs.sp(this).edit().putBoolean("turn_banner", !tb).apply(); render() },
+            u.pill(if (tb) tr("On") else tr("Off"), if (tb) PhoneUi.GREEN else PhoneUi.MUTED, filled = tb) {
+                Prefs.sp(this).edit().putBoolean("turn_banner", !tb).apply(); render()
+            }))
         val claim = Prefs.sp(this).getBoolean("cluster_claim", false)
         val cl = Cluster.wanted(this)
         u.addRow(scr, u.row(u.icon(res = R.drawable.ms_rocket, bg = if (Cluster.active) PhoneUi.GREEN else 0xFF37474F.toInt()), tr("Screen behind the steering wheel"),

@@ -362,6 +362,16 @@ object CarController {
         return null
     }
 
+    /** 6.0: a Free TV channel picked on the phone opens on the car (parked only); not counted as a streaming service. */
+    fun openFreeTvFromPhone(ch: FreeTv.Channel): String? {
+        val u = ui ?: return tr("Open Layby on the car screen first")
+        if (isDriving) return tr("When parked")
+        if (!Tiles.on(u.context, "x:freetv")) return tr("Turned off in Sections")
+        onPhoneOpen?.invoke()
+        u.openFreeTv(ch)
+        return null
+    }
+
     // ---------- speed ----------
 
     /** m/s, or null if the car doesn't report speed. */

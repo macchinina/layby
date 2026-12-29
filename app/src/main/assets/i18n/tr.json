@@ -1847,5 +1847,15 @@
  "With the ignition on and the adapter's light on": "Kontak açık ve adaptörün ışığı yanarken",
  "Layby asks to find and connect to nearby Bluetooth devices": "Layby yakındaki Bluetooth cihazlarını bulmak ve bağlanmak için izin ister",
  "Looks like an OBD adapter": "OBD adaptörüne benziyor",
- "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "ELM327 çipli Bluetooth LE adaptörler için; önerilen: Vgate iCar Pro BLE 4.0. Yalnızca araç kapalıyken kendiliğinden uykuya geçiyorsa takılı bırakın."
+ "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "ELM327 çipli Bluetooth LE adaptörler için; önerilen: Vgate iCar Pro BLE 4.0. Yalnızca araç kapalıyken kendiliğinden uykuya geçiyorsa takılı bırakın.",
+ "Next turn on the car screen": "Araç ekranında sonraki dönüş",
+ "While you drive, the next turn of Google Maps or Waze at the top of Layby's screen. Needs notification access.": "Sürerken Google Maps veya Waze'in sonraki dönüşü Layby ekranının üstünde. Bildirim erişimi gerekir.",
+ "Free TV": "Ücretsiz TV",
+ "Broadcasters' free live channels for your country, on the car's home": "Ülkendeki yayıncıların ücretsiz canlı kanalları, aracın ana ekranında",
+ "Free account": "Ücretsiz hesap",
+ "In the UK, watching live TV online needs a TV Licence.": "Birleşik Krallık'ta internetten canlı TV izlemek için TV Licence gerekir.",
+ "Free live channels from broadcasters in your country": "Ülkendeki yayıncıların ücretsiz canlı kanalları",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Yayıncıların herkese ücretsiz canlı sayfaları, park hâlindeyken araçta Layby'nin web oynatıcısında açılır. Ülke: %1$s (Film veya dizi bul ile aynı).",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby yalnızca bağlantıları saklar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir.",
+ "This code has been cancelled.": "Bu kod iptal edildi."
 }

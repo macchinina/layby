@@ -60,6 +60,15 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val homeSwitch: LinearLayout by lazy { modeSwitch() }
     private val cover = buildDrivingCover()
     private val banner = TextView(ctx)
+    /** 6.0: the next turn of Maps/Waze on the driving screens (see TurnBanner). */
+    private val turnBanner = TurnBanner(ctx)
+    private val turnTick = object : Runnable {
+        override fun run() {
+            val want = isDriving && !clockOpen && Prefs.sp(context).getBoolean("turn_banner", true)
+            turnBanner.show(if (want) NavInfo.current else null)
+            postDelayed(this, 1500)
+        }
+    }
     /**
      * Thin bar above web pages. Android Auto always draws its own round button at the top right (the
      * template requires one); the bar keeps it from covering the page's own buttons, like YouTube's search.
@@ -189,6 +198,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         tv.onPlayerMode = { m -> tvFull(m == 2 && tv.visibility == VISIBLE) }
         addView(banner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(8), dp(8)) })
         addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Above the driving cover too: a turn is useful exactly while the picture is hidden.
+        addView(turnBanner, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(12) })
 
         WatchStore.onChange = watchListener
     }
@@ -284,10 +295,17 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     // ---------- navigation ----------
 
+    /** 6.0: a Free TV channel opens like a streaming service, but never counts toward the 3 free ones. */
+    private var openingFreeTv = false
+    fun openFreeTv(ch: FreeTv.Channel) {
+        openingFreeTv = true
+        try { open(ch.url, true) } finally { openingFreeTv = false }
+    }
+
     fun open(url: String, desktopMode: Boolean) {
-        if (sectionOff("x:streaming") && Sites.forUrl(context, url) != null) { showHome(); return } // Streaming turned off in Sections
-        // 5.2: without Premium, from 1 Feb 2027 the first 3 streaming services stay free; the others ask for Premium.
-        Sites.forUrl(context, url)?.let { site ->
+        if (!openingFreeTv && sectionOff("x:streaming") && Sites.forUrl(context, url) != null) { showHome(); return } // Streaming turned off in Sections
+        // 6.0: without Premium, from 1 Jan 2027 the first 3 streaming services stay free; the others ask for Premium.
+        if (!openingFreeTv) Sites.forUrl(context, url)?.let { site ->
             if (!Premium.siteAllowed(context, site)) {
                 showGames(force = true)
                 games.showLocked(tr("Up to 3 streaming services are free: %1\$s. Premium opens all of them. To change which 3, put them at the top on your phone in Layby › Car screen tiles.",
@@ -1447,9 +1465,22 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             val tile = homeTile(t, hp)
             if (t.key == "b:radio") sections[sec]?.add(0, tile) else sections[sec]?.add(tile) // radio first in Listen
         }
+        // 6.0: Free TV, after the Live TV and streaming tiles' sections (official live pages, see FreeTv).
+        if (Tiles.on(c, "x:freetv") && (homeFamily == null || homeFamily == app.layby.core.Family.WATCH)) {
+            val cc = WhereToWatch.country(c)
+            val free = FreeTv.forCountry(c, cc).map { freeTvTile(it, hp) }
+            if (free.isNotEmpty()) {
+                val at = sections.keys.indexOf(tr("Streaming")) + 1
+                val l = sections.entries.toMutableList()
+                l.add(at.coerceIn(0, l.size), java.util.AbstractMap.SimpleEntry(tr("Free TV") + " · " + WhereToWatch.countryName(cc), free.toMutableList()))
+                sections.clear(); l.forEach { sections[it.key] = it.value }
+                freeTvNote = FreeTv.note(cc)
+            }
+        }
         sections.forEach { (title, tiles) ->
             if (tiles.isEmpty()) return@forEach
             homeContent.addView(sectionTitle(title))
+            if (title.startsWith(tr("Free TV"))) freeTvNote?.let { homeContent.addView(label(it, 13f, color = hp.muted).apply { setPadding(dp(6), 0, 0, dp(4)) }) }
             tiles.chunked(cols).forEach { chunk ->
                 val r = LinearLayout(c)
                 chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(112), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }) }
@@ -1457,6 +1488,26 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
                 homeContent.addView(r)
             }
         }
+    }
+
+    private var freeTvNote: String? = null
+
+    /** One Free TV channel: the site's icon, its name and, when the site asks for a free sign-up, a small note. */
+    private fun freeTvTile(ch: FreeTv.Channel, p: Look.Palette): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(dp(6), dp(10), dp(6), dp(8))
+        background = homeCardBg(p)
+        val circle = FrameLayout(context).apply { background = rounded(0xFF1B5E20.toInt(), dp(99).toFloat()) }
+        val iv = ImageView(context).apply { setImageResource(app.layby.R.drawable.ms_web); imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE) }
+        circle.addView(iv, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
+        Images.load(Sites.iconUrl(Site(ch.name, ch.url, true, 0, "")), iv) { _ -> iv.post { iv.imageTintList = null } }
+        addView(circle, LinearLayout.LayoutParams(dp(56), dp(56)))
+        addView(label(ch.name, 14f, bold = true, color = p.text).apply {
+            gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(6), 0, 0)
+        })
+        if (ch.account) addView(label(tr("Free account"), 11f, color = p.muted).apply { gravity = Gravity.CENTER; maxLines = 1 })
+        contentDescription = ch.name
+        setOnClickListener { if (isDriving) return@setOnClickListener; openFreeTv(ch) }
     }
 
     /** 5.0: the family chosen on the home screen (null = all). */
@@ -2194,6 +2245,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     override fun onDetachedFromWindow() {
         removeCallbacks(signInWatch)
+        removeCallbacks(turnTick)
         Night.listeners.remove(nightListener)
         Mirror.listeners.remove(mirrorListener)
         // The car screen is closing (unplugged): nothing may keep playing or running unseen on the phone.
@@ -2216,6 +2268,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         super.onAttachedToWindow()
         Night.listeners.add(nightListener)
         removeCallbacks(signInWatch); postDelayed(signInWatch, 3000)
+        removeCallbacks(turnTick); post(turnTick)
         if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
         web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()

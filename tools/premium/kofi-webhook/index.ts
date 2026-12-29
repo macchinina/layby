@@ -106,8 +106,11 @@ Deno.serve(async (req) => {
   const { data: seen } = await db.from("kofi_orders").select("transaction_id, codes, email_sent").eq("transaction_id", tx).maybeSingle();
   if (seen?.email_sent) return ok("already done");
 
-  const { data: offerRows } = await db.from("premium_offers").select("id, kind, days, amount, url").eq("active", true);
-  const offers: Offer[] = (offerRows ?? []).map((o: any) => ({ ...o, amount: Number(o.amount) }));
+  // Active offers are the plans on sale to everyone (from the switch). Beta offers (6.0 beta, before the switch) are sold
+  // only by their own Ko-fi links and the membership; tips and the old €5 link keep working as before the switch.
+  const { data: offerRows } = await db.from("premium_offers").select("id, kind, days, amount, url, active, beta").or("active.eq.true,beta.eq.true");
+  const all: (Offer & { active: boolean })[] = (offerRows ?? []).map((o: any) => ({ ...o, amount: Number(o.amount), active: o.active === true }));
+  const offers: Offer[] = all.filter((o) => o.active);
   const switched = offers.length > 0;
 
   const amount = Number(d.amount);
@@ -121,7 +124,7 @@ Deno.serve(async (req) => {
 
   // ---- Ko-fi Membership (monthly, renews by itself) ----
   if (d.type === "Subscription") {
-    const member = offers.find((o) => o.kind === "member");
+    const member = all.find((o) => o.kind === "member");
     if (!member) return ok("ignored: membership (no member offer)");
     if (!(eur >= member.amount * 0.98)) {
       await db.from("kofi_orders").upsert({ transaction_id: tx, amount, currency, note: "below minimum (Subscription)" });
@@ -176,7 +179,7 @@ Deno.serve(async (req) => {
     for (const i of items) {
       const lc = String(i?.direct_link_code ?? "");
       const q = Math.min(10, Math.max(1, Number(i?.quantity) || 1));
-      const offer = offers.find((o) => o.kind === "time" && linkCode(o.url) === lc && lc !== "");
+      const offer = all.find((o) => o.kind === "time" && linkCode(o.url) === lc && lc !== "");
       if (offer) { for (let k = 0; k < q; k++) grants.push({ kind: "time", days: offer.days }); needEur += offer.amount * 0.98 * q; }
       else if (!legacy || lc === legacy) {
         if (!switched) { for (let k = 0; k < q; k++) grants.push({ kind: "forever", days: null }); needEur += minEur * q; }

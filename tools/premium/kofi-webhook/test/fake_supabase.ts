@@ -6,6 +6,7 @@ class Q {
   constructor(public t: string) {}
   select(_c?: string) { return this; }
   eq(k: string, v: any) { this.f.push((r) => r[k] === v); return this; }
+  or(expr: string) { const parts = expr.split(",").map((p) => p.split(".")); this.f.push((r) => parts.some(([k, _op, v]) => String(r[k]) === v)); return this; }
   order(k: string, o: { ascending: boolean }) { this.ord = [k, o.ascending]; return this; }
   limit(n: number) { this.lim = n; return this; }
   insert(v: any) { this.op = "insert"; this.val = v; return this; }

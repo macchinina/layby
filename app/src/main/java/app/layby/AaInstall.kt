@@ -20,6 +20,17 @@ import java.io.File
 object AaInstall {
     private const val PLAY = "com.android.vending"
 
+    /**
+     * 6.0: the fix as Help and the setup check start it. On phones whose installer is known to ignore the request
+     * (risk 2: realme, OnePlus, OPPO…), or after [MAX_FAILS] attempts that didn't work, the phone's installer can't
+     * help, so this goes to Shizuku instead (PostHog 24–28 Dec 2026: 0 of ~80 phone-installer fixes worked there).
+     */
+    fun startBest(a: Activity, from: String) {
+        val stuck = brandRisk() == 2 || (triedAndFailed(a) && !retryAllowed(a))
+        Stats.track(a, "aa_fix_entry", mapOf("from" to from, "route" to if (stuck) "shizuku" else "installer"))
+        if (stuck) ShizukuInstall.start(a) else start(a)
+    }
+
     /** [isFix]: false for a plain update (the update banner), which must not count as a fix attempt. */
     fun start(a: Activity, isFix: Boolean = true) {
         // Android asks once to allow Layby to install apps (only Layby itself, here).

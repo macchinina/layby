@@ -1847,5 +1847,15 @@
  "With the ignition on and the adapter's light on": "点火开关打开且适配器指示灯亮起时",
  "Layby asks to find and connect to nearby Bluetooth devices": "Layby 请求查找并连接附近的蓝牙设备",
  "Looks like an OBD adapter": "看起来是 OBD 适配器",
- "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "适用于带 ELM327 芯片的蓝牙 LE 适配器；推荐：Vgate iCar Pro BLE 4.0。仅当车辆熄火后会自动休眠时才可一直插着。"
+ "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "适用于带 ELM327 芯片的蓝牙 LE 适配器；推荐：Vgate iCar Pro BLE 4.0。仅当车辆熄火后会自动休眠时才可一直插着。",
+ "Next turn on the car screen": "车机屏幕上的下一个转弯",
+ "While you drive, the next turn of Google Maps or Waze at the top of Layby's screen. Needs notification access.": "驾驶时，在 Layby 屏幕顶部显示 Google 地图或 Waze 的下一个转弯。需要通知访问权限。",
+ "Free TV": "免费电视",
+ "Broadcasters' free live channels for your country, on the car's home": "你所在国家/地区电视台的免费直播频道，显示在车机主屏幕上",
+ "Free account": "免费账号",
+ "In the UK, watching live TV online needs a TV Licence.": "在英国，在线观看电视直播需要 TV Licence。",
+ "Free live channels from broadcasters in your country": "你所在国家/地区电视台的免费直播频道",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "电视台自己的直播页面，任何人都可免费观看，停车时在车机上用 Layby 的网页播放器打开。国家/地区：%1$s（与“查找电影或剧集”相同）。",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby 只保存链接：能看什么、在哪个国家/地区能看，由各电视台决定。",
+ "This code has been cancelled.": "此兑换码已被取消。"
 }

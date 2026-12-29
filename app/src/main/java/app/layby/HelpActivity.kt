@@ -167,7 +167,7 @@ class HelpActivity : AppCompatActivity() {
         val fixCard = u.card()
         u.addRow(fixCard, u.row(u.icon(res = R.drawable.ms_folder), tr("Fix for Android Auto"),
             tr("Installed by %1\$s. Reinstalls Layby (or installs the newest version) so Android Auto lists it. Settings and games are kept.", Diagnostics.installerName(Diagnostics.installer(this))) + " " + tr("Experimental: it may not work on every phone."),
-            { AaInstall.start(this) }, u.chevron()))
+            { AaInstall.startBest(this, "help") }, u.chevron()))
         page.addView(fixCard, u.lp(12))
 
         page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)).apply {

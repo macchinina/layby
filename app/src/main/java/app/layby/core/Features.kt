@@ -15,6 +15,7 @@ object Features {
         Feature("b:tv", Family.WATCH, true),
         Feature("b:vod", Family.WATCH, true),
         Feature("x:streaming", Family.WATCH, true),
+        Feature("x:freetv", Family.WATCH, true),
         Feature("b:media", Family.WATCH, true),
         Feature("b:videos", Family.WATCH, true),
         Feature("b:radio", Family.LISTEN, false),

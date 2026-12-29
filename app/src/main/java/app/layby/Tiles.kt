@@ -53,6 +53,7 @@ object Tiles {
         Section("b:podcasts", "Podcasts", "The podcasts you follow, with your place kept"),
         Section("b:music", "My music", "Songs from folders you pick on this phone"),
         Section("x:streaming", "Streaming services", "Your services' websites and Find a film or series"),
+        Section("x:freetv", "Free TV", "Broadcasters' free live channels for your country, on the car's home"),
         Section("x:continue", "Continue watching", "The row of what you were watching"),
         Section("b:media", "My media", "Plex, Jellyfin, Emby and Kodi"),
         Section("b:spotify", "Music · lyrics", "The song playing, with its words and video"),

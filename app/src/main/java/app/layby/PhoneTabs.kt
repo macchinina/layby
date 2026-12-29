@@ -48,6 +48,7 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
             Family.WATCH to listOf(
                 Entry("x:streaming", tr("Streaming services"), tr("Sign in once, send a service to the car"), R.drawable.ms_video) { go(StreamingActivity::class.java) },
                 Entry("x:streaming", tr("Find a film or series"), tr("Where it's streaming in your country"), R.drawable.ms_web) { go(FindActivity::class.java) },
+                Entry("x:freetv", tr("Free TV"), tr("Free live channels from broadcasters in your country"), R.drawable.ic_tv) { go(FreeTvActivity::class.java) },
                 Entry("b:media", tr("My media"), tr("Plex, Jellyfin, Emby and Kodi"), R.drawable.ms_folder) { go(MediaServersActivity::class.java) },
                 Entry("b:videos", tr("Phone videos"), tr("The videos saved on this phone, on the car"), R.drawable.ms_video) {
                     go(PhoneVideosActivity::class.java)

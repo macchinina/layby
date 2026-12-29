@@ -1,0 +1,34 @@
+{
+ "_about": "Free TV (6.0): the official live pages of broadcasters, opened in Layby's web player. Only links, never streams. countries: ISO codes, or * for everyone. account: the site asks for a free sign-up. Edit freely; checked by FreeTvTest.",
+ "channels": [
+  {"name": "RaiPlay · Dirette", "url": "https://www.raiplay.it/dirette", "countries": ["IT"], "account": false},
+  {"name": "La7", "url": "https://www.la7.it/dirette-tv", "countries": ["IT"], "account": false},
+  {"name": "TV8", "url": "https://tv8.it/streaming", "countries": ["IT"], "account": false},
+  {"name": "Cielo", "url": "https://www.cielotv.it/streaming", "countries": ["IT"], "account": false},
+  {"name": "Mediaset Infinity · Dirette", "url": "https://mediasetinfinity.mediaset.it/dirette", "countries": ["IT"], "account": true},
+
+  {"name": "ARD Mediathek · Live", "url": "https://www.ardmediathek.de/live", "countries": ["DE", "AT", "CH"], "account": false},
+  {"name": "ZDF · Live-TV", "url": "https://www.zdf.de/live-tv", "countries": ["DE", "AT", "CH"], "account": false},
+  {"name": "Joyn · Live-TV", "url": "https://www.joyn.de/live-tv", "countries": ["DE"], "account": false},
+  {"name": "ARTE · Live", "url": "https://www.arte.tv/de/live/", "countries": ["DE", "AT", "CH"], "account": false},
+
+  {"name": "RTVE Play · Directo", "url": "https://www.rtve.es/play/directo/", "countries": ["ES"], "account": true},
+  {"name": "Atresplayer · Directos", "url": "https://www.atresplayer.com/directos/", "countries": ["ES"], "account": true},
+  {"name": "Mediaset Infinity · Directo", "url": "https://www.mitele.es/directo/", "countries": ["ES"], "account": true},
+
+  {"name": "france.tv · Direct", "url": "https://www.france.tv/direct/", "countries": ["FR", "MC"], "account": true},
+  {"name": "ARTE · Direct", "url": "https://www.arte.tv/fr/live/", "countries": ["FR", "MC", "BE", "CH"], "account": false},
+  {"name": "franceinfo · Direct", "url": "https://www.francetvinfo.fr/en-direct/tv.html", "countries": ["FR", "MC", "BE", "CH"], "account": false},
+  {"name": "BFMTV · Direct", "url": "https://www.bfmtv.com/en-direct/", "countries": ["FR", "MC", "BE", "CH"], "account": false},
+
+  {"name": "Sky News · Live", "url": "https://news.sky.com/watch-live", "countries": ["GB", "IE"], "account": false},
+
+  {"name": "Pluto TV", "url": "https://pluto.tv/live-tv", "countries": ["*"], "account": false},
+  {"name": "Samsung TV Plus", "url": "https://www.samsungtvplus.com/", "countries": ["*"], "account": false},
+  {"name": "Euronews · Live", "url": "https://www.euronews.com/live", "countries": ["*"], "account": false},
+  {"name": "France 24 · Live", "url": "https://www.france24.com/en/live", "countries": ["*"], "account": false},
+  {"name": "DW · Live", "url": "https://www.dw.com/en/live-tv/channel-english", "countries": ["*"], "account": false},
+  {"name": "Al Jazeera · Live", "url": "https://www.aljazeera.com/live/", "countries": ["*"], "account": false},
+  {"name": "NASA+", "url": "https://plus.nasa.gov/", "countries": ["*"], "account": false}
+ ]
+}

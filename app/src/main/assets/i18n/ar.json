@@ -1847,5 +1847,15 @@
  "With the ignition on and the adapter's light on": "والإشعال يعمل وضوء المحوّل مضاء",
  "Layby asks to find and connect to nearby Bluetooth devices": "يطلب Layby إذن العثور على أجهزة Bluetooth القريبة والاتصال بها",
  "Looks like an OBD adapter": "يبدو محوّل OBD",
- "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "مخصص لمحوّلات Bluetooth LE بشريحة ELM327؛ الموصى به: Vgate iCar Pro BLE 4.0. اتركه في المقبس فقط إذا كان ينام تلقائيًا عند إيقاف السيارة."
+ "Made for Bluetooth LE adapters with an ELM327 chip; recommended: Vgate iCar Pro BLE 4.0. Leave one in the socket only if it sleeps by itself when the car is off.": "مخصص لمحوّلات Bluetooth LE بشريحة ELM327؛ الموصى به: Vgate iCar Pro BLE 4.0. اتركه في المقبس فقط إذا كان ينام تلقائيًا عند إيقاف السيارة.",
+ "Next turn on the car screen": "المنعطف التالي على شاشة السيارة",
+ "While you drive, the next turn of Google Maps or Waze at the top of Layby's screen. Needs notification access.": "أثناء القيادة، المنعطف التالي من خرائط Google أو Waze أعلى شاشة Layby. يتطلب الوصول إلى الإشعارات.",
+ "Free TV": "تلفزيون مجاني",
+ "Broadcasters' free live channels for your country, on the car's home": "القنوات المباشرة المجانية لمحطات بلدك، على الشاشة الرئيسية للسيارة",
+ "Free account": "حساب مجاني",
+ "In the UK, watching live TV online needs a TV Licence.": "في المملكة المتحدة، تتطلب مشاهدة التلفزيون المباشر عبر الإنترنت رخصة TV Licence.",
+ "Free live channels from broadcasters in your country": "القنوات المباشرة المجانية لمحطات بلدك",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "صفحات البث المباشر الخاصة بالمحطات، مجانية للجميع، تُفتح في مشغل الويب في Layby على السيارة عندما تكون متوقفاً. البلد: %1$s (نفسه كما في ابحث عن فيلم أو مسلسل).",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "يحتفظ Layby بالروابط فقط: ما يمكنك مشاهدته ومن أي بلد يحدده كل مذيع.",
+ "This code has been cancelled.": "تم إلغاء هذا الرمز."
 }
