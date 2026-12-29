@@ -108,7 +108,7 @@ object Premium {
         val app = c.applicationContext; val sp = Prefs.sp(app); val now = System.currentTimeMillis()
         if (force || now - sp.getLong("premium_offers_at", 0) > 12 * 3_600_000L) try {
             // 6.0 beta: the new plans are listed before 1 January only to beta versions (see premium_offers_beta).
-            val fn = if (BuildConfig.VERSION_NAME.contains("-beta")) "premium_offers_beta" else "premium_offers"
+            val fn = if (Updates.current(app).contains("-beta")) "premium_offers_beta" else "premium_offers"
             val a = org.json.JSONArray(call(fn, JSONObject()))
             sp.edit().putString("premium_offers", a.toString()).putLong("premium_offers_at", now).apply()
         } catch (_: Exception) {}
