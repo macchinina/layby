@@ -308,7 +308,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (!openingFreeTv) Sites.forUrl(context, url)?.let { site ->
             if (!Premium.siteAllowed(context, site)) {
                 showGames(force = true)
-                games.showLocked(tr("Up to 3 streaming services are free: %1\$s. Premium opens all of them. To change which 3, put them at the top on your phone in Layby › Car screen tiles.",
+                games.showLocked(tr("Up to 3 streaming services are free: %1\$s. Premium opens all of them. To change which 3, open Layby on your phone › Car screen tiles › Your 3 free streaming services.",
                     Premium.freeSites(context).joinToString(", ") { it.name }), site.name)
                 Premium.askOnPhone(context)
                 return
@@ -2144,6 +2144,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (sectionOff("b:saver")) { showHome(); return } // turned off in Sections
         if (isDriving) { showHome(); return } // moving pictures are for when you're parked
         Stats.track(context, "feature_open", mapOf("feature" to "screensaver"))
+        // 6.0: a YouTube video, live or channel chosen as the screensaver plays in the web player (parked, like any video).
+        SaverLibrary.pinnedYouTube(context)?.let { open(it, false); return }
         exitFullscreen()
         hideMirror() // don't keep sharing the phone's screen unseen underneath
         hideLyrics()

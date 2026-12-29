@@ -15,10 +15,11 @@ class TilesActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         col = ui.page()
-        render()
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
+
+    override fun onResume() { super.onResume(); render() } // back from choosing the 3 free services
 
     private fun render() {
         col.removeAllViews()
@@ -27,7 +28,13 @@ class TilesActivity : AppCompatActivity() {
         val hidden = Tiles.hidden(this)
         col.addView(u.note(tr("Top of the list = first tile on the car. Streaming services and phone apps are removed from their own screens; ") +
             tr("built-in tiles can be hidden here. Changes show the next time the car's home screen opens.")))
-        if (Premium.STREAMING_LIMIT_ON && !Premium.unlocked(this)) col.addView(u.note(tr("Without Premium, from 1 January the first 3 streaming services in this list stay free on the car; Premium opens all of them. Move the 3 you use most to the top.")))
+        if (Premium.STREAMING_LIMIT_ON && !Premium.unlocked(this) && Tiles.visible(this).count { it.key.startsWith("s:") } > Premium.FREE_STREAMING) {
+            col.addView(u.note(tr("Without Premium, from 1 January 3 of your streaming services stay free on the car; Premium opens all of them.")))
+            val pc = u.card()
+            u.addRow(pc, u.row(u.icon(res = app.layby.R.drawable.ms_play), tr("Your 3 free streaming services"),
+                Premium.freeSites(this).joinToString(", ") { it.name }, { startActivity(android.content.Intent(this, StreamingPickActivity::class.java)) }, u.chevron()))
+            col.addView(pc)
+        }
         col.addView(u.section(tr("Order")))
         val c = u.card()
         val free = Premium.freeSites(this).map { "s:" + it.url }.toSet()

@@ -54,14 +54,15 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
         mine.forEach { m ->
             val on = SaverLibrary.isOn(this, m.clip().id)
             u.addRow(mc, u.row(u.icon(emoji = if (SaverLibrary.pinned(this) == m.clip().id) "✅" else if (m.uri.startsWith("content:")) "🎞" else "🌐"), m.title,
-                SaverLibrary.timeLabel(m.time) + if (m.uri.startsWith("content:")) tr(" · on this phone") else tr(" · web link"),
+                if (app.layby.core.YtLink.isSaverYouTube(m.uri)) tr("YouTube · tap to play it on its own") else
+                    SaverLibrary.timeLabel(m.time) + if (m.uri.startsWith("content:")) tr(" · on this phone") else tr(" · web link"),
                 { choose(m.clip(), m) },
                 toggle(listOf(m.clip().id), on),
                 u.pill("✕", PhoneUi.RED) { confirmRemove(m) }).apply { alpha = if (on) 1f else 0.55f })
         }
         u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_add), tr("Add videos from this phone"), tr("Pick video files, e.g. your own drone or travel clips"),
             { pickFiles.launch(arrayOf("video/*")) }, u.chevron()))
-        u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_link), tr("Add a video link"), tr("A direct link to an .mp4 or .m3u8 video"), { addLink() }, u.chevron()))
+        u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_link), tr("Add a video link"), tr("A direct link to an .mp4 or .m3u8 video, or a YouTube video, live or channel"), { addLink() }, u.chevron()))
         col.addView(mc)
         col.addView(u.note(tr("Tap one of your videos to change when it plays. Files stay on your phone; if you delete or move one, it's skipped.")))
 
@@ -91,7 +92,7 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
     /** A video tapped: play just this one, or (your own videos) change when it plays. */
     private fun choose(clip: ScreensaverView.Clip, mine: SaverLibrary.Mine?) {
         val items = arrayListOf(tr("Play only this video"))
-        if (mine != null) items += tr("Change when it plays")
+        if (mine != null && !app.layby.core.YtLink.isSaverYouTube(mine.uri)) items += tr("Change when it plays")
         AlertDialog.Builder(this).setTitle(tr(clip.title))
             .setItems(items.toTypedArray()) { _, i ->
                 if (i == 0) { SaverLibrary.pin(this, clip.id); render(); playOnCar() }
@@ -140,7 +141,7 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
 
     private fun addLink() {
         val name = EditText(this).apply { hint = tr("Name (e.g. Alps at dawn)") }
-        val url = EditText(this).apply { hint = "https://…/video.mp4" }
+        val url = EditText(this).apply { hint = tr("https://…/video.mp4 or a YouTube link") }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0)
             addView(name); addView(url)
@@ -150,6 +151,18 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
                 var link = url.text.toString().trim()
                 if (link.isEmpty()) return@setPositiveButton
                 if (!link.startsWith("http://") && !link.startsWith("https://")) link = "https://$link"
+                val host = Uri.parse(link).host.orEmpty().lowercase()
+                if (host == "youtu.be" || app.layby.core.YtLink.isYouTube(host)) {
+                    // 6.0: YouTube plays in Layby's web player, on its own (not mixed into the cross-fade), only when parked.
+                    val yt = app.layby.core.YtLink.saverUrl(link)
+                    if (yt == null) { Toast.makeText(this, tr("Use a link to a YouTube video, live, playlist or channel."), Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                    val n = name.text.toString().trim().ifEmpty { tr("YouTube") }
+                    SaverLibrary.add(this, n, yt, "any")
+                    SaverLibrary.mine(this).lastOrNull()?.let { SaverLibrary.pin(this, it.clip().id) }
+                    render()
+                    Toast.makeText(this, tr("Added: the screensaver now opens it on YouTube. A channel plays its live, if it has one."), Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
                 val n = name.text.toString().trim().ifEmpty { Uri.parse(link).lastPathSegment?.substringBeforeLast('.') ?: tr("My video") }
                 askTime(tr("When should it play?")) { t -> SaverLibrary.add(this, n, link, t); render() }
             }

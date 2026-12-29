@@ -227,7 +227,10 @@ class MainActivity : AppCompatActivity() {
         if (carUi == null && !onPad) { window.decorView.removeCallbacks(drivingWatch); window.decorView.post(drivingWatch) }
         if (carUi == null) { showStatsNoticeOnce(); Stats.daily(this); Stats.flush(this) }
         if (carUi == null) Updates.check(this) { render() } // a quick look on GitHub, at most every 6 hours
-        if (carUi == null && !Sites.isFirstRun(this) && !WelcomeActivity.shouldShow(this) && !installerWarning()) Premium.maybeRemind(this)
+        // 6.0: once, without Premium and with more than 3 streaming services, ask which 3 stay free from 1 January.
+        if (carUi == null && !fixPending && !Sites.isFirstRun(this) && !WelcomeActivity.shouldShow(this) && Premium.needsFreePick(this))
+            startActivity(Intent(this, StreamingPickActivity::class.java))
+        else if (carUi == null && !Sites.isFirstRun(this) && !WelcomeActivity.shouldShow(this) && !installerWarning()) Premium.maybeRemind(this)
         if (carUi == null) Referral.refreshDaily(this)
     }
 

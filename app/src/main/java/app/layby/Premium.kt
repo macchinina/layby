@@ -253,12 +253,36 @@ object Premium {
     const val STREAMING_LIMIT_FROM = 1798758000000L // 2027-01-01 00:00 Europe/Rome
     const val FREE_STREAMING = 3
 
-    /** The streaming services that stay free: the first 3 shown on the car, in the order chosen on the phone. */
+    /**
+     * The streaming services that stay free: the ones picked on the phone (6.0, [StreamingPickActivity]), then, if
+     * fewer than 3 are picked or a picked one was removed, the first ones shown on the car, in their order.
+     */
     fun freeSites(c: Context): List<Site> {
         val sites = Sites.load(c)
         val order = Tiles.visible(c).filter { it.key.startsWith("s:") }.map { it.key.removePrefix("s:") }
-        return order.mapNotNull { u -> sites.firstOrNull { it.url == u } }.take(FREE_STREAMING)
+        val shown = order.mapNotNull { u -> sites.firstOrNull { it.url == u } }
+        val picked = pickedFree(c).let { p -> shown.filter { it.url in p } }
+        return (picked + shown.filterNot { it in picked }).take(FREE_STREAMING)
     }
+
+    private const val FREE_PICK = "free_sites_picked"
+    private const val FREE_ASKED = "free_sites_asked"
+
+    /** The addresses of the services picked to stay free (empty until a pick is saved). */
+    fun pickedFree(c: Context): Set<String> =
+        Prefs.sp(c).getString(FREE_PICK, null)?.split('\n')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+
+    fun pickFree(c: Context, urls: List<String>) {
+        Prefs.sp(c).edit().putString(FREE_PICK, urls.take(FREE_STREAMING).joinToString("\n")).putBoolean(FREE_ASKED, true).apply()
+    }
+
+    /** Without Premium and with more than 3 services: has the phone not yet asked which 3 stay free? */
+    fun needsFreePick(c: Context): Boolean =
+        STREAMING_LIMIT_ON && !unlocked(c) && !Prefs.sp(c).getBoolean(FREE_ASKED, false) &&
+            Tiles.visible(c).count { it.key.startsWith("s:") } > FREE_STREAMING
+
+    /** Shown once: closing the page without saving keeps the first 3 in the list. */
+    fun markFreeAsked(c: Context) { Prefs.sp(c).edit().putBoolean(FREE_ASKED, true).apply() }
 
     /** May this phone open [site]? Always with Premium, and for everyone before the limit starts. */
     fun siteAllowed(c: Context, site: Site): Boolean =

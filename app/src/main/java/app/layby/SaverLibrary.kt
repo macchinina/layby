@@ -71,14 +71,17 @@ object SaverLibrary {
     fun pin(c: Context, id: String?) { prefs(c).edit().putString("pinned", id).apply() }
     fun allClips(c: Context): List<Clip> = Phase.values().flatMap { builtIn(it) } + mine(c).map { it.clip() }
     fun pinnedClip(c: Context): Clip? = pinned(c)?.let { id -> allClips(c).firstOrNull { it.id == id } }
+    private fun Clip.isYouTube() = urls.singleOrNull()?.let { app.layby.core.YtLink.isSaverYouTube(it) } == true
+    /** 6.0: the YouTube address to open in the web player, when the chosen screensaver video is a YouTube link. */
+    fun pinnedYouTube(c: Context): String? = pinnedClip(c)?.takeIf { it.isYouTube() }?.urls?.single()
 
     /** "Play on the car" pressed while the phone wasn't connected: the screensaver opens when the car connects. */
     fun startOnConnect(c: Context, on: Boolean) { prefs(c).edit().putBoolean("start_on_connect", on).apply() }
     fun takeStartOnConnect(c: Context): Boolean = prefs(c).getBoolean("start_on_connect", false).also { if (it) startOnConnect(c, false) }
 
     fun pool(c: Context, p: Phase): List<Clip> {
-        pinnedClip(c)?.let { return listOf(it) }
-        val off = off(c); val mine = mine(c)
+        pinnedClip(c)?.takeIf { !it.isYouTube() }?.let { return listOf(it) }
+        val off = off(c); val mine = mine(c).filterNot { app.layby.core.YtLink.isSaverYouTube(it.uri) } // YouTube plays on its own (6.0)
         val now = builtIn(p).filter { it.id !in off } + mine.filter { it.fits(p) && it.clip().id !in off }.map { it.clip() }
         if (now.isNotEmpty()) return now
         val any = Phase.values().flatMap { builtIn(it) }.filter { it.id !in off } + mine.filter { it.clip().id !in off }.map { it.clip() }
