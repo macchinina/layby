@@ -96,7 +96,7 @@ who searched.
 
 ## Layby Premium (3.0)
 
-Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, once, to check it. Nothing else is sent.
+Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, to check it. Later checks of how long Premium lasts send only the same fingerprint (see below).
 
 **Send full configuration.** Nothing leaves the phone until you tap it and pick where to send it (e-mail, chat…). It contains Layby's settings, phone and Android Auto versions, and the car screen diary: when the car screen opened, its size, errors, and (from 4.1.0-beta2) Live TV's back and home buttons and where the next few taps landed after closing a channel, to find touch problems. No passwords or sign-ins.
 
@@ -165,6 +165,10 @@ pick an adapter in Settings › While driving › OBD adapter.
 ## Free TV (from 6.0.0-beta2)
 
 Free TV lists the official live pages of broadcasters for your country (the country Find a film or series uses), and opens them in Layby's web player, like a streaming service. The list is part of the app; Layby sends nothing to make it. A channel's page is loaded from the broadcaster's site like any website, and the broadcaster's own privacy policy and cookies apply there. Layby never stores or shares streams or playlists.
+
+## Backups
+
+**Export everything** makes a file on your phone, in the place you pick; Layby sends it nowhere. It holds your Live TV sources as you entered them, usernames and passwords included, so they come back on a new phone: keep the file somewhere safe and don't share it. Sign-ins to websites, VPN logins and media server logins are never in it.
 
 ## Everything else
 
