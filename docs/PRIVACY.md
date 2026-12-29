@@ -23,6 +23,7 @@ about it, and turning it off also deletes anything not yet sent.
 - from 3.2.4-beta2, how Layby was installed, so I can see on which phones the "Fix for Android Auto" works: when the fix starts and, after reinstalling, whether it worked, with only the kind of installer (Google Play, the phone's own installer, or "other"; never the installer app's name); car sessions also say whether Layby is installed the way Android Auto expects (yes or no).
 - from 3.2.4-beta6, the rest of that fix's path: whether it was cancelled, at which fixed stage it failed (preparing, opening the installer, or installing; never an error message), and, once Layby first opens on the car screen after a fix, that it worked, with the same kind of installer and roughly how many hours after the fix (in whole hours). Nothing about the phone, the car or the person is added.
 - from 5.0.0-beta1, opening the Break screen and starting a break timer, counted as "break" and "break_timer" (never how long, never where);
+- from 6.0.0-beta2, where the fix was started from (Help, the setup check…) and whether it went to the phone's installer or to Shizuku, nothing else;
 - from 4.1.0-beta6, when the fix runs through Shizuku, the kind of installer is "shizuku", and if Android refuses the reinstall, only Android's fixed error code (for example `INSTALL_FAILED_USER_RESTRICTED`), never the rest of its answer.
 
 **What is never sent**
@@ -75,7 +76,7 @@ Layby never asks for location just for this; it uses it only if you've already a
 
 On cars that let apps use the screen behind the steering wheel, Layby shows what plays and the next turn from
 Google Maps, Waze, HERE or Sygic. It reads that turn from the navigation app's own notification on the phone,
-using the same "notification access" as Music on the car. The Clock screen while driving (5.0) shows the same turn, the same way. The turn is only drawn on the car's screen: it isn't
+using the same "notification access" as Music on the car. The Clock screen while driving (5.0) and, from 6.0.0-beta2, a small card at the top of Layby's driving screens show the same turn, the same way. The turn is only drawn on the car's screen: it isn't
 stored or sent anywhere.
 
 ## Where to watch (3.2)
@@ -101,7 +102,7 @@ Entering a Premium code sends the code and an anonymous fingerprint of your phon
 
 **Buying Premium (from 3.2.4-beta8).** Premium is bought in Layby's Ko-fi shop, or (from 17 December 2026) with a one-time Ko-fi tip of about €5 or more. Ko-fi sends Layby's server a notice of the order or tip; the server checks it, creates your code and emails it to the address you gave Ko-fi, using Resend. Layby's server keeps the Ko-fi transaction number, the amount, the currency, whether it was an order or a tip, and the code, not your name or email. Ko-fi's and Resend's own privacy policies apply to what you give them.
 
-**Premium for a time and Ko-fi memberships (from 5.2.0-beta1).** Premium can be a code that lasts 1 month or 12 months, or a monthly Ko-fi membership. Twice a day, while the phone is online, Layby asks Layby's server until when this phone is Premium and which offers there are, sending only the same anonymous fingerprint of the phone; phones with Premium for good, or without Premium, send nothing for this. The reminders before and after the end are made on the phone itself. For a membership the server also keeps a one-way code (a SHA-256 hash) of the email address you gave Ko-fi, so that each monthly payment adds time to the same Premium code. It isn't the address and can't be turned back into it. The email address itself is still not kept.
+**Premium for a time and Ko-fi memberships (from 5.2.0-beta1).** Premium can be a code that lasts 1 month or 12 months, or a monthly Ko-fi membership. Twice a day, while the phone is online, Layby asks Layby's server until when this phone is Premium and which offers there are, sending only the same anonymous fingerprint of the phone; phones without Premium send nothing for this. From 6.0.0-beta2, phones with Premium for good ask too, once every 3 days and with the same fingerprint only, to learn whether their code was cancelled after a refund (then Premium is turned off on that phone); Premium from invites is never asked about. The reminders before and after the end are made on the phone itself. For a membership the server also keeps a one-way code (a SHA-256 hash) of the email address you gave Ko-fi, so that each monthly payment adds time to the same Premium code. It isn't the address and can't be turned back into it. The email address itself is still not kept.
 
 **Invites (from 3.2.4-beta8).** Opening the Premium page asks Layby's server for this phone's invite code, using the same anonymous fingerprint. Entering a friend's invite code links the two fingerprints; the first time Layby then opens on your car screen, the server marks that invite as counted. Nothing else is sent: no names, numbers or contacts, and sharing your code is done by you, with the share menu. To stop invites being faked by a script (from 21 December 2026), when a friend enters an invite code the server also keeps a coded fingerprint of the network the phone is on: a one-way code of only the first part of the internet address, made with a secret key. It isn't the address and can't be turned back into it or into a place, and it's used only to check that the 2 friends who count come from 2 different networks and that one network doesn't use more than 3 invite codes a day.
 
@@ -160,6 +161,10 @@ pick an adapter in Settings › While driving › OBD adapter.
 - **Sent anywhere:** nothing. No reading, adapter name or address goes to Layby's server, to the usage statistics or to
   anyone else. The configuration report you can copy in Help & settings leaves them out too (from 6.0.0-beta2; in
   6.0.0-beta1 the adapter's address could appear in it).
+
+## Free TV (from 6.0.0-beta2)
+
+Free TV lists the official live pages of broadcasters for your country (the country Find a film or series uses), and opens them in Layby's web player, like a streaming service. The list is part of the app; Layby sends nothing to make it. A channel's page is loaded from the broadcaster's site like any website, and the broadcaster's own privacy policy and cookies apply there. Layby never stores or shares streams or playlists.
 
 ## Everything else
 
