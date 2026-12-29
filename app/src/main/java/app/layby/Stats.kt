@@ -115,6 +115,7 @@ object Stats {
             prefs(app).edit().remove("queue").putLong("sent", System.currentTimeMillis()).apply()
         }
         Net.io.execute {
+            if (!active(app)) return@execute // turned off after the batch was taken: drop it, send nothing
             val ok = try {
                 val con = URL(URL_BATCH).openConnection() as HttpURLConnection
                 con.requestMethod = "POST"; con.doOutput = true

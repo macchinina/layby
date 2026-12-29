@@ -1857,5 +1857,6 @@
  "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Les pages en direct des diffuseurs, gratuites pour tous, ouvertes dans le lecteur web de Layby sur la voiture quand vous êtes garé. Pays : %1$s (le même que Trouver un film ou une série).",
  "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby ne garde que les liens : ce que vous pouvez regarder, et depuis quel pays, dépend de chaque diffuseur.",
  "This code has been cancelled.": "Ce code a été annulé.",
- "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Un seul paiement, par carte ou PayPal. Votre code arrive par e-mail en quelques minutes (vérifiez aussi les spams). Un don de 5 € ou plus sur Ko-fi donne aussi un code."
+ "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Un seul paiement, par carte ou PayPal. Votre code arrive par e-mail en quelques minutes (vérifiez aussi les spams). Un don de 5 € ou plus sur Ko-fi donne aussi un code.",
+ "The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.": "Le fichier de sauvegarde contient vos sources de TV en direct avec identifiants et mots de passe : gardez-le en lieu sûr et ne le partagez pas."
 }

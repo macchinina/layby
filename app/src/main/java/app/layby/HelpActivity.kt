@@ -564,6 +564,7 @@ object Backup {
     private const val MAX_TOTAL_BYTES = 2L * 1024 * 1024 * 1024    // everything together
 
     private class TooBig : Exception()
+    private object NullOut : java.io.OutputStream() { override fun write(b: Int) {}; override fun write(b: ByteArray, off: Int, len: Int) {} }
 
     /** Copies at most [max] bytes of the current zip entry; more = the restore stops. */
     private fun readLimited(zip: ZipInputStream, max: Long, total: LongArray, out: java.io.OutputStream) {
@@ -600,7 +601,7 @@ object Backup {
                     val e = zip.nextEntry ?: break
                     if (++entries > MAX_ENTRIES) return false
                     if (e.isDirectory) continue
-                    if (e.name == "layby-backup.txt") { marked = true; continue }
+                    if (e.name == "layby-backup.txt") { marked = true; readLimited(zip, 4096, total, NullOut); continue }
                     val d = e.name.substringBefore('/'); val n = e.name.substringAfter('/', "")
                     // Retro games and their saves: unpacked to the temporary folder first (they can be large).
                     if (d in FILE_DIRS && safeName(n) && n.length <= 160) {
@@ -628,7 +629,11 @@ object Backup {
                     if (e.name.startsWith("prefs/") && keep(name) && '/' !in name && !name.startsWith(".")) {
                         val b = java.io.ByteArrayOutputStream(); readLimited(zip, MAX_SETTING_BYTES, total, b)
                         files[name] = b.toByteArray()
+                        continue
                     }
+                    // 6.0: anything else is read through the same limits and dropped, so a huge unknown entry
+                    // can't make the restore unpack it for nothing (the zip stream would otherwise do it unseen).
+                    readLimited(zip, MAX_GAME_BYTES, total, NullOut)
                 }
             }
         }

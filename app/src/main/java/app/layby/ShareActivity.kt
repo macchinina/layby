@@ -54,15 +54,17 @@ object ShareLinks {
     fun forCar(c: android.content.Context, url: String): Pair<String, Boolean> {
         val uri = Uri.parse(url)
         val host = uri.host.orEmpty().lowercase()
+        // 6.0: only youtube.com and its subdomains, and only a real video ID goes into the address (see core.YtLink).
+        val isYt = app.layby.core.YtLink.isYouTube(host)
         val yt = when {
             host == "youtu.be" -> uri.pathSegments.firstOrNull()
-            host.endsWith("youtube.com") && uri.path == "/watch" -> uri.getQueryParameter("v")
-            host.endsWith("youtube.com") && uri.path.orEmpty().startsWith("/shorts/") -> uri.pathSegments.getOrNull(1)
-            host.endsWith("youtube.com") && uri.path.orEmpty().startsWith("/live/") -> uri.pathSegments.getOrNull(1)
+            isYt && uri.path == "/watch" -> uri.getQueryParameter("v")
+            isYt && uri.path.orEmpty().startsWith("/shorts/") -> uri.pathSegments.getOrNull(1)
+            isYt && uri.path.orEmpty().startsWith("/live/") -> uri.pathSegments.getOrNull(1)
             else -> null
-        }
+        }.let { app.layby.core.YtLink.id(it) }
         if (yt != null) {
-            val t = uri.getQueryParameter("t")?.let { "&t=$it" } ?: ""
+            val t = app.layby.core.YtLink.time(uri.getQueryParameter("t"))?.let { "&t=$it" } ?: ""
             return "https://m.youtube.com/watch?v=$yt$t" to false
         }
         val mine = Sites.load(c).firstOrNull { it.matches(url) }
