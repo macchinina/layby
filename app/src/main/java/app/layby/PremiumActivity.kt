@@ -80,7 +80,7 @@ class PremiumActivity : AppCompatActivity() {
                 page.addView(u.bigButton(tr("Buy on Ko-fi · €5")) {
                     try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Premium.KOFI_SHOP))) } catch (_: Exception) {}
                 })
-                page.addView(u.note(tr("One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.")))
+                page.addView(u.note(tr("One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.")))
             }
             page.addView(u.section(tr("2 · Enter your code")))
             val cc = u.card().apply { setPadding(u.dp(14), u.dp(12), u.dp(14), u.dp(12)) }

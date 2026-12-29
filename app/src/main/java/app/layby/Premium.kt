@@ -69,7 +69,17 @@ object Premium {
             if (!url.startsWith("https://ko-fi.com/")) null // only Ko-fi links are opened from here
             else Offer(o.optString("id"), o.optString("kind"), o.optInt("days"), o.optString("price"), url)
         }
-    } catch (_: Exception) { emptyList() }
+    } catch (_: Exception) { emptyList() }.ifEmpty {
+        // 6.0: from 1 January the old €5 for good is gone. If the phone couldn't load the plans (offline, first start),
+        // it shows these instead of the old €5 button, which from then on would buy only 1 month.
+        if (System.currentTimeMillis() >= FOREVER_UNTIL) FALLBACK_OFFERS else emptyList()
+    }
+
+    /** The plans on sale from 1 January 2027 (the same as premium_offers on the server). */
+    private val FALLBACK_OFFERS = listOf(
+        Offer("month1", "time", 31, "€3", "https://ko-fi.com/s/4eccaa0ef8"),
+        Offer("year1", "time", 365, "€25", "https://ko-fi.com/s/5aef7e7432"),
+        Offer("member", "member", 31, "€3", "https://ko-fi.com/macchinina/tiers"))
     fun timeBased(c: Context) = offers(c).isNotEmpty()
     /** The cheapest monthly price for short texts ("€3"), or null before the switch. */
     fun monthPrice(c: Context): String? = offers(c).firstOrNull { it.days in 28..31 }?.price

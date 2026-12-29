@@ -1126,7 +1126,6 @@
  "Invites send only anonymous fingerprints of the phones involved, no names or numbers. Each phone can use one friend's code.": "邀请只发送相关手机的匿名指纹，不含姓名或号码。每部手机只能使用一位朋友的邀请码。",
  "Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code.": "Layby 免费且将一直免费。如果它对你有用，Premium 可解锁游戏、Spaceship 模式、歌词和音乐视频：一次性 5 €，或 2 位朋友用你的邀请码加入即可免费。",
  "Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.": "Layby 免费且将一直免费。Premium 可解锁游戏、Spaceship 模式以及 Spotify 歌词和音乐视频：一次性 5 €，永久有效，或邀请 2 位朋友即可免费。",
- "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.": "一次付款，可用银行卡或 PayPal。代码会在几分钟内通过邮件送达（也请查看垃圾邮件）。欢迎在 Ko-fi 打赏，但只有 5 € 的 Premium 才能解锁。",
  "Or free · invite 2 friends": "或免费 · 邀请 2 位朋友",
  "Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how.": "Premium：一次性 5 €，或 2 位朋友用你的邀请码加入即可免费。点按了解详情。",
  "Share my invite code": "分享我的邀请码",
@@ -1857,5 +1856,6 @@
  "Free live channels from broadcasters in your country": "你所在国家/地区电视台的免费直播频道",
  "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "电视台自己的直播页面，任何人都可免费观看，停车时在车机上用 Layby 的网页播放器打开。国家/地区：%1$s（与“查找电影或剧集”相同）。",
  "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby 只保存链接：能看什么、在哪个国家/地区能看，由各电视台决定。",
- "This code has been cancelled.": "此兑换码已被取消。"
+ "This code has been cancelled.": "此兑换码已被取消。",
+ "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "一次付款，可用银行卡或 PayPal。兑换码会在几分钟内通过电子邮件发送（也请查看垃圾邮件）。在 Ko-fi 上打赏 5 欧元或以上也会获得兑换码。"
 }

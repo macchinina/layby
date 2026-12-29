@@ -108,8 +108,14 @@ Deno.serve(async (req) => {
 
   // Active offers are the plans on sale to everyone (from the switch). Beta offers (6.0 beta, before the switch) are sold
   // only by their own Ko-fi links and the membership; tips and the old €5 link keep working as before the switch.
-  const { data: offerRows } = await db.from("premium_offers").select("id, kind, days, amount, url, active, beta").or("active.eq.true,beta.eq.true");
-  const all: (Offer & { active: boolean })[] = (offerRows ?? []).map((o: any) => ({ ...o, amount: Number(o.amount), active: o.active === true }));
+  // From 6.0.0-beta3 the switch comes by itself: an offer is on sale from its starts_at (midnight 1 January, Rome),
+  // judged by when Ko-fi says the payment was made, so a 31 December payment that reaches us late keeps Premium for good.
+  const paidAt = Date.parse(String(d.timestamp ?? "")) || Date.now();
+  const { data: offerRows } = await db.from("premium_offers").select("id, kind, days, amount, url, active, beta, starts_at");
+  const all: (Offer & { active: boolean })[] = (offerRows ?? [])
+    .map((o: any) => ({ ...o, amount: Number(o.amount),
+      active: o.active === true || (o.starts_at != null && Date.parse(o.starts_at) <= paidAt) }))
+    .filter((o: any) => o.active || o.beta === true);
   const offers: Offer[] = all.filter((o) => o.active);
   const switched = offers.length > 0;
 

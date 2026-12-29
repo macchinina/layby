@@ -1126,7 +1126,6 @@
  "Invites send only anonymous fingerprints of the phones involved, no names or numbers. Each phone can use one friend's code.": "Gli inviti inviano solo impronte anonime dei telefoni coinvolti, nessun nome o numero. Ogni telefono può usare il codice di un solo amico.",
  "Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code.": "Layby è gratuita e resta gratuita. Se ti è utile, Premium sblocca giochi, modalità Spaceship, testi e videoclip: 5 € una volta, oppure gratis se 2 amici si uniscono con il tuo codice invito.",
  "Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.": "Layby è gratuita e resta gratuita. Premium sblocca giochi, modalità Spaceship, testi e videoclip di Spotify: 5 € una volta, per sempre, oppure gratis invitando 2 amici.",
- "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.": "Un solo pagamento, con carta o PayPal. Il codice arriva per email in pochi minuti (controlla anche lo spam). Le mance su Ko-fi sono benvenute, ma solo Premium da 5 € lo sblocca.",
  "Or free · invite 2 friends": "Oppure gratis · invita 2 amici",
  "Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how.": "Premium: 5 € una volta, oppure gratis se 2 amici si uniscono con il tuo codice invito. Tocca per sapere come.",
  "Share my invite code": "Condividi il mio codice invito",
@@ -1857,5 +1856,6 @@
  "Free live channels from broadcasters in your country": "I canali in diretta gratuiti delle emittenti del tuo paese",
  "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Le pagine in diretta delle emittenti, gratuite per tutti, aperte nel lettore web di Layby sull'auto quando sei fermo. Paese: %1$s (lo stesso di Trova un film o una serie).",
  "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby conserva solo i link: cosa puoi vedere, e da quale paese, lo decide ogni emittente.",
- "This code has been cancelled.": "Questo codice è stato annullato."
+ "This code has been cancelled.": "Questo codice è stato annullato.",
+ "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Un solo pagamento, con carta o PayPal. Il codice arriva via email in pochi minuti (controlla anche lo spam). Anche una donazione di almeno €5 su Ko-fi dà un codice."
 }

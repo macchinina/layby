@@ -38,6 +38,14 @@ Deno.test("Premium webhook", async () => {
   tables.premium_offers.length = 0;
   tables.premium_codes = tables.premium_codes.filter((c: any) => c.kind !== "member");
 
+  // 6.0.0-beta3: the switch by time, judged by the payment time
+  tables.premium_offers.push({ id: "t1", kind: "time", days: 31, amount: 3, url: "https://ko-fi.com/s/month1", active: false, starts_at: "2027-01-01T00:00:00+01:00" });
+  await post({ type: "Shop Order", amount: "5", timestamp: "2026-12-31T22:58:00Z", shop_items: [{ direct_link_code: "4e071f731c", quantity: 1 }] });
+  check(codes().at(-1).kind === "forever", "time switch: paid 31 Dec 23:58 Rome, arrives late = for good");
+  await post({ type: "Shop Order", amount: "5", timestamp: "2026-12-31T23:01:00Z", shop_items: [{ direct_link_code: "4e071f731c", quantity: 1 }] });
+  check(codes().at(-1).kind === "time" && codes().at(-1).days === 31, "time switch: paid 1 Jan 00:01 Rome = 1 month");
+  tables.premium_offers.length = 0;
+
   // the switch
   tables.premium_offers.push(
     { id: "m", kind: "time", days: 31, amount: 3, url: "https://ko-fi.com/s/month1", active: true },

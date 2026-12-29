@@ -1126,7 +1126,6 @@
  "Invites send only anonymous fingerprints of the phones involved, no names or numbers. Each phone can use one friend's code.": "ترسل الدعوات بصمات مجهولة فقط للهواتف المعنية، دون أسماء أو أرقام. يمكن لكل هاتف استخدام رمز صديق واحد.",
  "Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code.": "Layby مجاني وسيبقى مجانيًا. إن كان مفيدًا لك، يفتح Premium الألعاب ووضع Spaceship والكلمات ومقاطع الفيديو: 5 € مرة واحدة، أو مجانًا إذا انضم صديقان برمز دعوتك.",
  "Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.": "Layby مجاني وسيبقى مجانيًا. يفتح Premium الألعاب ووضع Spaceship وكلمات Spotify ومقاطع الفيديو الموسيقية: 5 € مرة واحدة وللأبد، أو مجانًا بدعوة صديقين.",
- "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.": "دفعة واحدة، بالبطاقة أو PayPal. يصل رمزك بالبريد الإلكتروني خلال دقائق (تحقق من البريد العشوائي أيضًا). الإكراميات على Ko-fi مرحب بها، لكن Premium بـ 5 € وحده يفتحه.",
  "Or free · invite 2 friends": "أو مجانًا · ادعُ صديقين",
  "Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how.": "Premium: ‏5 € مرة واحدة، أو مجانًا إذا انضم صديقان برمز دعوتك. اضغط لمعرفة الطريقة.",
  "Share my invite code": "شارك رمز دعوتي",
@@ -1857,5 +1856,6 @@
  "Free live channels from broadcasters in your country": "القنوات المباشرة المجانية لمحطات بلدك",
  "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "صفحات البث المباشر الخاصة بالمحطات، مجانية للجميع، تُفتح في مشغل الويب في Layby على السيارة عندما تكون متوقفاً. البلد: %1$s (نفسه كما في ابحث عن فيلم أو مسلسل).",
  "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "يحتفظ Layby بالروابط فقط: ما يمكنك مشاهدته ومن أي بلد يحدده كل مذيع.",
- "This code has been cancelled.": "تم إلغاء هذا الرمز."
+ "This code has been cancelled.": "تم إلغاء هذا الرمز.",
+ "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "دفعة واحدة، بالبطاقة أو PayPal. يصلك الرمز بالبريد الإلكتروني خلال دقائق (تحقق من البريد العشوائي أيضاً). الإكرامية بقيمة 5 € أو أكثر على Ko-fi تمنح رمزاً أيضاً."
 }

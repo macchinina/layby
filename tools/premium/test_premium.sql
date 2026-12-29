@@ -78,4 +78,10 @@ select pg_temp.check((premium_state('rev-phone-2')->>'forever')::bool, 'revoked:
 select pg_temp.check(redeem_premium2('LAYBY-REVK-0000-0001', 'rev-phone-3')->>'reason' = 'revoked', 'revoked: cannot be redeemed');
 select pg_temp.check(redeem_premium('LAYBY-REVK-0000-0001', 'rev-phone-3')->>'reason' = 'revoked', 'revoked: old app cannot redeem');
 select pg_temp.check(not (premium_state('device-old-1')->>'revoked')::bool, 'others not revoked');
+
+-- 6.0.0-beta3: switch by time
+update premium_offers set active = false, beta = false, starts_at = now() + interval '1 hour';
+select pg_temp.check(json_array_length(premium_offers()) = 0, 'switch: not before starts_at');
+update premium_offers set starts_at = now() - interval '1 minute';
+select pg_temp.check(json_array_length(premium_offers()) > 0, 'switch: on after starts_at');
 \echo ALL TESTS PASSED

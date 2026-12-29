@@ -1126,7 +1126,6 @@
  "Invites send only anonymous fingerprints of the phones involved, no names or numbers. Each phone can use one friend's code.": "Davetler yalnızca ilgili telefonların anonim parmak izlerini gönderir, isim ya da numara yok. Her telefon tek bir arkadaşın kodunu kullanabilir.",
  "Layby is free and stays free. If it's useful to you, Premium unlocks games, Spaceship mode, lyrics and music videos: €5 once, or free if 2 friends join with your invite code.": "Layby ücretsizdir ve öyle kalacak. İşine yarıyorsa Premium oyunları, Spaceship modunu, şarkı sözlerini ve klipleri açar: bir kez 5 € ya da davet kodunla 2 arkadaş katılırsa ücretsiz.",
  "Layby is free and stays free. Premium unlocks games, Spaceship mode, and Spotify lyrics and music videos: €5 once, for good, or free by inviting 2 friends.": "Layby ücretsizdir ve öyle kalacak. Premium oyunları, Spaceship modunu, Spotify şarkı sözlerini ve kliplerini açar: bir kez 5 €, kalıcı olarak, ya da 2 arkadaş davet ederek ücretsiz.",
- "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). Tips on Ko-fi are welcome, but only the €5 Premium unlocks it.": "Tek ödeme, kart veya PayPal ile. Kodunuz birkaç dakika içinde e-postayla gelir (spam klasörüne de bakın). Ko-fi'deki bahşişler memnuniyetle karşılanır ama yalnızca 5 €'luk Premium açar.",
  "Or free · invite 2 friends": "Ya da ücretsiz · 2 arkadaş davet et",
  "Premium: €5 once, or free if 2 friends join with your invite code. Tap to see how.": "Premium: bir kez 5 € ya da davet kodunla 2 arkadaş katılırsa ücretsiz. Nasıl olduğunu görmek için dokun.",
  "Share my invite code": "Davet kodumu paylaş",
@@ -1857,5 +1856,6 @@
  "Free live channels from broadcasters in your country": "Ülkendeki yayıncıların ücretsiz canlı kanalları",
  "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Yayıncıların herkese ücretsiz canlı sayfaları, park hâlindeyken araçta Layby'nin web oynatıcısında açılır. Ülke: %1$s (Film veya dizi bul ile aynı).",
  "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby yalnızca bağlantıları saklar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir.",
- "This code has been cancelled.": "Bu kod iptal edildi."
+ "This code has been cancelled.": "Bu kod iptal edildi.",
+ "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Tek ödeme, kart veya PayPal ile. Kodun birkaç dakika içinde e-postayla gelir (spam klasörüne de bak). Ko-fi'de 5 € veya üzeri bahşiş de kod verir."
 }
