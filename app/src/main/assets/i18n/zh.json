@@ -1881,5 +1881,11 @@
  "YouTube's notice, on the phone": "YouTube 的提示，在手机上处理",
  "If the car shows “Before you continue to YouTube”, open YouTube here and accept or reject it once: the car then plays straight away.": "如果车上显示“在您继续访问 YouTube 之前”，请在这里打开 YouTube 并接受或拒绝一次：之后车上会直接播放。",
  "YouTube may first ask you to accept or reject its cookies. On the car that can be hard to answer, so do it once here: the car then plays straight away.": "YouTube 可能会先要求你接受或拒绝其 Cookie。在车上可能不便回答，请在这里处理一次：之后车上会直接播放。",
- "Open YouTube": "打开 YouTube"
+ "Open YouTube": "打开 YouTube",
+ "Update without losing Android Auto": "更新且不在 Android Auto 中消失",
+ "On this phone, updating from here can make Android Auto hide Layby again. Update with Shizuku, or with your installer app (AAAI, KingInstaller, UnknownAuto…), and Layby stays in the car. Your settings stay either way.": "在这部手机上，从这里更新可能会让 Android Auto 再次隐藏 Layby。请用 Shizuku 或你的安装器应用（AAAI、KingInstaller、UnknownAuto…）更新，Layby 就会留在车上。无论哪种方式，你的设置都会保留。",
+ "Use Shizuku": "使用 Shizuku",
+ "Update anyway": "仍然更新",
+ "Update with Shizuku": "用 Shizuku 更新",
+ "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby 会下载新版本，并按 Android Auto 期望的方式通过 Shizuku 安装。设置、游戏和登录都会保留。Layby 会短暂关闭：之后请重新打开。"
 }

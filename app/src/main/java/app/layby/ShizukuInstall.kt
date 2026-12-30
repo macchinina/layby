@@ -27,11 +27,13 @@ object ShizukuInstall {
 
     fun installed(c: Context): Boolean = try { c.packageManager.getPackageInfo(SHIZUKU_PKG, 0); true } catch (_: Exception) { false }
     private fun running(): Boolean = try { Shizuku.pingBinder() } catch (_: Throwable) { false }
+    /** Installed, running and Layby allowed: an update can go straight through Shizuku. */
+    fun ready(c: Context): Boolean = installed(c) && running() && allowed()
     private fun allowed(): Boolean = try { !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
     private fun isXiaomi() = setOf(Build.MANUFACTURER.lowercase(), Build.BRAND.lowercase()).any { it in setOf("xiaomi", "redmi", "poco") }
 
     /** The button: walks the user through what's missing (install Shizuku, start it, allow Layby), then reinstalls. */
-    fun start(a: Activity) {
+    fun start(a: Activity, update: Boolean = false) {
         when {
             !installed(a) -> explain(a, tr("Install Shizuku first"),
                 tr("Shizuku is a free app that lets Layby reinstall itself the way Android Auto expects, like a computer connected by cable would. Install it, start it with Wireless debugging (Shizuku shows how), then come back and tap this button again.") +
@@ -46,26 +48,34 @@ object ShizukuInstall {
                     override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
                         if (requestCode != REQ) return
                         try { Shizuku.removeRequestPermissionResultListener(this) } catch (_: Throwable) {}
-                        a.runOnUiThread { if (grantResult == PackageManager.PERMISSION_GRANTED) confirm(a) else Toast.makeText(a, tr("Layby wasn't allowed in Shizuku: nothing changed."), Toast.LENGTH_LONG).show() }
+                        a.runOnUiThread { if (grantResult == PackageManager.PERMISSION_GRANTED) confirm(a, update) else Toast.makeText(a, tr("Layby wasn't allowed in Shizuku: nothing changed."), Toast.LENGTH_LONG).show() }
                     }
                 }
                 try { Shizuku.addRequestPermissionResultListener(l); Shizuku.requestPermission(REQ) } catch (e: Throwable) { failed(a, e.message ?: "") }
             }
-            else -> confirm(a)
+            else -> confirm(a, update)
         }
     }
 
-    private fun confirm(a: Activity) = explain(a, tr("Fix with Shizuku"),
+    private fun confirm(a: Activity, update: Boolean = false) = if (update) explain(a, tr("Update with Shizuku"),
+        tr("Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards."),
+        tr("Update")) { reinstall(a, update = true) }
+    else explain(a, tr("Fix with Shizuku"),
         tr("Layby reinstalls itself now, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards."),
         tr("Reinstall")) { reinstall(a) }
 
-    private fun reinstall(a: Activity) {
-        val apk = File(a.applicationInfo.sourceDir)
-        Stats.track(a, "aa_fix_start", mapOf("installer" to "shizuku"))
-        // The same bookkeeping as "Fix now": on the next start Layby reports whether Android now says Google Play.
-        a.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putLong("aa_fix_at", System.currentTimeMillis()).putBoolean("aa_fix_cancelled", false).apply()
-        Toast.makeText(a, tr("Reinstalling Layby…"), Toast.LENGTH_SHORT).show()
+    /** [update]: install the newest release (6.0) instead of reinstalling this same version. */
+    private fun reinstall(a: Activity, update: Boolean = false) {
+        if (update) Stats.track(a, "update_start", mapOf("installer" to "shizuku"))
+        else {
+            Stats.track(a, "aa_fix_start", mapOf("installer" to "shizuku"))
+            // The same bookkeeping as "Fix now": on the next start Layby reports whether Android now says Google Play.
+            a.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putLong("aa_fix_at", System.currentTimeMillis()).putBoolean("aa_fix_cancelled", false).apply()
+        }
+        Toast.makeText(a, if (update) tr("Preparing Layby…") else tr("Reinstalling Layby…"), Toast.LENGTH_SHORT).show()
         Net.io.execute {
+            val apk = if (update) (try { AaInstall.newest(a) } catch (_: Exception) { null }) else File(a.applicationInfo.sourceDir)
+            if (apk == null) { a.runOnUiThread { Toast.makeText(a, tr("Couldn't prepare the install. Try again."), Toast.LENGTH_LONG).show() }; return@execute }
             val out = try { run(arrayOf("pm", "install", "-r", "-i", "com.android.vending", "-S", apk.length().toString()), apk) } catch (e: Throwable) { "error: " + (e.message ?: e.javaClass.simpleName) }
             // On success Android replaces Layby and closes it, so this is reached only when something went wrong.
             a.runOnUiThread { if (!out.contains("Success")) failed(a, out) }

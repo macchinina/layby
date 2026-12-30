@@ -108,15 +108,18 @@ class MainActivity : AppCompatActivity() {
 
     private var userPicked = false
 
-    /** Hidden only when the user taps "It works, hide" (per installer, so it comes back if Layby is reinstalled badly). */
-    private fun installerHideKey() = "installer_warn_hidden_" + (Diagnostics.installer(this) ?: "none")
+    /**
+     * Hidden only when the user taps "It works, hide": per installer and (6.0) per version, so it comes back after an
+     * update that left Layby installed the wrong way (Android Auto then hides it again).
+     */
+    private fun installerHideKey() = "installer_warn_hidden_" + (Diagnostics.installer(this) ?: "none") + "_" + Updates.current(this)
 
     /** The update notification's tap: install the new version at once, the way Android Auto expects. Once per tap. */
     private fun installFromNotification(i: Intent?) {
         if (i?.getBooleanExtra(EXTRA_INSTALL_UPDATE, false) != true) return
         i.removeExtra(EXTRA_INSTALL_UPDATE)
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return // reopened from Recents: not a new tap
-        if (Updates.available(this) != null) AaInstall.start(this, isFix = false)
+        if (Updates.available(this) != null) AaInstall.startUpdate(this)
     }
 
     private fun installerWarning() = !XposedState.active() && !Diagnostics.installerLooksOk(Diagnostics.installer(this)) &&
@@ -337,11 +340,7 @@ class MainActivity : AppCompatActivity() {
                     setPadding(0, u.dp(8), 0, 0)
                     if (skipFix && !(failed && !AaInstall.retryAllowed(this@MainActivity))) addView(u.pill(tr(if (failed) "Try the fix again" else "Try the fix anyway"), PhoneUi.BLUE) { AaInstall.start(this@MainActivity) },
                         LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = u.dp(8) })
-                    else addView(u.pill(tr("How to"), PhoneUi.BLUE) {
-                        val l = L10n.lang.ifBlank { java.util.Locale.getDefault().language }.take(2)
-                        val f = if (l in setOf("it", "de", "es", "fr", "pl", "tr", "ar")) "INSTALL.$l.md" else "INSTALL.md"
-                        openLink("https://github.com/macchinina/layby/blob/main/docs/$f")
-                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = u.dp(8) })
+                    else addView(u.pill(tr("How to"), PhoneUi.BLUE) { AaInstall.openGuide(this@MainActivity) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = u.dp(8) })
                     addView(u.pill(tr("It works, hide"), PhoneUi.MUTED) {
                         getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean(hideKey, true).apply(); render()
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -373,7 +372,7 @@ class MainActivity : AppCompatActivity() {
                 addView(u.pill(tr("What's new"), PhoneUi.BLUE) { openLink(Updates.PAGE) },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
                 // Downloads it and installs it the way Android Auto expects (as if from Google Play), over this one.
-                addView(u.pill(tr("Install"), PhoneUi.GREEN, filled = true) { AaInstall.start(this@MainActivity, isFix = false) })
+                addView(u.pill(tr("Install"), PhoneUi.GREEN, filled = true) { AaInstall.startUpdate(this@MainActivity) })
             })
             list.addView(card, u.lp(4))
         }

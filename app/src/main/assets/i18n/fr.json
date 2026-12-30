@@ -1881,5 +1881,11 @@
  "YouTube's notice, on the phone": "L'avis de YouTube, sur le téléphone",
  "If the car shows “Before you continue to YouTube”, open YouTube here and accept or reject it once: the car then plays straight away.": "Si la voiture affiche « Avant d'accéder à YouTube », ouvrez YouTube ici et acceptez ou refusez une fois : ensuite la voiture le lance directement.",
  "YouTube may first ask you to accept or reject its cookies. On the car that can be hard to answer, so do it once here: the car then plays straight away.": "YouTube peut d'abord vous demander d'accepter ou de refuser ses cookies. Dans la voiture c'est parfois difficile, faites-le donc une fois ici : ensuite la voiture le lance directement.",
- "Open YouTube": "Ouvrir YouTube"
+ "Open YouTube": "Ouvrir YouTube",
+ "Update without losing Android Auto": "Mettre à jour sans perdre Android Auto",
+ "On this phone, updating from here can make Android Auto hide Layby again. Update with Shizuku, or with your installer app (AAAI, KingInstaller, UnknownAuto…), and Layby stays in the car. Your settings stay either way.": "Sur ce téléphone, mettre à jour depuis ici peut faire disparaître de nouveau Layby d'Android Auto. Mettez à jour avec Shizuku ou avec votre app d'installation (AAAI, KingInstaller, UnknownAuto…) et Layby reste dans la voiture. Vos réglages sont conservés dans tous les cas.",
+ "Use Shizuku": "Utiliser Shizuku",
+ "Update anyway": "Mettre à jour quand même",
+ "Update with Shizuku": "Mettre à jour avec Shizuku",
+ "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby télécharge la nouvelle version et l'installe via Shizuku, comme Android Auto l'attend. Réglages, jeux et connexions sont conservés. Layby se ferme un instant : rouvrez-la ensuite."
 }

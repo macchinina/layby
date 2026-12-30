@@ -31,6 +31,42 @@ object AaInstall {
         if (stuck) ShizukuInstall.start(a) else start(a)
     }
 
+    /**
+     * 6.0: an update from Layby itself. On phones where Android ignores the "installed by Google Play" request
+     * (known brands, a fix that already failed here, or Layby already shown as installed by something else), a
+     * plain update would leave Android Auto hiding Layby. There, Shizuku installs the update instead when it's ready;
+     * otherwise Layby says so first and lets the user pick (Shizuku, their installer app, or update anyway).
+     */
+    fun startUpdate(a: Activity) {
+        val risky = !XposedState.active() && (brandRisk() == 2 || triedAndFailed(a) ||
+            !Diagnostics.installerLooksOk(Diagnostics.installer(a)))
+        Stats.track(a, "update_entry", mapOf("route" to if (!risky) "installer" else if (ShizukuInstall.ready(a)) "shizuku" else "ask"))
+        when {
+            !risky -> start(a, isFix = false)
+            ShizukuInstall.ready(a) -> ShizukuInstall.start(a, update = true)
+            else -> {
+                if (a.isFinishing || a.isDestroyed) return
+                androidx.appcompat.app.AlertDialog.Builder(a).setTitle(tr("Update without losing Android Auto"))
+                    .setMessage(tr("On this phone, updating from here can make Android Auto hide Layby again. Update with Shizuku, or with your installer app (AAAI, KingInstaller, UnknownAuto…), and Layby stays in the car. Your settings stay either way."))
+                    .setPositiveButton(tr("Use Shizuku")) { _, _ -> ShizukuInstall.start(a, update = true) }
+                    .setNeutralButton(tr("Update anyway")) { _, _ -> start(a, isFix = false) }
+                    .setNegativeButton(tr("How to")) { _, _ -> openGuide(a) }
+                    .show()
+            }
+        }
+    }
+
+    /** The step-by-step guide for "Layby opens only as an audio app" in the user's language (Italian or English). */
+    fun openGuide(a: Activity) {
+        val l = L10n.lang.ifBlank { java.util.Locale.getDefault().language }.take(2)
+        val url = when (l) {
+            "it" -> "https://github.com/macchinina/layby/blob/main/docs/INSTALL.it.md#in-auto-layby-si-apre-solo-come-app-audio"
+            "de", "es", "fr", "pl", "tr", "ar" -> "https://github.com/macchinina/layby/blob/main/docs/INSTALL.$l.md"
+            else -> "https://github.com/macchinina/layby/blob/main/docs/INSTALL.md#in-the-car-layby-opens-only-as-an-audio-app"
+        }
+        try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+    }
+
     /** [isFix]: false for a plain update (the update banner), which must not count as a fix attempt. */
     fun start(a: Activity, isFix: Boolean = true) {
         // Android asks once to allow Layby to install apps (only Layby itself, here).
@@ -77,7 +113,7 @@ object AaInstall {
     private fun dir(a: Activity) = File(a.cacheDir, "apk").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
 
     /** The newest release from GitHub when it's newer than this one (stable, or beta if betas are on). */
-    private fun newest(a: Activity): File? {
+    internal fun newest(a: Activity): File? {
         val r = Updates.fetch(a.applicationContext) ?: return null
         if (!r.apkUrl.endsWith(".apk")) return null
         val out = File(dir(a), "layby.apk")
