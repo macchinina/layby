@@ -103,10 +103,21 @@ class PhoneUi(private val a: Activity) {
 
     fun chevron(): View = text("›", 24f, MUTED).apply { setPadding(dp(6), 0, dp(2), dp(2)) }
 
+    /**
+     * 6.0: one line that shrinks to fit (down to [minSp]) instead of breaking a word in two, for labels in a fixed
+     * width (a weighted button, a tab). Phones with a large font or display size otherwise showed "Elettri / ca".
+     */
+    fun fit(t: TextView, minSp: Int = 9): TextView = t.apply {
+        maxLines = 1; isSingleLine = true
+        val maxSp = (textSize / resources.displayMetrics.scaledDensity).toInt().coerceAtLeast(minSp + 1)
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, minSp, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+    }
+
     /** Small rounded button. filled = coloured background; otherwise outlined. */
     fun pill(label: String, color: Int = BLUE, filled: Boolean = false, onClick: () -> Unit): TextView = text(label, 13f, if (filled) Color.WHITE else color, bold = true).apply {
         gravity = Gravity.CENTER
         minWidth = dp(44)
+        maxLines = 1; ellipsize = TextUtils.TruncateAt.END // never "Cho / ose" on large fonts
         background = if (filled) rounded(color, 999) else rounded(Color.TRANSPARENT, 999, color)
         setPadding(dp(14), dp(8), dp(14), dp(8))
         setOnClickListener { onClick() }

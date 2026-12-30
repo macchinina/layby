@@ -193,7 +193,8 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             val c = if (active) p.accentStrong.let { if (p.dark) p.accent else it } else p.muted
             addView(android.widget.ImageView(this@MainActivity).apply { setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(c) }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
-            addView(TextView(this@MainActivity).apply { text = label; textSize = 12f; setTextColor(c); gravity = Gravity.CENTER })
+            addView(TextView(this@MainActivity).apply { text = label; textSize = 12f; setTextColor(c); gravity = Gravity.CENTER; ui.fit(this, 8) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             contentDescription = label
             setOnClickListener { userPicked = true; go() }
         }
@@ -394,7 +395,7 @@ class MainActivity : AppCompatActivity() {
             kinds.forEachIndexed { i, (k, name) ->
                 addView(u.pill(name, PhoneUi.BLUE, filled = k == kind) {
                     Prefs.sp(this@MainActivity).edit().putString(app.layby.core.CarKind.PREF, k.id).apply(); render()
-                }.apply { textSize = 15f; gravity = Gravity.CENTER; setPadding(u.dp(8), u.dp(12), u.dp(8), u.dp(12)) },
+                }.apply { textSize = 15f; gravity = Gravity.CENTER; setPadding(u.dp(8), u.dp(12), u.dp(8), u.dp(12)); u.fit(this) },
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (i < kinds.size - 1) rightMargin = u.dp(8) })
             }
         })
