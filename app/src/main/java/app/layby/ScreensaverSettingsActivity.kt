@@ -60,6 +60,13 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
                 toggle(listOf(m.clip().id), on),
                 u.pill("✕", PhoneUi.RED) { confirmRemove(m) }).apply { alpha = if (on) 1f else 0.55f })
         }
+        // 6.0: YouTube's "Before you continue" notice (cookies) can't be answered on cars without touch. The phone
+        // and the car share Layby's cookies, so answering it once here, on the phone, lets the car go straight in.
+        if (mine.any { app.layby.core.YtLink.isSaverYouTube(it.uri) })
+            u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_web), tr("YouTube's notice, on the phone"),
+                tr("If the car shows “Before you continue to YouTube”, open YouTube here and accept or reject it once: the car then plays straight away."),
+                { startActivity(Intent(this, PhoneWebActivity::class.java).putExtra("url", "https://m.youtube.com/").putExtra("name", "YouTube").putExtra("desktop", false)) },
+                u.chevron()))
         u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_add), tr("Add videos from this phone"), tr("Pick video files, e.g. your own drone or travel clips"),
             { pickFiles.launch(arrayOf("video/*")) }, u.chevron()))
         u.addRow(mc, u.row(u.icon(res = app.layby.R.drawable.ms_link), tr("Add a video link"), tr("A direct link to an .mp4 or .m3u8 video, or a YouTube video, live or channel"), { addLink() }, u.chevron()))
@@ -161,6 +168,11 @@ class ScreensaverSettingsActivity : AppCompatActivity() {
                     SaverLibrary.mine(this).lastOrNull()?.let { SaverLibrary.pin(this, it.clip().id) }
                     render()
                     Toast.makeText(this, tr("Added: the screensaver now opens it on YouTube. A channel plays its live, if it has one."), Toast.LENGTH_LONG).show()
+                    // Answer YouTube's cookie notice here on the phone, where there's a keyboard and a touchscreen.
+                    AlertDialog.Builder(this).setTitle(tr("YouTube's notice, on the phone"))
+                        .setMessage(tr("YouTube may first ask you to accept or reject its cookies. On the car that can be hard to answer, so do it once here: the car then plays straight away."))
+                        .setPositiveButton(tr("Open YouTube")) { _, _ -> startActivity(Intent(this, PhoneWebActivity::class.java).putExtra("url", "https://m.youtube.com/").putExtra("name", "YouTube").putExtra("desktop", false)) }
+                        .setNegativeButton(tr("Not now"), null).show()
                     return@setPositiveButton
                 }
                 val n = name.text.toString().trim().ifEmpty { Uri.parse(link).lastPathSegment?.substringBeforeLast('.') ?: tr("My video") }

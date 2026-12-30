@@ -1877,5 +1877,9 @@
  "Change country": "تغيير البلد",
  "For everyone": "للجميع",
  "%1$s · where you are": "%1$s · مكانك",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "يحتفظ Layby بالروابط فقط: ما يمكنك مشاهدته ومن أي بلد تقرره كل قناة. كثير من القنوات لا تُعرض إلا داخل بلدها."
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "يحتفظ Layby بالروابط فقط: ما يمكنك مشاهدته ومن أي بلد تقرره كل قناة. كثير من القنوات لا تُعرض إلا داخل بلدها.",
+ "YouTube's notice, on the phone": "تنبيه YouTube، على الهاتف",
+ "If the car shows “Before you continue to YouTube”, open YouTube here and accept or reject it once: the car then plays straight away.": "إذا ظهر في السيارة «قبل المتابعة إلى YouTube»، افتح YouTube هنا واقبل أو ارفض مرة واحدة: بعدها يعمل في السيارة مباشرة.",
+ "YouTube may first ask you to accept or reject its cookies. On the car that can be hard to answer, so do it once here: the car then plays straight away.": "قد يطلب YouTube أولًا قبول ملفات تعريف الارتباط أو رفضها. قد يصعب الرد في السيارة، لذا افعل ذلك مرة هنا: بعدها يعمل في السيارة مباشرة.",
+ "Open YouTube": "افتح YouTube"
 }

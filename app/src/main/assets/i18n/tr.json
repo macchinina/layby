@@ -1877,5 +1877,9 @@
  "Change country": "Ülkeyi değiştir",
  "For everyone": "Herkes için",
  "%1$s · where you are": "%1$s · bulunduğun yer",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby yalnızca bağlantıları tutar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir. Birçok kanal yalnızca kendi ülkesinde izlenebilir."
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby yalnızca bağlantıları tutar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir. Birçok kanal yalnızca kendi ülkesinde izlenebilir.",
+ "YouTube's notice, on the phone": "YouTube bildirimi, telefonda",
+ "If the car shows “Before you continue to YouTube”, open YouTube here and accept or reject it once: the car then plays straight away.": "Arabada “YouTube'a devam etmeden önce” görünürse YouTube'u burada açıp bir kez kabul et ya da reddet: ardından araba hemen oynatır.",
+ "YouTube may first ask you to accept or reject its cookies. On the car that can be hard to answer, so do it once here: the car then plays straight away.": "YouTube önce çerezlerini kabul etmeni ya da reddetmeni isteyebilir. Arabada yanıtlamak zor olabilir, bunu bir kez burada yap: ardından araba hemen oynatır.",
+ "Open YouTube": "YouTube'u aç"
 }
