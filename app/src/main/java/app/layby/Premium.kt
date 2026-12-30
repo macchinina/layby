@@ -1,5 +1,6 @@
 package app.layby
 
+import app.layby.core.PremiumCode
 import android.content.Context
 import android.provider.Settings
 import org.json.JSONObject
@@ -169,7 +170,7 @@ object Premium {
         val app = c.applicationContext
         Net.io.execute {
             val (ok, msg) = try {
-                val j = JSONObject(call("redeem_premium2", JSONObject().put("p_code", app.layby.core.PremiumCode.normalize(code)).put("p_device", device(app))))
+                val j = JSONObject(call("redeem_premium2", JSONObject().put("p_code", PremiumCode.normalize(code)).put("p_device", device(app))))
                 when {
                     j.optBoolean("ok") -> {
                         keep(app, j)
