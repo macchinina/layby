@@ -184,7 +184,7 @@ Da lì Android Auto mostra Layby comunque sia stato installato, e gli aggiorname
 
 ### In auto Layby si apre solo come app audio
 
-Sullo schermo dell'auto vedi solo **"Cosa è in riproduzione in Layby"** o un elenco di radio, e non la solita home di Layby? È la parte audio di Layby: Android Auto sta nascondendo il vero schermo di Layby perché non si fida di come è stata installata. Succede spesso dopo aver **aggiornato o reinstallato Layby toccando il file APK**.
+Sullo schermo dell'auto vedi solo **"In riproduzione su Layby"** o un elenco di radio, e non la solita home di Layby? È la parte audio di Layby: Android Auto sta nascondendo il vero schermo di Layby perché non si fida di come è stata installata. Succede spesso dopo aver **aggiornato o reinstallato Layby toccando il file APK**.
 
 Prova questi passaggi in ordine. **Non disinstallare Layby**: le tue impostazioni restano in ogni passaggio.
 
@@ -195,7 +195,7 @@ Prova questi passaggi in ordine. **Non disinstallare Layby**: le tue impostazion
 5. **Reinstalla con Shizuku** (funziona dove il passaggio 4 non basta). Installa **Shizuku** da Google Play e avvialo con il **Debug wireless** (Shizuku mostra i passaggi). Poi reinstalla Layby con **KingInstaller in modalità Shizuku**, **UnknownAuto** o **AAAI**. Svuota di nuovo la cache di Android Auto (passaggio 3) e ricollega l'auto.
 6. **Solo Xiaomi, Redmi e POCO.** Segui prima [Telefoni Xiaomi, Redmi e POCO](#telefoni-xiaomi-redmi-e-poco), poi il passaggio 5.
 
-**Ancora solo "Cosa è in riproduzione"?** Collega l'auto, apri Layby sul telefono e, **mentre sei ancora collegato**, vai in Aiuto e impostazioni › Impostazioni avanzate e aiuto › **Invia configurazione completa** e mandala a support@getlayby.com. Il "diario dello schermo dell'auto" mostra esattamente cosa fa Android Auto.
+**Ancora solo "In riproduzione su Layby"?** Collega l'auto, apri Layby sul telefono e, **mentre sei ancora collegato**, vai in Aiuto e impostazioni › Impostazioni avanzate e aiuto › **Invia configurazione completa** e mandala a support@getlayby.com. Il "diario dello schermo dell'auto" mostra esattamente cosa fa Android Auto.
 
 **Layby non compare in Android Auto**
 - Controlla di averla spuntata in *Personalizza Avvio app* (passo 6).
