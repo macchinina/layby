@@ -29,7 +29,7 @@ class TilesActivity : AppCompatActivity() {
         col.addView(u.note(tr("Top of the list = first tile on the car. Streaming services and phone apps are removed from their own screens; ") +
             tr("built-in tiles can be hidden here. Changes show the next time the car's home screen opens.")))
         if (Premium.STREAMING_LIMIT_ON && !Premium.unlocked(this) && Tiles.visible(this).count { it.key.startsWith("s:") } > Premium.FREE_STREAMING) {
-            col.addView(u.note(tr("Without Premium, from 1 January 3 of your streaming services stay free on the car; Premium opens all of them.")))
+            col.addView(u.note(tr("Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.")))
             val pc = u.card()
             u.addRow(pc, u.row(u.icon(res = app.layby.R.drawable.ms_play), tr("Your 3 free streaming services"),
                 Premium.freeSites(this).joinToString(", ") { it.name }, { startActivity(android.content.Intent(this, StreamingPickActivity::class.java)) }, u.chevron()))

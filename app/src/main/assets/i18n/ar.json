@@ -1860,14 +1860,12 @@
  "Choose %1$s": "اختر %1$s",
  "Free": "مجاني",
  "Keep all of them with Premium": "احتفظ بها كلها مع Premium",
- "New in Layby 6.0: from 1 January, without Premium, 3 of your streaming services stay free on the car. ": "جديد في Layby 6.0: من 1 يناير، بدون Premium، تبقى 3 من خدمات البث لديك مجانية في السيارة. ",
  "The others stay saved and open again with Premium. You can change your 3 at any time in Car screen tiles.": "تبقى الخدمات الأخرى محفوظة وتفتح من جديد مع Premium. يمكنك تغيير الخدمات الثلاث في أي وقت من مربعات شاشة السيارة.",
  "Untick one first": "ألغِ اختيار واحدة أولًا",
  "Up to 3 streaming services are free: %1$s. Premium opens all of them. To change which 3, open Layby on your phone › Car screen tiles › Your 3 free streaming services.": "حتى 3 خدمات بث مجانية: %1$s. يفتح Premium جميعها. لتغييرها، افتح Layby على هاتفك › مربعات شاشة السيارة › خدمات البث الثلاث المجانية.",
  "Use a link to a YouTube video, live, playlist or channel.": "استخدم رابطًا لفيديو أو بث مباشر أو قائمة تشغيل أو قناة على YouTube.",
  "Which 3 do you want to keep?": "أي 3 تريد الاحتفاظ بها؟",
  "With Premium": "مع Premium",
- "Without Premium, from 1 January 3 of your streaming services stay free on the car; Premium opens all of them.": "بدون Premium، من 1 يناير تبقى 3 من خدمات البث لديك مجانية في السيارة؛ يفتح Premium جميعها.",
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · اضغط لتشغيله وحده",
  "Your 3 free streaming services": "خدمات البث الثلاث المجانية",
@@ -1887,5 +1885,7 @@
  "Use Shizuku": "استخدم Shizuku",
  "Update anyway": "حدّث على أي حال",
  "Update with Shizuku": "حدّث باستخدام Shizuku",
- "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "ينزّل Layby الإصدار الجديد ويثبّته عبر Shizuku بالطريقة التي يتوقعها Android Auto. تبقى الإعدادات والألعاب وتسجيلات الدخول. يُغلق Layby لحظة: افتحه بعدها من جديد."
+ "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "ينزّل Layby الإصدار الجديد ويثبّته عبر Shizuku بالطريقة التي يتوقعها Android Auto. تبقى الإعدادات والألعاب وتسجيلات الدخول. يُغلق Layby لحظة: افتحه بعدها من جديد.",
+ "New in Layby 6.0: without Premium, 3 of your streaming services stay free on the car. ": "جديد في Layby 6.0: بدون Premium، تبقى 3 من خدمات البث لديك مجانية في السيارة. ",
+ "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "بدون Premium، تبقى 3 من خدمات البث لديك مجانية في السيارة؛ يفتح Premium جميعها."
 }

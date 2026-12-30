@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * 6.0: without Premium, 3 streaming services stay free on the car from 1 January. This page asks which 3.
+ * 6.0: without Premium, 3 streaming services stay free on the car (from 30 Dec 2026, 23:00). This page asks which 3.
  * It opens once by itself after the update (if there are more than 3), and again from Car screen tiles.
  * Closing it without saving keeps the first 3 in the tiles' order. Nothing is removed: the others stay saved
  * and open again with Premium.
@@ -49,7 +49,7 @@ class StreamingPickActivity : AppCompatActivity() {
         chosen.retainAll(sites.map { it.url }.toSet())
         val need = minOf(Premium.FREE_STREAMING, sites.size)
         col.addView(u.text(tr("Which 3 do you want to keep?"), 22f, bold = true))
-        col.addView(u.note(tr("New in Layby 6.0: from 1 January, without Premium, 3 of your streaming services stay free on the car. ") +
+        col.addView(u.note(tr("New in Layby 6.0: without Premium, 3 of your streaming services stay free on the car. ") +
             tr("The others stay saved and open again with Premium. You can change your 3 at any time in Car screen tiles.")))
         col.addView(u.section(tr("%1\$s of %2\$s chosen", chosen.size, need)))
         val c = u.card()

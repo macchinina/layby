@@ -251,8 +251,8 @@ object Premium {
 
     /** On from 6.0: before [STREAMING_LIMIT_FROM] the phone only shows the notice; from that day the limit applies. */
     const val STREAMING_LIMIT_ON = true
-    /** From this day (1 Jan 2027) a phone without Premium opens only its first 3 streaming services. */
-    const val STREAMING_LIMIT_FROM = 1798758000000L // 2027-01-01 00:00 Europe/Rome
+    /** From this moment (30 Dec 2026, 23:00 Rome) a phone without Premium opens only its first 3 streaming services. */
+    const val STREAMING_LIMIT_FROM = 1798668000000L // 2026-12-30 23:00 Europe/Rome (6.0.1: the switch came a day early)
     const val FREE_STREAMING = 3
 
     /**
@@ -300,7 +300,7 @@ object Premium {
     // ---------- the last days of Premium for good (until 31 Dec 2026) ----------
 
     /** Premium for good is sold until the end of 2026; from 1 January it is 1 month, 12 months or monthly. */
-    const val FOREVER_UNTIL = 1798758000000L // 2027-01-01 00:00 Europe/Rome
+    const val FOREVER_UNTIL = 1798668000000L // 2026-12-30 23:00 Europe/Rome (6.0.1: the switch came a day early)
     fun lastDaysForever(c: Context) = !unlocked(c) && !timeBased(c) && System.currentTimeMillis() < FOREVER_UNTIL
 
     /** Premium is changing in Layby 6.0 (plans by the month or year). Before the switch (no offers yet). */

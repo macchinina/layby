@@ -1860,14 +1860,12 @@
  "Choose %1$s": "请选择 %1$s 个",
  "Free": "免费",
  "Keep all of them with Premium": "用 Premium 全部保留",
- "New in Layby 6.0: from 1 January, without Premium, 3 of your streaming services stay free on the car. ": "Layby 6.0 新变化：从 1 月 1 日起，没有 Premium 时，你的 3 个流媒体服务在车上仍然免费。",
  "The others stay saved and open again with Premium. You can change your 3 at any time in Car screen tiles.": "其他服务仍会保存，有 Premium 即可再次打开。你可以随时在“车载屏幕图块”中更改这 3 个。",
  "Untick one first": "请先取消一个",
  "Up to 3 streaming services are free: %1$s. Premium opens all of them. To change which 3, open Layby on your phone › Car screen tiles › Your 3 free streaming services.": "最多 3 个流媒体服务免费：%1$s。Premium 可打开全部。要更改，请在手机上打开 Layby › 车载屏幕图块 › 你的 3 个免费流媒体服务。",
  "Use a link to a YouTube video, live, playlist or channel.": "请使用 YouTube 视频、直播、播放列表或频道的链接。",
  "Which 3 do you want to keep?": "你想保留哪 3 个？",
  "With Premium": "需要 Premium",
- "Without Premium, from 1 January 3 of your streaming services stay free on the car; Premium opens all of them.": "没有 Premium 时，从 1 月 1 日起你的 3 个流媒体服务在车上仍然免费；Premium 可打开全部。",
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · 点按单独播放",
  "Your 3 free streaming services": "你的 3 个免费流媒体服务",
@@ -1887,5 +1885,7 @@
  "Use Shizuku": "使用 Shizuku",
  "Update anyway": "仍然更新",
  "Update with Shizuku": "用 Shizuku 更新",
- "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby 会下载新版本，并按 Android Auto 期望的方式通过 Shizuku 安装。设置、游戏和登录都会保留。Layby 会短暂关闭：之后请重新打开。"
+ "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby 会下载新版本，并按 Android Auto 期望的方式通过 Shizuku 安装。设置、游戏和登录都会保留。Layby 会短暂关闭：之后请重新打开。",
+ "New in Layby 6.0: without Premium, 3 of your streaming services stay free on the car. ": "Layby 6.0 新变化：没有 Premium 时，你的 3 个流媒体服务在车上仍然免费。",
+ "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "没有 Premium 时，你的 3 个流媒体服务在车上仍然免费；Premium 可打开全部。"
 }
