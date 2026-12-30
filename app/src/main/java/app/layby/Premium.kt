@@ -169,7 +169,7 @@ object Premium {
         val app = c.applicationContext
         Net.io.execute {
             val (ok, msg) = try {
-                val j = JSONObject(call("redeem_premium2", JSONObject().put("p_code", code.trim()).put("p_device", device(app))))
+                val j = JSONObject(call("redeem_premium2", JSONObject().put("p_code", app.layby.core.PremiumCode.normalize(code)).put("p_device", device(app))))
                 when {
                     j.optBoolean("ok") -> {
                         keep(app, j)

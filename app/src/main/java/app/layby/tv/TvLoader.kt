@@ -13,7 +13,12 @@ object TvLoader {
         val tries = listOf(s) + s.mirrors.map { m -> s.copy(url = if (s.type == "xtream") m else TvSources.swapBase(s.url, m)) }
         var first: Exception? = null
         for (t in tries) {
-            try { return if (t.type == "xtream") loadXtream(t) else loadM3u(t) } catch (e: Exception) { if (first == null) first = e }
+            try { return if (t.type == "xtream") loadXtream(t) else loadM3u(t) } catch (e: Exception) {
+                if (first == null) first = e
+                // 6.0: an M3U link that is really an Xtream "get.php" link, refused (e.g. HTTP 403) by servers that
+                // only allow the Xtream list: try that list with the same login.
+                if (t.type != "xtream" && TvSources.xtreamOf(t) != null) try { return loadXtream(t) } catch (_: Exception) {}
+            }
         }
         throw first ?: java.io.IOException(tr("not reachable"))
     }
