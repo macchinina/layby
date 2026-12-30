@@ -262,6 +262,15 @@ Layby, the update banner's **Install** button does this the same way as *Fix now
 
 More detail and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md), also in [Italiano](docs/INSTALL.it.md), [Français](docs/INSTALL.fr.md), [Español](docs/INSTALL.es.md), [Deutsch](docs/INSTALL.de.md), [Polski](docs/INSTALL.pl.md), [Türkçe](docs/INSTALL.tr.md) and [العربية](docs/INSTALL.ar.md).
 
+## Official downloads only
+
+**Layby is free.** The only official places to get it are this page
+([Releases](https://github.com/macchinina/layby/releases)) and [getlayby.com](https://getlayby.com).
+Because Layby is open source, other people can build their own apps from its code, and some sell them.
+Those apps are **not Layby**: we don't make them, check them or support them, we don't share their
+choices (paid licences, bundled channel lists, their own servers), and we're not responsible for them or
+for any change they make. Premium codes from Layby work only in Layby.
+
 ## Good to know
 
 - **Picture quality.** Some services (for example those using Widevine DRM) limit apps like Layby to
@@ -295,6 +304,7 @@ Icons: [Material Symbols](https://fonts.google.com/icons) by Google, Apache Lice
 - Layby is released under the [MIT License](LICENSE) and provided **"as is", without warranty of any
   kind**. You use it at your own risk and are responsible for following the law and your car maker's
   guidance. Never watch video while driving.
+- Apps built from Layby's code by others are not Layby and are not endorsed by its authors; the MIT License lets anyone reuse the code, but not present their app as Layby or as ours.
 - Layby is not affiliated with, endorsed by or sponsored by Google, Android Auto, or any streaming
   service. Names of services are used only to identify their websites; all trademarks belong to their
   owners.
