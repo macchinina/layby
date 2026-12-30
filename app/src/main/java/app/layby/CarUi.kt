@@ -1468,11 +1468,16 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         // 6.0: Free TV, after the Live TV and streaming tiles' sections (official live pages, see FreeTv).
         if (Tiles.on(c, "x:freetv") && (homeFamily == null || homeFamily == app.layby.core.Family.WATCH)) {
             val cc = WhereToWatch.country(c)
-            val free = FreeTv.forCountry(c, cc).map { freeTvTile(it, hp) }
-            if (free.isNotEmpty()) {
-                val at = sections.keys.indexOf(tr("Streaming")) + 1
+            // 6.0: where you are first, then your language's country (e.g. RaiPlay for Italians abroad), then for everyone.
+            val groups = FreeTv.groups(c, cc, allCountries = false)
+            if (groups.isNotEmpty()) {
+                var at = (sections.keys.indexOf(tr("Streaming")) + 1)
                 val l = sections.entries.toMutableList()
-                l.add(at.coerceIn(0, l.size), java.util.AbstractMap.SimpleEntry(tr("Free TV") + " · " + WhereToWatch.countryName(cc), free.toMutableList()))
+                for (g in groups) {
+                    val name = tr("Free TV") + " · " + (g.country?.let { WhereToWatch.countryName(it) } ?: tr("For everyone"))
+                    l.add(at.coerceIn(0, l.size), java.util.AbstractMap.SimpleEntry(name, g.channels.map { freeTvTile(it, hp) }.toMutableList()))
+                    at++
+                }
                 sections.clear(); l.forEach { sections[it.key] = it.value }
                 freeTvNote = FreeTv.note(cc)
             }
@@ -1480,7 +1485,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         sections.forEach { (title, tiles) ->
             if (tiles.isEmpty()) return@forEach
             homeContent.addView(sectionTitle(title))
-            if (title.startsWith(tr("Free TV"))) freeTvNote?.let { homeContent.addView(label(it, 13f, color = hp.muted).apply { setPadding(dp(6), 0, 0, dp(4)) }) }
+            if (title == tr("Free TV") + " · " + WhereToWatch.countryName(WhereToWatch.country(c))) freeTvNote?.let { homeContent.addView(label(it, 13f, color = hp.muted).apply { setPadding(dp(6), 0, 0, dp(4)) }) }
             tiles.chunked(cols).forEach { chunk ->
                 val r = LinearLayout(c)
                 chunk.forEach { t -> r.addView(t, LinearLayout.LayoutParams(0, dp(112), 1f).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) }) }

@@ -25,16 +25,37 @@ class FreeTvActivity : AppCompatActivity() {
         val u = ui
         col.removeAllViews()
         val cc = WhereToWatch.country(this)
-        col.addView(u.note(tr("Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1\$s (the same as Find a film or series).", WhereToWatch.countryName(cc))))
-        FreeTv.note(cc)?.let { col.addView(u.note(it)) }
-        val card = u.card()
-        FreeTv.forCountry(this, cc).forEach { ch ->
-            val sub = listOfNotNull(Site.shownHost(ch.url), if (ch.account) tr("Free account") else null).joinToString(" · ")
-            u.addRow(card, u.row(u.icon(res = R.drawable.ms_web), ch.name, sub, {
-                Toast.makeText(this, CarController.openFreeTvFromPhone(ch) ?: tr("Opened on the car screen"), Toast.LENGTH_SHORT).show()
-            }, u.chevron()))
+        col.addView(u.note(tr("Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked.")))
+        val top = u.card()
+        u.addRow(top, u.row(u.icon(res = R.drawable.ms_web), tr("Where you are: %1\$s", WhereToWatch.countryName(cc)),
+            tr("Change country"), { pickCountry() }, u.chevron()))
+        col.addView(top)
+        for (g in FreeTv.groups(this, cc)) {
+            col.addView(u.section(when (g.country) {
+                null -> tr("For everyone")
+                cc -> tr("%1\$s · where you are", WhereToWatch.countryName(cc))
+                else -> WhereToWatch.countryName(g.country)
+            }))
+            g.country?.let { k -> FreeTv.note(k)?.let { col.addView(u.note(it)) } }
+            val card = u.card()
+            g.channels.forEach { ch ->
+                val sub = listOfNotNull(Site.shownHost(ch.url), if (ch.account) tr("Free account") else null).joinToString(" · ")
+                u.addRow(card, u.row(u.icon(res = R.drawable.ms_web), ch.name, sub, {
+                    Toast.makeText(this, CarController.openFreeTvFromPhone(ch) ?: tr("Opened on the car screen"), Toast.LENGTH_SHORT).show()
+                }, u.chevron()))
+            }
+            col.addView(card)
         }
-        col.addView(card)
-        col.addView(u.note(tr("Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.")))
+        col.addView(u.note(tr("Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.")))
+        col.addView(u.space(24))
+    }
+
+    /** The same country as Find a film or series: automatic (the phone's network) or picked by hand. */
+    private fun pickCountry() {
+        val codes = listOf("") + WhereToWatch.COUNTRIES
+        val names = codes.map { if (it.isEmpty()) tr("Automatic (%1\$s)", WhereToWatch.countryName(WhereToWatch.autoCountry(this))) else WhereToWatch.countryName(it) }
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(tr("Change country"))
+            .setItems(names.toTypedArray()) { _, i -> WhereToWatch.setCountry(this, codes[i]); render() }
+            .setNegativeButton(tr("Cancel"), null).show()
     }
 }

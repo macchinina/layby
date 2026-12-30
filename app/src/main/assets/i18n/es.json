@@ -1851,8 +1851,6 @@
  "Free account": "Cuenta gratuita",
  "In the UK, watching live TV online needs a TV Licence.": "En el Reino Unido, ver la TV en directo por internet requiere la TV Licence.",
  "Free live channels from broadcasters in your country": "Los canales en directo gratuitos de las cadenas de tu país",
- "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Las páginas en directo de las cadenas, gratuitas para todos, abiertas en el reproductor web de Layby en el coche cuando estás aparcado. País: %1$s (el mismo que en Buscar una película o serie).",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby solo guarda los enlaces: qué puedes ver, y desde qué país, lo decide cada cadena.",
  "This code has been cancelled.": "Este código ha sido anulado.",
  "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Un solo pago, con tarjeta o PayPal. El código llega por correo en pocos minutos (mira también en spam). Una propina de 5 € o más en Ko-fi también da un código.",
  "The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.": "El archivo de copia incluye tus fuentes de TV en directo con usuario y contraseña: guárdalo en un lugar seguro y no lo compartas.",
@@ -1873,5 +1871,11 @@
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · tócalo para reproducirlo solo",
  "Your 3 free streaming services": "Tus 3 servicios de streaming gratis",
- "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 o un enlace de YouTube"
+ "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 o un enlace de YouTube",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked.": "Las páginas en directo de las cadenas, gratis para todos, abiertas en el reproductor web de Layby en el coche cuando estás aparcado.",
+ "Where you are: %1$s": "Dónde estás: %1$s",
+ "Change country": "Cambiar país",
+ "For everyone": "Para todos",
+ "%1$s · where you are": "%1$s · dónde estás",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby solo guarda los enlaces: lo que puedes ver, y desde qué país, depende de cada cadena. Muchos canales solo se ven en su propio país."
 }

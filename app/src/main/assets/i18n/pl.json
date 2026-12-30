@@ -1851,8 +1851,6 @@
  "Free account": "Darmowe konto",
  "In the UK, watching live TV online needs a TV Licence.": "W Wielkiej Brytanii oglądanie telewizji na żywo w internecie wymaga TV Licence.",
  "Free live channels from broadcasters in your country": "Darmowe kanały na żywo nadawców z twojego kraju",
- "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Strony na żywo nadawców, darmowe dla wszystkich, otwierane w odtwarzaczu Layby w samochodzie, gdy stoisz. Kraj: %1$s (ten sam co w Znajdź film lub serial).",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby przechowuje tylko linki: co możesz oglądać i z jakiego kraju, decyduje każdy nadawca.",
  "This code has been cancelled.": "Ten kod został anulowany.",
  "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Jedna płatność, kartą lub PayPal. Kod przyjdzie e-mailem w ciągu kilku minut (sprawdź też spam). Napiwek od 5 € na Ko-fi też daje kod.",
  "The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.": "Plik kopii zawiera twoje źródła TV na żywo z nazwami użytkowników i hasłami: przechowuj go w bezpiecznym miejscu i nie udostępniaj.",
@@ -1873,5 +1871,11 @@
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · dotknij, aby odtworzyć osobno",
  "Your 3 free streaming services": "Twoje 3 darmowe serwisy streamingowe",
- "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 lub link YouTube"
+ "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 lub link YouTube",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked.": "Strony na żywo nadawców, darmowe dla wszystkich, otwierane w odtwarzaczu Layby w aucie, gdy stoisz.",
+ "Where you are: %1$s": "Gdzie jesteś: %1$s",
+ "Change country": "Zmień kraj",
+ "For everyone": "Dla wszystkich",
+ "%1$s · where you are": "%1$s · gdzie jesteś",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby przechowuje tylko linki: co możesz oglądać i z jakiego kraju, zależy od nadawcy. Wiele kanałów działa tylko we własnym kraju."
 }

@@ -1851,8 +1851,6 @@
  "Free account": "Ücretsiz hesap",
  "In the UK, watching live TV online needs a TV Licence.": "Birleşik Krallık'ta internetten canlı TV izlemek için TV Licence gerekir.",
  "Free live channels from broadcasters in your country": "Ülkendeki yayıncıların ücretsiz canlı kanalları",
- "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "Yayıncıların herkese ücretsiz canlı sayfaları, park hâlindeyken araçta Layby'nin web oynatıcısında açılır. Ülke: %1$s (Film veya dizi bul ile aynı).",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby yalnızca bağlantıları saklar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir.",
  "This code has been cancelled.": "Bu kod iptal edildi.",
  "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "Tek ödeme, kart veya PayPal ile. Kodun birkaç dakika içinde e-postayla gelir (spam klasörüne de bak). Ko-fi'de 5 € veya üzeri bahşiş de kod verir.",
  "The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.": "Yedek dosyası, canlı TV kaynaklarını kullanıcı adları ve şifreleriyle içerir: güvenli bir yerde sakla ve paylaşma.",
@@ -1873,5 +1871,11 @@
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · tek başına oynatmak için dokun",
  "Your 3 free streaming services": "Ücretsiz 3 yayın hizmetin",
- "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 ya da bir YouTube bağlantısı"
+ "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 ya da bir YouTube bağlantısı",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked.": "Yayıncıların herkes için ücretsiz canlı sayfaları, park hâlindeyken arabada Layby'nin web oynatıcısında açılır.",
+ "Where you are: %1$s": "Bulunduğun yer: %1$s",
+ "Change country": "Ülkeyi değiştir",
+ "For everyone": "Herkes için",
+ "%1$s · where you are": "%1$s · bulunduğun yer",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby yalnızca bağlantıları tutar: neyi ve hangi ülkeden izleyebileceğine her yayıncı karar verir. Birçok kanal yalnızca kendi ülkesinde izlenebilir."
 }

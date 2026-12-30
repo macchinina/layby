@@ -1851,8 +1851,6 @@
  "Free account": "免费账号",
  "In the UK, watching live TV online needs a TV Licence.": "在英国，在线观看电视直播需要 TV Licence。",
  "Free live channels from broadcasters in your country": "你所在国家/地区电视台的免费直播频道",
- "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked. Country: %1$s (the same as Find a film or series).": "电视台自己的直播页面，任何人都可免费观看，停车时在车机上用 Layby 的网页播放器打开。国家/地区：%1$s（与“查找电影或剧集”相同）。",
- "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster.": "Layby 只保存链接：能看什么、在哪个国家/地区能看，由各电视台决定。",
  "This code has been cancelled.": "此兑换码已被取消。",
  "One payment, by card or PayPal. Your code arrives by email within a few minutes (check spam too). A tip of €5 or more on Ko-fi gives a code too.": "一次付款，可用银行卡或 PayPal。兑换码会在几分钟内通过电子邮件发送（也请查看垃圾邮件）。在 Ko-fi 上打赏 5 欧元或以上也会获得兑换码。",
  "The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.": "备份文件包含你的直播电视来源及其用户名和密码：请妥善保存，不要分享。",
@@ -1873,5 +1871,11 @@
  "YouTube": "YouTube",
  "YouTube · tap to play it on its own": "YouTube · 点按单独播放",
  "Your 3 free streaming services": "你的 3 个免费流媒体服务",
- "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 或 YouTube 链接"
+ "https://…/video.mp4 or a YouTube link": "https://…/video.mp4 或 YouTube 链接",
+ "Broadcasters' own live pages that anyone can watch for free, opened in Layby's web player on the car when you're parked.": "各电视台对所有人免费的直播页面，停车时在车上用 Layby 的网页播放器打开。",
+ "Where you are: %1$s": "你所在的位置：%1$s",
+ "Change country": "更改国家/地区",
+ "For everyone": "面向所有人",
+ "%1$s · where you are": "%1$s · 你所在的位置",
+ "Layby only keeps the links: what you can watch, and from which country, is up to each broadcaster. Many channels only play inside their own country.": "Layby 只保存链接：能看什么、从哪个国家/地区观看，由各电视台决定。许多频道只能在本国观看。"
 }
