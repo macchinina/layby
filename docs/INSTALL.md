@@ -182,6 +182,21 @@ Android Auto then lists Layby however it was installed, and updates install like
 
 ## Common problems
 
+### In the car Layby opens only as an audio app
+
+The car screen shows only **"What's playing in Layby"** or a list of radio stations, not Layby's usual home? That's Layby's audio part: Android Auto is hiding Layby's real car screen because it doesn't trust how Layby was installed. It often happens after **updating or reinstalling Layby by tapping the APK file**.
+
+Try these steps in order. **Don't uninstall Layby**: your settings are kept in every step.
+
+1. **Unknown sources in Android Auto.** Phone Settings › Connected devices › Android Auto (or search "Android Auto" in Settings). Scroll down and tap **Version** about 10 times until developer settings turn on. **⋮** menu (top right) › **Developer settings** › turn on **Unknown sources**. Then force-stop Android Auto (Settings › Apps › Android Auto › Force stop) and reconnect the car.
+2. **Layby's own fix.** Open Layby on the phone: if you see the yellow card **Android Auto is hiding Layby**, tap **Fix now** (or **Fix with Shizuku**, if offered). Reconnect the car.
+3. **Clear Android Auto's cache.** Settings › Apps › Android Auto › Storage › **Clear cache** (cache only, *not* storage). In Android Auto › **Customize launcher**, make sure Layby is ticked, then reconnect.
+4. **Reinstall Layby over itself with an installer** (no uninstall). Download the latest **Layby.apk** from [Releases](https://github.com/macchinina/layby/releases) and install it with **AAAI** (open it, filter **AA**, find Layby, tap Install), **UnknownAuto**, **AA Enabler** or **KingInstaller**. ⚠️ From then on, install **every update the same way**: updating by tapping the APK file makes Android Auto hide Layby again.
+5. **Reinstall through Shizuku** (works where step 4 isn't enough). Install **Shizuku** from Google Play and start it with **Wireless debugging** (Shizuku shows the steps). Then reinstall Layby with **KingInstaller in Shizuku mode**, **UnknownAuto** or **AAAI**. Clear Android Auto's cache again (step 3) and reconnect.
+6. **Xiaomi, Redmi and POCO only.** First follow [Xiaomi, Redmi and POCO phones](#xiaomi-redmi-and-poco-phones), then step 5.
+
+**Still only "What's playing"?** Connect the car, open Layby on the phone and, **while still connected**, go to Help and settings › Advanced settings and help › **Send full configuration** and send it to support@getlayby.com. The "Car screen diary" shows exactly what Android Auto does.
+
 **Layby doesn't appear in Android Auto**
 - Check that it's ticked in *Customise launcher* (step 6).
 - In Layby › **Help & settings** › **Advanced settings and help**, look at **Setup check**: if it says **Android Auto may hide Layby**, it wasn't installed the right way.

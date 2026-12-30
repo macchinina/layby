@@ -273,6 +273,7 @@ for any change they make. Premium codes from Layby work only in Layby.
 
 ## Good to know
 
+- **In the car Layby shows only "What's playing" or a radio list?** Android Auto is hiding Layby's car screen. Follow the [step-by-step fix](docs/INSTALL.md#in-the-car-layby-opens-only-as-an-audio-app) ([in italiano](docs/INSTALL.it.md#in-auto-layby-si-apre-solo-come-app-audio)).
 - **Picture quality.** Some services (for example those using Widevine DRM) limit apps like Layby to
   standard definition, and a few refuse to play inside apps at all. That's the service's choice.
 - **A service stops after a few seconds or says the session expired?** In *Your services*, tap it,
