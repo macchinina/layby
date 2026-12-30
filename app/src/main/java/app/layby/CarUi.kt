@@ -265,7 +265,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun destroy() {
         exitFullscreen()
         WebViews.dispose(web)
-        removeCallbacks(signInWatch)
+        removeCallbacks(signInWatch); removeCallbacks(homeNowTick)
         app.layby.core.Playback.unregister("car")
         books.destroy(); radio.destroy(); games.destroy(); lyrics.destroy(); ship.destroy(); pause.stop(); dock.stop(); clockDrive.setActive(false)
     }
@@ -866,7 +866,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         val c = context.applicationContext
         Net.io.execute {
             val link = try { WhereToWatch.linkFor(c, t, site) } catch (_: Exception) { site.url }
-            Net.main.post { open(link, site.desktop) }
+            // Not if the car screen closed or you drove off while the link was being looked up.
+            Net.main.post { if (isAttachedToWindow && !isDriving) open(link, site.desktop) }
         }
     }
 
@@ -2253,6 +2254,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     override fun onDetachedFromWindow() {
         removeCallbacks(signInWatch)
         removeCallbacks(turnTick)
+        removeCallbacks(homeNowTick)
         Night.listeners.remove(nightListener)
         Mirror.listeners.remove(mirrorListener)
         // The car screen is closing (unplugged): nothing may keep playing or running unseen on the phone.

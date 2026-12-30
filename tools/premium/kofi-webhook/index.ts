@@ -139,7 +139,8 @@ Deno.serve(async (req) => {
     if (!to) return ok("ignored: membership without email");
     const key = await sha256("layby-member:" + to.toLowerCase());
     const { data: mine } = await db.from("premium_codes").select("code, note, days, starts_at, ends_at")
-      .eq("member_key", key).eq("kind", "member").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .eq("member_key", key).eq("kind", "member").eq("revoked", false).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    // A revoked (refunded) membership code is never extended: a new subscription after a refund gets a new code.
     if (mine && mine.note !== `member ${tx}`) {
       // A later payment: the same code gets the offer's days more (once per Ko-fi transaction, even if Ko-fi retries).
       if (!seen) {

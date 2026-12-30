@@ -236,14 +236,15 @@ object Premium {
         val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return false
         if (android.os.Build.VERSION.SDK_INT >= 26)
             nm.createNotificationChannel(android.app.NotificationChannel("premium", tr("Layby Premium"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
-        val pi = android.app.PendingIntent.getActivity(c, 8,
+        // Its own number (44, request 9): the update notice uses 42 and 8, and the two must not replace each other.
+        val pi = android.app.PendingIntent.getActivity(c, 9,
             android.content.Intent(c, PremiumActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         val n = androidx.core.app.NotificationCompat.Builder(c, "premium")
             .setSmallIcon(R.drawable.ms_rocket).setContentTitle(title).setContentText(text)
             .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pi).setAutoCancel(true).build()
-        return try { nm.notify(42, n); true } catch (_: SecurityException) { false }
+        return try { nm.notify(44, n); true } catch (_: SecurityException) { false }
     }
 
     // ---------- 5.2: three streaming services free, all of them with Premium ----------

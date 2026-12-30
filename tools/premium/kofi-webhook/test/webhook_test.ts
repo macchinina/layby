@@ -86,6 +86,12 @@ Deno.test("Premium webhook", async () => {
   await post({ tx: "mem4", type: "Subscription", amount: "3" });
   check(Date.parse(mc.ends_at) === e1, "retried renewal adds the days once");
   check((await post({ type: "Subscription", amount: "1" })).includes("below"), "membership below price refused");
+  // refunded member subscribes again: a new working code, the revoked one stays dead
+  mc.revoked = true; const dead = mc.ends_at;
+  check((await post({ tx: "mem5", type: "Subscription", amount: "3" })).startsWith("membership code"), "after a refund: new membership code");
+  check(mc.ends_at === dead && codes().at(-1).revoked === false && codes().at(-1).code !== mc.code, "revoked code not extended");
+  await post({ tx: "mem6", type: "Subscription", amount: "3" });
+  check(codes().at(-1).days === 62, "next payment extends the new code");
   // retry after the code was saved but the order wasn't: no second code
   const n0 = codes().length;
   await post({ tx: "lost1", type: "Donation", amount: "10" });

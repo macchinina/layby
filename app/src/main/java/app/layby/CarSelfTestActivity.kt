@@ -28,6 +28,8 @@ import java.io.File
 class CarSelfTestActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only on the emulator (the CI tests): on a real phone another app starting it gets nothing.
+        if (!onEmulator()) { finish(); return }
         // This screen is open to other apps (the emulator test starts it from outside): the picture's name may only
         // hold plain characters (no folders, no "../"), and sizes stay within real car screens, so another app
         // can't write elsewhere in Layby's folder or make it run out of memory.
@@ -36,10 +38,11 @@ class CarSelfTestActivity : Activity() {
         val h = (intent.getIntExtra("h", 720)).coerceIn(200, 2000)
         val dpi = (intent.getIntExtra("dpi", 160)).coerceIn(80, 640)
         // A guide picture of one screen (see CarUi.testScene), instead of the checks; only known scene names.
-        val scene = intent.getStringExtra("scene")?.takeIf { it in SCENES && onEmulator() }
+        val scene = intent.getStringExtra("scene")?.takeIf { it in SCENES }
         val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         val vd = getSystemService(DisplayManager::class.java).createVirtualDisplay(
             "LaybyCarTest", w, h, dpi, reader.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
+        if (vd == null) { Log.e("LaybyCarTest", "FAIL: no virtual display"); reader.close(); finish(); return }
         val p = CarPresentation(applicationContext, vd.display)
         try { p.show() } catch (e: Throwable) {
             Log.e("LaybyCarTest", "FAIL", e)

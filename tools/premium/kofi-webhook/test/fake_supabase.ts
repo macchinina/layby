@@ -15,7 +15,7 @@ class Q {
   rows() { let r = tables[this.t].filter((x) => this.f.every((f) => f(x))); if (this.ord) { const [k, a] = this.ord; r = [...r].sort((x, y) => (x[k] < y[k] ? -1 : 1) * (a ? 1 : -1)); } return r.slice(0, this.lim); }
   run() {
     const T = tables[this.t]; const key = keys[this.t];
-    if (this.op === "insert") { for (const v of [].concat(this.val)) { if (T.some((r) => r[key] === (v as any)[key])) return { error: { message: "dup" } }; T.push({ created_at: new Date().toISOString() + Math.random(), ...(v as any) }); } return { error: null }; }
+    if (this.op === "insert") { for (const v of [].concat(this.val)) { if (T.some((r) => r[key] === (v as any)[key])) return { error: { message: "dup" } }; T.push({ created_at: new Date().toISOString() + Math.random(), ...(this.t === "premium_codes" ? { revoked: false } : {}), ...(v as any) }); } return { error: null }; }
     if (this.op === "upsert") { const v = this.val; const ex = T.find((r) => r[key] === v[key]); if (ex) Object.assign(ex, v); else T.push({ ...v }); return { error: null }; }
     if (this.op === "update") { for (const r of this.rows()) Object.assign(r, this.val); return { error: null }; }
     return { data: this.rows(), error: null };

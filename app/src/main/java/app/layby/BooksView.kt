@@ -124,6 +124,7 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
 
     /** The car screen is closing: remember where we are and free the player. Opening the book again resumes there. */
     fun release() {
+        opening++ // a book still loading must not start playing afterwards
         save(); removeCallbacks(tick)
         playerOrNull?.release(); playerOrNull = null
         book = null
@@ -326,14 +327,19 @@ class BooksView(ctx: Context) : FrameLayout(ctx) {
         updateFollow()
     }
 
+    /** Bumped when the car screen closes, so a book that finishes loading afterwards is dropped. */
+    private var opening = 0
+
     private fun openBook(id: String) {
         if (book?.id == id) { showReader(); return }
+        val g = ++opening
         pause()
         shelf.visibility = GONE; reader.visibility = VISIBLE
         title.text = tr("Opening…"); author.text = ""; chapter.text = ""; time.text = ""
         Net.io.execute {
             val b = Books.load(id)
             Net.main.post {
+                if (g != opening || !isShown) return@post // closed, hidden or another book opened meanwhile
                 if (b == null || b.chapters.isEmpty()) { title.text = tr("Couldn't open this book"); author.text = tr("Check the connection and try again"); return@post }
                 startBook(b)
             }
