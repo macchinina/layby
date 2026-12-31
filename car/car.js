@@ -1,8 +1,8 @@
 // Layby Web: Layby for car browsers (Tesla, Volvo, Polestar and every car or tablet with a browser). MIT licence.
 // Radio (Radio Browser), podcasts (Apple directory + the podcast's own feed), Live TV from the user's M3U playlists,
 // Free TV links, the app's cockpits fed by the browser's location, and "send to car" by QR code.
-// Driving lock: video and Free TV open only when a fresh location fix says the car is stopped; unknown speed is not
-// "stopped". When the car moves, TV and podcast video stop; a radio station with a picture goes on as sound only.
+// Driving lock: the app's rule (see the speed section). When the car moves, TV and podcast video stop; a radio
+// station with a picture goes on as sound only.
 // Nothing is sent to Layby: favourites and settings stay in this browser (localStorage).
 (() => {
   'use strict';
@@ -27,7 +27,7 @@
   const IT = {
     'Home': 'Home', 'Radio': 'Radio', 'Podcasts': 'Podcast', 'Live TV': 'TV in diretta', 'Free TV': 'TV gratis', 'Cockpit': 'Cockpit',
     'Send to car': 'Invia all\'auto', 'Settings': 'Impostazioni', 'Now playing': 'In riproduzione', 'Nothing yet': 'Ancora niente',
-    'Allow location to see your speed. Video opens only when the car is stopped.': 'Consenti la posizione per vedere la velocità. I video si aprono solo con l\'auto ferma.',
+    'Allow location to see your speed and lock video while driving.': 'Consenti la posizione per vedere la velocità e bloccare i video durante la guida.',
     'Allow location': 'Consenti la posizione', 'Thousands of stations': 'Migliaia di stazioni', 'Audio and video': 'Audio e video',
     'Your M3U playlists': 'Le tue playlist M3U', 'Broadcasters\' live pages': 'Le dirette delle emittenti', '17 looks, live speed': '17 stili, velocità dal vivo',
     'From phone to car, no account': 'Dal telefono all\'auto, senza account', 'Only on Layby Web': 'Solo su Layby Web',
@@ -72,7 +72,7 @@
     'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
       'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
     'About Layby': 'Cos\'è Layby', 'Privacy': 'Privacy', 'Open source, MIT licence.': 'Open source, licenza MIT.', 'Close': 'Chiudi',
-    'Stopped': 'Fermo', 'Driving': 'In marcia', 'Speed unknown': 'Velocità sconosciuta',
+    'Stopped': 'Fermo', 'Driving': 'In marcia', 'Speed not available': 'Velocità non disponibile', 'Speed not available — watch only when parked': 'Velocità non disponibile: guarda solo da fermo',
     'Top in %s': 'Le più ascoltate in %s', 'Results for “%s”': 'Risultati per “%s”', 'Loading…': 'Carico…',
     'No station found. Try fewer words or another spelling.': 'Nessuna stazione trovata. Prova con meno parole o un\'altra grafia.',
     'Radio Browser can\'t be reached right now.': 'Radio Browser non risponde in questo momento.',
@@ -97,7 +97,7 @@
     $$('[data-tp]').forEach(e => { e.placeholder = t(e.dataset.tp); });
   }
   const countryName = cc => { try { return new Intl.DisplayNames([lang], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
-  function toast(msg) { const e = $('#toast'); e.textContent = msg; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3800); }
+  function toast(msg, ms) { const e = $('#toast'); e.textContent = msg; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, ms || 3800); }
   const safeImg = (img, src) => { img.src = src && /^https:/i.test(src) ? src : '../favicon.svg'; img.onerror = () => { img.onerror = null; img.src = '../favicon.svg'; }; };
 
   // ---------- views ----------
@@ -126,10 +126,15 @@
   setInterval(tick, 5000);
 
   // ---------- speed and the driving rule ----------
-  let speedMs = null, fixAt = 0, last = null, heading = 0, alt = null, watching = false;
-  const PARKED_MS = 5 / 3.6, FRESH = 15000;
+  // The app's rule (CarSafety, same thresholds): moving above ~9 km/h, stopped below ~2 km/h, in between the last
+  // state is kept, and with no fresh reading too (a tunnel keeps "driving"). With no speed at all (no location,
+  // or the browser gives none) the page works like the app for a car that doesn't share its speed: video is
+  // allowed, with the note "Speed not available — watch only when parked".
+  let speedMs = null, fixAt = 0, last = null, heading = 0, alt = null, watching = false, driving = false, noteShown = false;
+  const GPS_MOVING = 2.5, GPS_STOPPED = 0.5, FRESH = 15000;
   const known = () => speedMs != null && Date.now() - fixAt < FRESH;
-  const parked = () => known() && speedMs <= PARKED_MS;
+  const unknownSpeed = () => !known() && !driving;
+  const parked = () => !driving;
   const shown = () => speedMs == null ? null : Math.round(speedMs * (unit === 'mph' ? 2.236936 : 3.6));
   function onFix(p) {
     let s = p.coords.speed;
@@ -139,7 +144,10 @@
     if (p.coords.heading != null && !isNaN(p.coords.heading)) heading = p.coords.heading;
     if (p.coords.altitude != null) alt = Math.round(p.coords.altitude);
     last = p;
-    if (s != null && !isNaN(s)) { speedMs = Math.max(0, s); fixAt = Date.now(); }
+    if (s != null && !isNaN(s)) {
+      speedMs = Math.max(0, s); fixAt = Date.now();
+      if (speedMs > GPS_MOVING) driving = true; else if (speedMs < GPS_STOPPED) driving = false;
+    }
     $('#locHint').hidden = true; $('#locBtn').hidden = true;
     driveChanged();
   }
@@ -160,8 +168,8 @@
   let wasParked = null;
   function driveChanged() {
     const st = $('#state'), p = parked();
-    st.textContent = !known() ? t('Speed unknown') : p ? t('Stopped') : t('Driving');
-    st.className = 'state ' + (!known() ? '' : p ? 'parked' : 'driving');
+    st.textContent = driving ? t('Driving') : unknownSpeed() ? t('Speed not available') : t('Stopped');
+    st.className = 'state ' + (driving ? 'driving' : unknownSpeed() ? '' : 'parked');
     $('#speed').textContent = known() ? shown() : '--';
     $('#unit').textContent = unit === 'mph' ? 'mph' : 'km/h';
     if (wasParked !== false && !p) leaveParked();
@@ -170,6 +178,8 @@
     wasParked = p;
     feedCockpit();
   }
+  // Like the app's banner: once, for 8 seconds, when a picture opens and the speed isn't known.
+  function speedNote() { if (unknownSpeed() && !noteShown) { noteShown = true; toast(t('Speed not available — watch only when parked'), 8000); } }
   setInterval(driveChanged, 3000);
   // The car is no longer stopped (or its speed is unknown): every picture stops.
   function leaveParked() {
@@ -201,6 +211,7 @@
     current = item;
     audio.pause(); vid.pause();
     if (item.video && parked()) {
+      speedNote();
       $('#vName').textContent = item.name; $('#video').hidden = false;
       attach(vid, item.url).catch(() => { toast(t('This can\'t play here.')); closeVideo(); });
     } else playAudio(item.url);
@@ -504,7 +515,7 @@
         seen.add(c);
         const a = el('a', 'tv glass' + (p ? '' : ' locked')); a.href = c.url; a.target = '_blank'; a.rel = 'noopener';
         a.append(el('span', null, c.name), el('small', null, !p ? t('Only when the car is stopped') : c.account ? t('Free account') : '↗'));
-        a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } });
+        a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } else speedNote(); });
         l.appendChild(a);
       });
       g.appendChild(l); box.appendChild(g);
