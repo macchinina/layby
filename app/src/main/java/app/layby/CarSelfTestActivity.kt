@@ -43,6 +43,18 @@ class CarSelfTestActivity : Activity() {
         val vd = getSystemService(DisplayManager::class.java).createVirtualDisplay(
             "LaybyCarTest", w, h, dpi, reader.surface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY)
         if (vd == null) { Log.e("LaybyCarTest", "FAIL: no virtual display"); reader.close(); finish(); return }
+        // CI stress robot: random actions on the car screen from a seed (see CarStress).
+        val stress = intent.getLongExtra("stress", 0L)
+        if (stress != 0L) {
+            val steps = intent.getIntExtra("steps", 2000).coerceIn(10, 20000)
+            var cur = CarPresentation(applicationContext, vd.display).also { it.show() }
+            CarStress(stress, steps, makeUi = { cur.uiOrNull },
+                replug = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
+                    cur = CarPresentation(applicationContext, vd.display).also { it.show() } },
+                done = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
+                    vd.release(); reader.close(); finish() }).start()
+            return
+        }
         val p = CarPresentation(applicationContext, vd.display)
         try { p.show() } catch (e: Throwable) {
             Log.e("LaybyCarTest", "FAIL", e)

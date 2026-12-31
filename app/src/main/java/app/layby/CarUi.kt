@@ -981,6 +981,39 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (!driving) backAfterPark()
     }
 
+    /**
+     * CI stress robot only (emulator, see CarStress): null while the driving rule holds on this screen, otherwise what
+     * broke it. While moving, a video, page or game may never be seen: the driving screen covers it, or it's the
+     * cockpit's drive view, or the home in Home mode with every video layer hidden.
+     */
+    internal fun homeShown() = home.visibility == VISIBLE
+
+    internal fun stressProblem(): String? {
+        if (!isDriving) return null
+        val videoLayers = listOf("web" to web, "tv" to tv, "fullscreen" to fullscreen, "mirror" to mirror, "games" to games,
+            "videos" to videos, "media" to media, "saver" to saver)
+        fun shown() = videoLayers.filter { it.second.visibility == VISIBLE }.joinToString(",") { it.first }
+        if (cover.visibility == VISIBLE) {
+            val ci = indexOfChild(cover)
+            videoLayers.firstOrNull { (_, v) -> v.visibility == VISIBLE && v.parent === this && indexOfChild(v) > ci }
+                ?.let { return "${it.first} drawn above the driving screen" }
+            return null
+        }
+        if (ship.visibility == VISIBLE) {
+            val si = indexOfChild(ship)
+            videoLayers.firstOrNull { (_, v) -> v.visibility == VISIBLE && v.parent === this && indexOfChild(v) > si }
+                ?.let { return "${it.first} drawn above the drive view" }
+            return null
+        }
+        if (driveMode() == "home" && homeSafe()) {
+            val hi = indexOfChild(home)
+            videoLayers.firstOrNull { (_, v) -> v.visibility == VISIBLE && v.parent === this && indexOfChild(v) > hi }
+                ?.let { return "${it.first} drawn above the home while driving" }
+            return null
+        }
+        return "driving with no driving screen (mode ${driveMode()}, shown: ${shown().ifEmpty { "nothing" }})"
+    }
+
     /** "tv", "web", "webfull" or null: the video on screen when the car started moving (#52). */
     private var afterPark: String? = null
     /** Live TV kept playing as sound only while driving (its picture comes back once parked). */

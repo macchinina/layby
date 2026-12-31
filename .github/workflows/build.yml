@@ -5,6 +5,19 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      stress:
+        description: 'Stress test: seeds as a JSON list, e.g. [1,2,3]; empty = no stress test'
+        required: false
+        default: ''
+      stress_events:
+        description: 'Phone actions per seed'
+        required: false
+        default: '3000'
+      stress_car:
+        description: 'Car screen actions per seed'
+        required: false
+        default: '3000'
 
 permissions:
   contents: write
@@ -191,6 +204,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: car-screens, path: grid/ }
+
+  # Run by hand: the stress robot (tools/stress). Random actions from a seed on the phone screens and the car screen,
+  # with the emulator's whole network sent to a fake server (tools/stress/chaos_proxy.py) that never reaches a real one.
+  stress:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.stress != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(inputs.stress) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Layby-apk }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start the fake network
+        run: nohup python3 tools/stress/chaos_proxy.py 8899 ${{ matrix.seed }} "$PWD/proxy.log" >/dev/null 2>&1 &
+      - name: Stress robot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -http-proxy http://127.0.0.1:8899
+          script: bash tools/stress/robot.sh ${{ matrix.seed }} ${{ inputs.stress_events }} ${{ inputs.stress_car }}
+      - name: Result
+        if: always()
+        run: |
+          cp proxy.log* stress/${{ matrix.seed }}/ 2>/dev/null || true
+          cat stress/${{ matrix.seed }}/report.txt || true
+          echo "Fake network: $(cat proxy.log.counts 2>/dev/null) — $(wc -l < proxy.log 2>/dev/null) connections, none to a real server"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'stress-${{ matrix.seed }}', path: stress/ }
 
   publish:
     needs: [build, smoke]
