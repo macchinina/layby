@@ -104,6 +104,7 @@ class CarStress(
         val ui = makeUi() ?: return
         ui.stressProblem()?.let { fail("DRIVING RULE: $it") }
         badText(ui)?.let { fail("text on screen: \"$it\"") }
+        if (step % 100 == 0) Log.i(TAG, "AT seed=$seed step=$step last: ${log.takeLast(8).joinToString(" ")}")
         if (step % 500 == 0) {
             // Home reachable: Back a few times while parked, then Home.
             val was = driving
