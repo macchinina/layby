@@ -33,6 +33,11 @@ cases=(
   "1920x1080-240 1920 1080 240" "1920x1080-360 1920 1080 360"
   "1058x1339-213 1058 1339 213" "1058x1339-320 1058 1339 320"
   "865x1920-240 865 1920 240" "865x1920-360 865 1920 360"
+  # Volvo portrait screens (approximate, 6.1): Sensus shows Android Auto in the lower part of its 9" portrait
+  # screen; cars with Google built-in show it on the whole 9" portrait screen; the large 14.5" portrait screen.
+  "volvo-sensus-768x600-160 768 600 160" "volvo-sensus-768x600-240 768 600 240"
+  "volvo-9in-768x1024-160 768 1024 160" "volvo-9in-768x1024-240 768 1024 240"
+  "volvo-14in-1440x1920-320 1440 1920 320"
   "cupra-margin100 1344 696 213 100,0,0,0"
   "cupra-margin100-big 1344 696 320 100,0,0,0"
   "800x480-margin100 800 480 160 100,0,0,0"
