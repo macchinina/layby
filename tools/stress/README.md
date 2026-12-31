@@ -32,3 +32,13 @@ Results: each seed's `report.txt` in the `stress-SEED` artifact. A line starting
 
 Not covered here (needs a phone or the Android Auto simulator, DHU): real Android Auto connect/disconnect, real
 GPS, phone calls, Waze and Maps, two apps playing at once, real Premium codes and purchases.
+
+## Results of the first runs (31 December 2026, branch stress-test)
+
+About 150,000 random actions on Android 15 emulators (phone screens and car screen), plus over a million random
+inputs in the unit tests. The driving rule held in every run. Fixed: the statistics notice could open twice or be
+left open on rotation; a closed car screen could start following the music or the clock's data again (kept closed
+car screens in memory); M3U playlists built two patterns for every entry (slow with 50,000+). Still open: some closed
+car screens stay in memory for a while after fast unplug/replug cycles (the robot's MEMORY check), one ANR on the
+Live TV phone page under a flood of taps, and the car robot sometimes waits forever for the emulator to draw (an
+emulator limit, not Layby).
