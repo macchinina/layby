@@ -411,6 +411,12 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     }
 
     /** A "Continue watching" item picked on the phone (parked only). */
+    /** 6.1: a podcast episode's YouTube video (or search), picked on the phone: opens on the car when parked. */
+    fun openPodcastVideoFromPhone(url: String): String? {
+        if (isDriving) return tr("When parked")
+        open(url, false); return null
+    }
+
     fun openUrlFromPhone(url: String, desktop: Boolean): String? {
         if (isDriving) return tr("When parked")
         if (!Tiles.on(context, "x:streaming") || !Tiles.on(context, "x:continue")) return tr("Turned off in Sections")

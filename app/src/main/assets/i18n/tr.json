@@ -1897,5 +1897,13 @@
  "None of these stations has video.": "Bu istasyonların hiçbirinde video yok.",
  "Show on the car's home": "Arabanın ana ekranında göster",
  "The channels below are on the car's home": "Aşağıdaki kanallar arabanın ana ekranında",
- "Off: open the channels from here": "Kapalı: kanalları buradan açın"
+ "Off: open the channels from here": "Kapalı: kanalları buradan açın",
+ "Filters": "Filtreler",
+ "Country: %1$s": "Ülke: %1$s",
+ "Automatic, like Free TV": "Otomatik, Ücretsiz TV gibi",
+ "Picked here": "Burada seçildi",
+ "With video, from everywhere": "Videolu, tüm dünyadan",
+ "No station with video in %1$s: these are from everywhere.": "%1$s içinde videolu istasyon yok: bunlar tüm dünyadan.",
+ "Country": "Ülke",
+ "Find on YouTube": "YouTube'da ara"
 }

@@ -1897,5 +1897,13 @@
  "None of these stations has video.": "这些电台都没有视频。",
  "Show on the car's home": "在车机主屏显示",
  "The channels below are on the car's home": "下面的频道显示在车机主屏",
- "Off: open the channels from here": "关闭：从这里打开频道"
+ "Off: open the channels from here": "关闭：从这里打开频道",
+ "Filters": "筛选",
+ "Country: %1$s": "国家：%1$s",
+ "Automatic, like Free TV": "自动，与免费电视相同",
+ "Picked here": "在此选择",
+ "With video, from everywhere": "带视频，来自全球",
+ "No station with video in %1$s: these are from everywhere.": "%1$s 没有带视频的电台：这些来自全球。",
+ "Country": "国家",
+ "Find on YouTube": "在 YouTube 上查找"
 }

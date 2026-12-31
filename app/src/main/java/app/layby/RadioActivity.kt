@@ -22,6 +22,10 @@ class RadioActivity : AppCompatActivity() {
     private var searching = false
     /** 6.1: show only stations that also have a picture. */
     private var onlyVideo = false
+    /** 6.1: a genre (Radio Browser tag) for the country list, or all. */
+    private var genre: String? = null
+    /** 6.1: no station with video in the country, so the list shows those from everywhere. */
+    private var worldwide = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,12 +72,42 @@ class RadioActivity : AppCompatActivity() {
             col.addView(rc)
         }
 
-        col.addView(u.section(if (query.isBlank()) tr("Top in %1\$s", Radio.countryName(Radio.homeCountry())) else tr("Results for “%1\$s”", query)))
+        // 6.1: country, genre and video filters for the list below.
+        col.addView(u.section(tr("Filters")))
+        val fl = u.card()
+        val cc = Radio.homeCountry()
+        u.addRow(fl, u.row(u.icon(res = R.drawable.ms_web), tr("Country: %1\$s", Radio.countryName(cc)),
+            if (Radio.chosenCountry(this).isBlank()) tr("Automatic, like Free TV") else tr("Picked here"), { pickCountry() }, u.chevron()))
+        val chips = LinearLayout(this).apply { setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(10)) }
+        (listOf<String?>(null) + Radio.GENRES).forEach { g ->
+            chips.addView(u.pill(g ?: tr("All"), PhoneUi.BLUE, filled = g == genre) { genre = g; query = ""; load() },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
+        }
+        fl.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+        u.addRow(fl, u.row(null, tr("Only stations with video"), tr("Radio with a picture too: it shows on the car when parked; while driving you hear the sound."), null,
+            u.pill(if (onlyVideo) tr("On") else tr("Off"), PhoneUi.GREEN, filled = onlyVideo) { onlyVideo = !onlyVideo; load() }))
+        col.addView(fl)
+
+        val what = listOfNotNull(genre, if (onlyVideo) tr("Video") else null).joinToString(" · ")
+        col.addView(u.section(when {
+            query.isNotBlank() -> tr("Results for “%1\$s”", query)
+            worldwide -> tr("With video, from everywhere")
+            else -> tr("Top in %1\$s", Radio.countryName(cc)) + if (what.isNotEmpty()) " · $what" else ""
+        }))
         results = u.card()
         col.addView(results)
         renderResults()
         col.addView(u.note(tr("Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station's own website. Layby includes no stations. Only your searches and your country go to Radio Browser.")))
         col.addView(u.space(24))
+    }
+
+    /** 6.1: the country for Radio's lists: automatic (as Free TV and Find) or picked here. */
+    private fun pickCountry() {
+        val codes = listOf("") + WhereToWatch.COUNTRIES
+        val names = codes.map { if (it.isEmpty()) tr("Automatic (%1\$s)", WhereToWatch.countryName(WhereToWatch.country(this))) else WhereToWatch.countryName(it) }
+        AlertDialog.Builder(this).setTitle(tr("Country"))
+            .setItems(names.toTypedArray()) { _, i -> Radio.setCountry(this, codes[i]); load() }
+            .setNegativeButton(tr("Cancel"), null).show()
     }
 
     /** A green "Video" mark for stations that also have a picture. */
@@ -87,8 +121,7 @@ class RadioActivity : AppCompatActivity() {
             searching || f == null -> u.addRow(results, u.row(null, tr("Loading stations…")))
             f.isEmpty() -> u.addRow(results, u.row(null, if (query.isBlank()) tr("No stations found.") else tr("No station found. Try fewer words or another spelling.")))
             else -> {
-                u.addRow(results, u.row(null, tr("Only stations with video"), tr("Radio with a picture too: it shows on the car when parked; while driving you hear the sound."), null,
-                    u.pill(if (onlyVideo) tr("On") else tr("Off"), PhoneUi.GREEN, filled = onlyVideo) { onlyVideo = !onlyVideo; renderResults() }))
+                if (worldwide) u.addRow(results, u.row(null, tr("No station with video in %1\$s: these are from everywhere.", Radio.countryName(Radio.homeCountry()))))
                 val shown = if (onlyVideo) f.filter { it.hasVideo } else f
                 if (shown.isEmpty()) u.addRow(results, u.row(null, tr("None of these stations has video.")))
                 shown.forEach { s ->
@@ -104,8 +137,15 @@ class RadioActivity : AppCompatActivity() {
         render()
         val q = query
         Net.io.execute {
-            val r = if (q.isBlank()) Radio.top(Radio.homeCountry()) else Radio.search(q)
-            Net.main.post { if (q == query && !isFinishing) { found = r; searching = false; renderResults() } }
+            val cc = Radio.homeCountry(); val g = genre; val v = onlyVideo
+            var everywhere = false
+            val r = when {
+                q.isNotBlank() -> Radio.search(q)
+                v -> Radio.withVideo(cc, g).ifEmpty { everywhere = true; Radio.withVideo(null, g) }
+                g != null -> Radio.genre(g, cc)
+                else -> Radio.top(cc)
+            }
+            Net.main.post { if (q == query && g == genre && v == onlyVideo && !isFinishing) { found = r; worldwide = everywhere; searching = false; render() } }
         }
     }
 

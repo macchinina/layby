@@ -1897,5 +1897,13 @@
  "None of these stations has video.": "لا توجد أي محطة من هذه فيها فيديو.",
  "Show on the car's home": "العرض في الشاشة الرئيسية للسيارة",
  "The channels below are on the car's home": "القنوات أدناه موجودة في الشاشة الرئيسية للسيارة",
- "Off: open the channels from here": "متوقف: افتح القنوات من هنا"
+ "Off: open the channels from here": "متوقف: افتح القنوات من هنا",
+ "Filters": "عوامل التصفية",
+ "Country: %1$s": "البلد: %1$s",
+ "Automatic, like Free TV": "تلقائي، مثل التلفزيون المجاني",
+ "Picked here": "تم اختياره هنا",
+ "With video, from everywhere": "مع فيديو، من كل مكان",
+ "No station with video in %1$s: these are from everywhere.": "لا توجد محطة بفيديو في %1$s: هذه من كل مكان.",
+ "Country": "البلد",
+ "Find on YouTube": "ابحث في يوتيوب"
 }

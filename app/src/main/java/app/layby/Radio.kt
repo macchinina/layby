@@ -48,8 +48,17 @@ object Radio {
     private val SERVERS = listOf("de1", "de2", "nl1", "at1", "fi1")
     @Volatile private var good: String? = null
 
-    /** The phone's country (from its region setting), for "Top stations in …". Nothing is looked up from the location. */
-    fun homeCountry(): String = Locale.getDefault().country.uppercase().takeIf { it.length == 2 } ?: "IT"
+    /**
+     * 6.1: the country for "Top stations in …": one picked in Radio, otherwise the same as Free TV and Find (the
+     * mobile network's country, then the phone's region). Before, only the phone's region was used, so a phone set
+     * to English (United States) showed American stations everywhere. Nothing is looked up from the location.
+     */
+    @Volatile private var app: Context? = null
+    fun init(c: Context) { app = c.applicationContext }
+    fun homeCountry(): String = app?.let { c -> prefs(c).getString("country", null)?.takeIf { it.length == 2 } ?: WhereToWatch.country(c) }
+        ?: Locale.getDefault().country.uppercase().takeIf { it.length == 2 } ?: "IT"
+    fun chosenCountry(c: Context): String = prefs(c).getString("country", null).orEmpty()
+    fun setCountry(c: Context, cc: String) = prefs(c).edit().apply { if (cc.isBlank()) remove("country") else putString("country", cc) }.apply()
     fun countryName(cc: String): String = Locale("", cc).getDisplayCountry(Locale(L10n.lang)).ifBlank { cc }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
@@ -118,6 +127,21 @@ object Radio {
     /** Stations of a genre, in a country (or everywhere when [countryCode] is null). */
     fun genre(tag: String, countryCode: String?, limit: Int = 60) =
         list("/json/stations/search?tag=${enc(tag)}&tagExact=true" + (countryCode?.let { "&countrycode=${enc(it)}" } ?: "") + "&$COMMON&limit=$limit")
+
+    /**
+     * 6.1: stations that also send a picture, in a country (and genre), or everywhere when [countryCode] is null.
+     * Radio Browser lists the codecs it knows: the video ones are asked one by one. Runs on a background thread.
+     */
+    fun withVideo(countryCode: String?, tag: String? = null, limit: Int = 60): List<Station> {
+        val codecs = try {
+            val a = JSONArray(get("/json/codecs"))
+            (0 until a.length()).map { a.getJSONObject(it).optString("name") }.filter { VIDEO_CODEC.containsMatchIn(it) }
+        } catch (_: Exception) { emptyList() }
+        val extra = (countryCode?.let { "&countrycode=${enc(it)}" } ?: "") + (tag?.let { "&tag=${enc(it)}&tagExact=true" } ?: "")
+        val found = codecs.take(12).flatMap { list("/json/stations/search?codec=${enc(it)}$extra&$COMMON&limit=$limit") } +
+            (if (codecs.isEmpty()) list("/json/stations/search?tag=video$extra&$COMMON&limit=$limit") else emptyList())
+        return found.filter { it.hasVideo }.distinctBy { it.id }.take(limit)
+    }
 
     /** Stations whose name matches the words typed, everywhere. */
     fun search(q: String, limit: Int = 60): List<Station> {

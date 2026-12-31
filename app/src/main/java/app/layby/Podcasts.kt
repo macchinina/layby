@@ -145,6 +145,14 @@ object Podcasts {
     /** 6.1: the episode's own YouTube video, if its description links one (a channel link alone doesn't count). */
     fun youtubeLink(e: Episode): String? = YT.find(e.description)?.groupValues?.get(1)?.let { "https://www.youtube.com/watch?v=$it" }
 
+    /**
+     * 6.1: where to watch the episode on YouTube: its own video when the description links one, otherwise a YouTube
+     * search for the podcast's name and the episode's title (with its number, e.g. "Tintoria #328"), so feeds that
+     * only carry the audio still lead to the video. Second value: true when it's the episode's own video.
+     */
+    fun youtubeFor(e: Episode, podcast: String): Pair<String, Boolean> = youtubeLink(e)?.let { it to true }
+        ?: ("https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode("$podcast ${e.title}".trim(), "UTF-8") to false)
+
     /** 6.1: the episode's file is a video (shown when parked; while driving only its sound plays). */
     fun isVideo(e: Episode): Boolean {
         val m = e.mime.lowercase()

@@ -265,7 +265,8 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
                     itemRow(e.title, listOf(if (video) "▶ " + tr("Video") else "", date + d, state).filter { it.isNotBlank() }.joinToString(" · "), null,
                         R.drawable.ms_mic, Listen.current?.id == items[i].id,
                         // 6.1: the episode's own YouTube video, when its description links one (opens YouTube's page, parked only).
-                        Podcasts.youtubeLink(e)?.let { yt -> onOpenLink?.let { open -> tr("YouTube") to { open(yt) } } }) {
+                        // otherwise a YouTube search for this episode (feeds like Tintoria's carry only the audio).
+                        onOpenLink?.let { open -> Podcasts.youtubeFor(e, f.title).let { (yt, own) -> (if (own) tr("YouTube") else tr("Find on YouTube")) to { open(yt) } } }) {
                         val play = onPlayVideo
                         // 6.1: a video episode opens in the video player (the car screen only allows it when parked).
                         if (video && play != null && play(e.id, e.audioUrl, e.title, f.title, if (e.played) 0 else e.positionMs)) Unit else playListen(items, i)

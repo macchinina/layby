@@ -1897,5 +1897,13 @@
  "None of these stations has video.": "Żadna z tych stacji nie ma wideo.",
  "Show on the car's home": "Pokazuj na ekranie głównym w aucie",
  "The channels below are on the car's home": "Kanały poniżej są na ekranie głównym w aucie",
- "Off: open the channels from here": "Wyłączone: otwieraj kanały stąd"
+ "Off: open the channels from here": "Wyłączone: otwieraj kanały stąd",
+ "Filters": "Filtry",
+ "Country: %1$s": "Kraj: %1$s",
+ "Automatic, like Free TV": "Automatycznie, jak w darmowej TV",
+ "Picked here": "Wybrany tutaj",
+ "With video, from everywhere": "Z wideo, z całego świata",
+ "No station with video in %1$s: these are from everywhere.": "Brak stacji z wideo w kraju %1$s: te są z całego świata.",
+ "Country": "Kraj",
+ "Find on YouTube": "Szukaj w YouTube"
 }

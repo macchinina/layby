@@ -98,7 +98,12 @@ class PodcastsActivity : AppCompatActivity() {
         episodes.forEachIndexed { i, e ->
             val d = e.durationMs?.let { (it / 60_000).toString() + " min" }
             val state = if (e.played) tr("Played") else if (e.positionMs > 0) tr("Started") else null
-            u.addRow(ec, u.row(null, e.title, listOfNotNull(d, state).joinToString(" · ").ifBlank { null }, null,
+            val (yt, _) = Podcasts.youtubeFor(e, f.title)
+            u.addRow(ec, u.row(null, e.title, listOfNotNull(if (Podcasts.isVideo(e)) tr("Video") else null, d, state).joinToString(" · ").ifBlank { null }, null,
+                // 6.1: the episode's video on YouTube (its own link, or a search for it), on the car when parked.
+                u.pill(tr("YouTube"), PhoneUi.RED) {
+                    toast(CarController.ui?.openPodcastVideoFromPhone(yt) ?: if (CarController.ui == null) tr("Open Layby on the car screen first") else tr("Opened on the car screen"))
+                },
                 u.pill(tr("Play media"), PhoneUi.ACCENT, filled = true) { if (CarController.ui == null) toast(tr("Open Layby on the car screen first")) else { Listen.play(this, items, i); CarController.ui?.let { u -> u.post { u.listenStarted() } }; toast(tr("Playing on the car")) } }))
         }
         col.addView(ec)
