@@ -167,6 +167,18 @@ pick an adapter in Settings › While driving › OBD adapter.
 
 Free TV lists the official live pages of broadcasters for your country (the country Find a film or series uses), and opens them in Layby's web player, like a streaming service. The list is part of the app; Layby sends nothing to make it. A channel's page is loaded from the broadcaster's site like any website, and the broadcaster's own privacy policy and cookies apply there. Layby never stores or shares streams or playlists.
 
+## Layby Web (getlayby.com/car, from 31 December 2026)
+
+Layby Web is the version of Layby that runs in a car's web browser. It has no account and no statistics, and it sends nothing to Layby.
+
+- **Saved in your browser only:** favourite stations, followed podcasts, playlist links, a playlist file you open, and your settings. They stay in that browser's storage. Settings › Delete removes them.
+- **Location:** used in the browser for the speed, the cockpit and the driving lock (the app's rule: no video while driving; with no speed at all, video works with a note). It is not sent anywhere.
+- **Radio:** your searches and your chosen country go to Radio Browser (radio-browser.info). The sound comes straight from each station.
+- **Podcasts:** searches go to Apple's podcast directory (itunes.apple.com). Episodes come straight from each podcast's own feed.
+- **Live TV:** the playlists you add are read straight from your provider's link or from your file. Layby includes no channels.
+- **Send to car:** the setup goes in the part of the link after `#`, which browsers never send to a server. A playlist link can contain your provider login, so share the code only with your own car.
+- **Libraries:** the page loads hls.js and qrcode.js from cdnjs.cloudflare.com.
+
 ## Backups
 
 **Export everything** makes a file on your phone, in the place you pick; Layby sends it nowhere. It holds your Live TV sources as you entered them, usernames and passwords included, so they come back on a new phone: keep the file somewhere safe and don't share it. Sign-ins to websites, VPN logins and media server logins are never in it.
