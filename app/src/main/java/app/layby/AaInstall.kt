@@ -222,6 +222,32 @@ object AaInstall {
         Stats.track(c, "aa_fix_confirmed", mapOf("installer" to installerKind(c),
             "hours_after_fix" to ((System.currentTimeMillis() - done) / 3_600_000L).coerceIn(0L, 720L)))
     }
+    /**
+     * 6.1: after a completed fix the user says Layby still isn't in the car. Sent once per fix, like aa_fix_result,
+     * so the statistics show where the fix isn't enough (aa_fix_confirmed only counts the phones where it worked).
+     */
+    fun reportNotVisible(c: Context) {
+        val sp = c.getSharedPreferences("ui", Context.MODE_PRIVATE)
+        val done = sp.getLong("aa_fix_done", 0L)
+        if (done <= 0L || sp.getLong("aa_fix_not_visible", 0L) == done) return
+        sp.edit().putLong("aa_fix_not_visible", done).apply()
+        Stats.track(c, "aa_fix_not_visible", mapOf("installer" to installerKind(c),
+            "hours_after_fix" to ((System.currentTimeMillis() - done) / 3_600_000L).coerceIn(0L, 720L)))
+    }
+
+    /** 6.1: plan B when the fix isn't enough: Android Auto's own Unknown sources switch (it shows Layby on any install). */
+    fun showPlanB(a: Activity) {
+        if (a.isFinishing || a.isDestroyed) return
+        androidx.appcompat.app.AlertDialog.Builder(a).setTitle(tr("Still not in the car?"))
+            .setMessage(tr("Some phones and Android Auto versions still hide Layby after the fix. Then turn on Android Auto's own switch:") + "\n\n" +
+                tr("Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on.") + "\n\n" +
+                tr("Then force-stop Android Auto, or restart the phone, and reconnect the car."))
+            .setPositiveButton(tr("Open Android Auto")) { _, _ -> openAndroidAuto(a) }
+            .setNeutralButton(tr("How to")) { _, _ -> openGuide(a) }
+            .setNegativeButton(tr("Close"), null)
+            .show()
+    }
+
     fun confirmedCardPending(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("aa_confirmed_card", false)
     fun confirmedCardDone(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("aa_confirmed_card", false).apply()
 

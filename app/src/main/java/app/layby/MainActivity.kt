@@ -302,6 +302,12 @@ class MainActivity : AppCompatActivity() {
                 addView(u.pill(tr("Done"), PhoneUi.MUTED) { AaInstall.nextStepDone(this@MainActivity); render() },
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             })
+            // 6.1: the fix isn't enough on every phone: say so here, and show Android Auto's own switch.
+            u.addRow(card, LinearLayout(this).apply {
+                setPadding(u.dp(12), 0, u.dp(12), u.dp(12))
+                addView(u.pill(tr("Not in the car?"), PhoneUi.BLUE) { AaInstall.reportNotVisible(this@MainActivity); AaInstall.showPlanB(this@MainActivity) },
+                    LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
+            })
             list.addView(card, u.lp(4))
         }
         if (installerWarning()) {

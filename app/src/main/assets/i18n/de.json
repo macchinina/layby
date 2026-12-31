@@ -1905,5 +1905,10 @@
  "With video, from everywhere": "Mit Video, aus aller Welt",
  "No station with video in %1$s: these are from everywhere.": "Kein Sender mit Video in %1$s: diese sind aus aller Welt.",
  "Country": "Land",
- "Find on YouTube": "Auf YouTube suchen"
+ "Find on YouTube": "Auf YouTube suchen",
+ "Not in the car?": "Nicht im Auto?",
+ "Still not in the car?": "Immer noch nicht im Auto?",
+ "Some phones and Android Auto versions still hide Layby after the fix. Then turn on Android Auto's own switch:": "Auf manchen Handys und Android-Auto-Versionen bleibt Layby auch nach der Korrektur versteckt. Dann schalte die Option von Android Auto ein:",
+ "Then force-stop Android Auto, or restart the phone, and reconnect the car.": "Beende Android Auto danach erzwungen oder starte das Handy neu und verbinde das Auto wieder.",
+ "Only if Layby still isn't in the car after Fix now. Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on. Then reconnect the car.": "Nur wenn Layby nach Jetzt beheben noch nicht im Auto ist. Android-Auto-Einstellungen › 10-mal auf Version tippen › ⋮ › Entwicklereinstellungen › Unbekannte Quellen: an. Dann das Auto neu verbinden."
 }
