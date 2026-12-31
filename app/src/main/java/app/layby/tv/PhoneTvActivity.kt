@@ -69,8 +69,11 @@ class PhoneTvActivity : AppCompatActivity() {
             val (msg, color) = when {
                 status == null -> tr("Not checked yet") to P.MUTED
                 status.ok && status.message.startsWith(tr("Account working · channel list didn't refresh (%1\$s), using the saved one", "").substringBefore(" · ")) -> status.message to P.AMBER
-                status.ok && status.message.startsWith("Working via") -> status.message to P.GREEN
-                status.ok -> "Working" to P.GREEN
+                status.ok && status.message.isNotBlank() && status.message != "Working" -> status.message to P.GREEN // e.g. working via a backup
+                status.ok -> tr("Working") to P.GREEN
+                // Saved in English by older versions and by the checks: shown in the phone's language.
+                status.message == "Not reachable" -> tr("Not reachable") to P.RED
+                status.message.startsWith("Account ") -> tr("Account %1\$s", status.message.removePrefix("Account ")) to P.RED
                 else -> status.message to P.RED
             }
             card.addView(u.status(msg, color).apply { setPadding(0, dp(12), 0, 0) })

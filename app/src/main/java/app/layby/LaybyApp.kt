@@ -26,8 +26,10 @@ class LaybyApp : Application() {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: Activity) { note(a, "started"); if (started++ == 0) Hub.acquire(this@LaybyApp, "phone") }
             override fun onActivityStopped(a: Activity) { note(a, "stopped"); if (--started == 0) Hub.release("phone") }
+            override fun onActivityPreCreated(a: Activity, b: Bundle?) { capFont(a) }
             override fun onActivityCreated(a: Activity, b: Bundle?) {
                 note(a, "created")
+                if (android.os.Build.VERSION.SDK_INT < 29) capFont(a)
                 // Any phone screen can be the first one (Live TV's own icon, sharing a link, a screen Android brings
                 // back after closing Layby in the background): ad blocking and the VPN start there too, not only
                 // from the main screen. Both start once; later calls do nothing.
@@ -40,4 +42,20 @@ class LaybyApp : Application() {
             private fun note(a: Activity, what: String) { try { CrashLog.note(a.javaClass.simpleName + " " + what) } catch (_: Exception) {} }
         })
     }
+
+    /**
+     * 6.1: on the phone, Layby's text grows with the phone's font size up to 1.3x and then stops. With huge fonts
+     * (up to 2x on Android 14+) rows and buttons no longer fit and get cut. Only Layby's own phone screens;
+     * the rest of the phone and the car screen are unchanged.
+     */
+    private fun capFont(a: Activity) {
+        try {
+            val r = a.resources
+            if (r.configuration.fontScale <= MAX_FONT) return
+            val cfg = android.content.res.Configuration(r.configuration).apply { fontScale = MAX_FONT }
+            @Suppress("DEPRECATION") r.updateConfiguration(cfg, r.displayMetrics)
+        } catch (_: Exception) {}
+    }
+
+    private companion object { const val MAX_FONT = 1.3f }
 }

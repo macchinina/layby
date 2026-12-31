@@ -1887,5 +1887,8 @@
  "Update with Shizuku": "用 Shizuku 更新",
  "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby 会下载新版本，并按 Android Auto 期望的方式通过 Shizuku 安装。设置、游戏和登录都会保留。Layby 会短暂关闭：之后请重新打开。",
  "New in Layby 6.0: without Premium, 3 of your streaming services stay free on the car. ": "Layby 6.0 新变化：没有 Premium 时，你的 3 个流媒体服务在车上仍然免费。",
- "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "没有 Premium 时，你的 3 个流媒体服务在车上仍然免费；Premium 可打开全部。"
+ "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "没有 Premium 时，你的 3 个流媒体服务在车上仍然免费；Premium 可打开全部。",
+ "Working": "正常工作",
+ "Not reachable": "无法连接",
+ "Account %1$s": "账户 %1$s"
 }

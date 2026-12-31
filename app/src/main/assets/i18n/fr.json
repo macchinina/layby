@@ -1887,5 +1887,8 @@
  "Update with Shizuku": "Mettre à jour avec Shizuku",
  "Layby downloads the new version and installs it through Shizuku, the way Android Auto expects. Your settings, games and logins stay. Layby closes for a moment: open it again afterwards.": "Layby télécharge la nouvelle version et l'installe via Shizuku, comme Android Auto l'attend. Réglages, jeux et connexions sont conservés. Layby se ferme un instant : rouvrez-la ensuite.",
  "New in Layby 6.0: without Premium, 3 of your streaming services stay free on the car. ": "Nouveau dans Layby 6.0 : sans Premium, 3 de vos services de streaming restent gratuits dans la voiture. ",
- "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "Sans Premium, 3 de vos services de streaming restent gratuits dans la voiture ; Premium les ouvre tous."
+ "Without Premium, 3 of your streaming services stay free on the car; Premium opens all of them.": "Sans Premium, 3 de vos services de streaming restent gratuits dans la voiture ; Premium les ouvre tous.",
+ "Working": "Fonctionne",
+ "Not reachable": "Injoignable",
+ "Account %1$s": "Compte %1$s"
 }
