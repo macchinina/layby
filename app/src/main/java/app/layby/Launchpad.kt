@@ -148,7 +148,14 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
 
         // Every tile of the car's home
         addView(section(tr("Launchpad")))
-        grid(Tiles.visible(a).map { it.key to it.label }, cols = 3) { (key, label) -> launchTile(key, label) }
+        // 6.1: Free TV has no tile on the car's home, so the launchpad adds one: it opens the channel list on the
+        // phone, and a channel picked there opens on the car (parked).
+        val items = Tiles.visible(a).map { it.key to it.label } + (if (Tiles.on(a, "x:freetv")) listOf("x:freetv" to tr("Free TV")) else emptyList())
+        grid(items, cols = 3) { (key, label) ->
+            if (key == "x:freetv") bigTile(label, R.drawable.ic_tv, Look.TV, enabled = true) {
+                a.startActivity(android.content.Intent(a, FreeTvActivity::class.java))
+            } else launchTile(key, label)
+        }
     }
 
     // ---------- driving ----------
