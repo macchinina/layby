@@ -13,9 +13,17 @@ What it does, for each seed (every random choice comes from the seed, so a failu
   `CarStress` taps, swipes, presses Back and keys, turns driving on and off, speed unknown, and unplugs and replugs
   the car. After every action it checks the driving rule (nothing that plays video may show while moving), that no
   "null" or "undefined" is on screen, that Home can always be reached, and memory.
+- **Hostile conditions between groups:** taps under 50 ms apart, permissions taken away while open, odd links
+  shared to Layby, low memory, Doze, background limits, a full disk, dark theme, clock moved to 2020 or 2035 and
+  time-zone changes, slow (2G) networks and offline/online. Seeds start from no data, earlier data, settings files
+  cut in half, or database files cut short.
+- **Shrinker:** when the car robot fails, `shrink.py` replays the last actions on a fresh car screen and cuts pieces
+  out while the failure still happens, then prints the smallest list (replay it with `--es replay '<actions>'`).
+- **Soak:** memory (PSS) and threads after every group, in `soak.csv`.
 - **Network:** the emulator's whole network goes to `chaos_proxy.py`, which never connects to a real server: each
   connection is refused, slow (2-10 s), cut, an HTTP error (401, 404, 429, 500…), an empty or broken answer, or
-  hangs. So no real server, statistics, Premium check, purchase or email is ever reached.
+  hangs, or a captive portal's login page (status 200), 400/403/408, 429 with or without Retry-After, wrong
+  types and a 20,000-item array. So no real server, statistics, Premium check, purchase or email is ever reached.
 - **Code:** `StressFuzzTest` (runs with the unit tests on every build) gives hundreds of thousands of random inputs
   to the driving rule, podcast feeds, M3U titles, Premium codes, YouTube links, OBD commands and the clock layout.
 

@@ -46,13 +46,17 @@ class CarSelfTestActivity : Activity() {
         // CI stress robot: random actions on the car screen from a seed (see CarStress).
         val stress = intent.getLongExtra("stress", 0L)
         if (stress != 0L) {
-            val steps = intent.getIntExtra("steps", 2000).coerceIn(10, 20000)
+            val steps = intent.getIntExtra("steps", 2000).coerceIn(1, 50000)
+            val script = intent.getStringExtra("replay")?.split(' ')?.filter { it.isNotBlank() }?.take(2000)
+            // Disk or network work on the main thread shows up in the log ("StrictMode policy violation").
+            android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
             var cur = CarPresentation(applicationContext, vd.display).also { it.show() }
             CarStress(stress, steps, makeUi = { cur.uiOrNull },
                 replug = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
                     cur = CarPresentation(applicationContext, vd.display).also { it.show() } },
                 done = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
-                    vd.release(); reader.close(); finish() }).start()
+                    vd.release(); reader.close(); finish() }, script = script,
+                trim = { level -> try { (applicationContext as android.app.Application).onTrimMemory(level) } catch (_: Throwable) {} }).start()
             return
         }
         val p = CarPresentation(applicationContext, vd.display)

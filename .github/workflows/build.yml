@@ -211,7 +211,7 @@ jobs:
     needs: build
     if: github.event_name == 'workflow_dispatch' && inputs.stress != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:

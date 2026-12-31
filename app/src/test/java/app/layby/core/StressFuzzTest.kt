@@ -21,7 +21,8 @@ class StressFuzzTest {
     private val weird = listOf("", " ", "   ", "a", "x".repeat(300), "😀🚗🎬", "مرحبا بالعالم", "\"'\"", "<b>x</b><script>alert(1)</script>",
         "http://exa", "https://", "99999999999999999999", "0", "-1", "-0", "NaN", "Infinity", "1e309", "\u0000", "\n\r\t", "%00%20",
         "#EXTM3U", "#EXTINF:-1 tvg-name=\"", ",", ",,,,", "tvg-logo=\"http://", "LAYBY-", "LAYBY-0000-0000-0000", "layby 0000 0000 0000.",
-        "<", "]]>", "&amp;&", "&#x0;", "\uFFFF", "\uD800")
+        "<", "]]>", "&amp;&", "&#x0;", "\uFFFF", "\uD800", "\u200B\u200B", "👨‍👩‍👧‍👦", "abc שלום def", "' OR 1=1 --", "../../etc/passwd",
+        "9223372036854775808", "-9223372036854775809", "1,5.3", "{\"a\":", "x".repeat(50_000))
 
     private fun Random.text(): String = when (nextInt(4)) {
         0 -> weird[nextInt(weird.size)]

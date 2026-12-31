@@ -24,6 +24,9 @@ class CarStress(
     private val makeUi: () -> CarUi?,
     private val replug: () -> Unit,
     private val done: () -> Unit,
+    /** Replay: the exact actions to run (from a FAIL line's "replay:" list), instead of random ones. Used by the shrinker. */
+    private val script: List<String>? = null,
+    private val trim: (Int) -> Unit = {},
 ) {
     private val r = Random(seed)
     private val h = Handler(Looper.getMainLooper())
@@ -36,28 +39,52 @@ class CarStress(
     fun start() { startPss = Debug.getPss(); Log.i(TAG, "START seed=$seed steps=$steps"); h.postDelayed(::next, 300) }
 
     private fun next() {
-        if (step >= steps) { finish(); return }
+        if (step >= (script?.size ?: steps)) { finish(); return }
         val ui = makeUi() ?: run { h.postDelayed(::next, 300); return }
         val what = try { act(ui) } catch (e: Throwable) { fail("action threw ${e.javaClass.simpleName}: ${e.message}"); "crash" }
-        log += what; if (log.size > 12) log.removeAt(0)
+        log += what; if (log.size > 200) log.removeAt(0)
         step++
         h.postDelayed({ check(); h.postDelayed(::next, 15) }, 70)
     }
 
     private fun act(ui: CarUi): String {
         val w = ui.width.coerceAtLeast(1); val hh = ui.height.coerceAtLeast(1)
+        script?.let { return run(ui, it[step]) }
         val n = r.nextInt(100)
-        return when {
-            n < 52 -> { val x = r.nextInt(w).toFloat(); val y = r.nextInt(hh).toFloat(); val k = if (r.nextInt(6) == 0) 2 + r.nextInt(3) else 1
-                repeat(k) { tap(ui, x, y) }; "tap${if (k > 1) "x$k" else ""} ${x.toInt()},${y.toInt()}" }
-            n < 62 -> { val x = r.nextInt(w).toFloat(); val y0 = r.nextInt(hh).toFloat(); val y1 = r.nextInt(hh).toFloat(); swipe(ui, x, y0, y1); "swipe $x ${y0.toInt()}→${y1.toInt()}" }
-            n < 72 -> { ui.back(); "back" }
-            n < 85 -> { driving = !driving; ui.setDriving(driving); "driving=$driving" }
-            n < 89 -> { val u = r.nextBoolean(); ui.setSpeedUnknown(u); "speedUnknown=$u" }
-            n < 93 -> { ui.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)[r.nextInt(4)])); "key" }
-            n < 95 -> { replug(); driving = false; "replug" }
-            else -> { repeat(1 + r.nextInt(6)) { ui.back() }; "back×n" }
+        val a = when {
+            n < 44 -> "t:${r.nextInt(w)}:${r.nextInt(hh)}:${if (r.nextInt(5) == 0) 2 + r.nextInt(9) else 1}"
+            n < 52 -> "s:${r.nextInt(w)}:${r.nextInt(hh)}:${r.nextInt(hh)}"
+            n < 60 -> "b"
+            n < 70 -> if (driving) "d0" else "d1"
+            n < 74 -> "o:${r.nextInt(3, 9)}"                       // stopped → 5 km/h → stopped → 20 km/h… in a burst
+            n < 77 -> if (r.nextBoolean()) "u1" else "u0"
+            n < 81 -> "k:${listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_BACK)[r.nextInt(5)]}"
+            n < 86 -> "x:${r.nextInt(w)}:${r.nextInt(hh)}:${r.nextInt(4)}" // two things at once: tap + Back / driving / replug / tap
+            n < 88 -> "r"
+            n < 90 -> "m"
+            else -> "B:${1 + r.nextInt(6)}"
         }
+        return run(ui, a)
+    }
+
+    /** One action from its token (the same tokens are logged, so a failure can be replayed exactly). */
+    private fun run(ui: CarUi, a: String): String {
+        val f = a.split(':')
+        when (f[0]) {
+            "t" -> repeat(f[3].toInt()) { tap(ui, f[1].toFloat(), f[2].toFloat()) }
+            "s" -> swipe(ui, f[1].toFloat(), f[2].toFloat(), f[3].toFloat())
+            "b" -> ui.back()
+            "d1", "d0" -> { driving = f[0] == "d1"; ui.setDriving(driving) }
+            "o" -> repeat(f[1].toInt()) { driving = !driving; ui.setDriving(driving) }
+            "u1", "u0" -> ui.setSpeedUnknown(f[0] == "u1")
+            "k" -> ui.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, f[1].toInt()))
+            "x" -> { tap(ui, f[1].toFloat(), f[2].toFloat()); when (f[3]) {
+                "0" -> ui.back(); "1" -> { driving = !driving; ui.setDriving(driving) }; "2" -> { replug(); driving = false }; else -> tap(ui, f[1].toFloat(), f[2].toFloat()) } }
+            "r" -> { replug(); driving = false }
+            "m" -> trim(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+            "B" -> repeat(f[1].toInt()) { ui.back() }
+        }
+        return a
     }
 
     private fun tap(v: View, x: Float, y: Float) {
@@ -98,7 +125,7 @@ class CarStress(
 
     private fun fail(what: String) {
         fails++
-        if (fails <= 40) Log.e(TAG, "FAIL seed=$seed step=$step $what | last: ${log.joinToString(" ; ")}")
+        if (fails <= 40) Log.e(TAG, "FAIL seed=$seed step=$step $what | replay: ${log.joinToString(" ")}")
     }
 
     private fun finish() {
