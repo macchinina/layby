@@ -246,7 +246,7 @@
       const P = this.place(W, H), { cx, cy } = P, r = P.r * (P.img ? 1.0 : 0.96);
       const mph = D.units === 'mph', top = mph ? 200 : 320, step = mph ? 20 : 40;
       const speedOk = D.src !== 'none';
-      const v = speedOk ? Math.max(0, S.speed || 0) * (mph ? 0.621371 : 1) : 0;
+      const v = speedOk ? Math.max(0, S.speed || 0) : 0; // already in the user's unit (#62)
 
       // 1. The yellow speed dial (the one thing to read): face, scale, needle, big digits.
       circle(c, cx, cy, r, rad(c, cx - r * 0.25, cy - r * 0.3, r * 0.05, r * 1.02, ['#ffe75a', '#f5c800', '#c99a00']));
@@ -286,7 +286,7 @@
         c.fillStyle = '#ffd000'; c.fill();
         txt(c, hdgStr(D), rx, ry + rr * 0.02, rr * 0.34, '#ffffff', { base: 'middle', font: F.mono, weight: '800', maxW: rr * 1.2 });
         txt(c, clockStr(), rx, b.y + b.h * 0.7, Math.min(b.h * 0.16, b.w * 0.24), '#ffffff', { base: 'middle', font: F.mono, weight: '800', maxW: b.w * 0.9 });
-        const trip = D.trip != null ? `TRIP ${(D.trip * (mph ? 0.621371 : 1)).toFixed(1)} ${mph ? 'mi' : 'km'}` : '';
+        const trip = D.trip != null ? `TRIP ${D.trip.toFixed(1)} ${mph ? 'mi' : 'km'}` : '';
         if (trip) txt(c, trip, rx, b.y + b.h * 0.88, Math.min(b.h * 0.07, b.w * 0.09), '#a39d90', { base: 'middle', font: F.mono, weight: '700', maxW: b.w * 0.9 });
       });
 

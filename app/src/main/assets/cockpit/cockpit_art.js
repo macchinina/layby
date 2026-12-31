@@ -115,13 +115,14 @@
   // ---------------------------------------------------------------------------------------------------------
   const fontOf = st => F[st.font] || F.sans;
   const mph = D => D.units === 'mph';
-  const speedOf = (D, S) => D.src === 'none' ? null : Math.max(0, S.speed || 0) * (mph(D) ? 0.621371 : 1);
+  // The app already sends speed, trip and range in the user's unit (mph or km/h): never convert again here (#62).
+  const speedOf = (D, S) => D.src === 'none' ? null : Math.max(0, S.speed || 0);
   const unitOf = D => mph(D) ? 'MPH' : 'KM/H';
   const clockStr = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
   const hdg = D => ((D.heading || 0) % 360 + 360) % 360;
   const hdgStr = D => `${String(Math.round(hdg(D)) % 360).padStart(3, '0')}° ${compass(D.heading || 0)}`;
   const tempStr = D => D.wx && D.wx.temp != null ? `${Math.round(D.wx.temp)}°C` : '--°';
-  const tripStr = D => D.trip != null ? `${(D.trip * (mph(D) ? 0.621371 : 1)).toFixed(1)} ${mph(D) ? 'mi' : 'km'}` : '—';
+  const tripStr = D => D.trip != null ? `${D.trip.toFixed(1)} ${mph(D) ? 'mi' : 'km'}` : '—';
 
   /** What a slot already shows, so combo lines and the speed screen don't repeat it. */
   const SHOWS = { weather: ['wx'], clock: ['clock'], compass: ['hdg'], trip: ['trip'], data: ['trip', 'time', 'alt', 'range'] };
@@ -138,7 +139,7 @@
     if (k === 'wx') return tempStr(D);
     if (k === 'trip') return 'TRIP ' + tripStr(D);
     if (k === 'time') return 'TIME ' + drivenStr(D);
-    if (k === 'range') return 'RANGE ' + Math.round(D.range * (mph(D) ? 0.621371 : 1)) + (mph(D) ? ' mi' : ' km');
+    if (k === 'range') return 'RANGE ' + Math.round(D.range) + (mph(D) ? ' mi' : ' km');
     return 'ALT ' + (D.alt == null ? '—' : `${D.alt | 0} m`);
   }
 

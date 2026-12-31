@@ -17,7 +17,8 @@ class ObdActivity : AppCompatActivity() {
     private val tick: Runnable = object : Runnable { override fun run() { if (!isFinishing) { render(); col.postDelayed(this, 1000) } } }
 
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.all { it }) search() else render()
+        // An empty answer (a second tap while Android is already asking) must not start the search again: it looped forever.
+        if (r.isNotEmpty() && Obd.permitted(this)) search() else render()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
