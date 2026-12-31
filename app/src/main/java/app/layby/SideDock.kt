@@ -112,7 +112,9 @@ class SideDock(
         controls.addView(button(R.drawable.ms_next) { skip(true) }, LayoutParams(dp(56), dp(56)))
         col.addView(controls, LayoutParams(MATCH, WRAP).apply { topMargin = dp(14) })
         col.addView(extras, LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
-        body.addView(col, FrameLayout.LayoutParams(MATCH, MATCH))
+        // 6.1: scrolls when the panel is short (under the main area on a tall screen); fills it otherwise, as before.
+        body.addView(android.widget.ScrollView(ctx).apply { isFillViewport = true; isVerticalScrollBarEnabled = false
+            addView(col, FrameLayout.LayoutParams(MATCH, WRAP)) }, FrameLayout.LayoutParams(MATCH, MATCH))
         addView(body, LayoutParams(MATCH, 0, 1f))
     }
 
@@ -121,6 +123,13 @@ class SideDock(
 
     fun setPanel(p: String) { panel = p; update() }
     fun setRatio(r: Int) { ratio.text = "$r/${100 - r}" }
+
+    /** Under the main area (tall screens): a smaller cover so what plays and the buttons fit the lower band. */
+    fun setStacked(on: Boolean) {
+        val size = dp(if (on) 88 else 140)
+        (art.layoutParams as? LayoutParams)?.let { if (it.width != size) { it.width = size; it.height = size; art.layoutParams = it } }
+        big.textSize = if (on) 32f else 40f
+    }
 
     fun start() { if (running) return; running = true; removeCallbacks(tick); post(tick) }
     fun stop() { running = false; removeCallbacks(tick) }

@@ -24,6 +24,24 @@ object Split {
     fun fits(screenW: Int, screenH: Int, contentW: Int, density: Float): Boolean =
         screenH > 0 && screenW.toFloat() / screenH >= MIN_ASPECT && sideWidth(contentW, RATIOS[0], density) != null
 
+    // 6.1: on a tall screen (Volvo, Polestar and other portrait screens) the panel goes under the main area,
+    // across its whole width, instead of beside it. The main area keeps 70, 60 or 50 % of the height.
+    const val MIN_BOTTOM_DP = 300
+    const val MIN_TOP_DP = 420
+    const val MIN_TALL = 1.2f
+
+    /** Height in px of the panel under the main area for [contentH] px of content, or null when it doesn't fit. */
+    fun bottomHeight(contentH: Int, ratio: Int, density: Float): Int? {
+        if (contentH <= 0 || density <= 0f) return null
+        val r = if (ratio in RATIOS) ratio else RATIOS[0]
+        val bottom = maxOf(contentH * (100 - r) / 100, (MIN_BOTTOM_DP * density).toInt())
+        return bottom.takeIf { contentH - it >= MIN_TOP_DP * density }
+    }
+
+    /** Can this tall screen show the panel under the main area. */
+    fun fitsStacked(screenW: Int, screenH: Int, contentH: Int, density: Float): Boolean =
+        screenW > 0 && screenH.toFloat() / screenW >= MIN_TALL && bottomHeight(contentH, RATIOS[0], density) != null
+
     fun nextRatio(r: Int): Int { val i = RATIOS.indexOf(r); return if (i < 0) RATIOS[0] else RATIOS[(i + 1) % RATIOS.size] }
 
     /** The side panels this car offers: the charging one only for cars that charge. */

@@ -585,19 +585,33 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     fun applySplit() {
         val d = resources.displayMetrics.density
         val contentW = width - paddingLeft - paddingRight - dp(SIDEBAR_DP)
+        val contentH = height - paddingTop - paddingBottom
         val fits = app.layby.core.Split.fits(width, height, contentW, d)
-        splitBtn?.visibility = if (fits) VISIBLE else GONE
+        // 6.1: a tall screen (Volvo and other portrait screens) gets the panel underneath, across the whole width.
+        val tall = !fits && app.layby.core.Split.fitsStacked(width, height, contentH, d)
+        splitBtn?.visibility = if (fits || tall) VISIBLE else GONE
         val sp = Prefs.sp(context)
         val ratio = sp.getInt("split_ratio", 70)
         val full = fullscreen.visibility == VISIBLE || webFull || tvIsFull || mirror.visibility == VISIBLE || saver.visibility == VISIBLE
-        val side = if (fits && !full && (sceneSplit ?: sp.getBoolean("split_on", false))) app.layby.core.Split.sideWidth(contentW, ratio, d) ?: 0 else 0
+        val on = !full && (sceneSplit ?: sp.getBoolean("split_on", false))
+        val side = if (fits && on) app.layby.core.Split.sideWidth(contentW, ratio, d) ?: 0 else 0
+        val bottom = if (tall && on) app.layby.core.Split.bottomHeight(contentH, ratio, d) ?: 0 else 0
         val views = mutableListOf<View>(webBar, ambient, home, pause, lyrics, books, radio, videos, media, ship, games)
         if (!webFull) views += web
         if (!tvIsFull) views += tv
-        for (v in views) (v.layoutParams as? FrameLayout.LayoutParams)?.let { if (it.rightMargin != side) { it.rightMargin = side; v.layoutParams = it } }
-        (dock.layoutParams as? FrameLayout.LayoutParams)?.let { if (it.width != side.coerceAtLeast(1)) { it.width = side.coerceAtLeast(1); dock.layoutParams = it } }
-        if (side > 0) {
+        for (v in views) (v.layoutParams as? FrameLayout.LayoutParams)?.let {
+            if (it.rightMargin != side || (v !== webBar && it.bottomMargin != bottom)) { it.rightMargin = side; if (v !== webBar) it.bottomMargin = bottom; v.layoutParams = it }
+        }
+        (dock.layoutParams as? FrameLayout.LayoutParams)?.let {
+            val w = if (bottom > 0) MATCH else side.coerceAtLeast(1)
+            val h = if (bottom > 0) bottom else MATCH
+            val g = if (bottom > 0) Gravity.BOTTOM else Gravity.END
+            val left = if (bottom > 0) dp(SIDEBAR_DP) else 0
+            if (it.width != w || it.height != h || it.gravity != g || it.leftMargin != left) { it.width = w; it.height = h; it.gravity = g; it.leftMargin = left; dock.layoutParams = it }
+        }
+        if (side > 0 || bottom > 0) {
             dock.setRatio(ratio)
+            dock.setStacked(bottom > 0)
             dock.setPanel(app.layby.core.Split.valid(sp.getString("split_panel", null), Pause.kind(context).charging))
             dock.visibility = VISIBLE; dock.start()
         } else { dock.visibility = GONE; dock.stop() }
