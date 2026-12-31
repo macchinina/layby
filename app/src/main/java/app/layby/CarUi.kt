@@ -132,7 +132,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
 
     init {
         radio.onPlayVideo = { id, url, title, podcast, start -> playPodcastVideo(id, url, title, podcast, start) }
-        videos.onUrlBack = { showRadio("podcasts") }
+        videos.onUrlBack = { from -> showRadio(if (from == tr("Radio")) null else "podcasts") }
+        radio.onOpenLink = { url -> if (!isDriving) open(url, false) }
         viewTreeObserver.addOnGlobalLayoutListener { try { guardDriving() } catch (_: Exception) {} }
         setBackgroundColor(BG)
         clipToPadding = false // a full-screen video may reach under thin bands of Android Auto's buttons (refreshVideoArea)

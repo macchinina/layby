@@ -140,6 +140,11 @@ object Podcasts {
         subscriptions(c).filter { System.currentTimeMillis() - it.refreshedAt > 12 * 3_600_000L }.forEach { try { refresh(c, it.url) } catch (_: Exception) {} }
     }
 
+    private val YT = Regex("""https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?[^\s"'<>]*v=|live/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})""")
+
+    /** 6.1: the episode's own YouTube video, if its description links one (a channel link alone doesn't count). */
+    fun youtubeLink(e: Episode): String? = YT.find(e.description)?.groupValues?.get(1)?.let { "https://www.youtube.com/watch?v=$it" }
+
     /** 6.1: the episode's file is a video (shown when parked; while driving only its sound plays). */
     fun isVideo(e: Episode): Boolean {
         val m = e.mime.lowercase()

@@ -71,7 +71,9 @@ object Rss {
     } catch (_: Exception) { "" }
 
     /** HTML to plain text: tags dropped, common entities decoded, spaces squeezed. */
-    fun clean(s: String): String = s.replace(Regex("<[^>]*>"), " ")
+    // 6.1: a YouTube link hidden behind its text ("Watch the full episode") is kept, so Layby can offer the video.
+    private val YT_HREF = Regex("""<a\s[^>]*href\s*=\s*["'](https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^"']+)["'][^>]*>""", RegexOption.IGNORE_CASE)
+    fun clean(s: String): String = s.replace(YT_HREF) { " " + it.groupValues[1].replace("&amp;", "&") + " " }.replace(Regex("<[^>]*>"), " ")
         .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ")
         .replace(Regex("\\s+"), " ").trim()
 

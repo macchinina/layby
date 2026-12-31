@@ -76,7 +76,7 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** Back from a podcast video: the car screen goes back to Podcasts. */
-    var onUrlBack: (() -> Unit)? = null
+    var onUrlBack: ((String) -> Unit)? = null
 
     fun playPause() {
         val p = playerOrNull ?: return
@@ -94,9 +94,9 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
         if (playerView.visibility != VISIBLE) return false
         savePosition()
         playerOrNull?.stop()
-        val fromUrl = current?.from?.isNotEmpty() == true
+        val from = current?.from.orEmpty()
         current = null
-        if (fromUrl) { playerView.visibility = GONE; scroll.visibility = VISIBLE; onUrlBack?.invoke(); return true }
+        if (from.isNotEmpty()) { playerView.visibility = GONE; scroll.visibility = VISIBLE; onUrlBack?.invoke(from); return true }
         playerView.visibility = GONE
         scroll.visibility = VISIBLE
         render()

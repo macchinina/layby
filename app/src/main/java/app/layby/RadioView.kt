@@ -199,6 +199,9 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
         sleepBtn.visibility = VISIBLE
     }
 
+    /** Set by the car screen: opens a web page (a podcast's YouTube video) when parked. */
+    var onOpenLink: ((String) -> Unit)? = null
+
     /** Set by the car screen: plays a podcast video (episode id, url, title, podcast, start); false = play its sound. */
     var onPlayVideo: ((String, String, String, String, Long) -> Boolean)? = null
 
@@ -226,7 +229,7 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
     }
     private var dbData: Any? = null
 
-    private fun itemRow(title: String, sub: String, art: String?, icon: Int, current: Boolean, onClick: () -> Unit): View = LinearLayout(context).apply {
+    private fun itemRow(title: String, sub: String, art: String?, icon: Int, current: Boolean, extra: Pair<String, () -> Unit>? = null, onClick: () -> Unit): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(64)
         setPadding(dp(10), dp(8), dp(10), dp(8))
         background = rounded(if (current) 0xFF2B3354.toInt() else 0xFF181C2E.toInt(), 12)
@@ -239,6 +242,7 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
             addView(label(title, 16f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
             if (sub.isNotBlank()) addView(label(sub, 12f, color = 0xFF9AA0B8.toInt()).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
         }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        if (extra != null) addView(chipView(extra.first, false) { extra.second() }, LinearLayout.LayoutParams(WRAP, WRAP).apply { leftMargin = dp(8) })
         setOnClickListener { onClick() }
     }
 
@@ -259,7 +263,9 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
                     val date = if (e.pubDate > 0) java.text.DateFormat.getDateInstance().format(java.util.Date(e.pubDate)) else ""
                     val video = Podcasts.isVideo(e)
                     itemRow(e.title, listOf(if (video) "▶ " + tr("Video") else "", date + d, state).filter { it.isNotBlank() }.joinToString(" · "), null,
-                        R.drawable.ms_mic, Listen.current?.id == items[i].id) {
+                        R.drawable.ms_mic, Listen.current?.id == items[i].id,
+                        // 6.1: the episode's own YouTube video, when its description links one (opens YouTube's page, parked only).
+                        Podcasts.youtubeLink(e)?.let { yt -> onOpenLink?.let { open -> tr("YouTube") to { open(yt) } } }) {
                         val play = onPlayVideo
                         // 6.1: a video episode opens in the video player (the car screen only allows it when parked).
                         if (video && play != null && play(e.id, e.audioUrl, e.title, f.title, if (e.played) 0 else e.positionMs)) Unit else playListen(items, i)
@@ -345,7 +351,14 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(label(s.name, 16f, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            if (s.details.isNotBlank()) addView(label(s.details, 12f, color = 0xFF9AA0B8.toInt()).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+            if (s.hasVideo || s.details.isNotBlank()) addView(label("", 12f, color = 0xFF9AA0B8.toInt()).apply {
+                maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                // 6.1: a green "Video" mark for stations that also have a picture.
+                text = if (!s.hasVideo) s.details else android.text.SpannableStringBuilder().apply {
+                    append("▶ " + tr("Video"), android.text.style.ForegroundColorSpan(0xFF4AC07A.toInt()), 0)
+                    if (s.details.isNotBlank()) append(" · " + s.details)
+                }
+            })
         }, LinearLayout.LayoutParams(0, WRAP, 1f))
         val fav = Radio.isFavourite(context, s)
         addView(ImageView(context).apply {
@@ -355,7 +368,13 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
             contentDescription = tr("Favourite")
             setOnClickListener { Radio.setFavourite(context, s, !fav) }
         }, LinearLayout.LayoutParams(dp(56), dp(56)))
-        setOnClickListener { if (current && isPlaying) return@setOnClickListener; play(s, from) }
+        setOnClickListener {
+            if (current && isPlaying) return@setOnClickListener
+            // 6.1: a station with a picture opens in the video player when parked; otherwise its sound plays.
+            val pv = onPlayVideo
+            if (s.hasVideo && pv != null && pv("radio_" + s.id, s.url, s.name, tr("Radio"), 0)) { RadioPlayer.pause(); return@setOnClickListener }
+            play(s, from)
+        }
     }
 
     // ---------- small helpers ----------

@@ -54,4 +54,10 @@ class RssTest {
     @Test fun sameFeedOnce() {
         assertThat(Rss.feedKey("https://www.Example.com/feed/")).isEqualTo(Rss.feedKey("http://example.com/feed"))
     }
+
+    @Test fun keepsYoutubeLinkBehindText() {
+        val d = Rss.clean("""Guarda <a href="https://www.youtube.com/watch?v=abcdefghijk&amp;t=1">l'episodio completo</a> e <a href="https://example.com/x">altro</a>""")
+        assertThat(d.contains("https://www.youtube.com/watch?v=abcdefghijk&t=1")).isTrue()
+        assertThat(d.contains("example.com")).isFalse()
+    }
 }

@@ -1891,5 +1891,8 @@
  "Working": "Çalışıyor",
  "Not reachable": "Ulaşılamıyor",
  "Account %1$s": "Hesap %1$s",
- "Video": "Video"
+ "Video": "Video",
+ "Only stations with video": "Yalnızca videolu istasyonlar",
+ "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "Görüntülü radyo: arabada park hâlindeyken görünür; sürüş sırasında sesi duyarsınız.",
+ "None of these stations has video.": "Bu istasyonların hiçbirinde video yok."
 }

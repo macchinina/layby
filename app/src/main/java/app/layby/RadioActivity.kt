@@ -1,6 +1,7 @@
 package app.layby
 
 import android.os.Bundle
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -19,6 +20,8 @@ class RadioActivity : AppCompatActivity() {
     private var query = ""
     private var found: List<Radio.Station>? = null
     private var searching = false
+    /** 6.1: show only stations that also have a picture. */
+    private var onlyVideo = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +52,7 @@ class RadioActivity : AppCompatActivity() {
         if (favs.isEmpty()) u.addRow(fc, u.row(null, tr("No favourites yet"), tr("Tap ♥ on a station to keep it here. Next and previous on the steering wheel move through your favourites.")))
         favs.forEach { s ->
             u.addRow(fc, u.row(icon(s), s.name, s.details.ifBlank { null }, { stationMenu(s) },
-                u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s) }))
+                *videoBadge(s), u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s) }))
         }
         u.addRow(fc, u.row(u.icon(res = R.drawable.ms_link), tr("Add a stream link"), tr("A station that isn't in the list: its .mp3, .aac or .m3u8 address"), { addOwn() }, u.chevron()))
         col.addView(fc)
@@ -60,7 +63,7 @@ class RadioActivity : AppCompatActivity() {
             val rc = u.card()
             recent.forEach { s ->
                 u.addRow(rc, u.row(icon(s), s.name, s.details.ifBlank { null }, { stationMenu(s) },
-                    heart(s), u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s) }))
+                    *videoBadge(s), heart(s), u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s) }))
             }
             col.addView(rc)
         }
@@ -73,15 +76,25 @@ class RadioActivity : AppCompatActivity() {
         col.addView(u.space(24))
     }
 
+    /** A green "Video" mark for stations that also have a picture. */
+    private fun videoBadge(s: Radio.Station): Array<View> =
+        if (s.hasVideo) arrayOf(u.text(tr("Video"), 12f, PhoneUi.GREEN, bold = true).apply { setPadding(0, 0, u.dp(8), 0) }) else emptyArray()
+
     private fun renderResults() {
         results.removeAllViews()
         val f = found
         when {
             searching || f == null -> u.addRow(results, u.row(null, tr("Loading stations…")))
             f.isEmpty() -> u.addRow(results, u.row(null, if (query.isBlank()) tr("No stations found.") else tr("No station found. Try fewer words or another spelling.")))
-            else -> f.forEach { s ->
-                u.addRow(results, u.row(icon(s), s.name, s.details.ifBlank { null }, { stationMenu(s) },
-                    heart(s), u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s, f) }))
+            else -> {
+                u.addRow(results, u.row(null, tr("Only stations with video"), tr("Radio with a picture too: it shows on the car when parked; while driving you hear the sound."), null,
+                    u.pill(if (onlyVideo) tr("On") else tr("Off"), PhoneUi.GREEN, filled = onlyVideo) { onlyVideo = !onlyVideo; renderResults() }))
+                val shown = if (onlyVideo) f.filter { it.hasVideo } else f
+                if (shown.isEmpty()) u.addRow(results, u.row(null, tr("None of these stations has video.")))
+                shown.forEach { s ->
+                    u.addRow(results, u.row(icon(s), s.name, s.details.ifBlank { null }, { stationMenu(s) },
+                        *videoBadge(s), heart(s), u.pill(tr("On car"), PhoneUi.ACCENT, filled = true) { playOnCar(s, f) }))
+                }
             }
         }
     }

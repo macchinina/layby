@@ -20,6 +20,9 @@ object Radio {
         val country: String = "", val countryCode: String = "", val tags: String = "",
         val codec: String = "", val bitrate: Int = 0, val hls: Boolean = false,
     ) {
+        /** 6.1: the stream also has a picture (Radio Browser records a video codec such as H.264 at its last check). */
+        val hasVideo: Boolean get() = VIDEO_CODEC.containsMatchIn(codec)
+
         /** "Italy · 128 kbps MP3 · pop, rock" */
         val details: String get() = listOfNotNull(
             country.takeIf { it.isNotBlank() },
@@ -35,6 +38,8 @@ object Radio {
                 o.optString("country"), o.optString("cc"), o.optString("tags"), o.optString("codec"), o.optInt("br"), o.optBoolean("hls"))
         }
     }
+
+    private val VIDEO_CODEC = Regex("H\\.?26[45]|HEVC|\\bAVC\\b|VP[89]|AV1|THEORA|MPEG-?4 ?VIDEO", RegexOption.IGNORE_CASE)
 
     /** Genres offered as chips (Radio Browser tags). */
     val GENRES = listOf("news", "talk", "pop", "rock", "dance", "jazz", "classical", "80s", "90s", "chillout", "hits", "sport", "country", "hiphop", "electronic", "oldies")

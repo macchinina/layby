@@ -1891,5 +1891,8 @@
  "Working": "Funciona",
  "Not reachable": "No disponible",
  "Account %1$s": "Cuenta %1$s",
- "Video": "Vídeo"
+ "Video": "Vídeo",
+ "Only stations with video": "Solo emisoras con vídeo",
+ "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "Radio con imagen: se ve en el coche cuando estás aparcado; mientras conduces oyes el sonido.",
+ "None of these stations has video.": "Ninguna de estas emisoras tiene vídeo."
 }
