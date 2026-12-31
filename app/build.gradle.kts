@@ -83,7 +83,7 @@ dependencies {
     testImplementation("org.json:json:20231013") // the real org.json for the backup tests (Android's is a stub there)
 }
 
-tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.withType<Test>().configureEach { useJUnitPlatform(); testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
 
 // Convenience: running the unit-test task in Android Studio also produces the installable APK
 // (app/build/outputs/apk/debug/app-debug.apk).

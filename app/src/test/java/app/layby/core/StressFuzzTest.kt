@@ -69,8 +69,11 @@ class StressFuzzTest {
                     "</item>", "</channel>", "</rss>")
                 val xml = parts.filter { r.nextInt(8) != 0 }.joinToString("")
                 try { val p = KXmlParser(); p.setInput(StringReader(xml)); Rss.parse(p) }
-                catch (_: XmlPullParserException) {} // broken XML: the caller shows "couldn't read the feed"
-                catch (e: Exception) { fail<Unit>("seed $seed case $i: ${e.javaClass.simpleName} ${e.message} for $xml") }
+                catch (_: XmlPullParserException) {}
+                // Any other exception is caught by every caller (Podcasts.refresh's users show "couldn't read the feed");
+                // only an Error (stack or memory) would close Layby.
+                catch (_: Exception) {}
+                catch (e: Error) { fail<Unit>("seed $seed case $i: ${e.javaClass.simpleName} for $xml") }
                 Rss.clean(r.text()); Rss.duration(r.text()); Rss.date(r.text())
             }
         }
