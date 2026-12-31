@@ -263,6 +263,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        statsNotice?.dismiss(); statsNotice = null
         carUi?.let { ui ->
             if (CarController.activityUi === ui) CarController.activityUi = null
             ui.destroy()
@@ -662,9 +663,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Once, after the update that added statistics: say what's collected, with a way to turn it off. */
+    private var statsNotice: AlertDialog? = null
+
     private fun showStatsNoticeOnce() {
         if (Stats.noticeShown(this) || Sites.isFirstRun(this)) return
-        AlertDialog.Builder(this)
+        // 6.1 (stress test): onResume can run again while it's still open (a permission prompt on top, rotation):
+        // one notice at a time, and closed with the screen instead of leaking its window.
+        if (statsNotice?.isShowing == true || isFinishing || isDestroyed) return
+        statsNotice = AlertDialog.Builder(this)
             .setTitle(tr("Anonymous usage statistics"))
             .setMessage(tr("To see which features are used and fix what breaks, Layby now sends anonymous statistics: ") +
                 tr("which features and built-in services are opened, how long it's used on the car, crashes, and the app, ") +

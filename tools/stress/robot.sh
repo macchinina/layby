@@ -106,7 +106,7 @@ grep -q "DONE seed=$SEED" "$OUT/car.txt" || { note "FAIL car robot did not finis
 grep "FAIL" "$OUT/car.txt" | cut -c1-400 | head -20 | while read -r l; do note "$l"; done
 cf=$(grep -c "FAIL" "$OUT/car.txt"); fails=$((fails+cf))
 sm=$(grep -c "StrictMode policy violation" "$OUT/car-full.txt"); note "car screen: StrictMode (main thread disk/network) $sm"
-grep -A3 "StrictMode policy violation" "$OUT/car-full.txt" | grep -E "at app\.layby\." | sed 's/.*at //' | sort | uniq -c | sort -rn | head -8 | tee -a "$OUT/report.txt"
+grep -A25 "StrictMode policy violation" "$OUT/car-full.txt" | grep -E "at app\.layby\." | sed 's/.*at //' | sort | uniq -c | sort -rn | head -8 | tee -a "$OUT/report.txt"
 grep -E "DONE|PROGRESS" "$OUT/car.txt" | tail -3 | tee -a "$OUT/report.txt"
 # Shrinker: the smallest list of actions that still breaks the driving rule or crashes (car screen).
 if grep -q "FAIL.*replay:" "$OUT/car.txt"; then python3 tools/stress/shrink.py "$OUT/car.txt" | tee -a "$OUT/report.txt"; fi
@@ -114,6 +114,7 @@ if grep -q "FAIL.*replay:" "$OUT/car.txt"; then python3 tools/stress/shrink.py "
 note "soak (group, actions, PSS KB, threads): first $(sed -n 2p "$OUT/soak.csv"), last $(tail -1 "$OUT/soak.csv")"
 w=$(grep -cE " E " "$OUT/app-warnings.txt" 2>/dev/null); s=$(grep -c "StrictMode" "$OUT/app-warnings.txt" 2>/dev/null); note "phone: Layby error lines in the log $w, StrictMode $s"
 grep -E " E " "$OUT/app-warnings.txt" 2>/dev/null | sed -E 's/^.{31}//' | cut -c1-140 | sort | uniq -c | sort -rn | head -10 | tee -a "$OUT/report.txt"
+lk=$(grep -c "WindowLeaked" "$OUT/app-warnings.txt" 2>/dev/null); [ "${lk:-0}" -gt 0 ] && { note "FAIL a window (dialog) left open when its screen closed: $lk"; grep -A12 "WindowLeaked" "$OUT/app-warnings.txt" | grep "at app\.layby" | head -4 | tee -a "$OUT/report.txt"; fails=$((fails+1)); }
 note "seed=$SEED total failures: $fails"
 echo "$fails" > "$OUT/fails"
 exit 0
