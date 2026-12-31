@@ -199,6 +199,9 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
         sleepBtn.visibility = VISIBLE
     }
 
+    /** Set by the car screen: plays a podcast video (episode id, url, title, podcast, start); false = play its sound. */
+    var onPlayVideo: ((String, String, String, String, Long) -> Boolean)? = null
+
     private fun playListen(items: List<Listen.Item>, i: Int) {
         listenMode = true
         Listen.play(context, items, i)
@@ -254,8 +257,13 @@ class RadioView(ctx: Context) : FrameLayout(ctx) {
                     val d = e.durationMs?.let { " · " + (it / 60_000) + " min" }.orEmpty()
                     val state = if (e.played) tr("Played") else if (e.positionMs > 0) tr("Started") else ""
                     val date = if (e.pubDate > 0) java.text.DateFormat.getDateInstance().format(java.util.Date(e.pubDate)) else ""
-                    itemRow(e.title, listOf(date + d, state).filter { it.isNotBlank() }.joinToString(" · "), null, R.drawable.ms_mic,
-                        Listen.current?.id == items[i].id) { playListen(items, i) }
+                    val video = Podcasts.isVideo(e)
+                    itemRow(e.title, listOf(if (video) "▶ " + tr("Video") else "", date + d, state).filter { it.isNotBlank() }.joinToString(" · "), null,
+                        R.drawable.ms_mic, Listen.current?.id == items[i].id) {
+                        val play = onPlayVideo
+                        // 6.1: a video episode opens in the video player (the car screen only allows it when parked).
+                        if (video && play != null && play(e.id, e.audioUrl, e.title, f.title, if (e.played) 0 else e.positionMs)) Unit else playListen(items, i)
+                    }
                 }
             }, tr("No episodes in this podcast."))
         }

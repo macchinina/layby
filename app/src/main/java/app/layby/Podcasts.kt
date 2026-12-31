@@ -140,5 +140,14 @@ object Podcasts {
         subscriptions(c).filter { System.currentTimeMillis() - it.refreshedAt > 12 * 3_600_000L }.forEach { try { refresh(c, it.url) } catch (_: Exception) {} }
     }
 
+    /** 6.1: the episode's file is a video (shown when parked; while driving only its sound plays). */
+    fun isVideo(e: Episode): Boolean {
+        val m = e.mime.lowercase()
+        if (m.startsWith("video/")) return true
+        if (m.startsWith("audio/")) return false
+        val path = e.audioUrl.substringBefore('?').lowercase()
+        return path.endsWith(".mp4") || path.endsWith(".m4v") || path.endsWith(".mov") || path.endsWith(".webm")
+    }
+
     fun asItem(e: Episode, feed: Feed?): Listen.Item = Listen.Item(Listen.PODCAST + e.id, e.title, feed?.title.orEmpty(), e.audioUrl, feed?.art?.ifBlank { null }, e.durationMs, e.positionMs.takeIf { !e.played } ?: 0)
 }

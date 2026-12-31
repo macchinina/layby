@@ -131,6 +131,8 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
     private val narrowHome: Boolean get() = width > 0 && (width - paddingLeft - paddingRight) / resources.displayMetrics.density - SIDEBAR_DP < 760
 
     init {
+        radio.onPlayVideo = { id, url, title, podcast, start -> playPodcastVideo(id, url, title, podcast, start) }
+        videos.onUrlBack = { showRadio("podcasts") }
         viewTreeObserver.addOnGlobalLayoutListener { try { guardDriving() } catch (_: Exception) {} }
         setBackgroundColor(BG)
         clipToPadding = false // a full-screen video may reach under thin bands of Android Auto's buttons (refreshVideoArea)
@@ -1329,6 +1331,21 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (isDriving) return tr("When parked")
         if (sectionOff("b:videos")) return tr("Turned off in Sections")
         simplePlayVideo(id); return null
+    }
+
+    /** 6.1: a podcast episode that is a video, picked in Podcasts. Parked only; otherwise the caller plays its sound. */
+    private fun playPodcastVideo(id: String, url: String, title: String, podcast: String, startMs: Long): Boolean {
+        if (isDriving) return false
+        if (Listen.isOn) Listen.pause()
+        exitFullscreen(); hideShip(); hideGames(); hideMirror(); hideSaver(); hidePause(); hideLyrics()
+        hideBooks(pause = true); hideRadio(pause = true); hideMedia(); hideTv()
+        web.evaluateJavascript(Js.PAUSE_ALL, null)
+        home.visibility = GONE; guardDriving()
+        ambient.visibility = GONE
+        videos.visibility = VISIBLE
+        videos.playUrl("pod_$id", url, title, podcast, startMs)
+        Stats.track(context, "feature_open", mapOf("feature" to "podcast_video"))
+        return true
     }
 
     /** Plays a phone video picked in the car's list. */

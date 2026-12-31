@@ -28,7 +28,9 @@ import androidx.media3.ui.PlayerView
  * Tap one to play it full screen; Back returns to the list. Each video continues where you left it.
  */
 class VideosView(ctx: Context) : FrameLayout(ctx) {
-    class Video(val id: Long, val uri: Uri, val name: String, val durationMs: Long)
+    class Video(val id: Long, val uri: Uri, val name: String, val durationMs: Long,
+        /** Where its position is kept; a podcast episode's video (6.1) has its own key and goes back to Podcasts. */
+        val key: String = "pos_$id", val from: String = "", val startMs: Long = 0)
 
     private val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
     private val scroll = ScrollView(ctx).apply { addView(listBox) }
@@ -55,7 +57,7 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     /** The phone video for the car's displays: its name, its thumbnail, where we are in it. */
     val nowInfo: NowInfo? get() {
         val v = current ?: return null; val p = playerOrNull ?: return null
-        return NowInfo(p.isPlaying, v.name, tr("Phone videos"), null, v.uri, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { it > 0 } ?: v.durationMs)
+        return NowInfo(p.isPlaying, v.name, if (v.from.isNotEmpty()) v.from else tr("Phone videos"), null, v.uri, p.currentPosition.coerceAtLeast(0), p.duration.takeIf { it > 0 } ?: v.durationMs)
     }
 
     /** Simple controls: play the video picked in the car's own list. */
@@ -67,6 +69,14 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
     }
 
     fun start() { if (playerView.visibility != VISIBLE) render() }
+
+    /** 6.1: a podcast episode that comes as a video (parked only, checked by the car screen). */
+    fun playUrl(key: String, url: String, name: String, from: String, startMs: Long) {
+        play(Video(-1, Uri.parse(url), name, 0, key = key, from = from, startMs = startMs))
+    }
+
+    /** Back from a podcast video: the car screen goes back to Podcasts. */
+    var onUrlBack: (() -> Unit)? = null
 
     fun playPause() {
         val p = playerOrNull ?: return
@@ -84,7 +94,9 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
         if (playerView.visibility != VISIBLE) return false
         savePosition()
         playerOrNull?.stop()
+        val fromUrl = current?.from?.isNotEmpty() == true
         current = null
+        if (fromUrl) { playerView.visibility = GONE; scroll.visibility = VISIBLE; onUrlBack?.invoke(); return true }
         playerView.visibility = GONE
         scroll.visibility = VISIBLE
         render()
@@ -108,14 +120,14 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
         val p = player
         p.setMediaItem(MediaItem.fromUri(v.uri))
         p.prepare()
-        val at = prefs().getLong("pos_${v.id}", 0L)
+        val at = prefs().getLong(v.key, v.startMs)
         if (at > 5000 && (v.durationMs <= 0 || at < v.durationMs - 10_000)) p.seekTo(at)
         p.playWhenReady = true
         endListener?.let { p.removeListener(it) }
         endListener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 // Watched to the end: next time it starts from the beginning.
-                if (state == Player.STATE_ENDED) prefs().edit().remove("pos_${v.id}").apply()
+                if (state == Player.STATE_ENDED) prefs().edit().remove(v.key).apply()
             }
         }.also { p.addListener(it) }
     }
@@ -125,7 +137,7 @@ class VideosView(ctx: Context) : FrameLayout(ctx) {
         val v = current ?: return
         val p = playerOrNull ?: return
         if (p.playbackState == Player.STATE_ENDED) return
-        prefs().edit().putLong("pos_${v.id}", p.currentPosition).apply()
+        prefs().edit().putLong(v.key, p.currentPosition).apply()
     }
 
     private fun prefs() = context.getSharedPreferences("phone_videos", Context.MODE_PRIVATE)
