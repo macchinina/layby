@@ -1,0 +1,618 @@
+// Layby Web: Layby for car browsers (Tesla, Volvo, Polestar and every car or tablet with a browser). MIT licence.
+// Radio (Radio Browser), podcasts (Apple directory + the podcast's own feed), Live TV from the user's M3U playlists,
+// Free TV links, the app's cockpits fed by the browser's location, and "send to car" by QR code.
+// Driving lock: video and Free TV open only when a fresh location fix says the car is stopped; unknown speed is not
+// "stopped". When the car moves, TV and podcast video stop; a radio station with a picture goes on as sound only.
+// Nothing is sent to Layby: favourites and settings stay in this browser (localStorage).
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // ---------- storage ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('layby.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem('layby.' + k, JSON.stringify(v)); return true; } catch (_) { return false; } },
+    wipe() { try { Object.keys(localStorage).filter(k => k.startsWith('layby.')).forEach(k => localStorage.removeItem(k)); } catch (_) {} },
+  };
+  const navLang = (navigator.language || 'en');
+  let lang = store.get('lang', navLang.toLowerCase().startsWith('it') ? 'it' : 'en');
+  let unit = store.get('unit', /^en-(US|GB)$/.test(navLang) ? 'mph' : 'kmh');
+  let country = store.get('country', (navLang.split('-')[1] || (lang === 'it' ? 'IT' : 'GB')).toUpperCase());
+  let look = store.get('look', 'night');
+  let wakeOn = store.get('wake', true);
+
+  // ---------- words ----------
+  const IT = {
+    'Home': 'Home', 'Radio': 'Radio', 'Podcasts': 'Podcast', 'Live TV': 'TV in diretta', 'Free TV': 'TV gratis', 'Cockpit': 'Cockpit',
+    'Send to car': 'Invia all\'auto', 'Settings': 'Impostazioni', 'Now playing': 'In riproduzione', 'Nothing yet': 'Ancora niente',
+    'Allow location to see your speed. Video opens only when the car is stopped.': 'Consenti la posizione per vedere la velocità. I video si aprono solo con l\'auto ferma.',
+    'Allow location': 'Consenti la posizione', 'Thousands of stations': 'Migliaia di stazioni', 'Audio and video': 'Audio e video',
+    'Your M3U playlists': 'Le tue playlist M3U', 'Broadcasters\' live pages': 'Le dirette delle emittenti', '17 looks, live speed': '17 stili, velocità dal vivo',
+    'From phone to car, no account': 'Dal telefono all\'auto, senza account', 'Only on Layby Web': 'Solo su Layby Web',
+    'Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.':
+      'Funziona nel browser delle auto senza Android Auto: Tesla, Volvo e Polestar, Rivian e qualsiasi auto o tablet con un browser moderno.',
+    'Nothing to install and always up to date. Add it to the home screen to use it like an app.':
+      'Niente da installare e sempre aggiornato. Aggiungilo alla schermata Home per usarlo come un\'app.',
+    'Set it up on your phone and send it to the car with a QR code: no account, nothing stored on a server.':
+      'Lo prepari sul telefono e lo mandi all\'auto con un codice QR: niente account, niente salvato su un server.',
+    'Steering-wheel and media buttons control the radio, where the car passes them to the browser.':
+      'I tasti del volante e i tasti multimediali comandano la radio, dove l\'auto li passa al browser.',
+    'The screen stays on while something plays or the cockpit is open.': 'Lo schermo resta acceso mentre ascolti o con il cockpit aperto.',
+    'Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.':
+      'Manopole e tasti freccia si spostano tra i pulsanti, per le auto con un comando al posto del touch.',
+    'Add to home screen': 'Aggiungi alla schermata Home', 'Search a station': 'Cerca una stazione', 'Search': 'Cerca',
+    'Only stations with video': 'Solo stazioni con video', 'Top in my country': 'Le più ascoltate nel mio paese', 'Favourites': 'Preferiti',
+    'Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station\'s own website. Layby includes no stations. Only your searches and your country go to Radio Browser.':
+      'Le stazioni arrivano da Radio Browser, un elenco gratuito fatto dagli ascoltatori; l\'audio arriva dal sito di ogni stazione. Layby non include stazioni. A Radio Browser vanno solo le tue ricerche e il tuo paese.',
+    'Search a podcast or paste its RSS link': 'Cerca un podcast o incolla il suo link RSS', 'Back': 'Indietro',
+    'Searches go to Apple\'s podcast directory; episodes come from each podcast\'s own feed. Some podcast sites don\'t let browsers read their feed: those can\'t open here.':
+      'Le ricerche vanno all\'elenco podcast di Apple; gli episodi arrivano dal feed di ogni podcast. Alcuni siti non lasciano leggere il feed ai browser: quelli qui non si aprono.',
+    'Your playlists': 'Le tue playlist', 'Add an M3U playlist from your TV provider or a public list. Layby includes no channels.':
+      'Aggiungi una playlist M3U del tuo fornitore TV o una lista pubblica. Layby non include canali.',
+    'Playlist link (https://…/playlist.m3u)': 'Link della playlist (https://…/playlist.m3u)', 'Add': 'Aggiungi', 'Open a file': 'Apri un file',
+    'Free public playlists ↗': 'Playlist pubbliche gratuite ↗', 'Find a channel': 'Cerca un canale',
+    'Channels play only when the car is stopped and stop when it moves. Streams that start with http:// can\'t play on a secure page; ask your provider for https links.':
+      'I canali si vedono solo con l\'auto ferma e si fermano quando riparte. I flussi che iniziano con http:// non funzionano su una pagina sicura; chiedi al fornitore i link https.',
+    'The official live pages of broadcasters. They open only when the car is stopped.': 'Le pagine ufficiali in diretta delle emittenti. Si aprono solo con l\'auto ferma.',
+    'Next look': 'Stile successivo', 'Full screen': 'Schermo intero',
+    'Speed and heading come from the browser\'s location; the other gauges are for show. Tap the cockpit to pick a look.':
+      'Velocità e direzione arrivano dalla posizione del browser; gli altri strumenti sono scenografici. Tocca il cockpit per scegliere uno stile.',
+    'Send this setup to the car': 'Manda questa configurazione all\'auto',
+    'Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car\'s browser.':
+      'Stazioni preferite, podcast seguiti, link delle playlist e impostazioni finiscono nel codice. Inquadralo con l\'auto o apri il link nel browser dell\'auto.',
+    'Copy link': 'Copia il link', 'Share': 'Condividi', 'How it stays private': 'Come resta privato',
+    'Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.':
+      'Tutto sta nella parte del link dopo #, che i browser non mandano mai a un server. Layby non la vede mai. I link delle playlist possono contenere i dati d\'accesso del fornitore: usa il codice solo con la tua auto.',
+    'Speed in': 'Velocità in', 'Language': 'Lingua', 'Look': 'Aspetto', 'Night': 'Notte', 'Day': 'Giorno',
+    'Country for radio and Free TV': 'Paese per radio e TV gratis', 'Keep the screen on while playing': 'Schermo acceso durante la riproduzione',
+    'On': 'Sì', 'Off': 'No', 'Delete everything saved in this browser': 'Cancella tutto ciò che è salvato in questo browser', 'Delete': 'Cancella',
+    'Tap again to delete': 'Tocca di nuovo per cancellare', 'Deleted': 'Cancellato',
+    'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
+      'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
+    'About Layby': 'Cos\'è Layby', 'Privacy': 'Privacy', 'Open source, MIT licence.': 'Open source, licenza MIT.', 'Close': 'Chiudi',
+    'Stopped': 'Fermo', 'Driving': 'In marcia', 'Speed unknown': 'Velocità sconosciuta',
+    'Top in %s': 'Le più ascoltate in %s', 'Results for “%s”': 'Risultati per “%s”', 'Loading…': 'Carico…',
+    'No station found. Try fewer words or another spelling.': 'Nessuna stazione trovata. Prova con meno parole o un\'altra grafia.',
+    'Radio Browser can\'t be reached right now.': 'Radio Browser non risponde in questo momento.',
+    'This can\'t play here.': 'Qui non si può riprodurre.', 'Video': 'Video', 'Free account': 'Account gratuito', 'For everyone': 'Per tutti',
+    'Only when the car is stopped': 'Solo con l\'auto ferma', 'None of these stations has video.': 'Nessuna di queste stazioni ha il video.',
+    'The car is moving: the picture stopped. Sound goes on where it can.': 'L\'auto è in marcia: l\'immagine si è fermata. L\'audio continua dove può.',
+    'Follow': 'Segui', 'Following': 'Seguito', 'Followed podcasts': 'Podcast seguiti', 'Play': 'Ascolta', 'Watch': 'Guarda', 'YouTube ↗': 'YouTube ↗',
+    'No podcast found.': 'Nessun podcast trovato.', 'This podcast\'s site doesn\'t let browsers read its feed.': 'Il sito di questo podcast non lascia leggere il feed ai browser.',
+    'Apple\'s directory can\'t be reached right now.': 'L\'elenco di Apple non risponde in questo momento.',
+    '%s channels': '%s canali', 'All': 'Tutti', 'Remove': 'Rimuovi', 'Showing %s of %s: search to narrow the list.': 'Ne vedi %s su %s: cerca per restringere.',
+    'This playlist can\'t be read here (the provider doesn\'t allow browsers, or the link is wrong).': 'Questa playlist qui non si legge (il fornitore non lo permette ai browser, o il link è sbagliato).',
+    'No playlist yet.': 'Ancora nessuna playlist.', 'Too big to keep: it works until you close the page.': 'Troppo grande da salvare: funziona finché non chiudi la pagina.',
+    'Import the setup from your phone?': 'Importare la configurazione dal telefono?', 'Import': 'Importa', 'Cancel': 'Annulla',
+    '%s stations, %s podcasts, %s playlists': '%s stazioni, %s podcast, %s playlist', 'Imported': 'Importato', 'Link copied': 'Link copiato',
+    'The code is long: if the car can\'t read it, open the link instead.': 'Il codice è lungo: se l\'auto non lo legge, apri il link.',
+    'Picture stopped while driving': 'Immagine ferma durante la guida',
+  };
+  const t = (s, ...a) => { let r = lang === 'it' && IT[s] ? IT[s] : s; a.forEach(x => { r = r.replace('%s', x); }); return r; };
+  function translate() {
+    document.documentElement.lang = lang;
+    $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+    $$('[data-tp]').forEach(e => { e.placeholder = t(e.dataset.tp); });
+  }
+  const countryName = cc => { try { return new Intl.DisplayNames([lang], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
+  function toast(msg) { const e = $('#toast'); e.textContent = msg; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3800); }
+  const safeImg = (img, src) => { img.src = src && /^https:/i.test(src) ? src : '../favicon.svg'; img.onerror = () => { img.onerror = null; img.src = '../favicon.svg'; }; };
+
+  // ---------- views ----------
+  let view = 'home';
+  function go(v) {
+    view = v;
+    $$('.view').forEach(e => { e.hidden = e.id !== v; });
+    $$('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === v)));
+    $('#main').scrollTop = 0;
+    if (v === 'radio' && !radioLoaded) loadTop();
+    if (v === 'tv') renderTv();
+    if (v === 'podcasts') renderFollows();
+    if (v === 'livetv') loadPlaylists();
+    if (v === 'cockpit') openCockpit();
+    if (v === 'send') renderSend();
+    wake();
+  }
+  $$('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
+
+  // ---------- clock ----------
+  function tick() {
+    const n = new Date();
+    $('#time').textContent = n.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+    $('#date').textContent = n.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  setInterval(tick, 5000);
+
+  // ---------- speed and the driving rule ----------
+  let speedMs = null, fixAt = 0, last = null, heading = 0, alt = null, watching = false;
+  const PARKED_MS = 5 / 3.6, FRESH = 15000;
+  const known = () => speedMs != null && Date.now() - fixAt < FRESH;
+  const parked = () => known() && speedMs <= PARKED_MS;
+  const shown = () => speedMs == null ? null : Math.round(speedMs * (unit === 'mph' ? 2.236936 : 3.6));
+  function onFix(p) {
+    let s = p.coords.speed;
+    if (s == null || isNaN(s)) { // some browsers give no speed: work it out from two fixes
+      if (last) { const dt = (p.timestamp - last.timestamp) / 1000; if (dt > 0) s = dist(last.coords, p.coords) / dt; }
+    }
+    if (p.coords.heading != null && !isNaN(p.coords.heading)) heading = p.coords.heading;
+    if (p.coords.altitude != null) alt = Math.round(p.coords.altitude);
+    last = p;
+    if (s != null && !isNaN(s)) { speedMs = Math.max(0, s); fixAt = Date.now(); }
+    $('#locHint').hidden = true; $('#locBtn').hidden = true;
+    driveChanged();
+  }
+  function dist(a, b) {
+    const R = 6371000, r = x => x * Math.PI / 180;
+    const dLat = r(b.latitude - a.latitude), dLon = r(b.longitude - a.longitude);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function startLocation() {
+    if (!navigator.geolocation || watching) return;
+    watching = true;
+    navigator.geolocation.watchPosition(onFix, () => { watching = false; driveChanged(); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  }
+  $('#locBtn').addEventListener('click', startLocation);
+  try { navigator.permissions.query({ name: 'geolocation' }).then(r => { if (r.state === 'granted') startLocation(); }); } catch (_) {}
+
+  let wasParked = null;
+  function driveChanged() {
+    const st = $('#state'), p = parked();
+    st.textContent = !known() ? t('Speed unknown') : p ? t('Stopped') : t('Driving');
+    st.className = 'state ' + (!known() ? '' : p ? 'parked' : 'driving');
+    $('#speed').textContent = known() ? shown() : '--';
+    $('#unit').textContent = unit === 'mph' ? 'mph' : 'km/h';
+    if (wasParked !== false && !p) leaveParked();
+    if (wasParked !== p && view === 'tv') renderTv();
+    if (wasParked !== p && view === 'livetv') renderChannels();
+    wasParked = p;
+    feedCockpit();
+  }
+  setInterval(driveChanged, 3000);
+  // The car is no longer stopped (or its speed is unknown): every picture stops.
+  function leaveParked() {
+    if ($('#video').hidden) return;
+    const v = $('#vid');
+    if (current && current.kind === 'radio') { // a radio with a picture goes on as sound only
+      v.pause(); closeVideo(); playAudio(current.url);
+    } else { v.pause(); closeVideo(); }
+    $('#lockText').textContent = t('The car is moving: the picture stopped. Sound goes on where it can.');
+    $('#lock').hidden = false; setTimeout(() => { $('#lock').hidden = true; }, 4000);
+  }
+
+  // ---------- one player for everything ----------
+  // current: {kind:'radio'|'podcast'|'tv', id, name, info, logo, url, video}
+  let current = null, hls = null;
+  const audio = $('#audio'), vid = $('#vid');
+  function attach(media, url) {
+    if (hls) { hls.destroy(); hls = null; }
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (isHls && !media.canPlayType('application/vnd.apple.mpegurl') && window.Hls && window.Hls.isSupported()) {
+      hls = new window.Hls(); hls.loadSource(url); hls.attachMedia(media);
+      return media.play();
+    }
+    media.src = url; return media.play();
+  }
+  const playAudio = url => attach(audio, url).catch(() => toast(t('This can\'t play here.')));
+  function play(item) {
+    if (item.video && !parked()) { toast(t('Only when the car is stopped')); if (item.kind !== 'radio') return; }
+    current = item;
+    audio.pause(); vid.pause();
+    if (item.video && parked()) {
+      $('#vName').textContent = item.name; $('#video').hidden = false;
+      attach(vid, item.url).catch(() => { toast(t('This can\'t play here.')); closeVideo(); });
+    } else playAudio(item.url);
+    showNow(); wake();
+    if (item.kind === 'radio') renderStations();
+  }
+  function closeVideo() { if (hls && hls.media === vid) { hls.destroy(); hls = null; } vid.removeAttribute('src'); $('#video').hidden = true; }
+  $('#vClose').addEventListener('click', () => { vid.pause(); closeVideo(); updateToggle(); });
+  const playing = () => !audio.paused || !vid.paused;
+  function toggle() {
+    if (playing()) { audio.pause(); vid.pause(); }
+    else if (!$('#video').hidden) vid.play().catch(() => {});
+    else if (current) (audio.src ? audio.play() : playAudio(current.url)).catch?.(() => {});
+    updateToggle();
+  }
+  function updateToggle() { $('#nowToggle').textContent = playing() ? '⏸' : '▶'; wake(); }
+  ['play', 'pause', 'ended'].forEach(ev => { audio.addEventListener(ev, updateToggle); vid.addEventListener(ev, updateToggle); });
+  $('#nowToggle').addEventListener('click', toggle);
+  // next/previous walk through the radio list in use: favourites first, then the last results
+  function step(d) {
+    const list = store.get('favs', []).concat(results.filter(r => !store.get('favs', []).some(f => f.id === r.id)));
+    if (!list.length) return;
+    const i = current && current.kind === 'radio' ? list.findIndex(s => s.id === current.id) : -1;
+    playStation(list[(i + d + list.length) % list.length]);
+  }
+  $('#nextBtn').addEventListener('click', () => step(1));
+  $('#prevBtn').addEventListener('click', () => step(-1));
+  function showNow() {
+    $('#nowName').textContent = current ? current.name : t('Nothing yet');
+    $('#nowInfo').textContent = current ? current.info || '' : '';
+    safeImg($('#nowLogo'), current && current.logo);
+    if ('mediaSession' in navigator && current) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: current.name, artist: current.info || 'Layby',
+          artwork: current.logo && /^https:/.test(current.logo) ? [{ src: current.logo, sizes: '512x512' }] : [{ src: '../icon-512.png', sizes: '512x512', type: 'image/png' }] });
+      } catch (_) {}
+    }
+  }
+  // Steering-wheel and media keys, where the car passes them to the browser.
+  if ('mediaSession' in navigator) {
+    const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (_) {} };
+    h('play', () => { if (!playing()) toggle(); }); h('pause', () => { if (playing()) toggle(); });
+    h('nexttrack', () => step(1)); h('previoustrack', () => step(-1));
+  }
+
+  // ---------- screen stays on ----------
+  let lock = null;
+  async function wake() {
+    const want = wakeOn && (playing() || view === 'cockpit') && document.visibilityState === 'visible';
+    try {
+      if (want && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+      else if (!want && lock) { await lock.release(); lock = null; }
+    } catch (_) { lock = null; }
+  }
+  document.addEventListener('visibilitychange', wake);
+
+  // ---------- radio ----------
+  const SERVERS = ['de1', 'fi1', 'at1', 'nl1'];
+  const VIDEO = /H\.?26[45]|HEVC|\bAVC\b|VP[89]|AV1|THEORA|MPEG-?4 ?VIDEO/i;
+  let radioLoaded = false, results = [], onlyVideo = false;
+  async function rb(path) {
+    for (const s of SERVERS) {
+      try { const r = await fetch(`https://${s}.api.radio-browser.info${path}`, { headers: { Accept: 'application/json' } }); if (r.ok) return await r.json(); } catch (_) {}
+    }
+    throw new Error('rb');
+  }
+  const station = o => ({ id: o.stationuuid, name: (o.name || '').trim(), url: o.url_resolved || o.url, logo: o.favicon || '',
+    country: o.country || '', codec: o.codec || '', br: o.bitrate || 0 });
+  const playable = s => /^https:/i.test(s.url); // a secure page can't play http streams
+  const hasVideo = s => VIDEO.test(s.codec);
+  async function loadTop() {
+    radioLoaded = true;
+    $('#listTitle').textContent = t('Top in %s', countryName(country));
+    await showStations(`/json/stations/search?countrycode=${encodeURIComponent(country)}&hidebroken=true&order=clickcount&reverse=true&limit=150`);
+  }
+  async function searchStations(q) {
+    $('#listTitle').textContent = t('Results for “%s”', q);
+    await showStations(`/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=150`);
+  }
+  async function showStations(path) {
+    const box = $('#stations'); box.textContent = t('Loading…');
+    try { results = (await rb(path)).map(station).filter(s => s.name && playable(s)); }
+    catch (_) { box.textContent = t('Radio Browser can\'t be reached right now.'); return; }
+    renderStations();
+  }
+  function renderStations() {
+    const box = $('#stations'); box.textContent = '';
+    const list = onlyVideo ? results.filter(hasVideo) : results;
+    if (radioLoaded && !list.length) box.textContent = onlyVideo && results.length ? t('None of these stations has video.') : t('No station found. Try fewer words or another spelling.');
+    list.forEach(s => box.appendChild(stationRow(s)));
+    const favs = store.get('favs', []);
+    $('#favTitle').hidden = !favs.length;
+    const fb = $('#favs'); fb.textContent = '';
+    favs.forEach(s => fb.appendChild(stationRow(s)));
+  }
+  function stationRow(s) {
+    const b = el('div', 'st glass' + (current && current.id === s.id ? ' on' : ''));
+    b.setAttribute('role', 'button'); b.tabIndex = 0;
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, s.logo);
+    const tx = el('div', 't'), d = el('small');
+    if (hasVideo(s)) { d.appendChild(el('span', 'vid', '▶ ' + t('Video'))); d.append(' · '); }
+    d.append([s.country, s.br ? s.br + ' kbps' : '', s.codec].filter(Boolean).join(' · '));
+    tx.append(el('b', null, s.name), d);
+    const isFav = store.get('favs', []).some(f => f.id === s.id);
+    const fav = el('button', 'fav' + (isFav ? ' on' : ''), isFav ? '♥' : '♡'); fav.setAttribute('aria-label', t('Favourites'));
+    fav.addEventListener('click', e => { e.stopPropagation(); toggleFav(s); });
+    b.append(img, tx, fav);
+    b.addEventListener('click', () => playStation(s)); b.addEventListener('keydown', e => { if (e.key === 'Enter') playStation(s); });
+    return b;
+  }
+  function playStation(s) {
+    play({ kind: 'radio', id: s.id, name: s.name, info: s.country, logo: s.logo, url: s.url, video: hasVideo(s) && parked() });
+  }
+  function toggleFav(s) {
+    let f = store.get('favs', []);
+    f = f.some(x => x.id === s.id) ? f.filter(x => x.id !== s.id) : [s, ...f].slice(0, 80);
+    store.set('favs', f); renderStations();
+  }
+  $('#search').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); q ? searchStations(q) : loadTop(); $('#q').blur(); });
+  $('#onlyVideo').addEventListener('click', e => { onlyVideo = !onlyVideo; e.currentTarget.setAttribute('aria-pressed', String(onlyVideo)); renderStations(); });
+  $('#topBtn').addEventListener('click', () => { $('#q').value = ''; loadTop(); });
+
+  // ---------- podcasts ----------
+  const YT = /(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/)|youtu\.be\/)([\w-]{11})/;
+  let show = null;
+  const isVideoEp = e => /^video\//i.test(e.type || '') || /\.(mp4|m4v|mov|webm)(\?|$)/i.test(e.url || '');
+  function renderFollows() {
+    const box = $('#pfollow'); box.textContent = '';
+    const f = store.get('follows', []);
+    if (!f.length || !$('#pshow').hidden) return;
+    box.appendChild(el('h2', null, t('Followed podcasts')));
+    const l = el('div', 'list'); f.forEach(p => l.appendChild(podRow(p))); box.appendChild(l);
+  }
+  function podRow(p) {
+    const b = el('div', 'st glass'); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, p.img);
+    const tx = el('div', 't'); tx.append(el('b', null, p.title), el('small', null, p.author || ''));
+    b.append(img, tx);
+    const open = () => openShow(p);
+    b.addEventListener('click', open); b.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+    return b;
+  }
+  async function searchPods(q) {
+    if (/^https?:\/\//i.test(q)) return openShow({ feed: q, title: q, img: '', author: '' });
+    const box = $('#presults'); box.textContent = t('Loading…'); $('#pshow').hidden = true;
+    try {
+      const r = await fetch(`https://itunes.apple.com/search?media=podcast&limit=40&country=${encodeURIComponent(country)}&term=${encodeURIComponent(q)}`);
+      const d = await r.json();
+      const list = (d.results || []).filter(x => x.feedUrl).map(x => ({ feed: x.feedUrl, title: x.collectionName, img: x.artworkUrl600 || x.artworkUrl100, author: x.artistName }));
+      box.textContent = list.length ? '' : t('No podcast found.');
+      list.forEach(p => box.appendChild(podRow(p)));
+    } catch (_) { box.textContent = t('Apple\'s directory can\'t be reached right now.'); }
+  }
+  async function openShow(p) {
+    show = p; $('#presults').textContent = ''; $('#pfollow').textContent = ''; $('#pshow').hidden = false;
+    $('#pTitle').textContent = p.title; $('#pAuthor').textContent = p.author || ''; safeImg($('#pImg'), p.img);
+    followBtn();
+    const box = $('#peps'); box.textContent = t('Loading…');
+    let xml;
+    try { const r = await fetch(p.feed); if (!r.ok) throw 0; xml = new DOMParser().parseFromString(await r.text(), 'text/xml'); }
+    catch (_) { box.textContent = t('This podcast\'s site doesn\'t let browsers read its feed.'); return; }
+    const ch = xml.querySelector('channel');
+    if (ch) {
+      const title = ch.querySelector(':scope > title')?.textContent;
+      const img = ch.querySelector(':scope > image > url')?.textContent || [...ch.children].find(n => n.localName === 'image' && n.getAttribute('href'))?.getAttribute('href');
+      if (title && show.title === show.feed) { show.title = title; $('#pTitle').textContent = title; }
+      if (img && !show.img) { show.img = img; safeImg($('#pImg'), img); }
+    }
+    const eps = [...xml.querySelectorAll('item')].slice(0, 80).map(it => {
+      const enc = it.querySelector('enclosure');
+      const desc = (it.querySelector('description')?.textContent || '') + ' ' + (it.querySelector('link')?.textContent || '');
+      const yt = desc.match(YT);
+      return { title: it.querySelector('title')?.textContent || '', url: enc?.getAttribute('url') || '', type: enc?.getAttribute('type') || '',
+        date: it.querySelector('pubDate')?.textContent || '', yt: yt ? 'https://www.youtube.com/watch?v=' + yt[1] : '' };
+    }).filter(e => e.url || e.yt);
+    box.textContent = '';
+    eps.forEach(e => box.appendChild(epRow(e)));
+  }
+  function epRow(e) {
+    const r = el('div', 'ep glass'), tx = el('div', 't');
+    let d = ''; try { d = e.date ? new Date(e.date).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (_) {}
+    tx.append(el('b', null, e.title), el('small', null, d));
+    const acts = el('div', 'acts');
+    if (e.url) {
+      const v = isVideoEp(e);
+      const b = el('button', 'pill' + (v ? ' solid c-green' : ''), v ? '▶ ' + t('Video') : '▶ ' + t('Play'));
+      b.addEventListener('click', () => play({ kind: 'podcast', id: e.url, name: e.title, info: show.title, logo: show.img, url: e.url, video: v }));
+      acts.appendChild(b);
+    }
+    if (e.yt) {
+      const y = el('a', 'pill', t('YouTube ↗')); y.href = e.yt; y.target = '_blank'; y.rel = 'noopener';
+      y.addEventListener('click', ev => { if (!parked()) { ev.preventDefault(); toast(t('Only when the car is stopped')); } });
+      acts.appendChild(y);
+    }
+    r.append(tx, acts); return r;
+  }
+  const following = () => show && store.get('follows', []).some(f => f.feed === show.feed);
+  function followBtn() { $('#pFollowBtn').textContent = following() ? '✓ ' + t('Following') : '+ ' + t('Follow'); }
+  $('#pFollowBtn').addEventListener('click', () => {
+    let f = store.get('follows', []);
+    f = following() ? f.filter(x => x.feed !== show.feed) : [{ feed: show.feed, title: show.title, img: show.img, author: show.author }, ...f].slice(0, 60);
+    store.set('follows', f); followBtn();
+  });
+  $('#pBack').addEventListener('click', () => { $('#pshow').hidden = true; show = null; renderFollows(); });
+  $('#psearch').addEventListener('submit', e => { e.preventDefault(); const q = $('#pq').value.trim(); if (q) searchPods(q); $('#pq').blur(); });
+
+  // ---------- Live TV: the user's own M3U playlists ----------
+  let channels = [], group = '', fileText = null, tvLoadedKey = '';
+  function parseM3u(text, src) {
+    const out = []; let cur = null;
+    text.split(/\r?\n/).forEach(line => {
+      line = line.trim(); if (!line) return;
+      if (line.startsWith('#EXTINF')) {
+        const attr = k => (line.match(new RegExp(k + '="([^"]*)"')) || [])[1] || '';
+        cur = { name: line.slice(line.lastIndexOf(',') + 1).trim() || attr('tvg-name'), logo: attr('tvg-logo'), group: attr('group-title') || '—', src };
+      } else if (!line.startsWith('#') && cur) { cur.url = line; out.push(cur); cur = null; }
+    });
+    return out;
+  }
+  async function loadPlaylists(force) {
+    const srcs = store.get('m3u', []);
+    const file = store.get('m3uFile', null) || (fileText ? { name: fileText.name, text: fileText.text } : null);
+    const key = JSON.stringify(srcs) + (file ? file.name + file.text.length : '');
+    renderSources(srcs, file);
+    if (!force && key === tvLoadedKey) return renderChannels();
+    tvLoadedKey = key; channels = [];
+    $('#channels').textContent = srcs.length || file ? t('Loading…') : t('No playlist yet.');
+    if (file) channels = channels.concat(parseM3u(file.text, file.name));
+    for (const s of srcs) {
+      try { const r = await fetch(s.u); if (!r.ok) throw 0; channels = channels.concat(parseM3u(await r.text(), s.n)); s.err = false; }
+      catch (_) { s.err = true; }
+    }
+    renderSources(srcs, file); renderGroups(); renderChannels();
+  }
+  function renderSources(srcs, file) {
+    const box = $('#m3uList'); box.textContent = '';
+    const row = (name, sub, onRemove) => {
+      const r = el('div', 'src'); r.append(el('span', null, name));
+      if (sub) r.appendChild(el('small', null, sub));
+      const x = el('button', 'pill', t('Remove')); x.addEventListener('click', onRemove); r.appendChild(x); box.appendChild(r);
+    };
+    srcs.forEach((s, i) => row(s.n, s.err ? '⚠ ' + t('This playlist can\'t be read here (the provider doesn\'t allow browsers, or the link is wrong).') : t('%s channels', channels.filter(c => c.src === s.n).length),
+      () => { const l = store.get('m3u', []); l.splice(i, 1); store.set('m3u', l); loadPlaylists(true); }));
+    if (file) row(file.name, t('%s channels', channels.filter(c => c.src === file.name).length), () => { store.set('m3uFile', null); fileText = null; loadPlaylists(true); });
+  }
+  function renderGroups() {
+    const box = $('#groups'); box.textContent = '';
+    const counts = {}; channels.forEach(c => { counts[c.group] = (counts[c.group] || 0) + 1; });
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 40);
+    if (!top.length) return;
+    [['', channels.length], ...top].forEach(([g, n]) => {
+      const b = el('button', null, (g || t('All')) + ' · ' + n); b.setAttribute('aria-pressed', String(g === group));
+      b.addEventListener('click', () => { group = g; renderGroups(); renderChannels(); }); box.appendChild(b);
+    });
+  }
+  function renderChannels() {
+    const box = $('#channels'); if (!channels.length) return;
+    box.textContent = '';
+    const q = $('#chq').value.trim().toLowerCase(), p = parked();
+    const list = channels.filter(c => (!group || c.group === group) && (!q || c.name.toLowerCase().includes(q)));
+    list.slice(0, 300).forEach(c => {
+      const ok = /^https:/i.test(c.url);
+      const b = el('div', 'st glass' + (p && ok ? '' : ' locked')); b.setAttribute('role', 'button'); b.tabIndex = 0;
+      const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, c.logo);
+      const tx = el('div', 't'); tx.append(el('b', null, c.name), el('small', null, !ok ? 'http:// · ' + t('This can\'t play here.') : !p ? t('Only when the car is stopped') : c.group));
+      b.append(img, tx);
+      const go = () => { if (!ok) return toast(t('This can\'t play here.')); play({ kind: 'tv', id: c.url, name: c.name, info: c.group, logo: c.logo, url: c.url, video: true }); };
+      b.addEventListener('click', go); b.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      box.appendChild(b);
+    });
+    if (list.length > 300) box.appendChild(el('p', 'note', t('Showing %s of %s: search to narrow the list.', 300, list.length)));
+  }
+  $('#chq').addEventListener('input', () => renderChannels());
+  $('#m3uForm').addEventListener('submit', e => {
+    e.preventDefault(); const u = $('#m3uUrl').value.trim(); if (!/^https?:\/\//i.test(u)) return;
+    let n; try { n = new URL(u).hostname; } catch (_) { n = u; }
+    const l = store.get('m3u', []); if (!l.some(s => s.u === u)) l.push({ n, u }); store.set('m3u', l);
+    $('#m3uUrl').value = ''; loadPlaylists(true);
+  });
+  $('#m3uFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const text = await f.text();
+    fileText = { name: f.name, text };
+    if (!store.set('m3uFile', fileText)) { store.set('m3uFile', null); toast(t('Too big to keep: it works until you close the page.')); }
+    loadPlaylists(true);
+  });
+
+  // ---------- Free TV ----------
+  let tv = null;
+  fetch('freetv.json').then(r => r.json()).then(d => { tv = d.channels || []; if (view === 'tv') renderTv(); }).catch(() => {});
+  function renderTv() {
+    const box = $('#tvList'); if (!tv) return;
+    box.textContent = '';
+    const p = parked(), seen = new Set();
+    const order = [country, ...[...new Set(tv.flatMap(c => c.countries))].filter(c => c !== '*' && c !== country).sort((a, b) => countryName(a).localeCompare(countryName(b)))];
+    const grp = (title, list) => {
+      if (!list.length) return;
+      const g = el('div', 'tvgroup'); g.appendChild(el('h2', null, title));
+      const l = el('div', 'list');
+      list.forEach(c => {
+        seen.add(c);
+        const a = el('a', 'tv glass' + (p ? '' : ' locked')); a.href = c.url; a.target = '_blank'; a.rel = 'noopener';
+        a.append(el('span', null, c.name), el('small', null, !p ? t('Only when the car is stopped') : c.account ? t('Free account') : '↗'));
+        a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } });
+        l.appendChild(a);
+      });
+      g.appendChild(l); box.appendChild(g);
+    };
+    order.forEach(cc => grp(countryName(cc), tv.filter(c => c.countries.includes(cc) && !seen.has(c))));
+    grp(t('For everyone'), tv.filter(c => c.countries.includes('*') && !seen.has(c)));
+  }
+
+  // ---------- cockpit: the app's own cockpit engine, fed by the browser's location ----------
+  const ck = $('#ck');
+  function openCockpit() {
+    if (!ck.src) {
+      ck.addEventListener('load', () => {
+        try { ck.contentWindow.LaybyCockpit = { setTheme: id => store.set('ckTheme', id) }; } catch (_) {}
+        feedCockpit();
+      }, { once: true });
+      ck.src = 'cockpit/cockpit.html?theme=' + encodeURIComponent(store.get('ckTheme', 'ship'));
+    }
+    if (!watching) startLocation();
+  }
+  function feedCockpit() {
+    const C = ck.src && (() => { try { return ck.contentWindow.C; } catch (_) { return null; } })();
+    if (!C) return;
+    C.update({ speed: known() ? shown() : null, src: known() ? 'gps' : 'none', hasLoc: known(), heading, alt, units: unit,
+      driving: !parked(), np: current ? { label: current.name, time: '' } : null });
+  }
+  setInterval(() => { if (view === 'cockpit') feedCockpit(); }, 1000);
+  $('#ckNext').addEventListener('click', () => { try { ck.contentWindow.C.nextTheme(); } catch (_) {} });
+  $('#ckFull').addEventListener('click', () => { const w = $('.cockwrap'); (w.requestFullscreen || w.webkitRequestFullscreen || (() => {})).call(w); });
+
+  // ---------- send to car: everything after #, never sent to a server ----------
+  const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+  function setupLink() {
+    const d = { v: 1, r: store.get('favs', []).map(s => s.id), p: store.get('follows', []).map(f => f.feed),
+      m: store.get('m3u', []).map(s => s.u), s: { unit, lang, country, look } };
+    return location.origin + location.pathname + '#import=' + b64(JSON.stringify(d));
+  }
+  function renderSend() {
+    const link = setupLink(), box = $('#qr'); box.textContent = '';
+    try { new window.QRCode(box, { text: link, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.L }); } catch (_) { box.textContent = '…'; }
+    $('#sendSize').textContent = link.length > 1800 ? t('The code is long: if the car can\'t read it, open the link instead.') : '';
+    $('#shareLink').hidden = !navigator.share;
+  }
+  $('#copyLink').addEventListener('click', async () => { try { await navigator.clipboard.writeText(setupLink()); toast(t('Link copied')); } catch (_) {} });
+  $('#shareLink').addEventListener('click', () => { navigator.share({ title: 'Layby Web', url: setupLink() }).catch(() => {}); });
+  async function importFromHash() {
+    const m = location.hash.match(/^#import=([\w-]+)/); if (!m) return;
+    let d; try { d = JSON.parse(unb64(m[1])); } catch (_) { return; }
+    history.replaceState(null, '', location.pathname);
+    const r = d.r || [], p = d.p || [], pl = d.m || [];
+    const dlg = el('div', 'lock'), card = el('div', 'glass card');
+    card.append(el('b', null, t('Import the setup from your phone?')), el('span', 'hint', t('%s stations, %s podcasts, %s playlists', r.length, p.length, pl.length)));
+    const row = el('div', 'chips'), yes = el('button', 'pill solid c-green', t('Import')), no = el('button', 'pill', t('Cancel'));
+    row.append(yes, no); card.appendChild(row); dlg.appendChild(card); document.body.appendChild(dlg); yes.focus();
+    no.addEventListener('click', () => dlg.remove());
+    yes.addEventListener('click', async () => {
+      dlg.remove();
+      if (d.s) { ({ unit = unit, lang = lang, country = country, look = look } = d.s); ['unit', 'lang', 'country', 'look'].forEach(k => store.set(k, { unit, lang, country, look }[k])); applyLook(); translate(); renderSettings(); }
+      if (r.length) { try { const st = (await rb('/json/stations/byuuid?uuids=' + r.map(encodeURIComponent).join(','))).map(station); store.set('favs', r.map(id => st.find(s => s.id === id)).filter(Boolean)); } catch (_) {} }
+      const fl = store.get('follows', []); p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); }); store.set('follows', fl);
+      const ml = store.get('m3u', []); pl.forEach(u => { if (!ml.some(s => s.u === u)) { let n; try { n = new URL(u).hostname; } catch (_) { n = u; } ml.push({ n, u }); } }); store.set('m3u', ml);
+      toast(t('Imported')); radioLoaded = false; go('home');
+    });
+  }
+
+  // ---------- rotary knobs and arrow keys ----------
+  document.addEventListener('keydown', e => {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
+    const scope = $('#video').hidden ? document : $('#video');
+    const items = $$('button,a[href],input,select,[tabindex="0"]', scope).filter(x => x.offsetParent !== null && !x.closest('[hidden]'));
+    if (!items.length) return;
+    const i = items.indexOf(a), d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+    items[(i + d + items.length) % items.length].focus(); e.preventDefault();
+  });
+
+  // ---------- settings ----------
+  const applyLook = () => document.documentElement.classList.toggle('day', look === 'day');
+  function renderSettings() {
+    $$('[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+    $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $$('[data-look]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === look)));
+    $$('[data-wake]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.wake === '1') === wakeOn)));
+    const sel = $('#country'); sel.textContent = '';
+    const codes = ['AT', 'BE', 'CH', 'DE', 'ES', 'FR', 'GB', 'IE', 'IT', 'MC', 'NL', 'PL', 'PT', 'TR', 'US', 'CA', 'AU', 'BR', 'MX', 'AR', 'SE', 'NO', 'DK', 'FI', 'GR', 'RO', 'CZ', 'HU', 'CN', 'SA', 'AE'];
+    if (!codes.includes(country)) codes.push(country);
+    codes.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1])).forEach(([c, n]) => {
+      const o = el('option', null, n); o.value = c; o.selected = c === country; sel.appendChild(o);
+    });
+  }
+  $$('[data-unit]').forEach(b => b.addEventListener('click', () => { unit = b.dataset.unit; store.set('unit', unit); renderSettings(); driveChanged(); }));
+  $$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('lang', lang); translate(); renderSettings(); tick(); driveChanged(); showNow(); radioLoaded = false; }));
+  $$('[data-look]').forEach(b => b.addEventListener('click', () => { look = b.dataset.look; store.set('look', look); applyLook(); renderSettings(); }));
+  $$('[data-wake]').forEach(b => b.addEventListener('click', () => { wakeOn = b.dataset.wake === '1'; store.set('wake', wakeOn); renderSettings(); wake(); }));
+  $('#country').addEventListener('change', e => { country = e.target.value; store.set('country', country); radioLoaded = false; });
+  let wipeArmed = 0;
+  $('#wipe').addEventListener('click', e => {
+    if (Date.now() - wipeArmed > 4000) { wipeArmed = Date.now(); e.currentTarget.textContent = t('Tap again to delete'); return; }
+    store.wipe(); fileText = null; toast(t('Deleted')); setTimeout(() => location.reload(), 800);
+  });
+
+  // ---------- add to home screen, offline shell ----------
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').hidden = false; });
+  $('#installBtn').addEventListener('click', () => { if (installEvt) { installEvt.prompt(); installEvt = null; $('#installBtn').hidden = true; } });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  applyLook(); translate(); renderSettings(); tick(); driveChanged(); go('home'); importFromHash();
+})();

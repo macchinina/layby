@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Layby Web · for car browsers</title>
+<meta name="description" content="Layby in your car's web browser: radio, podcasts, Live TV, Free TV and cockpits, for Tesla, Volvo, Polestar and every car with a browser. Nothing to install.">
+<meta name="theme-color" content="#10131F">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="manifest" href="car.webmanifest">
+<link rel="stylesheet" href="car.css">
+</head>
+<body>
+<div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<header class="bar glass">
+  <a class="brand" href="#home" data-go="home"><img src="../favicon.svg" alt=""><b>Layby</b><small>Web</small></a>
+  <nav class="tabs" aria-label="Sections">
+    <button data-go="home" class="c-yellow" data-t="Home">Home</button>
+    <button data-go="radio" class="c-red" data-t="Radio">Radio</button>
+    <button data-go="podcasts" class="c-violet" data-t="Podcasts">Podcasts</button>
+    <button data-go="livetv" class="c-blue" data-t="Live TV">Live TV</button>
+    <button data-go="tv" class="c-green" data-t="Free TV">Free TV</button>
+    <button data-go="cockpit" class="c-orange" data-t="Cockpit">Cockpit</button>
+    <button data-go="send" class="c-pink" data-t="Send to car">Send to car</button>
+    <button data-go="settings" class="c-grey" data-t="Settings">Settings</button>
+  </nav>
+  <div class="state" id="state" aria-live="polite"></div>
+</header>
+
+<main id="main">
+  <!-- HOME -->
+  <section id="home" class="view">
+    <div class="dash">
+      <div class="tile glass clock">
+        <div id="time">--:--</div><div id="date"></div>
+      </div>
+      <div class="tile glass speed">
+        <div><span id="speed">--</span><small id="unit">km/h</small></div>
+        <p class="hint" id="locHint" data-t="Allow location to see your speed. Video opens only when the car is stopped.">Allow location to see your speed. Video opens only when the car is stopped.</p>
+        <button class="pill" id="locBtn" data-t="Allow location">Allow location</button>
+      </div>
+      <div class="tile glass now" id="nowTile">
+        <img id="nowLogo" src="../favicon.svg" alt="">
+        <div class="nowtx"><small data-t="Now playing">Now playing</small><b id="nowName" data-t="Nothing yet">Nothing yet</b><span id="nowInfo"></span></div>
+        <div class="ctrls">
+          <button class="round" id="prevBtn" aria-label="Previous">⏮</button>
+          <button class="round big" id="nowToggle" aria-label="Play">▶</button>
+          <button class="round" id="nextBtn" aria-label="Next">⏭</button>
+        </div>
+      </div>
+      <button class="tile pop c-red" data-go="radio"><span class="ic">📻</span><b data-t="Radio">Radio</b><small data-t="Thousands of stations">Thousands of stations</small></button>
+      <button class="tile pop c-violet" data-go="podcasts"><span class="ic">🎙️</span><b data-t="Podcasts">Podcasts</b><small data-t="Audio and video">Audio and video</small></button>
+      <button class="tile pop c-blue" data-go="livetv"><span class="ic">📺</span><b data-t="Live TV">Live TV</b><small data-t="Your M3U playlists">Your M3U playlists</small></button>
+      <button class="tile pop c-green" data-go="tv"><span class="ic">📡</span><b data-t="Free TV">Free TV</b><small data-t="Broadcasters' live pages">Broadcasters' live pages</small></button>
+      <button class="tile pop c-orange" data-go="cockpit"><span class="ic">🚀</span><b data-t="Cockpit">Cockpit</b><small data-t="17 looks, live speed">17 looks, live speed</small></button>
+      <button class="tile pop c-pink" data-go="send"><span class="ic">📲</span><b data-t="Send to car">Send to car</b><small data-t="From phone to car, no account">From phone to car, no account</small></button>
+    </div>
+    <div class="glass card webonly">
+      <h2 data-t="Only on Layby Web">Only on Layby Web</h2>
+      <ul>
+        <li data-t="Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.">Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.</li>
+        <li data-t="Nothing to install and always up to date. Add it to the home screen to use it like an app.">Nothing to install and always up to date. Add it to the home screen to use it like an app.</li>
+        <li data-t="Set it up on your phone and send it to the car with a QR code: no account, nothing stored on a server.">Set it up on your phone and send it to the car with a QR code: no account, nothing stored on a server.</li>
+        <li data-t="Steering-wheel and media buttons control the radio, where the car passes them to the browser.">Steering-wheel and media buttons control the radio, where the car passes them to the browser.</li>
+        <li data-t="The screen stays on while something plays or the cockpit is open.">The screen stays on while something plays or the cockpit is open.</li>
+        <li data-t="Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.">Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.</li>
+      </ul>
+      <button class="pill" id="installBtn" hidden data-t="Add to home screen">Add to home screen</button>
+    </div>
+  </section>
+
+  <!-- RADIO -->
+  <section id="radio" class="view" hidden>
+    <form id="search" class="search" role="search">
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a station" placeholder="Search a station">
+      <button class="pill solid c-red" data-t="Search">Search</button>
+    </form>
+    <div class="chips">
+      <button id="onlyVideo" aria-pressed="false" data-t="Only stations with video">Only stations with video</button>
+      <button id="topBtn" data-t="Top in my country">Top in my country</button>
+    </div>
+    <h2 id="favTitle" data-t="Favourites" hidden>Favourites</h2>
+    <div id="favs" class="list"></div>
+    <h2 id="listTitle"></h2>
+    <div id="stations" class="list"></div>
+    <p class="note" data-t="Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station's own website. Layby includes no stations. Only your searches and your country go to Radio Browser.">Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station's own website. Layby includes no stations. Only your searches and your country go to Radio Browser.</p>
+  </section>
+
+  <!-- PODCASTS -->
+  <section id="podcasts" class="view" hidden>
+    <form id="psearch" class="search" role="search">
+      <input id="pq" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a podcast or paste its RSS link" placeholder="Search a podcast or paste its RSS link">
+      <button class="pill solid c-violet" data-t="Search">Search</button>
+    </form>
+    <div id="pfollow"></div>
+    <div id="presults" class="list"></div>
+    <div id="pshow" hidden>
+      <div class="showhead glass"><img id="pImg" alt=""><div><h2 id="pTitle"></h2><small id="pAuthor"></small></div>
+        <button class="pill" id="pFollowBtn"></button><button class="pill" id="pBack" data-t="Back">Back</button></div>
+      <div id="peps" class="eps"></div>
+    </div>
+    <p class="note" data-t="Searches go to Apple's podcast directory; episodes come from each podcast's own feed. Some podcast sites don't let browsers read their feed: those can't open here.">Searches go to Apple's podcast directory; episodes come from each podcast's own feed. Some podcast sites don't let browsers read their feed: those can't open here.</p>
+  </section>
+
+  <!-- LIVE TV -->
+  <section id="livetv" class="view" hidden>
+    <div class="glass card">
+      <h2 data-t="Your playlists">Your playlists</h2>
+      <p class="hint" data-t="Add an M3U playlist from your TV provider or a public list. Layby includes no channels.">Add an M3U playlist from your TV provider or a public list. Layby includes no channels.</p>
+      <form id="m3uForm" class="search">
+        <input id="m3uUrl" type="url" autocomplete="off" data-tp="Playlist link (https://…/playlist.m3u)" placeholder="Playlist link (https://…/playlist.m3u)">
+        <button class="pill solid c-blue" data-t="Add">Add</button>
+      </form>
+      <div class="chips"><label class="pill filepick"><input type="file" id="m3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" hidden><span data-t="Open a file">Open a file</span></label>
+        <a class="pill" href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.md#free-public-playlists-for-live-tv" target="_blank" rel="noopener" data-t="Free public playlists ↗">Free public playlists ↗</a></div>
+      <div id="m3uList" class="sources"></div>
+    </div>
+    <div class="search"><input id="chq" type="search" autocomplete="off" data-tp="Find a channel" placeholder="Find a channel"></div>
+    <div class="chips" id="groups"></div>
+    <div id="channels" class="list"></div>
+    <p class="note" data-t="Channels play only when the car is stopped and stop when it moves. Streams that start with http:// can't play on a secure page; ask your provider for https links.">Channels play only when the car is stopped and stop when it moves. Streams that start with http:// can't play on a secure page; ask your provider for https links.</p>
+  </section>
+
+  <!-- FREE TV -->
+  <section id="tv" class="view" hidden>
+    <p class="hint" data-t="The official live pages of broadcasters. They open only when the car is stopped.">The official live pages of broadcasters. They open only when the car is stopped.</p>
+    <div id="tvList"></div>
+  </section>
+
+  <!-- COCKPIT -->
+  <section id="cockpit" class="view" hidden>
+    <div class="cockwrap glass"><iframe id="ck" title="Cockpit" loading="lazy"></iframe></div>
+    <div class="chips"><button class="pill" id="ckNext" data-t="Next look">Next look</button><button class="pill" id="ckFull" data-t="Full screen">Full screen</button></div>
+    <p class="note" data-t="Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.">Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.</p>
+  </section>
+
+  <!-- SEND TO CAR -->
+  <section id="send" class="view" hidden>
+    <div class="sendgrid">
+      <div class="glass card">
+        <h2 data-t="Send this setup to the car">Send this setup to the car</h2>
+        <p class="hint" data-t="Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.">Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.</p>
+        <div id="qr" class="qr"></div>
+        <div class="chips"><button class="pill" id="copyLink" data-t="Copy link">Copy link</button><button class="pill" id="shareLink" hidden data-t="Share">Share</button></div>
+        <p class="note" id="sendSize"></p>
+      </div>
+      <div class="glass card">
+        <h2 data-t="How it stays private">How it stays private</h2>
+        <p class="hint" data-t="Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.">Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="view" hidden>
+    <div class="glass card">
+      <div class="row"><span data-t="Speed in">Speed in</span>
+        <div class="chips"><button data-unit="kmh">km/h</button><button data-unit="mph">mph</button></div></div>
+      <div class="row"><span data-t="Language">Language</span>
+        <div class="chips"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div></div>
+      <div class="row"><span data-t="Look">Look</span>
+        <div class="chips"><button data-look="night" data-t="Night">Night</button><button data-look="day" data-t="Day">Day</button></div></div>
+      <div class="row"><span data-t="Country for radio and Free TV">Country for radio and Free TV</span>
+        <select id="country"></select></div>
+      <div class="row"><span data-t="Keep the screen on while playing">Keep the screen on while playing</span>
+        <div class="chips"><button data-wake="1" data-t="On">On</button><button data-wake="0" data-t="Off">Off</button></div></div>
+      <div class="row"><span data-t="Delete everything saved in this browser">Delete everything saved in this browser</span>
+        <button class="pill" id="wipe" data-t="Delete">Delete</button></div>
+    </div>
+    <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
+    <p class="note"><a href="../" data-t="About Layby">About Layby</a> · <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener" data-t="Privacy">Privacy</a> · <span data-t="Open source, MIT licence.">Open source, MIT licence.</span></p>
+  </section>
+</main>
+
+<div id="video" class="video" hidden>
+  <video id="vid" playsinline></video>
+  <div class="vbar"><b id="vName"></b><button class="pill solid c-red" id="vClose" data-t="Close">Close</button></div>
+</div>
+<div id="lock" class="lock" hidden><div class="glass card"><span class="ic">🅿️</span><b id="lockText"></b></div></div>
+<div id="toast" class="toast glass" hidden></div>
+
+<audio id="audio" preload="none"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="car.js" defer></script>
+</body>
+</html>
