@@ -1894,5 +1894,15 @@
  "Video": "Video",
  "Only stations with video": "Solo stazioni con video",
  "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "Radio che trasmettono anche le immagini: in auto si vedono da fermi; mentre guidi senti l'audio.",
- "None of these stations has video.": "Nessuna di queste stazioni ha il video."
+ "None of these stations has video.": "Nessuna di queste stazioni ha il video.",
+ "Layby Desk (test)": "Layby Desk (prova)",
+ "Your phone's screen in the car's browser, as a desktop with your apps. Connect the car to the phone's hotspot (or both to the same Wi-Fi), start here, then open the address below in the car's browser and type the code.": "Lo schermo del telefono nel browser dell'auto, come un desktop con le tue app. Collega l'auto all'hotspot del telefono (o entrambi allo stesso Wi-Fi), avvia qui, poi apri l'indirizzo qui sotto nel browser dell'auto e scrivi il codice.",
+ "Turn on taps from the car": "Attiva i tocchi dall'auto",
+ "Taps from the car: on": "Tocchi dall'auto: attivi",
+ "Only while parked: nothing is shown while the phone's GPS says the car is moving. Apps that protect their screen (films, banking) show black. Nothing goes through the internet: the car talks straight to the phone, and only with the code.": "Solo da fermo: non si vede nulla mentre il GPS del telefono dice che l'auto è in marcia. Le app che proteggono lo schermo (film, banca) appaiono nere. Niente passa da internet: l'auto parla direttamente col telefono, e solo con il codice.",
+ "Couldn't start: another app may be using port %1$s": "Impossibile avviare: un'altra app potrebbe usare la porta %1$s",
+ "Start": "Avvia",
+ "Connected: %1$s": "Collegati: %1$s",
+ "Waiting for the car's browser": "In attesa del browser dell'auto",
+ "Code: %1$s": "Codice: %1$s"
 }

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layby Desk</title>
+<style>
+/* Layby Desk (proof of concept): a desktop in the car's browser, served by the phone. MIT licence. */
+:root{--bg:#10131F;--ink:#14162B;--surface:#1C2134;--raised:#252C42;--text:#F4F1EA;--muted:#B7C0D4;--edge:rgba(255,255,255,.12);
+  --coral:#E94560;--yellow:#FFD166;--green:#4AC07A;--violet:#8C7BFF;--blue:#3FA9F5}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:500 18px/1.4 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
+body::before{content:"";position:fixed;inset:0;opacity:.14;pointer-events:none;
+  background:radial-gradient(60vmax 50vmax at 85% 0%,var(--coral),transparent 70%),radial-gradient(60vmax 50vmax at 0% 100%,var(--blue),transparent 70%)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+:focus-visible{outline:4px solid var(--yellow);outline-offset:3px}
+.desk{position:absolute;inset:0 0 72px 0;padding:24px;display:grid;grid-template-columns:repeat(auto-fill,108px);grid-auto-rows:118px;gap:8px;align-content:start;overflow:auto}
+.dicon{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:16px;text-align:center;font-size:14px;font-weight:600}
+.dicon:active,.dicon:focus-visible{background:rgba(255,255,255,.08)}
+.dicon img{width:56px;height:56px;border-radius:14px}
+.dicon span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:96px}
+.bar{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(28,33,52,.96);border-top:1px solid var(--edge)}
+.start{height:56px;padding:0 18px;border-radius:16px;background:var(--coral);color:#fff;font-weight:800;display:flex;align-items:center;gap:8px}
+.task{height:56px;padding:0 16px;border-radius:14px;background:var(--raised);font-weight:700;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task.on{box-shadow:inset 0 -4px 0 var(--yellow)}
+.spacer{flex:1}.clock{font-weight:800;font-size:20px;padding:0 8px}
+.pill{min-height:40px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;color:#14162B;background:#A4AEC3}
+.pill.ok{background:var(--green)}.pill.drive{background:var(--yellow)}
+.menu{position:absolute;left:12px;bottom:84px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 100px);display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:24px;background:var(--surface);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:5}
+.menu input{min-height:56px;border-radius:16px;border:2px solid #8993AB;background:var(--raised);padding:0 16px}
+.menu .list{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.win{position:absolute;left:4%;top:4%;width:min(900px,92%);height:min(80%,calc(100% - 140px));display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--edge);box-shadow:0 18px 50px rgba(0,0,0,.55);z-index:3}
+.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 72px)!important;border-radius:0}
+.title{display:flex;align-items:center;gap:6px;height:60px;padding:0 8px 0 14px;background:var(--surface);touch-action:none}
+.title b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title button{width:52px;height:48px;border-radius:12px;font-size:20px;background:var(--raised)}
+.title button.x{background:var(--coral);color:#fff}
+.body{position:relative;flex:1;min-height:0;background:#000}
+canvas{width:100%;height:100%;display:block;object-fit:contain;touch-action:none}
+.grip{position:absolute;right:0;bottom:0;width:40px;height:40px;touch-action:none;background:linear-gradient(135deg,transparent 55%,rgba(255,255,255,.35) 55% 62%,transparent 62% 72%,rgba(255,255,255,.35) 72% 79%,transparent 79%)}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:var(--bg)}
+.cover h2{font-size:26px;margin:0}.cover p{margin:0;color:var(--muted);max-width:40ch}
+.login{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:var(--bg)}
+.login form{display:grid;gap:14px;width:min(420px,90vw);padding:28px;border-radius:24px;background:var(--surface);border:1px solid var(--edge)}
+.login h1{margin:0;font-size:28px}.login p{margin:0;color:var(--muted)}
+.login input{min-height:64px;border-radius:16px;border:2px solid #8993AB;background:var(--raised);padding:0 18px;font-size:28px;letter-spacing:.2em;text-align:center}
+.login button{min-height:64px;border-radius:16px;background:var(--green);color:#14162B;font-weight:800}
+.err{color:#FF8FA0;font-weight:700}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:14px 18px;border-radius:16px;background:#14162B;color:#F4F1EA;font-weight:600;z-index:20;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <form id="loginForm">
+    <h1>Layby Desk</h1>
+    <p id="lHint">Type the code shown in Layby Desk on your phone.</p>
+    <input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" aria-label="Code">
+    <p class="err" id="lErr" hidden></p>
+    <button id="lGo">Open the desktop</button>
+  </form>
+</div>
+
+<div class="desk" id="desk"></div>
+
+<div class="win" id="win" hidden>
+  <div class="title" id="title">
+    <b id="wName">Phone</b>
+    <button id="kBack" aria-label="Back">◁</button>
+    <button id="kHome" aria-label="Home">○</button>
+    <button id="kRecents" aria-label="Recent apps">▢</button>
+    <button id="wMin" aria-label="Minimise">–</button>
+    <button id="wMax" aria-label="Maximise">□</button>
+    <button id="wClose" class="x" aria-label="Close">×</button>
+  </div>
+  <div class="body">
+    <canvas id="cv" width="720" height="1280"></canvas>
+    <div class="cover" id="cover" hidden><h2 id="cTitle"></h2><p id="cText"></p></div>
+    <div class="grip" id="grip" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="menu" id="menu" hidden>
+  <input id="mq" type="search" placeholder="Find an app" aria-label="Find an app">
+  <div class="list" id="mlist"></div>
+</div>
+
+<div class="bar">
+  <button class="start" id="startBtn" aria-haspopup="true">▦ <span id="sLabel">Apps</span></button>
+  <button class="task" id="task" hidden></button>
+  <div class="spacer"></div>
+  <span class="pill" id="state">…</span>
+  <span class="clock" id="clock"></span>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const it = (navigator.language || '').toLowerCase().startsWith('it');
+  const W = {
+    hint: ['Type the code shown in Layby Desk on your phone.', 'Scrivi il codice che vedi in Layby Desk sul telefono.'],
+    go: ['Open the desktop', 'Apri il desktop'], wrong: ['Wrong code, or too many tries: wait a minute.', 'Codice sbagliato o troppi tentativi: aspetta un minuto.'],
+    apps: ['Apps', 'App'], find: ['Find an app', 'Cerca un\'app'], phone: ['Phone', 'Telefono'],
+    stopped: ['Stopped', 'Fermo'], driving: ['Driving', 'In marcia'], nospeed: ['Speed not available', 'Velocità non disponibile'],
+    paused: ['Video is paused', 'Il video è in pausa'], parked: ['Available when safely parked.', 'Disponibile quando sei fermo in sicurezza.'],
+    note: ['Speed not available — watch only when parked', 'Velocità non disponibile: guarda solo da fermo'],
+    lost: ['Connection to the phone lost', 'Collegamento col telefono perso'], again: ['Trying again…', 'Riprovo…'],
+    notaps: ['Taps are off: turn them on in Layby Desk on the phone.', 'I tocchi sono spenti: attivali in Layby Desk sul telefono.'],
+    waiting: ['Waiting for the picture…', 'In attesa dell\'immagine…'],
+  };
+  const t = k => W[k][it ? 1 : 0];
+  $('#lHint').textContent = t('hint'); $('#lGo').textContent = t('go'); $('#sLabel').textContent = t('apps'); $('#mq').placeholder = t('find');
+  function toast(m, ms) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, ms || 4000); }
+  setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' }); }, 5000);
+  $('#clock').textContent = new Date().toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+
+  let pin = sessionStorage.getItem('deskPin') || '', ws = null, apps = [], frameW = 720, frameH = 1280, moving = false, known = false, noted = false, taps = false;
+
+  // ---- sign in with the code ----
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault(); pin = $('#pin').value.trim(); await enter();
+  });
+  async function enter() {
+    try {
+      const r = await fetch('/apps?pin=' + encodeURIComponent(pin));
+      if (!r.ok) throw r.status;
+      apps = await r.json();
+    } catch (_) { $('#lErr').textContent = t('wrong'); $('#lErr').hidden = false; sessionStorage.removeItem('deskPin'); return; }
+    sessionStorage.setItem('deskPin', pin);
+    $('#login').hidden = true; renderDesk(); connect();
+  }
+  if (pin) enter();
+
+  // ---- desktop and Start menu ----
+  const iconOf = a => '/icon?pin=' + encodeURIComponent(pin) + '&p=' + encodeURIComponent(a.p);
+  function appButton(a) {
+    const b = document.createElement('button'); b.className = 'dicon';
+    const img = document.createElement('img'); img.src = iconOf(a); img.alt = ''; img.loading = 'lazy';
+    const s = document.createElement('span'); s.textContent = a.n;
+    b.append(img, s); b.addEventListener('click', () => openApp(a)); return b;
+  }
+  function renderDesk() {
+    const d = $('#desk'); d.textContent = '';
+    const fav = JSON.parse(localStorage.getItem('deskFav') || '[]');
+    const first = fav.map(p => apps.find(a => a.p === p)).filter(Boolean);
+    (first.length ? first : apps.slice(0, 18)).forEach(a => d.appendChild(appButton(a)));
+    renderMenu();
+  }
+  function renderMenu() {
+    const q = $('#mq').value.trim().toLowerCase(), l = $('#mlist'); l.textContent = '';
+    apps.filter(a => !q || a.n.toLowerCase().includes(q)).forEach(a => l.appendChild(appButton(a)));
+  }
+  $('#mq').addEventListener('input', renderMenu);
+  $('#startBtn').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; if (!$('#menu').hidden) $('#mq').focus(); });
+  document.addEventListener('pointerdown', e => { if (!$('#menu').hidden && !e.target.closest('#menu,#startBtn')) $('#menu').hidden = true; });
+
+  function openApp(a) {
+    $('#menu').hidden = true;
+    const fav = JSON.parse(localStorage.getItem('deskFav') || '[]').filter(p => p !== a.p); fav.unshift(a.p);
+    localStorage.setItem('deskFav', JSON.stringify(fav.slice(0, 18)));
+    send({ t: 'open', p: a.p });
+    showWin(a.n);
+  }
+  function showWin(name) {
+    $('#wName').textContent = name || t('phone'); $('#win').hidden = false; $('#task').hidden = false; $('#task').textContent = name || t('phone');
+    $('#task').classList.add('on'); cover();
+  }
+  $('#task').addEventListener('click', () => { const w = $('#win'); w.hidden = !w.hidden; $('#task').classList.toggle('on', !w.hidden); });
+  $('#wMin').addEventListener('click', () => { $('#win').hidden = true; $('#task').classList.remove('on'); });
+  $('#wMax').addEventListener('click', () => $('#win').classList.toggle('max'));
+  $('#wClose').addEventListener('click', () => { $('#win').hidden = true; $('#task').hidden = true; send({ t: 'key', k: 'home' }); });
+  $('#kBack').addEventListener('click', () => send({ t: 'key', k: 'back' }));
+  $('#kHome').addEventListener('click', () => send({ t: 'key', k: 'home' }));
+  $('#kRecents').addEventListener('click', () => send({ t: 'key', k: 'recents' }));
+
+  // move the window by its title bar, resize it by the corner
+  function drag(handle, onMove) {
+    handle.addEventListener('pointerdown', e => {
+      if (e.target.tagName === 'BUTTON' || $('#win').classList.contains('max')) return;
+      const w = $('#win'), r = w.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      handle.setPointerCapture(e.pointerId);
+      const mv = ev => onMove(w, r, ev.clientX - sx, ev.clientY - sy);
+      const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); };
+      handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up);
+    });
+  }
+  drag($('#title'), (w, r, dx, dy) => { w.style.left = Math.max(0, r.left + dx) + 'px'; w.style.top = Math.max(0, r.top + dy) + 'px'; });
+  drag($('#grip'), (w, r, dx, dy) => { w.style.width = Math.max(320, r.width + dx) + 'px'; w.style.height = Math.max(260, r.height + dy) + 'px'; });
+
+  // ---- the picture and taps ----
+  const cv = $('#cv'), ctx = cv.getContext('2d');
+  let busy = false;
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?pin=' + encodeURIComponent(pin));
+    ws.binaryType = 'blob';
+    ws.onmessage = async ev => {
+      if (typeof ev.data === 'string') return control(JSON.parse(ev.data));
+      if (busy || moving || $('#win').hidden) return; // newest picture only
+      busy = true;
+      try {
+        const bmp = await createImageBitmap(ev.data);
+        if (cv.width !== bmp.width || cv.height !== bmp.height) { cv.width = bmp.width; cv.height = bmp.height; }
+        ctx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
+        if (!$('#cover').hidden && !moving) $('#cover').hidden = true;
+      } catch (_) {}
+      busy = false;
+    };
+    ws.onclose = () => { toast(t('lost') + ' · ' + t('again')); setTimeout(connect, 3000); };
+  }
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function control(m) {
+    if (m.t === 'hello') { frameW = m.w; frameH = m.h; taps = m.taps; }
+    if (m.t === 'hello' || m.t === 'drive') { moving = m.moving; known = m.known; drive(); }
+  }
+  function drive() {
+    const s = $('#state');
+    s.textContent = moving ? t('driving') : known ? t('stopped') : t('nospeed');
+    s.className = 'pill ' + (moving ? 'drive' : known ? 'ok' : '');
+    cover();
+    if (!moving && !known && !noted && !$('#win').hidden) { noted = true; toast(t('note'), 8000); }
+  }
+  function cover() {
+    const c = $('#cover');
+    if (moving) { $('#cTitle').textContent = t('paused'); $('#cText').textContent = t('parked'); c.hidden = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+    else if (c.hidden === false && $('#cTitle').textContent === t('paused')) { $('#cTitle').textContent = ''; $('#cText').textContent = t('waiting'); }
+    else if (!$('#win').hidden && !ctx.getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data[3]) { $('#cTitle').textContent = ''; $('#cText').textContent = t('waiting'); c.hidden = false; }
+  }
+  // where on the phone's screen a point of the canvas is (the picture is letterboxed by object-fit: contain)
+  function phonePoint(e) {
+    const r = cv.getBoundingClientRect(), k = Math.min(r.width / cv.width, r.height / cv.height);
+    const w = cv.width * k, h = cv.height * k, ox = (r.width - w) / 2, oy = (r.height - h) / 2;
+    const x = (e.clientX - r.left - ox) / w, y = (e.clientY - r.top - oy) / h;
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+  }
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = { p: phonePoint(e), at: performance.now(), cx: e.clientX, cy: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerup', e => {
+    if (!down || !down.p || moving) { down = null; return; }
+    if (!taps) toast(t('notaps'));
+    const p = phonePoint(e) || down.p, ms = Math.round(performance.now() - down.at);
+    const far = Math.hypot(e.clientX - down.cx, e.clientY - down.cy) > 12;
+    send(far ? { t: 'swipe', x1: down.p.x, y1: down.p.y, x2: p.x, y2: p.y, ms: Math.min(Math.max(ms, 80), 1500) } : { t: 'tap', x: down.p.x, y: down.p.y });
+    down = null;
+  });
+})();
+</script>
+</body>
+</html>
