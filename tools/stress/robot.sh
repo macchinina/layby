@@ -120,12 +120,16 @@ sm=$(grep -c "StrictMode policy violation" "$OUT/car-full.txt"); note "car scree
 grep -A25 "StrictMode policy violation" "$OUT/car-full.txt" | grep -E "at app\.layby\." | sed 's/.*at //' | sort | uniq -c | sort -rn | head -8 | tee -a "$OUT/report.txt"
 grep -E "DONE|PROGRESS" "$OUT/car.txt" | tail -3 | tee -a "$OUT/report.txt"
 # A leak of closed car screens: heap dump and the path that keeps them (LeakCanary's shark, a test-only tool).
-if grep -q "MEMORY:" "$OUT/car.txt" && alive; then
-  a shell am dumpheap $PKG /data/local/tmp/h.hprof >/dev/null 2>&1; sleep 15; a pull /data/local/tmp/h.hprof "$OUT/h.hprof" >/dev/null 2>&1
+if grep -q "MEMORY:" "$OUT/car.txt"; then
+  alive || { note "heap: Layby no longer running"; }
+  a shell am dumpheap $PKG /data/local/tmp/h.hprof 2>&1 | head -3; sleep 20; a pull /data/local/tmp/h.hprof "$OUT/h.hprof" 2>&1 | tail -1
+  note "heap dump: $(stat -c %s "$OUT/h.hprof" 2>/dev/null || echo none) bytes, shark ${SHARK:-missing}"
   if [ -s "$OUT/h.hprof" ] && [ -x "$SHARK" ]; then
     "$ANDROID_HOME/platform-tools/hprof-conv" "$OUT/h.hprof" "$OUT/h2.hprof" 2>/dev/null || cp "$OUT/h.hprof" "$OUT/h2.hprof"
-    "$SHARK" --hprof "$OUT/h2.hprof" analyze > "$OUT/leaks.txt" 2>&1
-    grep -E "^[┬├│╰]|Leak pattern|APPLICATION LEAKS|leaking objects|Displaying only" "$OUT/leaks.txt" | head -90 | tee -a "$OUT/report.txt"
+    timeout 900 "$SHARK" --hprof "$OUT/h2.hprof" analyze > "$OUT/leaks.txt" 2>&1
+    note "shark exit $? — leak report:"
+    LC_ALL=C.UTF-8 grep -vE "^\s*$" "$OUT/leaks.txt" | grep -A60 -m1 "APPLICATION LEAKS" | head -80 | tee -a "$OUT/report.txt"
+    LC_ALL=C.UTF-8 grep -A40 -m1 "LIBRARY LEAKS" "$OUT/leaks.txt" | head -45 | tee -a "$OUT/report.txt"
   fi
   rm -f "$OUT/h.hprof" "$OUT/h2.hprof"
 fi
