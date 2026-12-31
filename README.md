@@ -102,6 +102,25 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 | <img src="docs/screenshots/30-phone-premium.png" alt="Layby Premium: €5 once on Ko-fi, or free by inviting 2 friends" width="200"> | <img src="docs/screenshots/29-phone-beta-versions.png" alt="The Beta versions switch, All versions, backup and restore" width="200"> |
 | €5 once on Ko-fi, or free by inviting 2 friends; Layby stays free | One switch to get every beta as an update |
 
+## Layby Web: for cars without Android Auto
+
+**[getlayby.com/car](https://getlayby.com/car)** opens Layby in the car's own web browser: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser. Nothing to install.
+
+- **Radio** from Radio Browser, with a green mark for stations that also have video, and favourites
+- **Podcasts** (Apple's directory or any RSS link), with audio and video episodes and YouTube links
+- **Live TV** from your own M3U playlists, and **Free TV**: the official live pages of broadcasters
+- **Cockpits:** the app's 17 looks, fed by the browser's speed and heading
+- **Send to car:** set it up on your phone and send it to the car with a QR code. No account, and nothing goes to a server: the setup sits in the part of the link after `#`
+- Steering-wheel and media buttons, screen kept on while playing, rotary knob and arrow-key control, Night and Day looks
+
+Same driving rule as the app: video stops when the car moves, and a radio with a picture goes on as sound only. Layby Web has no account and no statistics; see the [privacy details](docs/PRIVACY.md#layby-web-getlaybycomcar-from-31-december-2026).
+
+| Wide screen (Tesla) | Tall screen (Volvo) | Phone |
+|---|---|---|
+| <img src="docs/screenshots/40-web-landscape.webp" alt="Layby Web on a wide car screen: side menu, clock, now playing and six colour tiles" width="420"> | <img src="docs/screenshots/41-web-portrait.webp" alt="Layby Web on a tall car screen: clock, now playing, tiles and bottom bar" width="200"> | <img src="docs/screenshots/42-web-phone.webp" alt="Layby Web on a phone, for setting up before sending to the car" width="140"> |
+
+<img src="docs/screenshots/43-web-cockpit.webp" alt="A Layby cockpit in the car's browser" width="640">
+
 ## Features
 
 - **Your services as tiles.** Search a list of popular web players by country, or add any website.
@@ -213,6 +232,8 @@ off and install the latest finished version over it. Betas can have rough edges:
 [open an issue](../../issues/new) if something breaks.
 
 **Layby Premium has changed:** Premium is now [1 month (€3)](https://ko-fi.com/s/4eccaa0ef8), [12 months (€25)](https://ko-fi.com/s/5aef7e7432) or a [monthly Ko-fi membership (€3)](https://ko-fi.com/macchinina/tiers). **If you already have Premium, it stays yours for life.**
+
+**Layby Web** (31 December 2026, at [getlayby.com/car](https://getlayby.com/car)): Layby in the car's browser for cars without Android Auto (Tesla, Volvo, Polestar…): radio, podcasts, Live TV, Free TV, cockpits, and Send to car by QR code. See [Layby Web](#layby-web-for-cars-without-android-auto).
 
 **Layby 6.1.0-beta1** (31 December 2026, test version, in Releases): **video podcasts** on the car when parked, a **YouTube** button for episodes that link their video, **radio with video** (green Video mark, Only stations with video), miles shown right in the cockpits (#62), phone text that stops growing at 1.3× on huge fonts, and Live TV status in your language.
 
