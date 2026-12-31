@@ -1894,5 +1894,8 @@
  "Video": "فيديو",
  "Only stations with video": "المحطات التي فيها فيديو فقط",
  "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "راديو بالصورة أيضاً: تظهر في السيارة عند التوقف؛ وأثناء القيادة تسمع الصوت.",
- "None of these stations has video.": "لا توجد أي محطة من هذه فيها فيديو."
+ "None of these stations has video.": "لا توجد أي محطة من هذه فيها فيديو.",
+ "Show on the car's home": "العرض في الشاشة الرئيسية للسيارة",
+ "The channels below are on the car's home": "القنوات أدناه موجودة في الشاشة الرئيسية للسيارة",
+ "Off: open the channels from here": "متوقف: افتح القنوات من هنا"
 }

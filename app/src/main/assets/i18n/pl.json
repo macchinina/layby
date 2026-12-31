@@ -1894,5 +1894,8 @@
  "Video": "Wideo",
  "Only stations with video": "Tylko stacje z wideo",
  "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "Radio z obrazem: w aucie widać je na postoju; podczas jazdy słychać dźwięk.",
- "None of these stations has video.": "Żadna z tych stacji nie ma wideo."
+ "None of these stations has video.": "Żadna z tych stacji nie ma wideo.",
+ "Show on the car's home": "Pokazuj na ekranie głównym w aucie",
+ "The channels below are on the car's home": "Kanały poniżej są na ekranie głównym w aucie",
+ "Off: open the channels from here": "Wyłączone: otwieraj kanały stąd"
 }

@@ -1894,5 +1894,8 @@
  "Video": "Video",
  "Only stations with video": "Yalnızca videolu istasyonlar",
  "Radio with a picture too: it shows on the car when parked; while driving you hear the sound.": "Görüntülü radyo: arabada park hâlindeyken görünür; sürüş sırasında sesi duyarsınız.",
- "None of these stations has video.": "Bu istasyonların hiçbirinde video yok."
+ "None of these stations has video.": "Bu istasyonların hiçbirinde video yok.",
+ "Show on the car's home": "Arabanın ana ekranında göster",
+ "The channels below are on the car's home": "Aşağıdaki kanallar arabanın ana ekranında",
+ "Off: open the channels from here": "Kapalı: kanalları buradan açın"
 }

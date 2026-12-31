@@ -10,6 +10,14 @@ import org.json.JSONObject
  * playlists are bundled. Free TV doesn't count toward the 3 free streaming services.
  */
 object FreeTv {
+    /**
+     * 6.1: Free TV rows on the car's home only when the user turns them on here (Matteo, 31 Dec 2026: not shown by
+     * default). The phone's Free TV page and opening a channel from it work either way.
+     */
+    private const val ON_HOME = "freetv_home"
+    fun onHome(c: Context) = app.layby.Prefs.sp(c).getBoolean(ON_HOME, false)
+    fun setOnHome(c: Context, on: Boolean) = app.layby.Prefs.sp(c).edit().putBoolean(ON_HOME, on).apply()
+
     data class Channel(val name: String, val url: String, val countries: List<String>, val account: Boolean)
 
     @Volatile private var cache: List<Channel>? = null

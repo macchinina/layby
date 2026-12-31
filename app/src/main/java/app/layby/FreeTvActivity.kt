@@ -29,6 +29,12 @@ class FreeTvActivity : AppCompatActivity() {
         val top = u.card()
         u.addRow(top, u.row(u.icon(res = R.drawable.ms_web), tr("Where you are: %1\$s", WhereToWatch.countryName(cc)),
             tr("Change country"), { pickCountry() }, u.chevron()))
+        // 6.1: off by default; when on, the channels also appear as rows on the car's home.
+        val onHome = FreeTv.onHome(this)
+        u.addRow(top, u.row(u.icon(res = R.drawable.ic_tv), tr("Show on the car's home"),
+            if (onHome) tr("The channels below are on the car's home") else tr("Off: open the channels from here"),
+            { FreeTv.setOnHome(this, !onHome); render() },
+            u.pill(if (onHome) tr("On") else tr("Off"), PhoneUi.GREEN, filled = onHome) { FreeTv.setOnHome(this, !onHome); render() }))
         col.addView(top)
         for (g in FreeTv.groups(this, cc)) {
             col.addView(u.section(when (g.country) {

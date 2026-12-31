@@ -1499,7 +1499,7 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
             if (t.key == "b:radio") sections[sec]?.add(0, tile) else sections[sec]?.add(tile) // radio first in Listen
         }
         // 6.0: Free TV, after the Live TV and streaming tiles' sections (official live pages, see FreeTv).
-        if (Tiles.on(c, "x:freetv") && (homeFamily == null || homeFamily == app.layby.core.Family.WATCH)) {
+        if (Tiles.on(c, "x:freetv") && FreeTv.onHome(c) && (homeFamily == null || homeFamily == app.layby.core.Family.WATCH)) {
             val cc = WhereToWatch.country(c)
             // 6.0: where you are first, then your language's country (e.g. RaiPlay for Italians abroad), then for everyone.
             val groups = FreeTv.groups(c, cc, allCountries = false)
