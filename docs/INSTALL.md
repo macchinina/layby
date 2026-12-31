@@ -168,6 +168,18 @@ If your phone has root with LSPosed or Vector, you can skip the installer app:
 
 Android Auto then lists Layby however it was installed, and updates install like any app. Only inside Android Auto, and only for Layby, the answer to "who installed it" becomes Google Play. *Setup check* in Layby says when the module is on.
 
+## Free public playlists for Live TV
+
+Layby includes no channels. If you'd like to try Live TV with free channels, these public lists collect streams that broadcasters themselves make free on the internet. Add one in Layby › **Live TV** › **IPTV playlists** › **+ Add a playlist** › **M3U playlist**, and paste the link:
+
+| List | What's in it | Link |
+|---|---|---|
+| **Free-TV** | Free-to-air channels from many countries, one link per channel, only mainstream channels | `https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8` |
+| **iptv-org, your country** | Public channels of one country (replace `it` with your country's two-letter code, for example `de`, `fr`, `es`) | `https://iptv-org.github.io/iptv/countries/it.m3u` |
+| **iptv-org, music** | Music TV channels: music videos and concerts | `https://iptv-org.github.io/iptv/categories/music.m3u` |
+
+Good to know: these lists are made by volunteers, not by Layby, and Layby doesn't check them. Some channels may stop working or play only in their own country. In the car, video plays only while parked; while driving you hear the sound.
+
 ## Updates
 
 - Layby tells you when a new version is out.
