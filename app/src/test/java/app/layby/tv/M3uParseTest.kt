@@ -14,7 +14,7 @@ class M3uParseTest {
         val r = parse("#EXTM3U url-tvg=\"https://g.example/epg.xml\"\n" +
             "#EXTINF:-1 tvg-id=\"rai1\" tvg-logo=\"https://l/1.png\" group-title=\"Italia\",Rai 1\nhttps://s.example/rai1.m3u8\n" +
             "#EXTINF:-1,Film A\nhttps://s.example/movie/1/a.mp4\n" +
-            "#EXTVLCOPT:http-user-agent=Test\n#EXTINF:-1,With UA\nhttps://s.example/ua.m3u8\n")
+            "#EXTINF:-1,With UA\n#EXTVLCOPT:http-user-agent=Test\nhttps://s.example/ua.m3u8\n")
         assertEquals("https://g.example/epg.xml", r.epg)
         assertEquals(listOf("Rai 1", "With UA"), r.live.map { it.name })
         assertEquals("Italia", r.live[0].group)
