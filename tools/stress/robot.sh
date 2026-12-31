@@ -98,12 +98,14 @@ p1=$(pss); note "memory after phone robot: ${p1:-?} KB, threads $(threads)"
 # The car screen: CAR random steps from the seed, with the driving rule checked after each one.
 a logcat -c
 a shell am force-stop $PKG
+sleep 2
+adb logcat -s LaybyStress:* > "$OUT/car.txt" 2>/dev/null & LOGP=$!
+adb logcat "StrictMode:*" "AndroidRuntime:*" "*:F" > "$OUT/car-full.txt" 2>/dev/null & LOGF=$!
 a shell am start -n $PKG/.CarSelfTestActivity --el stress $SEED --ei steps $CAR >/dev/null
-for i in $(seq 1 $((CAR / 5 + 90))); do sleep 1; a logcat -d -s LaybyStress:I | grep -q "DONE seed=$SEED" && break; alive || break; done
-a logcat -d > "$OUT/car-full.txt"
-grep "LaybyStress" "$OUT/car-full.txt" > "$OUT/car.txt"
+for i in $(seq 1 $((CAR / 5 + 90))); do sleep 1; grep -q "DONE seed=$SEED" "$OUT/car.txt" && break; alive || { sleep 2; break; }; done
+sleep 2; kill $LOGP $LOGF 2>/dev/null
 if ! grep -q "DONE seed=$SEED" "$OUT/car.txt"; then
-  if alive; then note "FAIL car robot did not finish: Layby still running but stuck"; a shell "kill -3 \$(pidof $PKG)"; sleep 3; a logcat -d | grep -A30 '"main"' | head -40 | tee -a "$OUT/report.txt"
+  if alive; then note "FAIL car robot did not finish: Layby still running but stuck"; pid=$(a shell pidof $PKG | tr -d '\r'); a shell debuggerd -j $pid > "$OUT/stuck-stacks.txt" 2>&1; grep -A45 '^"main"' "$OUT/stuck-stacks.txt" | head -50 | tee -a "$OUT/report.txt"
   else note "FAIL car robot did not finish: Layby closed"; fi
   fails=$((fails+1))
   grep -A20 "FATAL EXCEPTION" "$OUT/car-full.txt" | head -30 | tee -a "$OUT/report.txt"
@@ -117,6 +119,10 @@ grep -A25 "StrictMode policy violation" "$OUT/car-full.txt" | grep -E "at app\.l
 grep -E "DONE|PROGRESS" "$OUT/car.txt" | tail -3 | tee -a "$OUT/report.txt"
 # Shrinker: the smallest list of actions that still breaks the driving rule or crashes (car screen).
 if grep -q "FAIL.*replay:" "$OUT/car.txt"; then python3 tools/stress/shrink.py "$OUT/car.txt" | tee -a "$OUT/report.txt"; fi
+# Threads by name at the end (a growing pool shows up here).
+pid=$(a shell pidof $PKG | tr -d '\r'); [ -n "$pid" ] && a shell "cat /proc/$pid/task/*/comm" 2>/dev/null | sed -E 's/[0-9]+$//' | sort | uniq -c | sort -rn | head -12 | sed 's/^/threads /' | tee -a "$OUT/report.txt"
+a shell dumpsys meminfo $PKG 2>/dev/null | grep -E "Java Heap|Native Heap|Graphics|Code:|Stack|TOTAL|WebViews|Views:|Activities" | head -12 | tee -a "$OUT/report.txt"
+grep "PROGRESS" "$OUT/car.txt" | sed 's/.*PROGRESS //' | cut -c1-230 | tee -a "$OUT/report.txt"
 # Soak: memory over the run.
 note "soak (group, actions, PSS KB, threads): first $(sed -n 2p "$OUT/soak.csv"), last $(tail -1 "$OUT/soak.csv")"
 w=$(grep -cE " E " "$OUT/app-warnings.txt" 2>/dev/null); s=$(grep -c "StrictMode" "$OUT/app-warnings.txt" 2>/dev/null); note "phone: Layby error lines in the log $w, StrictMode $s"

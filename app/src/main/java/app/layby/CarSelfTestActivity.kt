@@ -52,7 +52,8 @@ class CarSelfTestActivity : Activity() {
             android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
             var cur = CarPresentation(applicationContext, vd.display).also { it.show() }
             CarStress(stress, steps, makeUi = { cur.uiOrNull },
-                replug = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
+                replug = { cur.uiOrNull?.let { CarStress.gone += java.lang.ref.WeakReference(it) }
+                    try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
                     cur = CarPresentation(applicationContext, vd.display).also { it.show() } },
                 done = { try { cur.uiOrNull?.destroy() } catch (_: Throwable) {}; try { cur.dismiss() } catch (_: Throwable) {}
                     vd.release(); reader.close(); finish() }, script = script,

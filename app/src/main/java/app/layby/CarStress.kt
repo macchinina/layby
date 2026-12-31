@@ -112,8 +112,12 @@ class CarStress(
             ui.showHome()
             if (!ui.homeShown()) fail("Home not reachable")
             if (was) ui.setDriving(true)
+            // Car screens closed by an unplug that memory still holds after a full clean-up: a leak.
+            Runtime.getRuntime().gc(); System.runFinalization(); Runtime.getRuntime().gc()
+            val held = gone.count { it.get() != null }
             val pss = Debug.getPss()
-            Log.i(TAG, "PROGRESS seed=$seed step=$step fails=$fails pssKB=$pss (start $startPss)")
+            val heapKB = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1024
+            Log.i(TAG, "PROGRESS seed=$seed step=$step fails=$fails pssKB=$pss javaHeapKB=$heapKB nativeKB=${Debug.getNativeHeapAllocatedSize() / 1024} closedCarScreensStillInMemory=$held of ${gone.size} threads=${Thread.activeCount()} (start $startPss)")
         }
     }
 
@@ -134,8 +138,10 @@ class CarStress(
         done()
     }
 
-    private companion object {
-        const val TAG = "LaybyStress"
-        val BAD = Regex("\\b(null|undefined|NaN)\\b")
+    companion object {
+        /** Car screens closed by an unplug (weak: a full clean-up should free them). */
+        val gone = ArrayList<java.lang.ref.WeakReference<CarUi>>()
+        private const val TAG = "LaybyStress"
+        private val BAD = Regex("\\b(null|undefined|NaN)\\b")
     }
 }
