@@ -2,6 +2,8 @@
 
 **Inne języki:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Türkçe](INSTALL.tr.md) · [العربية](INSTALL.ar.md)
 
+> 🚘 **Twój samochód nie ma Android Auto** (Tesla, Volvo, Polestar…)? Nic nie trzeba instalować: otwórz **[getlayby.com/car](https://getlayby.com/car)** w przeglądarce samochodu.
+
 Ten poradnik prowadzi krok po kroku: od przygotowania telefonu do zobaczenia Layby na ekranie samochodu. Zajmuje to około 10 minut.
 
 > **Tylko na postoju.** Layby ukrywa filmy i strony internetowe, gdy tylko samochód ruszy (dźwięk gra dalej). Nie da się tego wyłączyć, celowo.

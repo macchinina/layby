@@ -1,6 +1,4 @@
-<p align="center"><img src="docs/logo.svg" width="140" alt="Layby logo: a popcorn tub with LAYBY written in its red stripes"></p>
-
-<h1 align="center">Layby</h1>
+<p align="center"><img src="docs/images/readme/banner.webp" width="100%" alt="Layby: a popcorn tub logo and the app's colour tiles (Radio, Podcasts, Live TV, Free TV, Cockpit, Send to car). Open source, MIT. Video only when parked."></p>
 <p align="center"><b>Your streaming services, live TV, your own media, games and Spotify lyrics on the Android Auto screen, for when you're parked.</b></p>
 
 <p align="center">
@@ -25,7 +23,18 @@
   <a href="docs/INSTALL.ar.md">العربية</a> ·
   <a href="https://ko-fi.com/macchinina">Support on Ko-fi</a>
 </p>
-<p align="center"><sub>Install it with AAAI, AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide). New, experimental: Layby can also try to fix this itself with <b>Fix now</b>. Automatic updates: <a href="docs/INSTALL.md#automatic-updates-with-obtainium-optional">Obtainium</a>.</sub></p>
+<p align="center"><sub>Install it with AAAI, AA Enabler, UnknownAuto or KingInstaller so Android Auto shows it (see the install guide). New, experimental: Layby can also try to fix this itself with <b>Fix now</b>. Automatic updates: <a href="docs/INSTALL.md#automatic-updates-with-obtainium-optional">Obtainium</a>. No Android Auto (Tesla, Volvo, Polestar…)? Open <a href="https://getlayby.com/car">getlayby.com/car</a>.</sub></p>
+
+<p align="center">
+  <a href="#screenshots"><img src="docs/images/readme/tile-watch.webp" width="31%" alt="Watch: streaming, Live TV, your media"></a>
+  <a href="#features"><img src="docs/images/readme/tile-listen.webp" width="31%" alt="Listen: Spotify lyrics, radio, podcasts"></a>
+  <a href="#games-parked-your-phone-is-the-controller"><img src="docs/images/readme/tile-play.webp" width="31%" alt="Play: games with your phone as the controller"></a>
+</p>
+<p align="center">
+  <a href="#screenshots"><img src="docs/images/readme/tile-cockpits.webp" width="31%" alt="Cockpits: 17 looks with live speed"></a>
+  <a href="#layby-web-for-cars-without-android-auto"><img src="docs/images/readme/tile-web.webp" width="31%" alt="Layby Web: in the car's browser"></a>
+  <a href="#install"><img src="docs/images/readme/tile-install.webp" width="31%" alt="Install: ready in a few steps"></a>
+</p>
 
 ---
 
@@ -99,8 +108,8 @@ What Layby looks like on an Android Auto screen (example content: the song, chan
 
 | Layby Premium | Beta versions |
 |---|---|
-| <img src="docs/screenshots/30-phone-premium.png" alt="Layby Premium: €5 once on Ko-fi, or free by inviting 2 friends" width="200"> | <img src="docs/screenshots/29-phone-beta-versions.png" alt="The Beta versions switch, All versions, backup and restore" width="200"> |
-| €5 once on Ko-fi, or free by inviting 2 friends; Layby stays free | One switch to get every beta as an update |
+| <img src="docs/screenshots/30-phone-premium.png" alt="Layby Premium: 1 month, 12 months or a monthly membership on Ko-fi, or free by inviting 2 friends" width="200"> | <img src="docs/screenshots/29-phone-beta-versions.png" alt="The Beta versions switch, All versions, backup and restore" width="200"> |
+| 1 month (€3), 12 months (€25) or a monthly membership (€3) on Ko-fi, or free by inviting 2 friends; Layby stays free | One switch to get every beta as an update |
 
 ## Layby Web: for cars without Android Auto
 

@@ -2,6 +2,8 @@
 
 **Andere Sprachen:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Polski](INSTALL.pl.md) · [Türkçe](INSTALL.tr.md) · [العربية](INSTALL.ar.md)
 
+> 🚘 **Dein Auto hat kein Android Auto** (Tesla, Volvo, Polestar…)? Nichts zu installieren: Öffne **[getlayby.com/car](https://getlayby.com/car)** im Browser des Autos.
+
 Diese Anleitung führt dich Schritt für Schritt vom Vorbereiten des Handys bis zu Layby auf dem Bildschirm im Auto. Das dauert etwa 10 Minuten.
 
 > **Nur im Stand.** Layby blendet Videos und Webseiten aus, sobald das Auto fährt (der Ton läuft weiter). Das lässt sich nicht abschalten, mit Absicht.

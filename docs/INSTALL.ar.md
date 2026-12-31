@@ -4,6 +4,8 @@
 
 **لغات أخرى:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md) · [Türkçe](INSTALL.tr.md)
 
+> 🚘 **سيارتك بلا Android Auto** (Tesla وVolvo وPolestar…)؟ لا حاجة لتثبيت أي شيء: افتح **[getlayby.com/car](https://getlayby.com/car)** في متصفح السيارة.
+
 يرافقك هذا الدليل خطوة بخطوة: من تجهيز الهاتف حتى ظهور Layby على شاشة السيارة. يستغرق نحو 10 دقائق.
 
 > **أثناء التوقف فقط.** يُخفي Layby الفيديوهات وصفحات الويب حالما تتحرك السيارة (الصوت يستمر). لا يمكن إيقاف ذلك، وهذا مقصود.

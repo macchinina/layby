@@ -2,6 +2,8 @@
 
 **Diğer diller:** [English](INSTALL.md) · [Italiano](INSTALL.it.md) · [Français](INSTALL.fr.md) · [Español](INSTALL.es.md) · [Deutsch](INSTALL.de.md) · [Polski](INSTALL.pl.md) · [العربية](INSTALL.ar.md)
 
+> 🚘 **Aracınızda Android Auto yok mu** (Tesla, Volvo, Polestar…)? Hiçbir şey yüklemeniz gerekmez: aracın tarayıcısında **[getlayby.com/car](https://getlayby.com/car)** adresini açın.
+
 Bu kılavuz sizi adım adım götürür: telefonu hazırlamaktan Layby'yi araç ekranında görmeye kadar. Yaklaşık 10 dakika sürer.
 
 > **Yalnızca park halindeyken.** Araç hareket eder etmez Layby videoları ve web sayfalarını gizler (ses devam eder). Bu kapatılamaz; bilerek böyle yapılmıştır.
