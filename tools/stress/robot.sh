@@ -18,7 +18,9 @@ alive() { a shell pidof $PKG >/dev/null; }
 crashed() {
   local c; c=$(a logcat -d -b crash 2>/dev/null | grep -A25 "Process: $PKG" | head -40)
   local anr; anr=$(a logcat -d 2>/dev/null | grep -E "ANR in $PKG" | head -3)
-  if [ -n "$c$anr" ]; then note "FAIL seed=$SEED after: $1"; note "$c$anr"; fails=$((fails+1)); a logcat -b crash -c; fi
+  if [ -n "$c$anr" ]; then note "FAIL seed=$SEED after: $1"; note "$c$anr"; fails=$((fails+1)); a logcat -b crash -c
+    if [ -n "$anr" ]; then t=$(a shell ls -t /data/anr 2>/dev/null | tr -d '\r' | head -1); [ -n "$t" ] && a shell cat /data/anr/$t 2>/dev/null | grep -A40 '^"main"' | grep -E "^  at |^\"main" | head -25 | tee -a "$OUT/report.txt"; fi
+  fi
   # Swallowed or logged errors and StrictMode (main thread disk/network) from Layby: counted, listed at the end.
   local pid; pid=$(a shell pidof $PKG | tr -d '\r')
   if [ -n "$pid" ]; then a logcat -d --pid="$pid" 2>/dev/null | grep -E " [EW] |StrictMode" >> "$OUT/app-warnings.txt"; fi
@@ -117,8 +119,18 @@ cf=$(grep -c "FAIL" "$OUT/car.txt"); fails=$((fails+cf))
 sm=$(grep -c "StrictMode policy violation" "$OUT/car-full.txt"); note "car screen: StrictMode (main thread disk/network) $sm"
 grep -A25 "StrictMode policy violation" "$OUT/car-full.txt" | grep -E "at app\.layby\." | sed 's/.*at //' | sort | uniq -c | sort -rn | head -8 | tee -a "$OUT/report.txt"
 grep -E "DONE|PROGRESS" "$OUT/car.txt" | tail -3 | tee -a "$OUT/report.txt"
+# A leak of closed car screens: heap dump and the path that keeps them (LeakCanary's shark, a test-only tool).
+if grep -q "MEMORY:" "$OUT/car.txt" && alive; then
+  a shell am dumpheap $PKG /data/local/tmp/h.hprof >/dev/null 2>&1; sleep 15; a pull /data/local/tmp/h.hprof "$OUT/h.hprof" >/dev/null 2>&1
+  if [ -s "$OUT/h.hprof" ] && [ -x "$SHARK" ]; then
+    "$ANDROID_HOME/platform-tools/hprof-conv" "$OUT/h.hprof" "$OUT/h2.hprof" 2>/dev/null || cp "$OUT/h.hprof" "$OUT/h2.hprof"
+    "$SHARK" --hprof "$OUT/h2.hprof" analyze > "$OUT/leaks.txt" 2>&1
+    grep -E "^[┬├│╰]|Leak pattern|APPLICATION LEAKS|leaking objects|Displaying only" "$OUT/leaks.txt" | head -90 | tee -a "$OUT/report.txt"
+  fi
+  rm -f "$OUT/h.hprof" "$OUT/h2.hprof"
+fi
 # Shrinker: the smallest list of actions that still breaks the driving rule or crashes (car screen).
-if grep -q "FAIL.*replay:" "$OUT/car.txt"; then python3 tools/stress/shrink.py "$OUT/car.txt" | tee -a "$OUT/report.txt"; fi
+if grep "FAIL.*replay:" "$OUT/car.txt" | grep -qv "MEMORY:"; then python3 tools/stress/shrink.py "$OUT/car.txt" | tee -a "$OUT/report.txt"; fi
 # Threads by name at the end (a growing pool shows up here).
 pid=$(a shell pidof $PKG | tr -d '\r'); [ -n "$pid" ] && a shell "cat /proc/$pid/task/*/comm" 2>/dev/null | sed -E 's/[0-9]+$//' | sort | uniq -c | sort -rn | head -12 | sed 's/^/threads /' | tee -a "$OUT/report.txt"
 a shell dumpsys meminfo $PKG 2>/dev/null | grep -E "Java Heap|Native Heap|Graphics|Code:|Stack|TOTAL|WebViews|Views:|Activities" | head -12 | tee -a "$OUT/report.txt"
