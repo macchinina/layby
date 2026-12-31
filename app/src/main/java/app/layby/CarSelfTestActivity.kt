@@ -47,6 +47,9 @@ class CarSelfTestActivity : Activity() {
         val stress = intent.getLongExtra("stress", 0L)
         if (stress != 0L) {
             val steps = intent.getIntExtra("steps", 2000).coerceIn(1, 50000)
+            // Take every frame the car screen draws: frames left in the picture reader block its drawing (the robot
+            // got stuck there, not Layby; on a car Android Auto takes them).
+            reader.setOnImageAvailableListener({ r -> try { r.acquireLatestImage()?.close() } catch (_: Throwable) {} }, android.os.Handler(mainLooper))
             val script = intent.getStringExtra("replay")?.split(' ')?.filter { it.isNotBlank() }?.take(2000)
             // Disk or network work on the main thread shows up in the log ("StrictMode policy violation").
             android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
