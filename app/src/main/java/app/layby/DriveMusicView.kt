@@ -194,6 +194,9 @@ class DriveMusicView(ctx: Context, private val ui: CarUi) : FrameLayout(ctx) {
 
     /** Shown: follow the music. Hidden: stop following. */
     fun setActive(on: Boolean) {
+        // 6.1 (stress test): a late call after the car screen closed must not start following the music again; that
+        // left this screen (and the whole closed car screen with its pages) held by Android's media sessions.
+        if (on && !isAttachedToWindow) return
         if (on == running) return
         running = on
         if (on) { NowPlaying.addSessionsListener(context, sessions); post(tick) }

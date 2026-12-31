@@ -165,6 +165,7 @@ class ClockDriveView(
     internal var demoNow: Pair<String, String>? = null
 
     fun setActive(on: Boolean) {
+        if (on && !isAttachedToWindow) return // 6.1: not after the car screen closed (see DriveMusicView.setActive)
         if (on == active) { if (on) applyChoices(); return }
         active = on
         removeCallbacks(tick)
@@ -174,6 +175,8 @@ class ClockDriveView(
             if (stopsOn) { CockpitData.stop(false); stopsOn = false }
         }
     }
+
+    override fun onDetachedFromWindow() { setActive(false); super.onDetachedFromWindow() }
 
     private fun widget(w: String) = Prefs.sp(context).getBoolean(DriveModes.widgetKey(w), w in DriveModes.DEFAULT_ON)
 

@@ -134,6 +134,10 @@ class CarStress(
     }
 
     private fun finish() {
+        Runtime.getRuntime().gc(); System.runFinalization(); Runtime.getRuntime().gc()
+        val held = gone.count { it.get() != null }
+        // The current screen's predecessor may still be on its way out; more than a few kept is a leak.
+        if (held > 3) fail("MEMORY: $held of ${gone.size} closed car screens still in memory after a clean-up")
         Log.i(TAG, "DONE seed=$seed steps=$step fails=$fails pssKB=${Debug.getPss()} (start $startPss)")
         done()
     }
