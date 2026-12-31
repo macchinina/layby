@@ -22,6 +22,7 @@
   let country = store.get('country', (navLang.split('-')[1] || (lang === 'it' ? 'IT' : 'GB')).toUpperCase());
   let look = store.get('look', 'night');
   let wakeOn = store.get('wake', true);
+  let motion = store.get('motion', 'system');
 
   // ---------- words ----------
   const IT = {
@@ -79,7 +80,7 @@
     'This can\'t play here.': 'Qui non si può riprodurre.', 'Video': 'Video', 'Free account': 'Account gratuito', 'For everyone': 'Per tutti',
     'Only when the car is stopped': 'Solo con l\'auto ferma', 'None of these stations has video.': 'Nessuna di queste stazioni ha il video.',
     'The car is moving: the picture stopped. Sound goes on where it can.': 'L\'auto è in marcia: l\'immagine si è fermata. L\'audio continua dove può.',
-    'Follow': 'Segui', 'Following': 'Seguito', 'Followed podcasts': 'Podcast seguiti', 'Play': 'Ascolta', 'Watch': 'Guarda', 'YouTube ↗': 'YouTube ↗',
+    'Follow': 'Segui', 'Following': 'Seguito', 'Followed podcasts': 'Podcast seguiti', 'Play': 'Ascolta', 'Pause': 'Pausa', 'Watch': 'Guarda', 'YouTube ↗': 'YouTube ↗',
     'No podcast found.': 'Nessun podcast trovato.', 'This podcast\'s site doesn\'t let browsers read its feed.': 'Il sito di questo podcast non lascia leggere il feed ai browser.',
     'Apple\'s directory can\'t be reached right now.': 'L\'elenco di Apple non risponde in questo momento.',
     '%s channels': '%s canali', 'All': 'Tutti', 'Remove': 'Rimuovi', 'Showing %s of %s: search to narrow the list.': 'Ne vedi %s su %s: cerca per restringere.',
@@ -89,6 +90,12 @@
     '%s stations, %s podcasts, %s playlists': '%s stazioni, %s podcast, %s playlist', 'Imported': 'Importato', 'Link copied': 'Link copiato',
     'The code is long: if the car can\'t read it, open the link instead.': 'Il codice è lungo: se l\'auto non lo legge, apri il link.',
     'Picture stopped while driving': 'Immagine ferma durante la guida',
+    'More': 'Altro', 'Nothing playing': 'Niente in riproduzione', 'Choose radio or a podcast': 'Scegli una radio o un podcast',
+    'No favourites yet': 'Ancora nessun preferito', 'Save stations using the heart.': 'Salva le stazioni con il cuore.',
+    'Video is paused': 'Il video è in pausa', 'Available when safely parked.': 'Disponibile quando sei fermo in sicurezza.',
+    'Audio is still playing.': 'L\'audio continua.', 'Reduce motion': 'Riduci le animazioni', 'System': 'Come il sistema',
+    'Delete everything?': 'Cancellare tutto?', 'Favourites, podcasts, playlists and settings saved in this browser will be removed.': 'Preferiti, podcast, playlist e impostazioni salvati in questo browser verranno rimossi.',
+    'Set up here. Open on your car.': 'Prepara qui. Apri sull\'auto.',
   };
   const t = (s, ...a) => { let r = lang === 'it' && IT[s] ? IT[s] : s; a.forEach(x => { r = r.replace('%s', x); }); return r; };
   function translate() {
@@ -97,6 +104,8 @@
     $$('[data-tp]').forEach(e => { e.placeholder = t(e.dataset.tp); });
   }
   const countryName = cc => { try { return new Intl.DisplayNames([lang], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
+  // Loading: three still placeholder rows plus the words for screen readers (no shimmer).
+  function loading(box) { box.textContent = ''; box.appendChild(el('span', 'sr', t('Loading…'))); for (let i = 0; i < 3; i++) box.appendChild(el('div', 'skeleton')); }
   function toast(msg, ms) { const e = $('#toast'); e.textContent = msg; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, ms || 3800); }
   const safeImg = (img, src) => { img.src = src && /^https:/i.test(src) ? src : '../favicon.svg'; img.onerror = () => { img.onerror = null; img.src = '../favicon.svg'; }; };
 
@@ -105,7 +114,10 @@
   function go(v) {
     view = v;
     $$('.view').forEach(e => { e.hidden = e.id !== v; });
-    $$('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === v)));
+    $$('.rail [data-go], .bottom [data-go]').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const inMore = ['tv', 'cockpit', 'send', 'settings'].includes(v);
+    if (inMore) $('#moreBtn').setAttribute('aria-current', 'page'); else $('#moreBtn').removeAttribute('aria-current');
+    closeMore();
     $('#main').scrollTop = 0;
     if (v === 'radio' && !radioLoaded) loadTop();
     if (v === 'tv') renderTv();
@@ -116,6 +128,12 @@
     wake();
   }
   $$('[data-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
+  // "More" on portrait and phone: Free TV, Cockpit, Send to car, Settings
+  function openMore() { $('#more').hidden = false; $('#more [data-go]').focus(); }
+  function closeMore() { if ($('#more').hidden) return; $('#more').hidden = true; }
+  $('#moreBtn').addEventListener('click', openMore);
+  $('#moreClose').addEventListener('click', () => { closeMore(); $('#moreBtn').focus(); });
+  $('#more').addEventListener('click', e => { if (e.target.id === 'more') closeMore(); });
 
   // ---------- clock ----------
   function tick() {
@@ -168,9 +186,12 @@
   let wasParked = null;
   function driveChanged() {
     const st = $('#state'), p = parked();
-    st.textContent = driving ? t('Driving') : unknownSpeed() ? t('Speed not available') : t('Stopped');
-    st.className = 'state ' + (driving ? 'driving' : unknownSpeed() ? '' : 'parked');
-    $('#speed').textContent = known() ? shown() : '--';
+    const state = driving ? 'driving' : unknownSpeed() ? 'unknown' : 'stopped';
+    st.dataset.state = state;
+    $('span', st).textContent = t({ driving: 'Driving', unknown: 'Speed not available', stopped: 'Stopped' }[state]);
+    $('use', st).setAttribute('href', { driving: '#i-lock', unknown: '#i-nosignal', stopped: '#i-check' }[state]);
+    document.documentElement.classList.toggle('driving', driving);
+    $('#speed').textContent = known() ? shown() : '—';
     $('#unit').textContent = unit === 'mph' ? 'mph' : 'km/h';
     if (wasParked !== false && !p) leaveParked();
     if (wasParked !== p && view === 'tv') renderTv();
@@ -188,7 +209,7 @@
     if (current && current.kind === 'radio') { // a radio with a picture goes on as sound only
       v.pause(); closeVideo(); playAudio(current.url);
     } else { v.pause(); closeVideo(); }
-    $('#lockText').textContent = t('The car is moving: the picture stopped. Sound goes on where it can.');
+    $('#lockText').textContent = t(current && current.kind === 'radio' ? 'Audio is still playing.' : 'Available when safely parked.');
     $('#lock').hidden = false; setTimeout(() => { $('#lock').hidden = true; }, 4000);
   }
 
@@ -227,7 +248,12 @@
     else if (current) (audio.src ? audio.play() : playAudio(current.url)).catch?.(() => {});
     updateToggle();
   }
-  function updateToggle() { $('#nowToggle').textContent = playing() ? '⏸' : '▶'; wake(); }
+  function updateToggle() {
+    const on = playing();
+    $('#nowToggle use').setAttribute('href', on ? '#i-pause' : '#i-play');
+    $('#nowToggle').setAttribute('aria-label', t(on ? 'Pause' : 'Play'));
+    wake();
+  }
   ['play', 'pause', 'ended'].forEach(ev => { audio.addEventListener(ev, updateToggle); vid.addEventListener(ev, updateToggle); });
   $('#nowToggle').addEventListener('click', toggle);
   // next/previous walk through the radio list in use: favourites first, then the last results
@@ -240,8 +266,8 @@
   $('#nextBtn').addEventListener('click', () => step(1));
   $('#prevBtn').addEventListener('click', () => step(-1));
   function showNow() {
-    $('#nowName').textContent = current ? current.name : t('Nothing yet');
-    $('#nowInfo').textContent = current ? current.info || '' : '';
+    $('#nowName').textContent = current ? current.name : t('Nothing playing');
+    $('#nowInfo').textContent = current ? current.info || '' : t('Choose radio or a podcast');
     safeImg($('#nowLogo'), current && current.logo);
     if ('mediaSession' in navigator && current) {
       try {
@@ -292,7 +318,7 @@
     await showStations(`/json/stations/search?name=${encodeURIComponent(q)}&hidebroken=true&order=clickcount&reverse=true&limit=150`);
   }
   async function showStations(path) {
-    const box = $('#stations'); box.textContent = t('Loading…');
+    const box = $('#stations'); loading(box);
     try { results = (await rb(path)).map(station).filter(s => s.name && playable(s)); }
     catch (_) { box.textContent = t('Radio Browser can\'t be reached right now.'); return; }
     renderStations();
@@ -303,12 +329,12 @@
     if (radioLoaded && !list.length) box.textContent = onlyVideo && results.length ? t('None of these stations has video.') : t('No station found. Try fewer words or another spelling.');
     list.forEach(s => box.appendChild(stationRow(s)));
     const favs = store.get('favs', []);
-    $('#favTitle').hidden = !favs.length;
+    $('#favEmpty').hidden = !!favs.length;
     const fb = $('#favs'); fb.textContent = '';
     favs.forEach(s => fb.appendChild(stationRow(s)));
   }
   function stationRow(s) {
-    const b = el('div', 'st glass' + (current && current.id === s.id ? ' on' : ''));
+    const b = el('div', 'st' + (current && current.id === s.id ? ' on' : ''));
     b.setAttribute('role', 'button'); b.tabIndex = 0;
     const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, s.logo);
     const tx = el('div', 't'), d = el('small');
@@ -316,7 +342,7 @@
     d.append([s.country, s.br ? s.br + ' kbps' : '', s.codec].filter(Boolean).join(' · '));
     tx.append(el('b', null, s.name), d);
     const isFav = store.get('favs', []).some(f => f.id === s.id);
-    const fav = el('button', 'fav' + (isFav ? ' on' : ''), isFav ? '♥' : '♡'); fav.setAttribute('aria-label', t('Favourites'));
+    const fav = el('button', 'fav', isFav ? '♥' : '♡'); fav.setAttribute('aria-label', t('Favourites')); fav.setAttribute('aria-pressed', String(isFav));
     fav.addEventListener('click', e => { e.stopPropagation(); toggleFav(s); });
     b.append(img, tx, fav);
     b.addEventListener('click', () => playStation(s)); b.addEventListener('keydown', e => { if (e.key === 'Enter') playStation(s); });
@@ -346,7 +372,7 @@
     const l = el('div', 'list'); f.forEach(p => l.appendChild(podRow(p))); box.appendChild(l);
   }
   function podRow(p) {
-    const b = el('div', 'st glass'); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    const b = el('div', 'st'); b.setAttribute('role', 'button'); b.tabIndex = 0;
     const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, p.img);
     const tx = el('div', 't'); tx.append(el('b', null, p.title), el('small', null, p.author || ''));
     b.append(img, tx);
@@ -356,7 +382,7 @@
   }
   async function searchPods(q) {
     if (/^https?:\/\//i.test(q)) return openShow({ feed: q, title: q, img: '', author: '' });
-    const box = $('#presults'); box.textContent = t('Loading…'); $('#pshow').hidden = true;
+    const box = $('#presults'); loading(box); $('#pshow').hidden = true;
     try {
       const r = await fetch(`https://itunes.apple.com/search?media=podcast&limit=40&country=${encodeURIComponent(country)}&term=${encodeURIComponent(q)}`);
       const d = await r.json();
@@ -369,7 +395,7 @@
     show = p; $('#presults').textContent = ''; $('#pfollow').textContent = ''; $('#pshow').hidden = false;
     $('#pTitle').textContent = p.title; $('#pAuthor').textContent = p.author || ''; safeImg($('#pImg'), p.img);
     followBtn();
-    const box = $('#peps'); box.textContent = t('Loading…');
+    const box = $('#peps'); loading(box);
     let xml;
     try { const r = await fetch(p.feed); if (!r.ok) throw 0; xml = new DOMParser().parseFromString(await r.text(), 'text/xml'); }
     catch (_) { box.textContent = t('This podcast\'s site doesn\'t let browsers read its feed.'); return; }
@@ -391,18 +417,18 @@
     eps.forEach(e => box.appendChild(epRow(e)));
   }
   function epRow(e) {
-    const r = el('div', 'ep glass'), tx = el('div', 't');
+    const r = el('div', 'ep'), tx = el('div', 't');
     let d = ''; try { d = e.date ? new Date(e.date).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (_) {}
     tx.append(el('b', null, e.title), el('small', null, d));
     const acts = el('div', 'acts');
     if (e.url) {
       const v = isVideoEp(e);
-      const b = el('button', 'pill' + (v ? ' solid c-green' : ''), v ? '▶ ' + t('Video') : '▶ ' + t('Play'));
+      const b = el('button', 'action ' + (v ? 'primary c-radio' : 'control'), v ? '▶ ' + t('Video') : '▶ ' + t('Play'));
       b.addEventListener('click', () => play({ kind: 'podcast', id: e.url, name: e.title, info: show.title, logo: show.img, url: e.url, video: v }));
       acts.appendChild(b);
     }
     if (e.yt) {
-      const y = el('a', 'pill', t('YouTube ↗')); y.href = e.yt; y.target = '_blank'; y.rel = 'noopener';
+      const y = el('a', 'action control', t('YouTube ↗')); y.href = e.yt; y.target = '_blank'; y.rel = 'noopener';
       y.addEventListener('click', ev => { if (!parked()) { ev.preventDefault(); toast(t('Only when the car is stopped')); } });
       acts.appendChild(y);
     }
@@ -451,7 +477,7 @@
     const row = (name, sub, onRemove) => {
       const r = el('div', 'src'); r.append(el('span', null, name));
       if (sub) r.appendChild(el('small', null, sub));
-      const x = el('button', 'pill', t('Remove')); x.addEventListener('click', onRemove); r.appendChild(x); box.appendChild(r);
+      const x = el('button', 'action control', t('Remove')); x.addEventListener('click', onRemove); r.appendChild(x); box.appendChild(r);
     };
     srcs.forEach((s, i) => row(s.n, s.err ? '⚠ ' + t('This playlist can\'t be read here (the provider doesn\'t allow browsers, or the link is wrong).') : t('%s channels', channels.filter(c => c.src === s.n).length),
       () => { const l = store.get('m3u', []); l.splice(i, 1); store.set('m3u', l); loadPlaylists(true); }));
@@ -463,7 +489,7 @@
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 40);
     if (!top.length) return;
     [['', channels.length], ...top].forEach(([g, n]) => {
-      const b = el('button', null, (g || t('All')) + ' · ' + n); b.setAttribute('aria-pressed', String(g === group));
+      const b = el('button', 'control', (g || t('All')) + ' · ' + n); b.setAttribute('aria-pressed', String(g === group));
       b.addEventListener('click', () => { group = g; renderGroups(); renderChannels(); }); box.appendChild(b);
     });
   }
@@ -474,7 +500,7 @@
     const list = channels.filter(c => (!group || c.group === group) && (!q || c.name.toLowerCase().includes(q)));
     list.slice(0, 300).forEach(c => {
       const ok = /^https:/i.test(c.url);
-      const b = el('div', 'st glass' + (p && ok ? '' : ' locked')); b.setAttribute('role', 'button'); b.tabIndex = 0;
+      const b = el('div', 'st' + (p && ok ? '' : ' locked')); b.setAttribute('role', 'button'); b.tabIndex = 0;
       const img = el('img'); img.alt = ''; img.loading = 'lazy'; safeImg(img, c.logo);
       const tx = el('div', 't'); tx.append(el('b', null, c.name), el('small', null, !ok ? 'http:// · ' + t('This can\'t play here.') : !p ? t('Only when the car is stopped') : c.group));
       b.append(img, tx);
@@ -513,7 +539,7 @@
       const l = el('div', 'list');
       list.forEach(c => {
         seen.add(c);
-        const a = el('a', 'tv glass' + (p ? '' : ' locked')); a.href = c.url; a.target = '_blank'; a.rel = 'noopener';
+        const a = el('a', 'tv' + (p ? '' : ' locked')); a.href = c.url; a.target = '_blank'; a.rel = 'noopener';
         a.append(el('span', null, c.name), el('small', null, !p ? t('Only when the car is stopped') : c.account ? t('Free account') : '↗'));
         a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } else speedNote(); });
         l.appendChild(a);
@@ -567,9 +593,9 @@
     let d; try { d = JSON.parse(unb64(m[1])); } catch (_) { return; }
     history.replaceState(null, '', location.pathname);
     const r = d.r || [], p = d.p || [], pl = d.m || [];
-    const dlg = el('div', 'lock'), card = el('div', 'glass card');
-    card.append(el('b', null, t('Import the setup from your phone?')), el('span', 'hint', t('%s stations, %s podcasts, %s playlists', r.length, p.length, pl.length)));
-    const row = el('div', 'chips'), yes = el('button', 'pill solid c-green', t('Import')), no = el('button', 'pill', t('Cancel'));
+    const dlg = el('div', 'dialog'), card = el('div', 'dialog-card');
+    card.append(el('h2', null, t('Import the setup from your phone?')), el('p', null, t('%s stations, %s podcasts, %s playlists', r.length, p.length, pl.length)));
+    const row = el('div', 'chips'), yes = el('button', 'action primary c-radio', t('Import')), no = el('button', 'action control', t('Cancel'));
     row.append(yes, no); card.appendChild(row); dlg.appendChild(card); document.body.appendChild(dlg); yes.focus();
     no.addEventListener('click', () => dlg.remove());
     yes.addEventListener('click', async () => {
@@ -587,7 +613,7 @@
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     const a = document.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
-    const scope = $('#video').hidden ? document : $('#video');
+    const scope = $('.dialog') || (!$('#more').hidden && $('#more')) || (!$('#video').hidden && $('#video')) || document;
     const items = $$('button,a[href],input,select,[tabindex="0"]', scope).filter(x => x.offsetParent !== null && !x.closest('[hidden]'));
     if (!items.length) return;
     const i = items.indexOf(a), d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
@@ -595,12 +621,13 @@
   });
 
   // ---------- settings ----------
-  const applyLook = () => document.documentElement.classList.toggle('day', look === 'day');
+  const applyLook = () => { document.documentElement.classList.toggle('day', look === 'day'); document.documentElement.classList.toggle('reduced', motion === 'reduced'); };
   function renderSettings() {
     $$('[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
     $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     $$('[data-look]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === look)));
     $$('[data-wake]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.wake === '1') === wakeOn)));
+    $$('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === motion)));
     const sel = $('#country'); sel.textContent = '';
     const codes = ['AT', 'BE', 'CH', 'DE', 'ES', 'FR', 'GB', 'IE', 'IT', 'MC', 'NL', 'PL', 'PT', 'TR', 'US', 'CA', 'AU', 'BR', 'MX', 'AR', 'SE', 'NO', 'DK', 'FI', 'GR', 'RO', 'CZ', 'HU', 'CN', 'SA', 'AE'];
     if (!codes.includes(country)) codes.push(country);
@@ -611,12 +638,16 @@
   $$('[data-unit]').forEach(b => b.addEventListener('click', () => { unit = b.dataset.unit; store.set('unit', unit); renderSettings(); driveChanged(); }));
   $$('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('lang', lang); translate(); renderSettings(); tick(); driveChanged(); showNow(); radioLoaded = false; }));
   $$('[data-look]').forEach(b => b.addEventListener('click', () => { look = b.dataset.look; store.set('look', look); applyLook(); renderSettings(); }));
+  $$('[data-motion]').forEach(b => b.addEventListener('click', () => { motion = b.dataset.motion; store.set('motion', motion); applyLook(); renderSettings(); }));
   $$('[data-wake]').forEach(b => b.addEventListener('click', () => { wakeOn = b.dataset.wake === '1'; store.set('wake', wakeOn); renderSettings(); wake(); }));
   $('#country').addEventListener('change', e => { country = e.target.value; store.set('country', country); radioLoaded = false; });
-  let wipeArmed = 0;
-  $('#wipe').addEventListener('click', e => {
-    if (Date.now() - wipeArmed > 4000) { wipeArmed = Date.now(); e.currentTarget.textContent = t('Tap again to delete'); return; }
-    store.wipe(); fileText = null; toast(t('Deleted')); setTimeout(() => location.reload(), 800);
+  $('#wipe').addEventListener('click', () => {
+    const dlg = el('div', 'dialog'), card = el('div', 'dialog-card'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true');
+    card.append(el('h2', null, t('Delete everything?')), el('p', null, t('Favourites, podcasts, playlists and settings saved in this browser will be removed.')));
+    const row = el('div', 'chips'), no = el('button', 'action control', t('Cancel')), yes = el('button', 'action control danger', t('Delete'));
+    row.append(no, yes); card.appendChild(row); dlg.appendChild(card); document.body.appendChild(dlg); no.focus(); // safe default
+    no.addEventListener('click', () => { dlg.remove(); $('#wipe').focus(); });
+    yes.addEventListener('click', () => { store.wipe(); fileText = null; dlg.remove(); toast(t('Deleted')); setTimeout(() => location.reload(), 800); });
   });
 
   // ---------- add to home screen, offline shell ----------

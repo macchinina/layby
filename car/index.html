@@ -9,55 +9,80 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="manifest" href="car.webmanifest">
+<link rel="preload" href="../fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="car.css">
 </head>
 <body>
-<div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<!-- "Soft Signal" pictograms: 48×48, 2.8 stroke, rounded; generic shapes only -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 48 48"><path d="M8 22 24 9l16 13"/><path d="M12 19v19a2 2 0 0 0 2 2h7V29h6v11h7a2 2 0 0 0 2-2V19"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 48 48"><path d="M10 15 34 6"/><rect x="7" y="16" width="34" height="25" rx="7"/><circle cx="31" cy="28.5" r="6"/><path d="M13 24h8M13 29h8M13 34h8"/></symbol>
+    <symbol id="i-podcasts" viewBox="0 0 48 48"><rect x="17" y="6" width="14" height="22" rx="7"/><path d="M11 22a13 13 0 0 0 26 0"/><path d="M24 35v6M16 41h16"/></symbol>
+    <symbol id="i-livetv" viewBox="0 0 48 48"><rect x="6" y="11" width="36" height="25" rx="6"/><path d="M21 18v11l9-5.5z" fill="currentColor"/><path d="M17 41h14"/><path d="M36 6a8 8 0 0 1 4 4"/></symbol>
+    <symbol id="i-freetv" viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="24" rx="6"/><path d="m17 6 7 9 7-9"/><path d="M13 23h14M13 30h9"/><circle cx="35" cy="28" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-cockpit" viewBox="0 0 48 48"><path d="M8 32a16 16 0 1 1 32 0"/><path d="m24 32 8-10"/><circle cx="24" cy="32" r="3" fill="currentColor"/><path d="M12 25l3 2M36 25l-3 2M24 17v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 48 48"><rect x="5" y="10" width="13" height="26" rx="4"/><rect x="27" y="14" width="16" height="18" rx="4"/><path d="M21 23h4m-2-2 2 2-2 2"/><path d="M31 37h8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 48 48"><path d="M9 14h30M9 24h30M9 34h30"/><circle cx="17" cy="14" r="4" fill="currentColor"/><circle cx="31" cy="24" r="4" fill="currentColor"/><circle cx="21" cy="34" r="4" fill="currentColor"/></symbol>
+    <symbol id="i-more" viewBox="0 0 48 48"><circle cx="12" cy="24" r="3.5" fill="currentColor"/><circle cx="24" cy="24" r="3.5" fill="currentColor"/><circle cx="36" cy="24" r="3.5" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 48 48"><path d="M17 12v24l19-12z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 48 48"><path d="M17 12v24M31 12v24" stroke-width="6"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 48 48"><path d="M14 12v24"/><path d="M36 12v24L19 24z" fill="currentColor"/></symbol>
+    <symbol id="i-next" viewBox="0 0 48 48"><path d="M34 12v24"/><path d="M12 12v24l17-12z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 48 48"><path d="m11 25 9 9 17-19"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 48 48"><rect x="10" y="21" width="28" height="20" rx="5"/><path d="M16 21v-5a8 8 0 0 1 16 0v5"/><circle cx="24" cy="31" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-nosignal" viewBox="0 0 48 48"><path d="M8 18a24 24 0 0 1 32 0M14 25a15 15 0 0 1 20 0M20 32a6 6 0 0 1 8 0"/><path d="M9 9l30 30"/></symbol>
+  </defs>
+</svg>
 
-<header class="bar glass">
-  <a class="brand" href="#home" data-go="home"><img src="../favicon.svg" alt=""><b>Layby</b><small>Web</small></a>
-  <nav class="tabs" aria-label="Sections">
-    <button data-go="home" class="c-yellow" data-t="Home">Home</button>
-    <button data-go="radio" class="c-red" data-t="Radio">Radio</button>
-    <button data-go="podcasts" class="c-violet" data-t="Podcasts">Podcasts</button>
-    <button data-go="livetv" class="c-blue" data-t="Live TV">Live TV</button>
-    <button data-go="tv" class="c-green" data-t="Free TV">Free TV</button>
-    <button data-go="cockpit" class="c-orange" data-t="Cockpit">Cockpit</button>
-    <button data-go="send" class="c-pink" data-t="Send to car">Send to car</button>
-    <button data-go="settings" class="c-grey" data-t="Settings">Settings</button>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="#home" data-go="home"><img src="../favicon.svg" alt="" width="40" height="40"><b>Layby</b><small>Web</small></a>
+    <div class="state" id="state" role="status" aria-live="polite"><svg class="ico"><use href="#i-nosignal"/></svg><span></span></div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <button data-go="home"><svg class="ico"><use href="#i-home"/></svg><span data-t="Home">Home</span></button>
+    <button data-go="radio"><svg class="ico"><use href="#i-radio"/></svg><span data-t="Radio">Radio</span></button>
+    <button data-go="podcasts"><svg class="ico"><use href="#i-podcasts"/></svg><span data-t="Podcasts">Podcasts</span></button>
+    <button data-go="livetv"><svg class="ico"><use href="#i-livetv"/></svg><span data-t="Live TV">Live TV</span></button>
+    <button data-go="tv"><svg class="ico"><use href="#i-freetv"/></svg><span data-t="Free TV">Free TV</span></button>
+    <button data-go="cockpit"><svg class="ico"><use href="#i-cockpit"/></svg><span data-t="Cockpit">Cockpit</span></button>
+    <button data-go="send"><svg class="ico"><use href="#i-send"/></svg><span data-t="Send to car">Send to car</span></button>
+    <button data-go="settings"><svg class="ico"><use href="#i-settings"/></svg><span data-t="Settings">Settings</span></button>
   </nav>
-  <div class="state" id="state" aria-live="polite"></div>
-</header>
 
-<main id="main">
+  <main id="main">
   <!-- HOME -->
   <section id="home" class="view">
-    <div class="dash">
-      <div class="tile glass clock">
-        <div id="time">--:--</div><div id="date"></div>
-      </div>
-      <div class="tile glass speed">
-        <div><span id="speed">--</span><small id="unit">km/h</small></div>
+    <div class="home-main">
+      <div class="home-left">
+        <div class="panel clockcard">
+          <div><div class="clock" id="time">--:--</div><div class="date" id="date"></div></div>
+          <div class="speed"><span id="speed">—</span><small id="unit">km/h</small></div>
+        </div>
         <p class="hint" id="locHint" data-t="Allow location to see your speed and lock video while driving.">Allow location to see your speed and lock video while driving.</p>
-        <button class="pill" id="locBtn" data-t="Allow location">Allow location</button>
-      </div>
-      <div class="tile glass now" id="nowTile">
-        <img id="nowLogo" src="../favicon.svg" alt="">
-        <div class="nowtx"><small data-t="Now playing">Now playing</small><b id="nowName" data-t="Nothing yet">Nothing yet</b><span id="nowInfo"></span></div>
-        <div class="ctrls">
-          <button class="round" id="prevBtn" aria-label="Previous">⏮</button>
-          <button class="round big" id="nowToggle" aria-label="Play">▶</button>
-          <button class="round" id="nextBtn" aria-label="Next">⏭</button>
+        <button class="action control" id="locBtn" data-t="Allow location">Allow location</button>
+        <div class="panel player" id="nowTile">
+          <img id="nowLogo" src="../favicon.svg" alt="" width="96" height="96">
+          <div class="nowtx"><small data-t="Now playing">Now playing</small><b id="nowName">Nothing playing</b><span id="nowInfo">Choose radio or a podcast</span></div>
+          <div class="ctrls">
+            <button class="control round" id="prevBtn" aria-label="Previous"><svg class="ico"><use href="#i-prev"/></svg></button>
+            <button class="play" id="nowToggle" aria-label="Play"><svg class="ico"><use href="#i-play"/></svg></button>
+            <button class="control round" id="nextBtn" aria-label="Next"><svg class="ico"><use href="#i-next"/></svg></button>
+          </div>
         </div>
       </div>
-      <button class="tile pop c-red" data-go="radio"><span class="ic">📻</span><b data-t="Radio">Radio</b><small data-t="Thousands of stations">Thousands of stations</small></button>
-      <button class="tile pop c-violet" data-go="podcasts"><span class="ic">🎙️</span><b data-t="Podcasts">Podcasts</b><small data-t="Audio and video">Audio and video</small></button>
-      <button class="tile pop c-blue" data-go="livetv"><span class="ic">📺</span><b data-t="Live TV">Live TV</b><small data-t="Your M3U playlists">Your M3U playlists</small></button>
-      <button class="tile pop c-green" data-go="tv"><span class="ic">📡</span><b data-t="Free TV">Free TV</b><small data-t="Broadcasters' live pages">Broadcasters' live pages</small></button>
-      <button class="tile pop c-orange" data-go="cockpit"><span class="ic">🚀</span><b data-t="Cockpit">Cockpit</b><small data-t="17 looks, live speed">17 looks, live speed</small></button>
-      <button class="tile pop c-pink" data-go="send"><span class="ic">📲</span><b data-t="Send to car">Send to car</b><small data-t="From phone to car, no account">From phone to car, no account</small></button>
+      <div class="tile-grid">
+        <button class="tile tile-radio" data-go="radio"><svg class="ico"><use href="#i-radio"/></svg><b data-t="Radio">Radio</b><small data-t="Thousands of stations">Thousands of stations</small></button>
+        <button class="tile tile-podcasts" data-go="podcasts"><svg class="ico"><use href="#i-podcasts"/></svg><b data-t="Podcasts">Podcasts</b><small data-t="Audio and video">Audio and video</small></button>
+        <button class="tile tile-live" data-go="livetv"><svg class="ico"><use href="#i-livetv"/></svg><b data-t="Live TV">Live TV</b><small data-t="Your M3U playlists">Your M3U playlists</small></button>
+        <button class="tile tile-free" data-go="tv"><svg class="ico"><use href="#i-freetv"/></svg><b data-t="Free TV">Free TV</b><small data-t="Broadcasters' live pages">Broadcasters' live pages</small></button>
+        <button class="tile tile-cockpit" data-go="cockpit"><svg class="ico"><use href="#i-cockpit"/></svg><b data-t="Cockpit">Cockpit</b><small data-t="17 looks, live speed">17 looks, live speed</small></button>
+        <button class="tile tile-send" data-go="send"><svg class="ico"><use href="#i-send"/></svg><b data-t="Send to car">Send to car</b><small data-t="Set up here. Open on your car.">Set up here. Open on your car.</small></button>
+      </div>
     </div>
-    <div class="glass card webonly">
+    <div class="panel webonly">
       <h2 data-t="Only on Layby Web">Only on Layby Web</h2>
       <ul>
         <li data-t="Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.">Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.</li>
@@ -67,86 +92,92 @@
         <li data-t="The screen stays on while something plays or the cockpit is open.">The screen stays on while something plays or the cockpit is open.</li>
         <li data-t="Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.">Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.</li>
       </ul>
-      <button class="pill" id="installBtn" hidden data-t="Add to home screen">Add to home screen</button>
+      <button class="action control" id="installBtn" hidden data-t="Add to home screen">Add to home screen</button>
     </div>
   </section>
 
   <!-- RADIO -->
   <section id="radio" class="view" hidden>
+    <h1 data-t="Radio">Radio</h1>
     <form id="search" class="search" role="search">
-      <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a station" placeholder="Search a station">
-      <button class="pill solid c-red" data-t="Search">Search</button>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a station" placeholder="Search a station" aria-label="Search a station">
+      <button class="action primary c-radio" data-t="Search">Search</button>
     </form>
     <div class="chips">
-      <button id="onlyVideo" aria-pressed="false" data-t="Only stations with video">Only stations with video</button>
-      <button id="topBtn" data-t="Top in my country">Top in my country</button>
+      <button class="control" id="onlyVideo" aria-pressed="false" data-t="Only stations with video">Only stations with video</button>
+      <button class="control" id="topBtn" data-t="Top in my country">Top in my country</button>
     </div>
-    <h2 id="favTitle" data-t="Favourites" hidden>Favourites</h2>
+    <h2 data-t="Favourites">Favourites</h2>
     <div id="favs" class="list"></div>
+    <p class="empty" id="favEmpty"><b data-t="No favourites yet">No favourites yet</b> <span data-t="Save stations using the heart.">Save stations using the heart.</span></p>
     <h2 id="listTitle"></h2>
-    <div id="stations" class="list"></div>
+    <div id="stations" class="list" aria-live="polite"></div>
     <p class="note" data-t="Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station's own website. Layby includes no stations. Only your searches and your country go to Radio Browser.">Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station's own website. Layby includes no stations. Only your searches and your country go to Radio Browser.</p>
   </section>
 
   <!-- PODCASTS -->
   <section id="podcasts" class="view" hidden>
+    <h1 data-t="Podcasts">Podcasts</h1>
     <form id="psearch" class="search" role="search">
-      <input id="pq" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a podcast or paste its RSS link" placeholder="Search a podcast or paste its RSS link">
-      <button class="pill solid c-violet" data-t="Search">Search</button>
+      <input id="pq" type="search" autocomplete="off" enterkeyhint="search" data-tp="Search a podcast or paste its RSS link" placeholder="Search a podcast or paste its RSS link" aria-label="Search a podcast">
+      <button class="action primary c-podcasts" data-t="Search">Search</button>
     </form>
     <div id="pfollow"></div>
-    <div id="presults" class="list"></div>
+    <div id="presults" class="list" aria-live="polite"></div>
     <div id="pshow" hidden>
-      <div class="showhead glass"><img id="pImg" alt=""><div><h2 id="pTitle"></h2><small id="pAuthor"></small></div>
-        <button class="pill" id="pFollowBtn"></button><button class="pill" id="pBack" data-t="Back">Back</button></div>
-      <div id="peps" class="eps"></div>
+      <div class="showhead panel"><img id="pImg" alt="" width="104" height="104"><div><h2 id="pTitle"></h2><small id="pAuthor"></small></div>
+        <button class="action control" id="pFollowBtn"></button><button class="action control" id="pBack" data-t="Back">Back</button></div>
+      <div id="peps" class="eps" aria-live="polite"></div>
     </div>
     <p class="note" data-t="Searches go to Apple's podcast directory; episodes come from each podcast's own feed. Some podcast sites don't let browsers read their feed: those can't open here.">Searches go to Apple's podcast directory; episodes come from each podcast's own feed. Some podcast sites don't let browsers read their feed: those can't open here.</p>
   </section>
 
   <!-- LIVE TV -->
   <section id="livetv" class="view" hidden>
-    <div class="glass card">
+    <h1 data-t="Live TV">Live TV</h1>
+    <div class="panel">
       <h2 data-t="Your playlists">Your playlists</h2>
       <p class="hint" data-t="Add an M3U playlist from your TV provider or a public list. Layby includes no channels.">Add an M3U playlist from your TV provider or a public list. Layby includes no channels.</p>
       <form id="m3uForm" class="search">
-        <input id="m3uUrl" type="url" autocomplete="off" data-tp="Playlist link (https://…/playlist.m3u)" placeholder="Playlist link (https://…/playlist.m3u)">
-        <button class="pill solid c-blue" data-t="Add">Add</button>
+        <input id="m3uUrl" type="url" autocomplete="off" data-tp="Playlist link (https://…/playlist.m3u)" placeholder="Playlist link (https://…/playlist.m3u)" aria-label="Playlist link">
+        <button class="action primary c-live" data-t="Add">Add</button>
       </form>
-      <div class="chips"><label class="pill filepick"><input type="file" id="m3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" hidden><span data-t="Open a file">Open a file</span></label>
-        <a class="pill" href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.md#free-public-playlists-for-live-tv" target="_blank" rel="noopener" data-t="Free public playlists ↗">Free public playlists ↗</a></div>
+      <div class="chips"><label class="action control filepick"><input type="file" id="m3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" hidden><span data-t="Open a file">Open a file</span></label>
+        <a class="action control" href="https://github.com/macchinina/layby/blob/main/docs/INSTALL.md#free-public-playlists-for-live-tv" target="_blank" rel="noopener" data-t="Free public playlists ↗">Free public playlists ↗</a></div>
       <div id="m3uList" class="sources"></div>
     </div>
-    <div class="search"><input id="chq" type="search" autocomplete="off" data-tp="Find a channel" placeholder="Find a channel"></div>
+    <div class="search"><input id="chq" type="search" autocomplete="off" data-tp="Find a channel" placeholder="Find a channel" aria-label="Find a channel"></div>
     <div class="chips" id="groups"></div>
-    <div id="channels" class="list"></div>
+    <div id="channels" class="list" aria-live="polite"></div>
     <p class="note" data-t="Channels play only when the car is stopped and stop when it moves. Streams that start with http:// can't play on a secure page; ask your provider for https links.">Channels play only when the car is stopped and stop when it moves. Streams that start with http:// can't play on a secure page; ask your provider for https links.</p>
   </section>
 
   <!-- FREE TV -->
   <section id="tv" class="view" hidden>
+    <h1 data-t="Free TV">Free TV</h1>
     <p class="hint" data-t="The official live pages of broadcasters. They open only when the car is stopped.">The official live pages of broadcasters. They open only when the car is stopped.</p>
     <div id="tvList"></div>
   </section>
 
   <!-- COCKPIT -->
   <section id="cockpit" class="view" hidden>
-    <div class="cockwrap glass"><iframe id="ck" title="Cockpit" loading="lazy"></iframe></div>
-    <div class="chips"><button class="pill" id="ckNext" data-t="Next look">Next look</button><button class="pill" id="ckFull" data-t="Full screen">Full screen</button></div>
+    <div class="cockwrap panel"><iframe id="ck" title="Cockpit" loading="lazy"></iframe></div>
+    <div class="chips"><button class="action control" id="ckNext" data-t="Next look">Next look</button><button class="action control" id="ckFull" data-t="Full screen">Full screen</button></div>
     <p class="note" data-t="Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.">Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.</p>
   </section>
 
   <!-- SEND TO CAR -->
   <section id="send" class="view" hidden>
+    <h1 data-t="Send to car">Send to car</h1>
     <div class="sendgrid">
-      <div class="glass card">
+      <div class="panel">
         <h2 data-t="Send this setup to the car">Send this setup to the car</h2>
         <p class="hint" data-t="Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.">Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.</p>
         <div id="qr" class="qr"></div>
-        <div class="chips"><button class="pill" id="copyLink" data-t="Copy link">Copy link</button><button class="pill" id="shareLink" hidden data-t="Share">Share</button></div>
+        <div class="chips"><button class="action primary c-send" id="copyLink" data-t="Copy link">Copy link</button><button class="action control" id="shareLink" hidden data-t="Share">Share</button></div>
         <p class="note" id="sendSize"></p>
       </div>
-      <div class="glass card">
+      <div class="panel">
         <h2 data-t="How it stays private">How it stays private</h2>
         <p class="hint" data-t="Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.">Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.</p>
       </div>
@@ -155,31 +186,57 @@
 
   <!-- SETTINGS -->
   <section id="settings" class="view" hidden>
-    <div class="glass card">
+    <h1 data-t="Settings">Settings</h1>
+    <div class="panel settings">
       <div class="row"><span data-t="Speed in">Speed in</span>
-        <div class="chips"><button data-unit="kmh">km/h</button><button data-unit="mph">mph</button></div></div>
+        <div class="chips"><button class="control" data-unit="kmh">km/h</button><button class="control" data-unit="mph">mph</button></div></div>
       <div class="row"><span data-t="Language">Language</span>
-        <div class="chips"><button data-lang="en">English</button><button data-lang="it">Italiano</button></div></div>
+        <div class="chips"><button class="control" data-lang="en">English</button><button class="control" data-lang="it">Italiano</button></div></div>
       <div class="row"><span data-t="Look">Look</span>
-        <div class="chips"><button data-look="night" data-t="Night">Night</button><button data-look="day" data-t="Day">Day</button></div></div>
+        <div class="chips"><button class="control" data-look="night" data-t="Night">Night</button><button class="control" data-look="day" data-t="Day">Day</button></div></div>
+      <div class="row"><span data-t="Reduce motion">Reduce motion</span>
+        <div class="chips"><button class="control" data-motion="system" data-t="System">System</button><button class="control" data-motion="reduced" data-t="On">On</button></div></div>
       <div class="row"><span data-t="Country for radio and Free TV">Country for radio and Free TV</span>
-        <select id="country"></select></div>
+        <select id="country" aria-label="Country"></select></div>
       <div class="row"><span data-t="Keep the screen on while playing">Keep the screen on while playing</span>
-        <div class="chips"><button data-wake="1" data-t="On">On</button><button data-wake="0" data-t="Off">Off</button></div></div>
+        <div class="chips"><button class="control" data-wake="1" data-t="On">On</button><button class="control" data-wake="0" data-t="Off">Off</button></div></div>
       <div class="row"><span data-t="Delete everything saved in this browser">Delete everything saved in this browser</span>
-        <button class="pill" id="wipe" data-t="Delete">Delete</button></div>
+        <button class="action control danger" id="wipe" data-t="Delete">Delete</button></div>
     </div>
     <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
     <p class="note"><a href="../" data-t="About Layby">About Layby</a> · <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener" data-t="Privacy">Privacy</a> · <span data-t="Open source, MIT licence.">Open source, MIT licence.</span></p>
   </section>
-</main>
+  </main>
+
+  <nav class="bottom" aria-label="Sections">
+    <button data-go="home"><svg class="ico"><use href="#i-home"/></svg><span data-t="Home">Home</span></button>
+    <button data-go="radio"><svg class="ico"><use href="#i-radio"/></svg><span data-t="Radio">Radio</span></button>
+    <button data-go="podcasts"><svg class="ico"><use href="#i-podcasts"/></svg><span data-t="Podcasts">Podcasts</span></button>
+    <button data-go="livetv"><svg class="ico"><use href="#i-livetv"/></svg><span data-t="Live TV">Live TV</span></button>
+    <button id="moreBtn" aria-haspopup="dialog"><svg class="ico"><use href="#i-more"/></svg><span data-t="More">More</span></button>
+  </nav>
+</div>
+
+<div id="more" class="sheet" hidden role="dialog" aria-modal="true" aria-label="More">
+  <div class="sheet-card">
+    <button data-go="tv"><svg class="ico"><use href="#i-freetv"/></svg><span data-t="Free TV">Free TV</span></button>
+    <button data-go="cockpit"><svg class="ico"><use href="#i-cockpit"/></svg><span data-t="Cockpit">Cockpit</span></button>
+    <button data-go="send"><svg class="ico"><use href="#i-send"/></svg><span data-t="Send to car">Send to car</span></button>
+    <button data-go="settings"><svg class="ico"><use href="#i-settings"/></svg><span data-t="Settings">Settings</span></button>
+    <button class="action control" id="moreClose" data-t="Close">Close</button>
+  </div>
+</div>
 
 <div id="video" class="video" hidden>
   <video id="vid" playsinline></video>
-  <div class="vbar"><b id="vName"></b><button class="pill solid c-red" id="vClose" data-t="Close">Close</button></div>
+  <div class="vbar"><b id="vName"></b><button class="action primary c-live" id="vClose" data-t="Close">Close</button></div>
 </div>
-<div id="lock" class="lock" hidden><div class="glass card"><span class="ic">🅿️</span><b id="lockText"></b></div></div>
-<div id="toast" class="toast glass" hidden></div>
+<div id="lock" class="lock-screen" hidden>
+  <svg class="ico big"><use href="#i-lock"/></svg>
+  <h2 data-t="Video is paused">Video is paused</h2>
+  <p id="lockText"></p>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <audio id="audio" preload="none"></audio>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
