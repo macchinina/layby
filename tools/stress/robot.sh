@@ -102,7 +102,7 @@ sleep 2
 adb logcat -s LaybyStress:* > "$OUT/car.txt" 2>/dev/null & LOGP=$!
 adb logcat "StrictMode:*" "AndroidRuntime:*" "*:F" > "$OUT/car-full.txt" 2>/dev/null & LOGF=$!
 a shell am start -n $PKG/.CarSelfTestActivity --el stress $SEED --ei steps $CAR >/dev/null
-for i in $(seq 1 $((CAR / 5 + 90))); do sleep 1; grep -q "DONE seed=$SEED" "$OUT/car.txt" && break; alive || { sleep 2; break; }; done
+for i in $(seq 1 $((CAR / 5 + 160))); do sleep 1; grep -q "DONE seed=$SEED" "$OUT/car.txt" && break; alive || { sleep 2; break; }; done
 sleep 2; kill $LOGP $LOGF 2>/dev/null
 if ! grep -q "DONE seed=$SEED" "$OUT/car.txt"; then
   if alive; then note "FAIL car robot did not finish: Layby still running but stuck"; pid=$(a shell pidof $PKG | tr -d '\r'); a shell debuggerd -j $pid > "$OUT/stuck-stacks.txt" 2>&1; grep -A45 '^"main"' "$OUT/stuck-stacks.txt" | head -50 | tee -a "$OUT/report.txt"

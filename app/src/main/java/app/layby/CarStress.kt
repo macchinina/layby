@@ -134,10 +134,19 @@ class CarStress(
     }
 
     private fun finish() {
-        Runtime.getRuntime().gc(); System.runFinalization(); Runtime.getRuntime().gc()
-        val held = gone.count { it.get() != null }
-        // The current screen's predecessor may still be on its way out; more than a few kept is a leak.
-        if (held > 3) fail("MEMORY: $held of ${gone.size} closed car screens still in memory after a clean-up")
+        // Closed car screens may wait for their last delayed tasks (up to a minute) before they can go: check after
+        // that, so only screens that are really kept count. More than a few kept is a leak.
+        Log.i(TAG, "WAIT seed=$seed 65 s for closed car screens to be released")
+        h.postDelayed({
+            Runtime.getRuntime().gc(); System.runFinalization(); Runtime.getRuntime().gc()
+            val held = gone.count { it.get() != null }
+            Log.i(TAG, "MEMORYCHECK seed=$seed closedCarScreensStillInMemory=$held of ${gone.size}")
+            if (held > 3) fail("MEMORY: $held of ${gone.size} closed car screens still in memory a minute after closing")
+            end()
+        }, 65_000)
+    }
+
+    private fun end() {
         Log.i(TAG, "DONE seed=$seed steps=$step fails=$fails pssKB=${Debug.getPss()} (start $startPss)")
         done()
     }
