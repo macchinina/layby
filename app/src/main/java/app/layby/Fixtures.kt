@@ -17,12 +17,14 @@ data class Match(
     val leagueSlug: String,
     val kickoff: Instant,
     val sport: String = "soccer",
+    /** ESPN ids of the two teams (to pick a team's games out of a match day). */
+    val teamIds: List<String> = emptyList(),
 ) {
     val title get() = "$home – $away"
 
     /** How long a game lasts, so it stays on the card while it's on. */
     val lengthSeconds: Long get() = when (sport) {
-        "soccer" -> 8100L; "basketball", "hockey" -> 9900L; else -> 12600L
+        "soccer" -> 8100L; "basketball", "hockey" -> 9900L; "rugby" -> 7800L; else -> 12600L
     }
     fun isLive(now: Instant = Instant.now()) = !now.isBefore(kickoff) && now.isBefore(kickoff.plusSeconds(lengthSeconds))
 
@@ -127,7 +129,47 @@ object Fixtures {
             val from = LocalDate.now(ZoneId.of("UTC")).minusDays(1)
             events("$ESPN/${f.sport}/${f.league}/scoreboard?dates=${fmt.format(from)}-${fmt.format(from.plusDays(21))}&limit=200", f.sport, f.league)
         }
-        return list.filter { it.kickoff.plusSeconds(it.lengthSeconds).isAfter(now) }.minByOrNull { it.kickoff }
+        val upcoming = list.filter { it.kickoff.plusSeconds(it.lengthSeconds).isAfter(now) }
+        // 6.1: rugby and cricket don't answer a team's schedule or a date range, only single match days.
+        val all = if (upcoming.isEmpty() && f.sport in BY_DAY) byCalendar(f).filter { it.kickoff.plusSeconds(it.lengthSeconds).isAfter(now) } else upcoming
+        return all.minByOrNull { it.kickoff }
+    }
+
+    private val BY_DAY = setOf("rugby", "cricket")
+
+    /**
+     * The competition's calendar (its match days), then the next few of those days one by one; a team keeps only
+     * its own games. Used only for [BY_DAY] sports.
+     */
+    private fun byCalendar(f: Follow): List<Match> {
+        val base = "$ESPN/${f.sport}/${f.league}/scoreboard"
+        val o = try { JSONObject(Net.getText(base)) } catch (e: Exception) { return emptyList() }
+        fun mine(l: List<Match>) = if (f.teamId == null) l else l.filter { f.teamId in it.teamIds }
+        val now = Instant.now()
+        val today = mine(parseAll(o, f.sport, f.league))
+        if (today.any { it.kickoff.plusSeconds(it.lengthSeconds).isAfter(now) }) return today
+        val cal = o.optJSONArray("leagues")?.optJSONObject(0)?.optJSONArray("calendar") ?: return today
+        val fmt = DateTimeFormatter.BASIC_ISO_DATE
+        val from = LocalDate.now(ZoneId.of("UTC"))
+        val days = (0 until cal.length()).mapNotNull { i ->
+            val v = cal.opt(i)
+            val d = (v as? String) ?: (v as? JSONObject)?.optString("startDate") ?: return@mapNotNull null
+            instant(d)?.atZone(ZoneId.of("UTC"))?.toLocalDate()
+        }.filter { !it.isBefore(from) }.distinct().sorted().take(if (f.teamId == null) 2 else 6)
+        for (d in days) {
+            val l = mine(events("$base?dates=${fmt.format(d)}", f.sport, f.league))
+            if (l.isNotEmpty()) return l
+        }
+        return today
+    }
+
+    private fun instant(d: String): Instant? = try { Instant.parse(d) } catch (x: Exception) {
+        try { Instant.parse(d.replace("Z", ":00Z")) } catch (y: Exception) { null }
+    }
+
+    private fun parseAll(o: JSONObject, sport: String, slug: String): List<Match> {
+        val a = o.optJSONArray("events") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { e -> parse(e, sport, slug) } }
     }
 
     private fun events(url: String, sport: String, slug: String): List<Match> = try {
@@ -145,8 +187,11 @@ object Fixtures {
         if (status?.optBoolean("completed") == true) return null
         val teams = comp.optJSONArray("competitors") ?: return null
         var home = ""; var away = ""
+        val ids = ArrayList<String>()
         for (i in 0 until teams.length()) {
             val t = teams.getJSONObject(i)
+            (t.optString("id").ifBlank { t.optJSONObject("team")?.optString("id").orEmpty() }).takeIf { it.isNotBlank() }?.let { ids += it }
+            t.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() && it !in ids }?.let { ids += it }
             val name = t.optJSONObject("team")?.let { it.optString("shortDisplayName").ifBlank { it.optString("displayName") } }.orEmpty()
                 .replace("Internazionale", "Inter")
             if (t.optString("homeAway") == "home") home = name else away = name
@@ -156,7 +201,7 @@ object Fixtures {
         val compName = league?.optString("abbreviation")?.takeIf { it.isNotBlank() }
             ?: league?.optString("name")?.takeIf { it.isNotBlank() }
             ?: NAMES[slug] ?: Follows.LEAGUES.firstOrNull { it.slug == slug }?.name ?: slug
-        return Match(home, away, compName, slug, kickoff, sport)
+        return Match(home, away, compName, slug, kickoff, sport, ids)
     }
 
     private val NAMES = mapOf(

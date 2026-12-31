@@ -36,11 +36,32 @@ object Follows {
         League("soccer", "ger.1", "Bundesliga", "Football"),
         League("soccer", "fra.1", tr("Ligue 1"), "Football"),
         League("soccer", "uefa.champions", tr("Champions League"), "Football"),
+        // 6.1: more leagues (#63). Same ESPN schedule as the ones above.
+        League("soccer", "uefa.europa", "Europa League", "Football"),
+        League("soccer", "por.1", "Liga Portugal", "Football"),
+        League("soccer", "ned.1", "Eredivisie", "Football"),
+        League("soccer", "sco.1", "Scottish Premiership", "Football"),
+        League("soccer", "tur.1", "Süper Lig", "Football"),
+        League("soccer", "usa.1", "MLS", "Football"),
+        League("soccer", "mex.1", "Liga MX", "Football"),
+        League("soccer", "bra.1", "Brasileirão", "Football"),
+        League("soccer", "arg.1", "Liga Profesional", "Football"),
         League("f1", "f1", tr("Formula 1"), "Motorsport"),
         League("basketball", "nba", "NBA", "Basketball"),
+        League("basketball", "wnba", "WNBA", "Basketball"),
         League("football", "nfl", "NFL", tr("American football")),
         League("hockey", "nhl", "NHL", tr("Ice hockey")),
         League("baseball", "mlb", "MLB", "Baseball"),
+        // 6.1 (#63): rugby and cricket. ESPN gives their games by match day only (see Fixtures.byCalendar).
+        League("rugby", "180659", "Six Nations", "Rugby"),
+        League("rugby", "244293", "The Rugby Championship", "Rugby"),
+        League("rugby", "271937", "Champions Cup", "Rugby"),
+        League("rugby", "267979", "Premiership Rugby", "Rugby"),
+        League("rugby", "270557", "United Rugby Championship", "Rugby"),
+        League("rugby", "270559", "Top 14", "Rugby"),
+        League("rugby", "242041", "Super Rugby Pacific", "Rugby"),
+        League("cricket", "8044", "Big Bash League", "Cricket"),
+        League("cricket", "8048", "Indian Premier League", "Cricket"),
     )
 
     /** The 2026 grid; any of them follows the same Formula 1 timetable. */

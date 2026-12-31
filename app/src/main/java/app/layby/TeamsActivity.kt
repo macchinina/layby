@@ -131,6 +131,6 @@ class TeamsActivity : AppCompatActivity() {
     }
 
     private fun emoji(l: League) = when (l.sport) {
-        "soccer" -> app.layby.R.drawable.ms_soccer; "f1" -> app.layby.R.drawable.ms_f1; "basketball" -> app.layby.R.drawable.ms_basketball; "football" -> app.layby.R.drawable.ms_football; "hockey" -> app.layby.R.drawable.ms_hockey; "baseball" -> app.layby.R.drawable.ms_baseball; else -> app.layby.R.drawable.ms_stadium
+        "soccer" -> app.layby.R.drawable.ms_soccer; "f1" -> app.layby.R.drawable.ms_f1; "basketball" -> app.layby.R.drawable.ms_basketball; "football" -> app.layby.R.drawable.ms_football; "hockey" -> app.layby.R.drawable.ms_hockey; "rugby" -> app.layby.R.drawable.ms_football; "baseball" -> app.layby.R.drawable.ms_baseball; else -> app.layby.R.drawable.ms_stadium
     }
 }
