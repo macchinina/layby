@@ -244,6 +244,28 @@ class WelcomeActivity : AppCompatActivity() {
         }
         col.addView(card)
         if (current == CarKind.UNSET && hint != CarKind.UNSET) col.addView(u.note(tr("Your car told Android Auto what it runs on, so we picked that for you.")))
+        // How the car's screen is used: a knob car gets Simple controls straight away, since few people find them in
+        // Settings; a car without Android Auto is pointed to Layby Web.
+        col.addView(u.text(tr("How do you use your car's screen?"), 20f, bold = true).apply { setPadding(0, u.dp(22), 0, u.dp(4)) })
+        col.addView(u.text(tr("Change it any time in Help & settings › Advanced settings and help › Simple controls."), 14f, PhoneUi.MUTED).apply { setPadding(0, 0, 0, u.dp(10)) })
+        val input = Prefs.sp(this).getString(SCREEN_INPUT, null)
+        val screens = u.card()
+        listOf(
+            Triple("touch", tr("I touch it"), tr("A touchscreen, like a phone")),
+            Triple("knob", tr("With a knob or touchpad"), tr("Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.")),
+            Triple("none", tr("My car doesn't have Android Auto"), tr("Use Layby Web in the car's browser instead: getlayby.com/car")),
+        ).forEach { (id, t, d) ->
+            val on = input == id
+            u.addRow(screens, u.row(u.text(if (on) "●" else "○", 20f, if (on) POPCORN else PhoneUi.MUTED, bold = true).apply { gravity = Gravity.CENTER; minWidth = u.dp(28) }, t, d, {
+                Prefs.sp(this).edit().putString(SCREEN_INPUT, id).apply()
+                if (id != "none") Prefs.setSimpleControls(this, id == "knob")
+                show(P_YOU)
+            }))
+        }
+        col.addView(screens)
+        if (input == "none") col.addView(u.bigButton(tr("Open Layby Web"), PhoneUi.BLUE, filled = false) {
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://getlayby.com/car"))) } catch (_: Exception) {}
+        }, u.lp(10))
         nav(col, next = {
             if (current == CarKind.UNSET && hint != CarKind.UNSET) Prefs.sp(this).edit().putString(CarKind.PREF, hint.id).apply()
             show(P_CHOOSE)
@@ -323,6 +345,8 @@ class WelcomeActivity : AppCompatActivity() {
         const val EXTRA_PAGE = "page"
         /** The notifications step was shown: Layby no longer asks for notifications by itself when it opens. */
         const val NOTIFY_SEEN = "notify_step_seen"
+        /** What the set-up guide was told about the car's screen: "touch", "knob" or "none" (no Android Auto). */
+        const val SCREEN_INPUT = "car_screen_input"
         const val P_WELCOME = 0; const val P_SAFETY = 1; const val P_YOU = 2; const val P_CHOOSE = 3
         const val P_CHECK = 4; const val P_PERMS = 5; const val P_NOTIFY = 6; const val P_READY = 7
         /** 5.0: the guide opens once for everyone, new or updating from 4.x, to set the car, the permissions and the rest. */

@@ -1916,5 +1916,14 @@
  "The touchpad works when you're parked.": "El panel táctil funciona con el coche parado.",
  "Click": "Clic",
  "Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob.": "Mueve un puntero en la pantalla del coche con este teléfono, con el coche parado. Útil en coches con mando giratorio.",
- "No network · Live TV starts again by itself when it's back…": "Sin red · la TV en directo vuelve sola cuando regrese…"
+ "No network · Live TV starts again by itself when it's back…": "Sin red · la TV en directo vuelve sola cuando regrese…",
+ "How do you use your car's screen?": "¿Cómo usas la pantalla del coche?",
+ "Change it any time in Help & settings › Advanced settings and help › Simple controls.": "Cámbialo cuando quieras en Ayuda y ajustes › Ajustes avanzados y ayuda › Controles sencillos.",
+ "I touch it": "La toco",
+ "A touchscreen, like a phone": "Una pantalla táctil, como un teléfono",
+ "With a knob or touchpad": "Con un mando giratorio o un panel táctil",
+ "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "Activa los Controles sencillos: un resaltado que mueves con el mando. El teléfono también puede ser un panel táctil.",
+ "My car doesn't have Android Auto": "Mi coche no tiene Android Auto",
+ "Use Layby Web in the car's browser instead: getlayby.com/car": "Usa Layby Web en el navegador del coche: getlayby.com/car",
+ "Open Layby Web": "Abrir Layby Web"
 }

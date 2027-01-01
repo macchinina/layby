@@ -1916,5 +1916,14 @@
  "The touchpad works when you're parked.": "触控板仅在停车时可用。",
  "Click": "点击",
  "Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob.": "停车时用这部手机在车机屏幕上移动指针。适合带旋钮的汽车。",
- "No network · Live TV starts again by itself when it's back…": "无网络 · 网络恢复后直播电视会自动重新开始…"
+ "No network · Live TV starts again by itself when it's back…": "无网络 · 网络恢复后直播电视会自动重新开始…",
+ "How do you use your car's screen?": "你如何操作车机屏幕？",
+ "Change it any time in Help & settings › Advanced settings and help › Simple controls.": "可随时在 帮助和设置 › 高级设置与帮助 › 简易控制 中更改。",
+ "I touch it": "直接触摸",
+ "A touchscreen, like a phone": "触摸屏，像手机一样",
+ "With a knob or touchpad": "用旋钮或触控板",
+ "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "开启简易控制：用旋钮移动的高亮框。手机也可以当作触控板。",
+ "My car doesn't have Android Auto": "我的车没有 Android Auto",
+ "Use Layby Web in the car's browser instead: getlayby.com/car": "请改用车载浏览器中的 Layby Web：getlayby.com/car",
+ "Open Layby Web": "打开 Layby Web"
 }

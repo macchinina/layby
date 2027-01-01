@@ -1916,5 +1916,14 @@
  "The touchpad works when you're parked.": "Dokunmatik yüzey araç park halindeyken çalışır.",
  "Click": "Tıkla",
  "Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob.": "Bu telefonla araç ekranında bir imleç taşıyın, park halindeyken. Döner düğmeli araçlarda kullanışlı.",
- "No network · Live TV starts again by itself when it's back…": "Ağ yok · canlı TV ağ geri geldiğinde kendiliğinden yeniden başlar…"
+ "No network · Live TV starts again by itself when it's back…": "Ağ yok · canlı TV ağ geri geldiğinde kendiliğinden yeniden başlar…",
+ "How do you use your car's screen?": "Araç ekranını nasıl kullanıyorsunuz?",
+ "Change it any time in Help & settings › Advanced settings and help › Simple controls.": "İstediğiniz zaman Yardım ve ayarlar › Gelişmiş ayarlar ve yardım › Basit kontroller bölümünden değiştirin.",
+ "I touch it": "Dokunarak",
+ "A touchscreen, like a phone": "Telefon gibi dokunmatik ekran",
+ "With a knob or touchpad": "Döner düğme veya dokunmatik yüzeyle",
+ "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "Basit kontrolleri açar: döner düğmeyle hareket ettirdiğiniz bir vurgu. Telefon da dokunmatik yüzey olabilir.",
+ "My car doesn't have Android Auto": "Aracımda Android Auto yok",
+ "Use Layby Web in the car's browser instead: getlayby.com/car": "Bunun yerine aracın tarayıcısında Layby Web'i kullanın: getlayby.com/car",
+ "Open Layby Web": "Layby Web'i aç"
 }
