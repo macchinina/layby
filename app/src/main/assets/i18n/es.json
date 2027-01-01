@@ -1925,5 +1925,7 @@
  "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "Activa los Controles sencillos: un resaltado que mueves con el mando. El teléfono también puede ser un panel táctil.",
  "My car doesn't have Android Auto": "Mi coche no tiene Android Auto",
  "Use Layby Web in the car's browser instead: getlayby.com/car": "Usa Layby Web en el navegador del coche: getlayby.com/car",
- "Open Layby Web": "Abrir Layby Web"
+ "Open Layby Web": "Abrir Layby Web",
+ "Not playing · %1$s · trying again in 30 s…": "Sin reproducción · %1$s · reintento en 30 s…",
+ "no source answered": "ninguna fuente respondió"
 }

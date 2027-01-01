@@ -1925,5 +1925,7 @@
  "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "Włącza Proste sterowanie: podświetlenie, które przesuwasz pokrętłem. Telefon może też być touchpadem.",
  "My car doesn't have Android Auto": "Moje auto nie ma Android Auto",
  "Use Layby Web in the car's browser instead: getlayby.com/car": "Użyj Layby Web w przeglądarce auta: getlayby.com/car",
- "Open Layby Web": "Otwórz Layby Web"
+ "Open Layby Web": "Otwórz Layby Web",
+ "Not playing · %1$s · trying again in 30 s…": "Brak odtwarzania · %1$s · ponowna próba za 30 s…",
+ "no source answered": "żadne źródło nie odpowiedziało"
 }

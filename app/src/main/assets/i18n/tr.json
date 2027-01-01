@@ -1925,5 +1925,7 @@
  "Turns on Simple controls: a highlight you move with the knob. The phone can also be a touchpad.": "Basit kontrolleri açar: döner düğmeyle hareket ettirdiğiniz bir vurgu. Telefon da dokunmatik yüzey olabilir.",
  "My car doesn't have Android Auto": "Aracımda Android Auto yok",
  "Use Layby Web in the car's browser instead: getlayby.com/car": "Bunun yerine aracın tarayıcısında Layby Web'i kullanın: getlayby.com/car",
- "Open Layby Web": "Layby Web'i aç"
+ "Open Layby Web": "Layby Web'i aç",
+ "Not playing · %1$s · trying again in 30 s…": "Oynatılmıyor · %1$s · 30 sn sonra yeniden denenecek…",
+ "no source answered": "hiçbir kaynak yanıt vermedi"
 }

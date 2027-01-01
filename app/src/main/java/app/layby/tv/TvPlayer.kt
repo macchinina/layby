@@ -76,6 +76,10 @@ class TvPlayer(
     private val reasons = LinkedHashMap<String, String>()
     /** Automatic retries while a playlist's account is still marked "in use" by the provider. */
     private var inUseRetries = 0
+    /** Live channel where every source failed with the network up (a garage with bars but no data): tries again (#61). */
+    private var deadRetries = 0
+    /** Times in a row the live stream fell behind its window and was moved back to the live edge. */
+    private var behindRetries = 0
     private val retryAll = Runnable { if (!released && channel != null && !parked) { index = 0; reasons.clear(); start() } }
 
     /**
@@ -118,11 +122,20 @@ class TvPlayer(
     init {
         player.setVideoTextureView(texture)
         player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) = failover(describe(error))
+            override fun onPlayerError(error: PlaybackException) {
+                // Paused or stalled too long on a live stream, the server has dropped what we were at: go back to
+                // live on the same link (one connection), rather than count it as a broken source (#61).
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && !isVod && behindRetries < 3) {
+                    behindRetries++
+                    player.seekToDefaultPosition(); player.prepare()
+                    return
+                }
+                failover(describe(error))
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 Net.main.removeCallbacks(stallCheck)
                 if (state == Player.STATE_BUFFERING) Net.main.postDelayed(stallCheck, 15_000)
-                if (state == Player.STATE_READY) onStatus("")
+                if (state == Player.STATE_READY) { onStatus(""); behindRetries = 0; deadRetries = 0 }
             }
             override fun onVideoSizeChanged(size: VideoSize) {
                 if (size.width > 0 && size.height > 0) onVideoSize((size.width * size.pixelWidthHeightRatio).toInt(), size.height)
@@ -151,7 +164,7 @@ class TvPlayer(
     fun play(ch: Channel) {
         if (released) return
         channel = ch
-        parked = false; inUseRetries = 0; reasons.clear(); waitingForNet = false
+        parked = false; inUseRetries = 0; deadRetries = 0; behindRetries = 0; reasons.clear(); waitingForNet = false
         Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val cfgs = TvSources.all(ctx).associateBy { it.id }
         streams = TvRepo.streamsFor(ctx, ch).flatMap { (id, url) -> TvSources.alternatives(cfgs[id], url).map { id to it } }
@@ -260,7 +273,14 @@ class TvPlayer(
                     Net.main.postDelayed(retryAll, 20_000)
                 } else {
                     val why = reasons.entries.joinToString(" · ") { "${TvSources.letter(ctx, it.key)}: ${it.value}" }
-                    onStatus(if (why.isEmpty()) tr("No source is working for this channel right now…") else tr("Not playing · %1\$s…", why))
+                    if (!isVod && deadRetries < 10) {
+                        // Live: the signal may be back in a moment (out of a garage or a tunnel), so keep trying for a few minutes.
+                        deadRetries++
+                        onStatus(tr("Not playing · %1\$s · trying again in 30 s…", why.ifEmpty { tr("no source answered") }))
+                        Net.main.postDelayed(retryAll, 30_000)
+                    } else {
+                        onStatus(if (why.isEmpty()) tr("No source is working for this channel right now…") else tr("Not playing · %1\$s…", why))
+                    }
                 }
             }
         }
@@ -349,7 +369,7 @@ class TvPlayer(
 
     fun resume() {
         if (!parked) return
-        parked = false; inUseRetries = 0; reasons.clear()
+        parked = false; inUseRetries = 0; deadRetries = 0; behindRetries = 0; reasons.clear()
         index = 0 // start again from the best source, also after "nothing works" was shown
         start()
     }
