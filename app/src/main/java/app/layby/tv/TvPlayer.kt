@@ -88,13 +88,24 @@ class TvPlayer(
     /** When the phone changes network (Wi-Fi ↔ mobile data), start the stream again on the new one. */
     private val cm = ctx.getSystemService(ConnectivityManager::class.java)
     private var lastNetwork: Network? = null
+    /** The phone lost its network (an underground car park): the streams failing now say nothing about the playlists. */
+    private var offline = false
+    /** Every source failed while offline: start again by itself when the network is back (issue #61). */
+    private var waitingForNet = false
     private val netCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) {
+            Net.main.post { if (!released && network == lastNetwork) offline = true }
+        }
         override fun onAvailable(network: Network) {
             Net.main.post {
                 if (released) return@post
                 val before = lastNetwork; lastNetwork = network
-                if (before == null || before == network) return@post
-                if (channel != null && !parked && player.playWhenReady) {
+                // Back after no network, even on the same one (mobile data often comes back with the same handle).
+                val back = offline || waitingForNet
+                offline = false
+                if (!back && (before == null || before == network)) return@post
+                if (channel != null && !parked && (player.playWhenReady || waitingForNet)) {
+                    if (waitingForNet) { waitingForNet = false; index = 0; reasons.clear() }
                     onStatus(tr("Network changed · reconnecting…"))
                     remember()
                     player.stop()
@@ -140,7 +151,7 @@ class TvPlayer(
     fun play(ch: Channel) {
         if (released) return
         channel = ch
-        parked = false; inUseRetries = 0; reasons.clear()
+        parked = false; inUseRetries = 0; reasons.clear(); waitingForNet = false
         Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val cfgs = TvSources.all(ctx).associateBy { it.id }
         streams = TvRepo.streamsFor(ctx, ch).flatMap { (id, url) -> TvSources.alternatives(cfgs[id], url).map { id to it } }
@@ -213,7 +224,7 @@ class TvPlayer(
         // All of its servers failed: only when none of this source's other streams is left to try. The list is
         // ordered by quality first, so the next one can be another source while this one's HD is still to come.
         // A film or episode that fails says nothing about the playlist's live channels.
-        if (!isVod && streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
+        if (!isVod && !offline && streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
         if (index < streams.size) {
             onStatus(tr("%1\$s: %2\$s · trying %3\$s…", label(index - 1), reason, label(index)))
         }
@@ -227,6 +238,12 @@ class TvPlayer(
      */
     private fun allFailed() {
         val ch = channel ?: return
+        // No network at all: nothing is broken, so wait for it instead of giving up.
+        if (offline || cm?.activeNetwork == null) {
+            waitingForNet = true
+            onStatus(tr("No network · Live TV starts again by itself when it's back…"))
+            return
+        }
         val ids = reasons.keys.toList()
         onStatus(tr("Checking your playlists…"))
         Net.io.execute {
