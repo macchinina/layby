@@ -244,6 +244,8 @@ off and install the latest finished version over it. Betas can have rough edges:
 
 **Layby Web** (31 December 2026, at [getlayby.com/car](https://getlayby.com/car)): Layby in the car's browser for cars without Android Auto (Tesla, Volvo, Polestar…): radio, podcasts, Live TV, Free TV, cockpits, and Send to car by QR code. See [Layby Web](#layby-web-for-cars-without-android-auto).
 
+**Layby 6.1.0-beta6** (1 January 2027, test version, in Releases): the **set-up guide** asks how you use the car's screen. With a knob or touchpad, Simple controls turn on straight away; without Android Auto, it points you to Layby Web.
+
 **Layby 6.1.0-beta5** (1 January 2027, test version, in Releases): **Live TV** starts the same channel again by itself when the network comes back after a tunnel or an underground car park, and failures with no network no longer mark your playlist as not working.
 
 **Layby 6.1.0-beta4** (1 January 2027, test version, in Releases): a **touchpad** on the phone that moves a pointer on the car screen, for cars with a knob (parked only); Layby in **Brazilian Portuguese**; A-League Men in My teams. **In 6.1.0-beta3:** more sports in **My teams** (rugby, cricket, more football leagues, WNBA) and fixes from a new stress test (memory after unplugging, huge M3U playlists).
