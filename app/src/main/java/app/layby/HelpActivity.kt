@@ -258,7 +258,7 @@ class HelpActivity : AppCompatActivity() {
         page.addView(u.section(tr("General")))
         val gen = u.card()
         val langName = L10n.LANGUAGES[L10n.chosen(this)].takeUnless { it.isNullOrEmpty() } ?: tr("Phone's language")
-        u.addRow(gen, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文", langName),
+        u.addRow(gen, u.row(u.icon(res = R.drawable.ms_web, bg = 0xFF3949AB.toInt()), tr("Language"), tr("%1\$s · English, Italiano, Français, Español, Deutsch, Polski, Türkçe, العربية, 简体中文, Português", langName),
             { chooseLanguage() }, u.chevron()))
         val beta = Updates.beta(this)
         if (Updates.fromStore(this)) u.addRow(gen, u.row(u.icon(res = R.drawable.ms_update, bg = 0xFF8E44AD.toInt()), tr("Updates"),
