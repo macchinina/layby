@@ -46,6 +46,7 @@ object Follows {
         League("soccer", "mex.1", "Liga MX", "Football"),
         League("soccer", "bra.1", "Brasileirão", "Football"),
         League("soccer", "arg.1", "Liga Profesional", "Football"),
+        League("soccer", "aus.1", "A-League Men", "Football"),
         League("f1", "f1", tr("Formula 1"), "Motorsport"),
         League("basketball", "nba", "NBA", "Basketball"),
         League("basketball", "wnba", "WNBA", "Basketball"),
