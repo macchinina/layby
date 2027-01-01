@@ -1910,5 +1910,10 @@
  "Still not in the car?": "Hâlâ arabada yok mu?",
  "Some phones and Android Auto versions still hide Layby after the fix. Then turn on Android Auto's own switch:": "Bazı telefonlarda ve Android Auto sürümlerinde Layby düzeltmeden sonra da gizli kalır. O zaman Android Auto'nun kendi seçeneğini açın:",
  "Then force-stop Android Auto, or restart the phone, and reconnect the car.": "Sonra Android Auto'yu durmaya zorlayın veya telefonu yeniden başlatın ve arabayı yeniden bağlayın.",
- "Only if Layby still isn't in the car after Fix now. Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on. Then reconnect the car.": "Yalnızca Şimdi düzelt'ten sonra Layby hâlâ arabada değilse. Android Auto ayarları › Sürüm'e 10 kez dokunun › ⋮ › Geliştirici ayarları › Bilinmeyen kaynaklar: açık. Sonra arabayı yeniden bağlayın."
+ "Only if Layby still isn't in the car after Fix now. Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on. Then reconnect the car.": "Yalnızca Şimdi düzelt'ten sonra Layby hâlâ arabada değilse. Android Auto ayarları › Sürüm'e 10 kez dokunun › ⋮ › Geliştirici ayarları › Bilinmeyen kaynaklar: açık. Sonra arabayı yeniden bağlayın.",
+ "Touchpad": "Dokunmatik yüzey",
+ "Drag to move the pointer. Tap to click, two fingers to scroll, a two-finger tap goes back.": "İmleci taşımak için sürükleyin. Tıklamak için dokunun, kaydırmak için iki parmak, iki parmakla dokunmak geri gider.",
+ "The touchpad works when you're parked.": "Dokunmatik yüzey araç park halindeyken çalışır.",
+ "Click": "Tıkla",
+ "Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob.": "Bu telefonla araç ekranında bir imleç taşıyın, park halindeyken. Döner düğmeli araçlarda kullanışlı."
 }

@@ -106,7 +106,8 @@ class LaunchpadView(private val a: Activity) : LinearLayout(a) {
             addView(btn(R.drawable.ic_home, tr("Home")) { it.showHome() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
             addView(btn(R.drawable.ic_back, tr("Back")) { it.back() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
             addView(btn(R.drawable.ic_fill, tr("Fill screen")) { it.toggleFill() }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
-            addView(btn(R.drawable.ic_playpause, tr("Play/Pause")) { it.mediaPlayPause(null) }, LayoutParams(0, dp(64), 1f))
+            addView(btn(R.drawable.ic_playpause, tr("Play/Pause")) { it.mediaPlayPause(null) }, LayoutParams(0, dp(64), 1f).apply { rightMargin = dp(8) })
+            addView(btn(R.drawable.ic_touchpad, tr("Touchpad")) { a.startActivity(Intent(a, TouchpadActivity::class.java)) }, LayoutParams(0, dp(64), 1f))
         }, lp(top = 14))
 
         // Search: typed here, opens on the car

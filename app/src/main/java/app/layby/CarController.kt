@@ -453,6 +453,7 @@ object CarController {
         driving = v.driving
         speedUnknown = v.speedUnknown
         applyDriving() // only touches a car screen whose state differs (the parked app and the car screen both)
+        if (isDriving) removePointer() // the phone's touchpad is for when you're parked
     }
 
     /** Where the car is, for every screen that needs to know (5.0). */
@@ -587,6 +588,10 @@ object CarController {
 
     fun onScroll(distanceX: Float, distanceY: Float) {
         if (panMode) { knobNudge(distanceX, distanceY); return }
+        drag(distanceX, distanceY)
+    }
+
+    private fun drag(distanceX: Float, distanceY: Float) {
         if (!dragging) {
             dragging = true
             dragDown = SystemClock.uptimeMillis()
@@ -643,6 +648,82 @@ object CarController {
         dragX -= lastDx * 0.5f; dragY -= lastDy * 0.5f
         send(MotionEvent.ACTION_MOVE, dragX, dragY, dragDown, t)
         send(MotionEvent.ACTION_UP, dragX, dragY, dragDown, t + 4)
+    }
+
+    // ---------- touchpad on the phone (issue #42) ----------
+    // The phone's TouchpadActivity moves a pointer drawn over the car screen; a tap there taps where the pointer is.
+    // Parked only: while driving every call is ignored and the pointer goes away.
+
+    private var pointerX = -1f
+    private var pointerY = -1f
+    private var pointerDot: android.graphics.drawable.GradientDrawable? = null
+    private var pointerHost: java.lang.ref.WeakReference<View>? = null
+    private val hidePointer = Runnable { removePointer() }
+
+    /** Car pixels per phone pixel: the pad's width covers a bit more than the car screen's width. */
+    private fun padScale(root: View, padWidth: Int) = root.width * 1.4f / padWidth.coerceAtLeast(1)
+
+    private fun pointerRoot(): View? {
+        if (isDriving || activityUi != null) { removePointer(); return null }
+        val root = presentation?.window?.decorView ?: return null
+        return root.takeIf { it.width > 0 && it.height > 0 }
+    }
+
+    /** Moves the pointer by a finger movement on the phone's pad (phone pixels). False when there's no car screen or it's driving. */
+    fun pointerMove(dx: Float, dy: Float, padWidth: Int): Boolean {
+        val root = pointerRoot() ?: return false
+        val s = padScale(root, padWidth)
+        if (pointerX < 0) { pointerX = root.width / 2f; pointerY = root.height / 2f }
+        pointerX = (pointerX + dx * s).coerceIn(0f, root.width - 1f)
+        pointerY = (pointerY + dy * s).coerceIn(0f, root.height - 1f)
+        drawPointer(root)
+        if (ui?.webFront == true) hover(pointerX, pointerY) // computer versions of sites show their buttons on mouse movement
+        return true
+    }
+
+    /** Taps where the pointer is. */
+    fun pointerTap(): Boolean {
+        val root = pointerRoot() ?: return false
+        if (pointerX < 0) { pointerX = root.width / 2f; pointerY = root.height / 2f }
+        drawPointer(root)
+        CarFocus.clear()
+        touch(pointerX, pointerY)
+        return true
+    }
+
+    /** Two fingers on the pad: the page under the pointer follows them. */
+    fun pointerScroll(dx: Float, dy: Float, padWidth: Int): Boolean {
+        val root = pointerRoot() ?: return false
+        val s = padScale(root, padWidth)
+        if (pointerX < 0) { pointerX = root.width / 2f; pointerY = root.height / 2f }
+        if (!dragging) { anchorX = pointerX; anchorY = pointerY }
+        drawPointer(root)
+        drag(-dx * s / SCROLL_GAIN, -dy * s / SCROLL_GAIN)
+        return true
+    }
+
+    private fun drawPointer(root: View) {
+        val d = pointerDot ?: android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(0xEEFFFFFF.toInt()); setStroke((root.resources.displayMetrics.density * 2.5f).toInt(), 0xFF1565C0.toInt())
+        }.also { pointerDot = it }
+        if (pointerHost?.get() !== root) {
+            pointerHost?.get()?.overlay?.remove(d)
+            root.overlay.add(d); pointerHost = java.lang.ref.WeakReference(root)
+        }
+        val r = root.resources.displayMetrics.density * 9
+        d.setBounds((pointerX - r).toInt(), (pointerY - r).toInt(), (pointerX + r).toInt(), (pointerY + r).toInt())
+        root.invalidate()
+        handler.removeCallbacks(hidePointer)
+        handler.postDelayed(hidePointer, 6000)
+    }
+
+    /** Hides the pointer (it comes back where it was on the next movement). */
+    fun removePointer() {
+        handler.removeCallbacks(hidePointer)
+        val d = pointerDot ?: return
+        pointerHost?.get()?.let { it.overlay.remove(d); it.invalidate() }
+        pointerHost = null
     }
 
     private fun tapRipple(x: Float, y: Float) {

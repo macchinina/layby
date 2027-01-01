@@ -453,6 +453,9 @@ class MainActivity : AppCompatActivity() {
         u.addRow(scr, u.row(u.icon(res = R.drawable.ms_screen), tr("Car screen margins"),
             if (mg.all { it == 0 }) tr("If Android Auto covers part of Layby, move it inward") else tr("Left %1\$s · top %2\$s · right %3\$s · bottom %4\$s", mg[0], mg[1], mg[2], mg[3]),
             { pickMargins() }, u.chevron()))
+        u.addRow(scr, u.row(u.icon(res = R.drawable.ic_touchpad), tr("Touchpad"),
+            tr("Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob."),
+            { startActivity(android.content.Intent(this, TouchpadActivity::class.java)) }, u.chevron()))
         val vf = Prefs.sp(this).getBoolean("video_fill", true)
         u.addRow(scr, u.row(u.icon(res = R.drawable.ic_fill), tr("Videos fill the screen"),
             tr("When a programme starts, it takes the whole car screen. ✕ or Back brings the buttons back."), null,

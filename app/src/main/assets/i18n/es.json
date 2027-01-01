@@ -1910,5 +1910,10 @@
  "Still not in the car?": "¿Sigue sin estar en el coche?",
  "Some phones and Android Auto versions still hide Layby after the fix. Then turn on Android Auto's own switch:": "En algunos teléfonos y versiones de Android Auto, Layby sigue oculto tras la corrección. Entonces activa la opción de Android Auto:",
  "Then force-stop Android Auto, or restart the phone, and reconnect the car.": "Luego fuerza la detención de Android Auto, o reinicia el teléfono, y vuelve a conectar el coche.",
- "Only if Layby still isn't in the car after Fix now. Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on. Then reconnect the car.": "Solo si Layby sigue sin estar en el coche tras Corregir ahora. Ajustes de Android Auto › toca Versión 10 veces › ⋮ › Ajustes de desarrollador › Orígenes desconocidos: activado. Luego vuelve a conectar el coche."
+ "Only if Layby still isn't in the car after Fix now. Android Auto settings › tap Version 10 times › ⋮ › Developer settings › Unknown sources: on. Then reconnect the car.": "Solo si Layby sigue sin estar en el coche tras Corregir ahora. Ajustes de Android Auto › toca Versión 10 veces › ⋮ › Ajustes de desarrollador › Orígenes desconocidos: activado. Luego vuelve a conectar el coche.",
+ "Touchpad": "Panel táctil",
+ "Drag to move the pointer. Tap to click, two fingers to scroll, a two-finger tap goes back.": "Arrastra para mover el puntero. Toca para hacer clic, dos dedos para desplazarte, un toque con dos dedos vuelve atrás.",
+ "The touchpad works when you're parked.": "El panel táctil funciona con el coche parado.",
+ "Click": "Clic",
+ "Move a pointer on the car screen with this phone, when parked. Handy on cars with a knob.": "Mueve un puntero en la pantalla del coche con este teléfono, con el coche parado. Útil en coches con mando giratorio."
 }
