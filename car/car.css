@@ -113,6 +113,32 @@ html.driving .panel{background:var(--surface);-webkit-backdrop-filter:none;backd
   .nowtx b{font-size:24px}
 }
 @media (orientation:portrait) and (min-width:600px){main{max-width:840px}}
+/* Car screens between phone and wide (Volvo 9" and 14.5" portrait, Volvo Sensus lower area, small head units):
+   the location note sits beside its button, and the six tiles fit in two rows of three, so they are all in
+   view without scrolling. */
+@media (min-width:600px) and (max-width:1099px),(min-width:600px) and (orientation:portrait){
+  .home-left{grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+  .home-left>*{grid-column:1/-1}
+  .home-left>#locHint{grid-column:1;margin:0;align-self:center}
+  .home-left>#locBtn{grid-column:2;align-self:center}
+  .tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tile{min-height:132px;justify-content:flex-start}
+  .tile .ico{position:static;width:44px;height:44px;margin-bottom:10px}
+}
+/* Short car screens (Volvo Sensus shows Android Auto in the lower 768×600 part): smaller clock and player, lower tiles. */
+@media (min-width:600px) and (max-height:720px){
+  main{padding-top:0;padding-bottom:16px}
+  .top{padding-top:8px;padding-bottom:8px}
+  .home-main,.home-left,.tile-grid{gap:12px}
+  .panel{padding:14px 18px}
+  .clock{font-size:46px}.date{font-size:16px;margin-top:2px}.speed{font-size:26px}
+  .player{min-height:0}.player img{width:64px;height:64px;border-radius:14px}
+  .round{width:56px;min-height:56px;height:56px}.play{width:64px;height:64px;min-height:64px}
+  .tile{min-height:76px;padding:10px 14px;flex-direction:row;align-items:center;gap:12px}
+  .tile .ico{margin:0;width:36px;height:36px;order:-1}
+  .tile b{font-size:19px}.tile small{display:none}
+  .bottom button{min-height:60px}
+}
 
 /* ---------- lists ---------- */
 .search{display:flex;gap:12px;margin-bottom:8px;min-width:0}
