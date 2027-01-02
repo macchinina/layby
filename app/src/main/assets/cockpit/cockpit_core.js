@@ -463,7 +463,8 @@
     const dw = iw * s, dh = ih * s;
     // dials centred in the part above the strip; the picture covers the whole screen where it can
     let oy = H / 2 - (band[0] + band[1]) / 2 * dh;
-    oy = Math.min(0, Math.max(FH - dh, oy));
+    // taller than the screen: cover it all; shorter: centred on the whole screen, as without the strip
+    oy = dh >= FH ? Math.min(0, Math.max(FH - dh, oy)) : (FH - dh) / 2;
     oy = Math.min(H - band[1] * dh, Math.max(-band[0] * dh, oy));
     let ox = dw > W ? Math.min(0, Math.max(W - dw, W / 2 - fx * dw)) : (W - dw) / 2;
     return { s, ox, oy, dw, dh, x: f => ox + f * dw, y: f => oy + f * dh, h: f => f * dh };
@@ -1055,7 +1056,7 @@
     pickerHits = [];
     c.save();
     c.fillStyle = 'rgba(5,7,12,.96)';
-    c.fillRect(0, 0, W, H);
+    c.fillRect(0, 0, W, Math.max(H, FULL_H)); // under the music strip too
 
     const padX = W * 0.035, topY = H * 0.035;
     const sans = F.sans;

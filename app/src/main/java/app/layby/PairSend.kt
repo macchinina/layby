@@ -52,11 +52,12 @@ object PairSend {
     fun setup(c: Context): JSONObject {
         // 6.2.1: stations and podcasts travel with their names and pictures, so the car shows the lists straight
         // away (no lookup that can fail in the car). "r", "p" and "m" stay for Layby Web pages from 6.2.0.
-        val favs = Radio.favourites(c).take(300)
-        val radio = JSONArray().apply { favs.forEach { put(it.id) } }
+        val allFavs = Radio.favourites(c); val favs = allFavs.take(300)
+        val radio = JSONArray().apply { allFavs.forEach { put(it.id) } }
         val rs = JSONArray().apply { favs.forEach { put(JSONObject().put("id", it.id).put("n", it.name).put("u", it.url).put("l", it.logo).put("c", it.codec)) } }
-        val subs = try { app.layby.core.db.LaybyDb.get(c).podcasts().subscriptions().take(300) } catch (_: Exception) { emptyList() }
-        val pods = JSONArray().apply { subs.forEach { put(it.url) } }
+        val allSubs = try { app.layby.core.db.LaybyDb.get(c).podcasts().subscriptions() } catch (_: Exception) { emptyList() }
+        val subs = allSubs.take(300)
+        val pods = JSONArray().apply { allSubs.forEach { put(it.url) } }
         val pt = JSONArray().apply { subs.forEach { put(JSONObject().put("f", it.url).put("t", it.title).put("i", it.art).put("a", it.author)) } }
         val lists = JSONArray(); val names = JSONArray()
         app.layby.tv.TvSources.all(c).forEach { s ->
@@ -71,9 +72,9 @@ object PairSend {
 
     /** The server keeps boxes up to 200,000 characters: without pictures first, then with the ids alone. */
     internal fun fit(d: JSONObject): String {
-        var t = d.toString(); if (t.length <= 140_000) return t
+        var t = d.toString(); if (t.toByteArray().size <= 140_000) return t
         for (k in listOf("rs" to "l", "pt" to "i")) d.optJSONArray(k.first)?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.remove(k.second) }
-        t = d.toString(); if (t.length <= 140_000) return t
+        t = d.toString(); if (t.toByteArray().size <= 140_000) return t
         d.remove("rs"); d.remove("pt"); return d.toString()
     }
 
