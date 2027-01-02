@@ -125,7 +125,12 @@ Entering a Premium code sends the code and an anonymous fingerprint of your phon
   (a Supabase database function), which answers with the cheapest stations nearby. Nothing is kept about who
   asked. The prices are the Ministry of Enterprises and Made in Italy's open data (MIMIT, IODL 2.0 licence),
   loaded by the server once a day. "Go" hands the station to your own navigation app.
-- **Stops ahead on the Clock screen (Italy)**, off until you turn it on (Settings › Your car › While driving ›
+- **Fuel prices in France (from 6.2.0)**: the same as Italy, through Layby's own server; the prices are the French
+  government's open data (Licence Ouverte), loaded by the server three times a day.
+- **Fuel prices in Spain (from 6.2.0)**: the phone's own geocoder (on most phones Google's) turns your rounded
+  position into a province, and Layby asks the Spanish ministry's public service for that province's stations,
+  directly from your phone. Only the province number reaches the ministry.
+- **Stops ahead on the Clock screen (Italy and France)**, off until you turn it on (Settings › Your car › While driving ›
   Stops ahead): while you drive with that screen up, Layby sends its own server your position **rounded to about
   1 km**, your direction rounded to 10°, the fuel you picked and self or served, at most once a minute and only
   after you've moved about 2 km or turned. The server answers with the next stations and motorway service areas
@@ -177,6 +182,8 @@ Layby Web is the version of Layby that runs in a car's web browser. It has no ac
 - **Podcasts:** searches go to Apple's podcast directory (itunes.apple.com). Episodes come straight from each podcast's own feed.
 - **Live TV:** the playlists you add are read straight from your provider's link or from your file. Layby includes no channels.
 - **Send to car:** the setup goes in the part of the link after `#`, which browsers never send to a server. A playlist link can contain your provider login, so share the code only with your own car.
+- **Pairing with a code (from 6.2.0):** when the car shows a code and your phone sends to it (Layby › Settings › Advanced › Send to Layby Web), your favourite stations, followed podcasts, Live TV playlist links (**with their logins**), units and language are locked on the phone with that code (AES-256) and wait on Layby's server (Supabase) for **at most 10 minutes**. The car takes them once and they're deleted. The server never gets the code, so it can't read them. Scanning the car's code uses the code scanner of Google Play services; Layby doesn't get the camera.
+- **Premium (from 6.2.1):** a Premium code you type on Layby Web is checked with Layby's server together with a random number made for that browser, like a phone. From 6.2.2, if your phone has Premium, pairing also sends the phone's anonymous Premium fingerprint (the one-way hash used for Premium codes, never the phone's ID), so the car's browser can ask the server for the same Premium.
 - **Libraries:** the page loads hls.js and qrcode.js from cdnjs.cloudflare.com.
 
 ## Backups
