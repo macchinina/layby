@@ -1,7 +1,7 @@
 package app.layby.tv
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class ChannelEditsTest {
     private fun arrange(list: List<String>, hidden: Set<String> = emptySet(), orders: Map<String, List<String>> = emptyMap()) =
