@@ -50,25 +50,36 @@ object PairSend {
 
     /** The same setup Layby Web sends: favourite stations, followed podcasts, playlist links, a few settings. */
     fun setup(c: Context): JSONObject {
-        val radio = JSONArray().apply { Radio.favourites(c).forEach { put(it.id) } }
-        val pods = JSONArray().apply {
-            try { app.layby.core.db.LaybyDb.get(c).podcasts().subscriptions().forEach { put(it.url) } } catch (_: Exception) {}
-        }
-        val lists = JSONArray().apply {
-            app.layby.tv.TvSources.all(c).forEach { s ->
-                val u = if (s.type == "xtream") "${s.url.trimEnd('/')}/get.php?username=${Uri.encode(s.user)}&password=${Uri.encode(s.pass)}&type=m3u_plus&output=ts" else s.url
-                if (u.startsWith("http")) put(u)
-            }
+        // 6.2.1: stations and podcasts travel with their names and pictures, so the car shows the lists straight
+        // away (no lookup that can fail in the car). "r", "p" and "m" stay for Layby Web pages from 6.2.0.
+        val favs = Radio.favourites(c).take(300)
+        val radio = JSONArray().apply { favs.forEach { put(it.id) } }
+        val rs = JSONArray().apply { favs.forEach { put(JSONObject().put("id", it.id).put("n", it.name).put("u", it.url).put("l", it.logo).put("c", it.codec)) } }
+        val subs = try { app.layby.core.db.LaybyDb.get(c).podcasts().subscriptions().take(300) } catch (_: Exception) { emptyList() }
+        val pods = JSONArray().apply { subs.forEach { put(it.url) } }
+        val pt = JSONArray().apply { subs.forEach { put(JSONObject().put("f", it.url).put("t", it.title).put("i", it.art).put("a", it.author)) } }
+        val lists = JSONArray(); val names = JSONArray()
+        app.layby.tv.TvSources.all(c).forEach { s ->
+            val u = if (s.type == "xtream") "${s.url.trimEnd('/')}/get.php?username=${Uri.encode(s.user)}&password=${Uri.encode(s.pass)}&type=m3u_plus&output=ts" else s.url
+            if (u.startsWith("http")) { lists.put(u); names.put(s.name) }
         }
         val lang = if (L10n.chosen(c) == "it" || (L10n.chosen(c) == "system" && java.util.Locale.getDefault().language == "it")) "it" else "en"
         val s = JSONObject().put("unit", if (Prefs.miles(c)) "mph" else "kmh").put("lang", lang)
             .put("country", Radio.homeCountry() ?: "IT")
-        return JSONObject().put("v", 1).put("r", radio).put("p", pods).put("m", lists).put("s", s)
+        return JSONObject().put("v", 1).put("r", radio).put("rs", rs).put("p", pods).put("pt", pt).put("m", lists).put("mn", names).put("s", s)
+    }
+
+    /** The server keeps boxes up to 200,000 characters: without pictures first, then with the ids alone. */
+    internal fun fit(d: JSONObject): String {
+        var t = d.toString(); if (t.length <= 140_000) return t
+        for (k in listOf("rs" to "l", "pt" to "i")) d.optJSONArray(k.first)?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.remove(k.second) }
+        t = d.toString(); if (t.length <= 140_000) return t
+        d.remove("rs"); d.remove("pt"); return d.toString()
     }
 
     /** Runs off the main thread. True when the car can now take it. */
     fun send(c: Context, code: String): Boolean {
-        val body = JSONObject().put("p_id", boxId(code)).put("p_data", lock(code, setup(c).toString().toByteArray()))
+        val body = JSONObject().put("p_id", boxId(code)).put("p_data", lock(code, fit(setup(c)).toByteArray()))
         val conn = URL(SB).openConnection() as HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 12_000; conn.readTimeout = 15_000
         conn.setRequestProperty("apikey", Premium.KEY); conn.setRequestProperty("Content-Type", "application/json")
