@@ -36,7 +36,7 @@ class HelpActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = if (faq) tr("Questions and answers") else tr("Advanced")
+        title = if (faq) tr("Questions and answers") else if (maintenance) tr("Maintenance") else tr("Advanced")
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         ui = PhoneUi(this)
         page = ui.page()
@@ -65,6 +65,8 @@ class HelpActivity : AppCompatActivity() {
     private val faq by lazy { intent.getBooleanExtra("faq", false) }
     /** 5.0: everything else moved to the Settings tab; this page is Advanced, or the questions and answers. */
     private val advanced by lazy { !faq }
+    /** 6.2: the upkeep half of Advanced (setup check, the Android Auto fix, sound sync, diagnostics) on its own page. */
+    private val maintenance by lazy { !faq && intent.getBooleanExtra("maintenance", false) }
 
     /** Whether the phone is connected to Android Auto now (null = not known yet). */
     private var carConnected: Boolean? = null
@@ -87,8 +89,8 @@ class HelpActivity : AppCompatActivity() {
             "Picture hidden while driving" to "That's on purpose: the picture only shows when the car is parked. Sound and the steering-wheel buttons keep working.",
             "The notification access switch is grey" to "Android protects that setting for apps installed from outside a store (\"Controlled by restricted setting\"). Open Settings › Apps › Layby › ⋮ › Allow restricted settings, then turn notification access on.",
             "A panel covers part of the car screen" to "On wide screens Android Auto can show a side panel (music, widgets) next to Layby: Layby moves beside it. Some cars show Android Auto in a window instead of the whole screen: that's the car's choice.",
-            "Web pages black on the car, but Layby's buttons work" to "On some phones the screen behind the steering wheel takes what the web page needs. In Settings › Car screen, turn Screen behind the steering wheel off (or set \"Ask the car: off\"), turn off the moving background in Preferences, then reconnect the car.",
-            "The skip button jumps in the video instead of the next one" to "In Settings › Car screen › Next/previous buttons in videos, choose \"Next video\". It works on YouTube; other sites keep jumping 30 seconds.",
+            "Web pages black on the car, but Layby's buttons work" to "On some phones the screen behind the steering wheel takes what the web page needs. In Explore › Your car › Car screen, turn Screen behind the steering wheel off (or set \"Ask the car: off\"), turn off the moving background in Look and sound, then reconnect the car.",
+            "The skip button jumps in the video instead of the next one" to "In Explore › Your car › Car screen › Next/previous buttons in videos, choose \"Next video\". It works on YouTube; other sites keep jumping 30 seconds.",
             "A Live TV channel doesn't play" to "Playlists change often. If a source stops working, the next one takes over by itself; check them in Explore › IPTV playlists. Some channels only work in their own country.",
             "A streaming service doesn't play" to "Some services limit playback inside apps like Layby. In Your services, tap the service › Reset sign-in, then sign in again.",
             "How do I get Layby Premium?" to (if (Premium.timeBased(this)) "Buy 1 month, 12 months or a monthly membership in Layby's Ko-fi shop: the code arrives by email; enter it in Layby Premium. Codes add up, so renewing early keeps your days. Or get it free: share your invite code from Layby Premium, and when 2 friends have used it and opened Layby on their car, Premium unlocks."
@@ -100,16 +102,12 @@ class HelpActivity : AppCompatActivity() {
             return
         }
 
-        if (advanced) {
+        if (advanced && !maintenance) {
         // ---- Technical settings ----
         page.addView(u.section(tr("Technical settings")))
         val st = u.card()
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = if (Vpn.active != null) PhoneUi.GREEN else 0xFF2A3F5F.toInt()), tr("VPN for Layby · beta"),
             Vpn.summary(this), { startActivity(Intent(this, VpnActivity::class.java)) }, u.chevron()))
-        val delay = Prefs.sp(this).getInt("audio_delay_ms", 0)
-        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF00897B.toInt()), tr("Sound and picture in sync"),
-            if (delay > 0) tr("Sound held back by %1\$s ms on websites", delay) else tr("Off · if the sound on the car comes before the picture, set a delay"),
-            { audioDelayDialog() }, u.pill(if (delay > 0) "$delay ms" else tr("Off"), if (delay > 0) PhoneUi.GREEN else PhoneUi.MUTED, filled = delay > 0) { audioDelayDialog() }))
         u.addRow(st, u.row(u.icon(res = R.drawable.ms_shield, bg = 0xFF455A64.toInt()), tr("Block ads and trackers on websites"),
             if (AdBlock.enabled) tr("On · uses a public list of ad and tracking sites") else tr("Off · some sites may look different when on"),
             null,
@@ -139,6 +137,24 @@ class HelpActivity : AppCompatActivity() {
             tr("Your car, what you'd like to do, permissions and notifications, from the first step. Nothing already set is lost."),
             { WelcomeActivity.runAgain(this) }, u.chevron()))
         page.addView(again, u.lp(12))
+
+        // ---- Backup and export (6.2: moved here from Settings) ----
+        page.addView(u.section(tr("Backup and export")))
+        val bk = u.card()
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder, bg = PhoneUi.GREEN), tr("Export everything"),
+            tr("Settings, services, tiles, teams, TV sources, the podcasts you follow and where you stopped, retro games and their saves, game progress and records, in one file. Sign-ins aren't included; on another phone, pick your music and photo folders again."), null,
+            u.pill(tr("Export"), PhoneUi.GREEN, filled = true) { saveBackup.launch("Layby-backup.zip") }))
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore a backup"), tr("From a backup file. Layby restarts afterwards."),
+            { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_link), tr("Send to Layby Web"), tr("Your stations, podcasts and playlists to a car without Android Auto, with the code it shows"),
+            { startActivity(Intent(this, PairSendActivity::class.java)) }, u.chevron()))
+        page.addView(bk)
+        // 6.0: the file holds the TV sources as they are, Xtream username and password included.
+        page.addView(u.note(tr("The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.")))
+            return
+        }
+
+        if (maintenance) {
         page.addView(u.section(tr("Setup check")))
         // Setup check: one row per thing Layby can see, green / red / grey, with a button to fix the red ones.
         val check = u.card()
@@ -169,6 +185,17 @@ class HelpActivity : AppCompatActivity() {
             tr("Installed by %1\$s. Reinstalls Layby (or installs the newest version) so Android Auto lists it. Settings and games are kept.", Diagnostics.installerName(Diagnostics.installer(this))) + " " + tr("Experimental: it may not work on every phone."),
             { AaInstall.startBest(this, "help") }, u.chevron()))
         page.addView(fixCard, u.lp(12))
+
+        // ---- Upkeep (6.2: from Advanced and Settings) ----
+        val st = u.card()
+        val delay = Prefs.sp(this).getInt("audio_delay_ms", 0)
+        u.addRow(st, u.row(u.icon(res = R.drawable.ms_lyrics, bg = 0xFF00897B.toInt()), tr("Sound and picture in sync"),
+            if (delay > 0) tr("Sound held back by %1\$s ms on websites", delay) else tr("Off · if the sound on the car comes before the picture, set a delay"),
+            { audioDelayDialog() }, u.pill(if (delay > 0) "$delay ms" else tr("Off"), if (delay > 0) PhoneUi.GREEN else PhoneUi.MUTED, filled = delay > 0) { audioDelayDialog() }))
+        if (Tiles.on(this, "x:continue") && Tiles.on(this, "x:streaming")) u.addRow(st, u.row(u.icon(res = R.drawable.ms_clear), tr("Clear “Continue watching”"), null, {
+            WatchStore.clear(this); toast(tr("Cleared"))
+        }))
+        page.addView(st, u.lp(12))
 
         page.addView(u.note(tr("Layby %1\$s · Android %2\$s · %3\$s %4\$s", Updates.current(this), Build.VERSION.RELEASE, Build.MANUFACTURER, Build.MODEL)).apply {
             // Hidden developer menu: tap the version 5 times

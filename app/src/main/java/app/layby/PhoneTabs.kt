@@ -27,6 +27,12 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
                 u.pill(tr("Get it"), PhoneUi.GREEN, filled = true) { a.startActivity(android.content.Intent(a, PremiumActivity::class.java)) }))
             list.addView(pc, u.lp(8))
         }
+        // 6.2: how Layby looks and works on the car (moved here from Settings).
+        val yc = u.card()
+        u.addRow(yc, u.row(u.icon(res = R.drawable.ms_rocket, bg = PhoneUi.ACCENT), tr("Your car"),
+            tr("While driving, the car screen, sections and tiles, night mode and sounds"),
+            { go(CarSetupActivity::class.java) }, u.chevron()))
+        list.addView(yc, u.lp(8))
         // Someone who used 4.x: one card saying what's new, until they close it.
         if (Prefs.sp(a).getBoolean(Migrate5.WHATS_NEW, false)) {
             val card = u.card()
@@ -83,7 +89,7 @@ class PhoneTabs(private val a: Activity, private val u: PhoneUi, private val rer
             on.forEach { e -> u.addRow(card, u.row(u.icon(res = e.icon), e.title, e.sub, e.open, u.chevron())) }
             list.addView(card)
         }
-        list.addView(u.note(tr("Sections you turned off in Settings › Sections don't show here.")))
+        list.addView(u.note(tr("Sections you turned off in Explore › Your car › Sections don't show here.")))
     }
 
     fun library(list: LinearLayout) {

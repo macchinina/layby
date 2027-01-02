@@ -232,7 +232,7 @@ class WelcomeActivity : AppCompatActivity() {
         }
         col.addView(row)
         col.addView(u.text(tr("What do you drive?"), 20f, bold = true).apply { setPadding(0, u.dp(22), 0, u.dp(4)) })
-        col.addView(u.text(tr("Electric cars get charging tools; the others get fuel prices. Change it any time in Settings › Your car."), 14f, PhoneUi.MUTED).apply { setPadding(0, 0, 0, u.dp(10)) })
+        col.addView(u.text(tr("Electric cars get charging tools; the others get fuel prices. Change it any time in Explore › Your car."), 14f, PhoneUi.MUTED).apply { setPadding(0, 0, 0, u.dp(10)) })
         val current = CarKind.from(Prefs.sp(this).getString(CarKind.PREF, null))
         val hint = CarKind.from(Prefs.sp(this).getString(CarKind.HINT, null))
         val card = u.card()

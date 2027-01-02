@@ -218,6 +218,7 @@
         <activity android:name=".TeamsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".FreeTvActivity" android:exported="false" />
         <activity android:name=".TilesActivity" android:exported="false" />
+        <activity android:name=".CarSetupActivity" android:exported="false" />
         <activity android:name=".StreamingPickActivity" android:exported="false" />
         <activity android:name=".SectionsActivity" android:exported="false" />
         <activity android:name=".HelpActivity" android:exported="false" />
