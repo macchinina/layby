@@ -114,7 +114,7 @@ object TvRepo {
         val merged = LinkedHashMap<String, Channel>()
         val epgUrls = ArrayList<String>()
         val loaded = ArrayList<Pair<SourceCfg, TvLoader.Result>>()
-        val previous = channels
+        val previous = everything // hidden channels too, so a failed refresh doesn't lose them
         val renamed = HashMap<String, String>()
         for ((i, s) in sources.withIndex()) {
             val acct = try { TvSources.checkXtream(s) } catch (e: Exception) { null }
@@ -154,7 +154,7 @@ object TvRepo {
                 // Keep this source's channels from the last good download so backups still work.
                 for (pc in previous) {
                     val url = pc.streams[s.id] ?: continue
-                    merged.getOrPut(pc.key) { Channel(pc.key, pc.name, pc.country, pc.group).also { it.logo = pc.logo; it.tvgId = pc.tvgId; it.groups += pc.groups } }
+                    merged.getOrPut(pc.key) { Channel(pc.key, pc.originalName, pc.country, pc.group).also { it.logo = pc.originalLogo; it.tvgId = pc.tvgId; it.groups += pc.groups } }
                         .also { m -> pc.variants.filter { v -> v.sourceId == s.id && m.variants.none { it.url == v.url } }.forEach { m.variants += it } }
                         .streams.putIfAbsent(s.id, url)
                 }

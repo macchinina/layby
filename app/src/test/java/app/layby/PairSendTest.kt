@@ -10,6 +10,7 @@ class PairSendTest {
         assertEquals("GDXR5GVD", PairSend.code("gdxr-5gvd"))
         assertEquals("GDXR5GVD", PairSend.code(" GDXR 5GVD "))
         assertEquals("GDXR5GVD", PairSend.code("https://getlayby.com/car/#send=GDXR5GVD"))
+        assertEquals("GDXR5GVD", PairSend.code("https://getlayby.com/car/send/#GDXR5GVD"))
         assertNull(PairSend.code("GDXR-5GV"))      // too short
         assertNull(PairSend.code("GDXR-5GV0"))     // 0 isn't in the car's alphabet
     }

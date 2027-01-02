@@ -38,12 +38,14 @@ object Logos {
     }
 
     fun forChannel(ch: Channel): String {
+        // 6.2: a logo the user picked in the channel editor comes first.
+        if (ch.logo.isNotBlank() && ch.logo != ch.originalLogo) return ch.logo
         // The public database's logos are cleaner than most playlist icons, so they come first.
         val id = ch.tvgId.substringBefore('@').lowercase()
         if (id.isNotEmpty()) map[id]?.let { return it }
         if (ch.logo.isNotBlank()) return ch.logo
         val cc = if (ch.country == "UK") "uk" else ch.country.lowercase()
-        val guess = ch.name.replace(Regex("[^A-Za-z0-9]"), "").lowercase() + "." + cc
+        val guess = ch.originalName.replace(Regex("[^A-Za-z0-9]"), "").lowercase() + "." + cc
         return map[guess].orEmpty()
     }
 }

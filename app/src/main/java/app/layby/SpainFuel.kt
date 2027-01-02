@@ -30,8 +30,9 @@ object SpainFuel {
     /** The province from the position, on the phone: "28" for Madrid. Null outside Spain. */
     fun province(c: Context, lat: Double, lon: Double): String? = try {
         @Suppress("DEPRECATION")
-        Geocoder(c, Locale.getDefault()).getFromLocation(lat, lon, 1)?.firstOrNull()
-            ?.takeIf { it.countryCode.equals("ES", true) }?.postalCode?.takeIf { it.length == 5 && it.all(Char::isDigit) }?.take(2)
+        // Several results: the first one often has no postal code on motorways and in the countryside.
+        Geocoder(c, Locale.getDefault()).getFromLocation(lat, lon, 5)?.firstNotNullOfOrNull { a ->
+            a.takeIf { it.countryCode.equals("ES", true) }?.postalCode?.takeIf { it.length == 5 && it.all(Char::isDigit) }?.take(2) }
     } catch (_: Exception) { null }
 
     fun nearby(prov: String, lat: Double, lon: Double, kind: String, radiusKm: Int): Fuel.Result {

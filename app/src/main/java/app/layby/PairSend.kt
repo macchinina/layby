@@ -33,7 +33,7 @@ object PairSend {
 
     /** "gdxr-5gvd", "GDXR5GVD" or the car's QR link (…/car/#send=GDXR5GVD) → "GDXR5GVD"; null if it isn't a code. */
     fun code(raw: String): String? {
-        val s = raw.trim().let { t -> Regex("""#send=([A-Za-z0-9-]{8,9})""").find(t)?.groupValues?.get(1) ?: t }
+        val s = raw.trim().let { t -> Regex("""(?:#send=|/car/send/?#)([A-Za-z0-9-]{8,9})""").find(t)?.groupValues?.get(1) ?: t }
         val c = s.uppercase().filter { it.isLetterOrDigit() }
         return c.takeIf { it.length == 8 && it.all { ch -> ch in CHARS } }
     }
@@ -62,7 +62,7 @@ object PairSend {
         }
         val lang = if (L10n.chosen(c) == "it" || (L10n.chosen(c) == "system" && java.util.Locale.getDefault().language == "it")) "it" else "en"
         val s = JSONObject().put("unit", if (Prefs.miles(c)) "mph" else "kmh").put("lang", lang)
-            .put("country", Radio.homeCountry() ?: "IT").put("look", "night")
+            .put("country", Radio.homeCountry() ?: "IT")
         return JSONObject().put("v", 1).put("r", radio).put("p", pods).put("m", lists).put("s", s)
     }
 
@@ -113,7 +113,8 @@ class PairSendActivity : AppCompatActivity() {
             com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this, opts).startScan()
                 .addOnSuccessListener { b ->
                     val c = PairSend.code(b.rawValue.orEmpty())
-                    if (c == null) toast(tr("That isn't a Layby Web code.")) else { input.setText(c.chunked(4).joinToString("-")); send(c) }
+                    // Filled in, not sent: the person checks it's their car and taps Send.
+                    if (c == null) toast(tr("That isn't a Layby Web code.")) else input.setText(c.chunked(4).joinToString("-"))
                 }
                 .addOnFailureListener { toast(tr("The scanner isn't available on this phone. Type the code instead.")) }
         } catch (_: Throwable) { toast(tr("The scanner isn't available on this phone. Type the code instead.")) }

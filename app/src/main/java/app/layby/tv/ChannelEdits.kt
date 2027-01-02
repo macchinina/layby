@@ -58,7 +58,7 @@ object ChannelEdits {
     fun isEdited(c: Context, key: String): Boolean { load(c); return edits!![key] != null || orders!!.values.any { key in it } }
 
     /** Names and logos as the user set them; the playlist's own are kept in [Channel.originalName] / [Channel.originalLogo]. */
-    fun applyLooks(c: Context, list: List<Channel>) {
+    @Synchronized fun applyLooks(c: Context, list: List<Channel>) {
         load(c)
         val e = edits!!
         for (ch in list) {
@@ -71,7 +71,7 @@ object ChannelEdits {
     }
 
     /** The channels to show: hidden ones left out, moved ones first in their country, in the chosen order. */
-    fun visible(c: Context, list: List<Channel>): List<Channel> {
+    @Synchronized fun visible(c: Context, list: List<Channel>): List<Channel> {
         load(c)
         val e = edits!!
         return arrange(list, { it.key }, { e[it]?.hidden == true }, orders!!)
@@ -98,7 +98,8 @@ object ChannelEdits {
         if (i < 0 || j !in keys.indices) return
         keys[i] = keys[j].also { keys[j] = keys[i] }
         // Keep the order only up to the last moved channel, so new channels from the playlist still appear after.
-        synchronized(this) { orders!![ch.country] = keys.take(maxOf(i, j) + 1).toMutableList() }
+        // Never shorter than what was saved, or an earlier move further down would be undone.
+        synchronized(this) { orders!![ch.country] = keys.take(maxOf(maxOf(i, j) + 1, orders!![ch.country]?.size ?: 0)).toMutableList() }
         save(c); TvRepo.editsChanged(c)
     }
 

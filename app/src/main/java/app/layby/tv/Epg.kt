@@ -87,7 +87,7 @@ object Epg {
     fun idFor(ch: Channel): String? {
         val id = ch.tvgId.lowercase()
         if (id.isNotEmpty() && byId.containsKey(id)) return id
-        return nameToId[norm(ch.name)]
+        return nameToId[norm(ch.originalName)] // the playlist's name, even after a rename
     }
 
     fun now(ch: Channel, t: Long = System.currentTimeMillis()): Programme? =
