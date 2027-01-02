@@ -32,17 +32,14 @@
     'Allow location': 'Consenti la posizione', 'Thousands of stations': 'Migliaia di stazioni', 'Audio and video': 'Audio e video',
     'Your M3U playlists': 'Le tue playlist M3U', 'Broadcasters\' live pages': 'Le dirette delle emittenti', '17 looks, live speed': '17 stili, velocità dal vivo',
     'From phone to car, no account': 'Dal telefono all\'auto, senza account', 'Only on Layby Web': 'Solo su Layby Web',
-    'Works in the browser of cars without Android Auto: Tesla, Volvo and Polestar, Rivian, and any car or tablet with a modern browser.':
-      'Funziona nel browser delle auto senza Android Auto: Tesla, Volvo e Polestar, Rivian e qualsiasi auto o tablet con un browser moderno.',
-    'Nothing to install and always up to date. Add it to the home screen to use it like an app.':
-      'Niente da installare e sempre aggiornato. Aggiungilo alla schermata Home per usarlo come un\'app.',
-    'Set it up on your phone and send it to the car with a QR code: no account, nothing stored on a server.':
-      'Lo prepari sul telefono e lo mandi all\'auto con un codice QR: niente account, niente salvato su un server.',
-    'Steering-wheel and media buttons control the radio, where the car passes them to the browser.':
-      'I tasti del volante e i tasti multimediali comandano la radio, dove l\'auto li passa al browser.',
-    'The screen stays on while something plays or the cockpit is open.': 'Lo schermo resta acceso mentre ascolti o con il cockpit aperto.',
-    'Rotary knobs and arrow keys move between buttons, for cars with a controller instead of touch.':
-      'Manopole e tasti freccia si spostano tra i pulsanti, per le auto con un comando al posto del touch.',
+    'For cars without Android Auto: Tesla, Volvo, Polestar, Rivian and any car with a browser.':
+      'Per le auto senza Android Auto: Tesla, Volvo, Polestar, Rivian e ogni auto con un browser.',
+    'Nothing to install. Add it to the home screen to use it like an app.':
+      'Niente da installare. Aggiungila alla schermata Home per usarla come un\'app.',
+    'Connect Layby on your phone with a code: your lists come across, no account needed.':
+      'Collega Layby sul telefono con un codice: arrivano le tue liste, senza account.',
+    'Steering-wheel buttons, rotary knobs and arrow keys work, where the car passes them on.':
+      'Tasti al volante, manopole e frecce funzionano, dove l\'auto li passa al browser.',
     'Add to home screen': 'Aggiungi alla schermata Home', 'Search a station': 'Cerca una stazione', 'Search': 'Cerca',
     'Only stations with video': 'Solo stazioni con video', 'Top in my country': 'Le più ascoltate nel mio paese', 'Favourites': 'Preferiti',
     'Stations come from Radio Browser, a free directory made by listeners; the sound comes from each station\'s own website. Layby includes no stations. Only your searches and your country go to Radio Browser.':
@@ -72,7 +69,7 @@
     'Tap again to delete': 'Tocca di nuovo per cancellare', 'Deleted': 'Cancellato',
     'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
       'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
-    'Receive from your phone': 'Ricevi dal telefono',
+    'Receive from your phone': 'Ricevi dal telefono', 'Imported: %s stations, %s podcasts, %s playlists': 'Importati: %s stazioni, %s podcast, %s playlist',
     'Show a code here and scan it in Layby on your phone (Settings › Advanced › Send to Layby Web), or type it there. Your stations, podcasts, playlists and settings come across.':
       'Mostra un codice qui e inquadralo in Layby sul telefono (Impostazioni › Avanzate › Invia a Layby Web), oppure scrivilo lì. Arrivano stazioni, podcast, playlist e impostazioni.',
     'Connect your phone first': 'Prima collega il telefono',
@@ -134,7 +131,7 @@
     if (inMore) $('#moreBtn').setAttribute('aria-current', 'page'); else $('#moreBtn').removeAttribute('aria-current');
     closeMore();
     $('#main').scrollTop = 0;
-    if (v === 'radio' && !radioLoaded) loadTop();
+    if (v === 'radio') { renderStations(); resolvePendingFavs(); if (!radioLoaded) loadTop(); }
     if (v === 'tv') renderTv();
     if (v === 'podcasts') renderFollows();
     if (v === 'livetv') loadPlaylists();
@@ -590,9 +587,12 @@
   // ---------- send to car: everything after #, never sent to a server ----------
   const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
-  function setupData() {
-    return { v: 1, r: store.get('favs', []).map(s => s.id), p: store.get('follows', []).map(f => f.feed),
-      m: store.get('m3u', []).map(s => s.u), s: { unit, lang, country, look } };
+  // full: with names and pictures, for pairing (the link in a QR code has to stay short).
+  function setupData(full) {
+    const favs = store.get('favs', []), fl = store.get('follows', []), ml = store.get('m3u', []);
+    const d = { v: 1, r: favs.map(s => s.id), p: fl.map(f => f.feed), m: ml.map(s => s.u), s: { unit, lang, country, look } };
+    if (full) { d.rs = favs.map(s => ({ id: s.id, n: s.name, u: s.url, l: s.logo, c: s.codec })); d.pt = fl.map(f => ({ f: f.feed, t: f.title, i: f.img, a: f.author })); d.mn = ml.map(s => s.n); }
+    return d;
   }
   function setupLink() { return location.origin + location.pathname + '#import=' + b64(JSON.stringify(setupData())); }
   // ---------- pairing with a code (6.2): the car shows a code, the phone sends; only locked data reaches the server ----------
@@ -615,7 +615,7 @@
   }
   async function pairSend(code) {
     const key = await boxKey(code), iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = enc.encode(JSON.stringify(setupData()));
+    const data = enc.encode(JSON.stringify(setupData(true)));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
     const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
     let s = ''; all.forEach(x => { s += String.fromCharCode(x); });
@@ -687,12 +687,20 @@
     history.replaceState(null, '', location.pathname);
     askImport(d);
   }
+  const str = (x, n) => typeof x === 'string' ? x.slice(0, n || 500) : '';
+  const https = x => typeof x === 'string' && /^https?:\/\//i.test(x) && x.length < 4000;
   async function askImport(d) {
     if (!d || typeof d !== 'object') return;
-    const r = (d.r || []).filter(x => typeof x === 'string').slice(0, 500), p = (d.p || []).filter(x => typeof x === 'string' && /^https?:/.test(x)).slice(0, 500),
-      pl = (d.m || []).filter(x => typeof x === 'string' && /^https?:/.test(x)).slice(0, 50);
+    const arr = (x, n) => Array.isArray(x) ? x.slice(0, n) : [];
+    const r = arr(d.r, 500).filter(x => typeof x === 'string'), p = arr(d.p, 500).filter(https), pl = arr(d.m, 50).filter(https);
+    // 6.2.1: the phone also sends names and pictures, so the lists show at once without asking Radio Browser.
+    const rs = arr(d.rs, 500).filter(x => x && typeof x.id === 'string' && https(x.u))
+      .map(x => ({ id: str(x.id, 64), name: str(x.n, 200) || x.u, url: x.u, logo: https(x.l) ? x.l : '', country: '', codec: str(x.c, 40), br: 0 }));
+    const pt = arr(d.pt, 500).filter(x => x && https(x.f)).map(x => ({ feed: x.f, title: str(x.t, 300) || x.f, img: https(x.i) ? x.i : '', author: str(x.a, 200) }));
+    const mn = arr(d.mn, 50);
+    const nr = Math.max(r.length, rs.length), np = Math.max(p.length, pt.length);
     const dlg = el('div', 'dialog'), card = el('div', 'dialog-card');
-    card.append(el('h2', null, t('Import the setup from your phone?')), el('p', null, t('%s stations, %s podcasts, %s playlists', r.length, p.length, pl.length)));
+    card.append(el('h2', null, t('Import the setup from your phone?')), el('p', null, t('%s stations, %s podcasts, %s playlists', nr, np, pl.length)));
     const row = el('div', 'chips'), yes = el('button', 'action primary c-radio', t('Import')), no = el('button', 'action control', t('Cancel'));
     row.append(yes, no); card.appendChild(row); dlg.appendChild(card); document.body.appendChild(dlg); yes.focus();
     no.addEventListener('click', () => dlg.remove());
@@ -700,12 +708,33 @@
       dlg.remove();
       if (d.s && typeof d.s === 'object') { const x = d.s; if (x.unit === 'kmh' || x.unit === 'mph') unit = x.unit; if (x.lang === 'en' || x.lang === 'it') lang = x.lang;
         if (x.look === 'night' || x.look === 'day') look = x.look; if (typeof x.country === 'string' && /^[A-Z]{2}$/.test(x.country)) country = x.country; ['unit', 'lang', 'country', 'look'].forEach(k => store.set(k, { unit, lang, country, look }[k])); applyLook(); translate(); renderSettings(); }
-      if (r.length) { try { const st = (await rb('/json/stations/byuuid?uuids=' + r.map(encodeURIComponent).join(','))).map(station); store.set('favs', r.map(id => st.find(s => s.id === id)).filter(Boolean)); } catch (_) {} }
-      const fl = store.get('follows', []); p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); }); store.set('follows', fl);
-      const ml = store.get('m3u', []); pl.forEach(u => { if (!ml.some(s => s.u === u)) { let n; try { n = new URL(u).hostname; } catch (_) { n = u; } ml.push({ n, u }); } }); store.set('m3u', ml);
-      endFirstRun();
-      toast(t('Imported')); radioLoaded = false; go('home');
+      // Added to what's already here, in the phone's order; nothing is removed.
+      const favs = store.get('favs', []);
+      const addFav = s => { if (!favs.some(f => f.id === s.id)) favs.push(s); };
+      rs.forEach(addFav);
+      const missing = r.filter(id => !favs.some(f => f.id === id));
+      store.set('favs', favs);
+      if (missing.length) store.set('favsPending', [...new Set(store.get('favsPending', []).concat(missing))]);
+      const fl = store.get('follows', []);
+      pt.forEach(x => { if (!fl.some(f => f.feed === x.feed)) fl.push(x); });
+      p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); });
+      store.set('follows', fl);
+      const ml = store.get('m3u', []);
+      pl.forEach((u, k) => { if (!ml.some(s => s.u === u)) { let n = str(mn[k], 80); if (!n) { try { n = new URL(u).hostname; } catch (_) { n = u; } } ml.push({ n, u }); } });
+      store.set('m3u', ml);
+      endFirstRun(); await resolvePendingFavs();
+      toast(t('Imported: %s stations, %s podcasts, %s playlists', nr, np, pl.length), 6000); radioLoaded = false; go('home');
     });
+  }
+  // Stations that came as ids only (or when Radio Browser didn't answer): looked up later, kept until found.
+  async function resolvePendingFavs() {
+    const ids = store.get('favsPending', []); if (!ids.length) return;
+    try {
+      const st = (await rb('/json/stations/byuuid?uuids=' + ids.slice(0, 200).map(encodeURIComponent).join(','))).map(station);
+      const favs = store.get('favs', []); ids.forEach(id => { const s = st.find(x => x.id === id); if (s && !favs.some(f => f.id === id)) favs.push(s); });
+      store.set('favs', favs); store.set('favsPending', ids.filter(id => !st.some(x => x.id === id)));
+      if (view === 'radio') renderStations();
+    } catch (_) {}
   }
 
   // ---------- rotary knobs and arrow keys ----------

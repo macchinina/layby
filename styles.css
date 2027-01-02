@@ -18,3 +18,6 @@ html:not(.js) .experience{height:auto}html:not(.js) .experience-pin{height:auto;
 @media(max-height:560px) and (min-width:701px){.experience{height:auto}.experience-pin{position:relative;height:auto;min-height:0;padding-top:24px}.scene-viewport{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.scene-track{transform:none!important;will-change:auto;height:auto}.scene{scroll-snap-align:start;min-height:380px}}
 .premium-change{font-size:14px!important;background:#ffd16655;border-radius:14px;padding:12px 14px;margin:-8px 0 22px!important}
 .web{background:var(--navy)}.web-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:60px;align-items:center}.web p:not(.overline){font-size:18px;color:var(--muted);margin:22px 0 26px;max-width:480px}.web p b{color:var(--cream)}.web-shot{border-radius:22px;overflow:hidden;border:1px solid #ffffff2a;box-shadow:0 30px 70px #0008;transform:rotate(-2deg)}@media(max-width:700px){.web-grid{grid-template-columns:1fr;gap:28px}.web p:not(.overline){font-size:16px}.web-shot{transform:none;border-radius:16px}}
+
+.hero-copy>p.hero-web{margin:0 0 18px;font-size:15px;line-height:1.5;max-width:none;opacity:.92}.hero-web a{font-weight:700;white-space:nowrap}
+.nav-car{font-weight:700;color:#ff6b6b}
