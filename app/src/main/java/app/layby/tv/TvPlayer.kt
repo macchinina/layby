@@ -78,6 +78,9 @@ class TvPlayer(
     private var inUseRetries = 0
     /** Live channel where every source failed with the network up (a garage with bars but no data): tries again (#61). */
     private var deadRetries = 0
+    /** A minute of playing without trouble: only then the retry limits start again (a stream that starts and dies
+     *  each time must not be retried for ever). */
+    private val playingWell = Runnable { if (!released && player.playbackState == Player.STATE_READY) { behindRetries = 0; deadRetries = 0 } }
     /** Times in a row the live stream fell behind its window and was moved back to the live edge. */
     private var behindRetries = 0
     private val retryAll = Runnable { if (!released && channel != null && !parked) { index = 0; reasons.clear(); start() } }
@@ -110,6 +113,7 @@ class TvPlayer(
                 if (!back && (before == null || before == network)) return@post
                 if (channel != null && !parked && (player.playWhenReady || waitingForNet)) {
                     if (waitingForNet) { waitingForNet = false; index = 0; reasons.clear() }
+                    Net.main.removeCallbacks(retryAll)
                     onStatus(tr("Network changed · reconnecting…"))
                     remember()
                     player.stop()
@@ -135,7 +139,8 @@ class TvPlayer(
             override fun onPlaybackStateChanged(state: Int) {
                 Net.main.removeCallbacks(stallCheck)
                 if (state == Player.STATE_BUFFERING) Net.main.postDelayed(stallCheck, 15_000)
-                if (state == Player.STATE_READY) { onStatus(""); behindRetries = 0; deadRetries = 0 }
+                Net.main.removeCallbacks(playingWell)
+                if (state == Player.STATE_READY) { onStatus(""); Net.main.postDelayed(playingWell, 60_000) }
             }
             override fun onVideoSizeChanged(size: VideoSize) {
                 if (size.width > 0 && size.height > 0) onVideoSize((size.width * size.pixelWidthHeightRatio).toInt(), size.height)
@@ -237,7 +242,8 @@ class TvPlayer(
         // All of its servers failed: only when none of this source's other streams is left to try. The list is
         // ordered by quality first, so the next one can be another source while this one's HD is still to come.
         // A film or episode that fails says nothing about the playlist's live channels.
-        if (!isVod && !offline && streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
+        // Nor does a retry round after everything failed once (a garage with bars but no data).
+        if (!isVod && !offline && deadRetries == 0 && streams.drop(index).none { it.first == failed }) TvSources.reportFailure(ctx, failed)
         if (index < streams.size) {
             onStatus(tr("%1\$s: %2\$s · trying %3\$s…", label(index - 1), reason, label(index)))
         }
@@ -351,7 +357,7 @@ class TvPlayer(
     /** Pause; if it stays paused for a minute, the stream is closed so it doesn't hold your connection. */
     fun pause() {
         if (released) return
-        player.playWhenReady = false
+        player.playWhenReady = false; waitingForNet = false
         Net.main.removeCallbacks(idleStop); Net.main.postDelayed(idleStop, 60_000)
     }
 
@@ -361,7 +367,7 @@ class TvPlayer(
         Net.main.removeCallbacks(stallCheck); Net.main.removeCallbacks(retryAll); Net.main.removeCallbacks(idleStop)
         val wasParked = parked
         remember()
-        parked = true
+        parked = true; waitingForNet = false
         player.stop(); player.clearMediaItems()
         TvRepo.playingSource = null
         if (!wasParked) onStatus(msg)
@@ -369,7 +375,7 @@ class TvPlayer(
 
     fun resume() {
         if (!parked) return
-        parked = false; inUseRetries = 0; deadRetries = 0; behindRetries = 0; reasons.clear()
+        parked = false; inUseRetries = 0; deadRetries = 0; behindRetries = 0; reasons.clear(); waitingForNet = false
         index = 0 // start again from the best source, also after "nothing works" was shown
         start()
     }
@@ -379,7 +385,7 @@ class TvPlayer(
         if (released) return
         remember()
         player.stop(); player.clearMediaItems()
-        TvRepo.playingSource = null; subtitles.setCues(emptyList()); channel = null; parked = false
+        TvRepo.playingSource = null; subtitles.setCues(emptyList()); channel = null; parked = false; waitingForNet = false; Net.main.removeCallbacks(playingWell)
     }
 
     private var released = false

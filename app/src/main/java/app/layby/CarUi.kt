@@ -2352,6 +2352,9 @@ class CarUi(ctx: Context, private val withToolbar: Boolean = false) : FrameLayou
         if (mirrorListener !in Mirror.listeners) Mirror.listeners.add(mirrorListener)
         web.onResume()
         if (lyrics.visibility == VISIBLE) lyrics.start()
+        // A reconnect while moving sets the driving cover before the screen is attached, when the music bar and
+        // the clock can't start yet: start them now that they are (children attach after this view, hence post).
+        post { if (isAttachedToWindow && cover.visibility == VISIBLE) setCover(true) }
         // A link shared from the phone before Layby was on the car.
         if (!isDriving) CarController.pendingLink?.let { (u, d) -> CarController.pendingLink = null; post { open(u, d) } }
         // Simple controls: something picked in the car's menus before this screen existed.
