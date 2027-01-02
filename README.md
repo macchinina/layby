@@ -244,6 +244,8 @@ off and install the latest finished version over it. Betas can have rough edges:
 
 **Layby Web** (31 December 2026, at [getlayby.com/car](https://getlayby.com/car)): Layby in the car's browser for cars without Android Auto (Tesla, Volvo, Polestar…): radio, podcasts, Live TV, Free TV, cockpits, and Send to car by QR code. See [Layby Web](#layby-web-for-cars-without-android-auto).
 
+**Layby 6.2.1** (2 January 2027): the **cockpit** no longer shrinks when music plays (no black band under it), and **Send to Layby Web** brings your stations and podcasts with their names and pictures.
+
 **Layby 6.2.0** (2 January 2027): **Send to Layby Web** (the car's browser shows a QR code, Layby on the phone sends your stations, podcasts, playlists and settings, locked with that code, for at most 10 minutes; see [privacy](docs/PRIVACY.md)); a **Live TV channel editor** (rename, own logo, hide, move); **fuel prices in France and Spain** as well as Italy; Settings tidied up (the car in **Explore › Your car**, new **Advanced** and **Maintenance** pages).
 
 **Layby 6.1.0** (2 January 2027) is the finished version of the 6.1 betas: the touchpad on the phone (#42), the set-up question about the car's screen, Brazilian Portuguese (#66), more sports (#63), video podcasts, radio by country and genre, and Live TV that starts again by itself after a tunnel (#61).
