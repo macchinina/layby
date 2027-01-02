@@ -632,7 +632,7 @@
     const code = newCode(), id = await boxId(code), until = Date.now() + 10 * 60000;
     $('#pairBox').hidden = false; $('#pairCode').textContent = showCode(code); $('#pairState').textContent = t('Waiting for your phone…');
     const box = $('#pairQr'); box.textContent = '';
-    try { new window.QRCode(box, { text: location.origin + location.pathname + '#send=' + code, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.M }); } catch (_) {}
+    try { new window.QRCode(box, { text: location.origin + location.pathname.replace(/[^/]*$/, '') + 'send/#' + code, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.M }); } catch (_) {}
     const poll = async () => {
       if (view !== 'send' || $('#pairCode').textContent !== showCode(code)) return;
       if (Date.now() > until) { $('#pairState').textContent = t('The code has expired. Show a new one.'); $('#pairQr').textContent = ''; return; }

@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Layby Web</title>
+<script>
+// The car's pairing QR points here (getlayby.com/car/send/#CODE) so Layby on the phone can open it directly.
+// Without the app, the browser goes on to Layby Web, which asks before sending anything.
+var c = (location.hash || '').slice(1).replace(/[^A-Za-z0-9-]/g, '');
+location.replace('../' + (c ? '#send=' + c : ''));
+</script></head><body><a href="../">Layby Web</a></body></html>
