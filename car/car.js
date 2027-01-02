@@ -67,9 +67,21 @@
     'Country for radio and Free TV': 'Paese per radio e TV gratis', 'Keep the screen on while playing': 'Schermo acceso durante la riproduzione',
     'On': 'Sì', 'Off': 'No', 'Delete everything saved in this browser': 'Cancella tutto ciò che è salvato in questo browser', 'Delete': 'Cancella',
     'Tap again to delete': 'Tocca di nuovo per cancellare', 'Deleted': 'Cancellato',
-    'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
-      'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
-    'Receive from your phone': 'Ricevi dal telefono', 'Streaming': 'Streaming',
+    'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes; a Premium code is checked with Layby\'s server together with a random number for this browser. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
+      'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti; un codice Premium viene verificato dal server di Layby insieme a un numero casuale di questo browser. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
+    'Receive from your phone': 'Ricevi dal telefono', 'Layby Premium': 'Layby Premium', 'Premium': 'Premium', 'Premium code': 'Codice Premium', 'Activate': 'Attiva',
+    'On · thank you!': 'Attivo · grazie!', 'On until %s · thank you!': 'Attivo fino al %s · grazie!',
+    'Free: radio, podcasts, Live TV, Free TV, 3 streaming services and the cockpit while driving. Premium adds every streaming service and the parked cockpit.':
+      'Gratis: radio, podcast, TV in diretta, TV gratis, 3 servizi di streaming e il cockpit mentre guidi. Premium aggiunge tutti i servizi di streaming e il cockpit da fermi.',
+    'Thank you! Premium is on in this browser.': 'Grazie! Premium è attivo in questo browser.', 'This code has already ended.': 'Questo codice è già scaduto.',
+    'This code has been cancelled.': 'Questo codice è stato annullato.', 'This code is already used on the maximum number of phones.': 'Questo codice è già usato sul numero massimo di telefoni.',
+    'That code isn\'t valid. Check it and try again.': 'Codice non valido. Controllalo e riprova.', 'Couldn\'t check the code. Check the connection and try again.': 'Impossibile verificare il codice. Controlla la connessione e riprova.',
+    '%s is one of your %s free services (%s left).': '%s è uno dei tuoi %s servizi gratis (ne restano %s).',
+    'Your 3 free services are %s. Premium opens every service: Settings › Layby Premium.': 'I tuoi 3 servizi gratis sono %s. Premium apre tutti i servizi: Impostazioni › Layby Premium.',
+    'Choose the free services again': 'Scegli di nuovo i servizi gratis', 'Pick your 3 free services again in Streaming.': 'Scegli di nuovo i tuoi 3 servizi gratis in Streaming.',
+    'Premium from your phone: pair it with a code (Send to car). Premium on Ko-fi:': 'Premium dal telefono: abbinalo con un codice (Invia all\'auto). Premium su Ko-fi:',
+    'The parked cockpit is part of Layby Premium. The drive view while moving stays free.': 'Il cockpit da fermi fa parte di Layby Premium. La vista di guida in movimento resta gratis.',
+    'Go to Premium': 'Vai a Premium', 'Streaming': 'Streaming',
     'Shortcuts to the services\' own web players: sign in with your account. They open only when the car is stopped. Layby isn\'t affiliated with them; some services don\'t play in every car browser.':
       'Scorciatoie ai player web dei servizi: accedi con il tuo account. Si aprono solo ad auto ferma. Layby non è legata a questi servizi; alcuni non funzionano in tutti i browser delle auto.',
     'Available in many countries': 'Disponibili in molti paesi', 'United States': 'Stati Uniti', 'United Kingdom': 'Regno Unito',
@@ -213,6 +225,7 @@
     if (wasParked !== false && !p) leaveParked();
     if (wasParked !== p && view === 'tv') renderTv();
     if (wasParked !== p && view === 'stream') renderStream();
+    if (wasParked !== p && view === 'cockpit') openCockpit();
     if (wasParked !== p && view === 'livetv') renderChannels();
     wasParked = p;
     feedCockpit();
@@ -581,9 +594,14 @@
       const grp = el('div', 'tvgroup'); grp.appendChild(el('h2', null, t(g.title)));
       const l = el('div', 'list');
       g.sites.forEach(s => {
-        const a = el('a', 'tv' + (p ? '' : ' locked')); a.href = s.u; a.target = '_blank'; a.rel = 'noopener';
-        a.append(el('span', null, s.n), el('small', null, p ? '↗' : t('Only when the car is stopped')));
-        a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } else speedNote(); });
+        const picks = store.get('freeStreams', []), full = !premiumOn() && !picks.includes(s.u) && picks.length >= PREM_FREE_STREAMING;
+        const a = el('a', 'tv' + (p && !full ? '' : ' locked')); a.href = s.u; a.target = '_blank'; a.rel = 'noopener';
+        a.append(el('span', null, s.n), el('small', null, !p ? t('Only when the car is stopped') : full ? t('Premium') : '↗'));
+        a.addEventListener('click', e => {
+          if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); return; }
+          if (!streamAllowed(s)) { e.preventDefault(); toast(t('Your 3 free services are %s. Premium opens every service: Settings › Layby Premium.', store.get('freeStreams', []).map(u => (streaming.flatMap(g => g.sites).find(x => x.u === u) || { n: u }).n).join(', ')), 7000); return; }
+          speedNote(); setTimeout(renderStream, 300);
+        });
         l.appendChild(a);
       });
       grp.appendChild(l); box.appendChild(grp);
@@ -593,6 +611,7 @@
   // ---------- cockpit: the app's own cockpit engine, fed by the browser's location ----------
   const ck = $('#ck');
   function openCockpit() {
+    if (cockpitGate()) return; // parked without Premium
     if (!ck.src) {
       ck.addEventListener('load', () => {
         try { ck.contentWindow.LaybyCockpit = { setTheme: id => store.set('ckTheme', id) }; } catch (_) {}
@@ -751,6 +770,7 @@
       const ml = store.get('m3u', []);
       mp.forEach(([u, nm]) => { if (!ml.some(s => s.u === u)) { let n = str(nm, 80); if (!n) { try { n = new URL(u).hostname; } catch (_) { n = u; } } ml.push({ n, u }); } });
       store.set('m3u', ml);
+      if (d.pd) premFromPhone(d.pd);
       endFirstRun(); await resolvePendingFavs();
       toast(t('Imported: %s stations, %s podcasts, %s playlists', nr, np, pl.length), 6000); radioLoaded = false; go('home');
     });
@@ -765,6 +785,70 @@
       if (view === 'radio') renderStations();
     } catch (_) {}
   }
+
+  // ---------- Layby Premium on Layby Web (6.2.1): the same limits as the app ----------
+  // Free: radio, podcasts, Live TV, Free TV, 3 streaming services of your choice and the cockpit's drive view while
+  // moving. With Premium: every streaming service and the parked cockpit. Premium comes from a code (checked by
+  // Layby's server for this browser, like a phone) or from the phone, when it's paired and has Premium.
+  const PREM_FREE_STREAMING = 3;
+  function premiumOn() { const p = store.get('premium', {}); return !!(p.forever || p.member || (p.until && p.until > Date.now())); }
+  function webDevice() {
+    let d = store.get('premDev', '');
+    if (!/^[0-9a-f]{32}$/.test(d)) { d = hex(crypto.getRandomValues(new Uint8Array(16))); store.set('premDev', d); }
+    return d;
+  }
+  const premTime = x => { if (!x) return 0; const v = Date.parse(String(x).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); return isNaN(v) ? 0 : v; };
+  function premKeep(j, dev) {
+    const p = store.get('premium', {}), per = p.per || {};
+    per[dev] = { forever: !!j.forever, until: premTime(j.until), member: !!j.member };
+    const all = Object.values(per);
+    store.set('premium', { per, forever: all.some(x => x.forever), member: all.some(x => x.member), until: Math.max(0, ...all.map(x => x.until || 0)), at: Date.now() });
+  }
+  async function premRedeem(raw) {
+    let c = String(raw || '').trim().toUpperCase().replace(/[.,;)\]]+$/, '');
+    const m = c.match(/([0-9A-Z]{4})[\s-]*([0-9A-Z]{4})[\s-]*([0-9A-Z]{4})$/); if (m) c = `LAYBY-${m[1]}-${m[2]}-${m[3]}`;
+    try {
+      const j = await rpc('redeem_premium2', { p_code: c, p_device: webDevice() });
+      if (j && j.ok) { premKeep(j, webDevice()); return premiumOn() ? [true, t('Thank you! Premium is on in this browser.')] : [false, t('This code has already ended.')]; }
+      if (j && j.reason === 'revoked') return [false, t('This code has been cancelled.')];
+      if (j && j.reason === 'used') return [false, t('This code is already used on the maximum number of phones.')];
+      return [false, t('That code isn\'t valid. Check it and try again.')];
+    } catch (_) { return [false, t('Couldn\'t check the code. Check the connection and try again.')]; }
+  }
+  // Twice a day: what the server says about this browser's code and about the paired phone.
+  async function premRefresh(force) {
+    const p = store.get('premium', {}), devs = Object.keys(p.per || {});
+    if (!devs.length || (!force && Date.now() - (p.at || 0) < 10 * 3600000)) return;
+    for (const d of devs) { try { const j = await rpc('premium_status', { p_device: d }); if (j && j.ok) premKeep(j, d); } catch (_) {} }
+    renderPremium(); if (view === 'stream') renderStream(); if (view === 'cockpit') cockpitGate();
+  }
+  function premFromPhone(dev) { if (typeof dev === 'string' && /^[0-9a-f]{32}$/.test(dev)) { const p = store.get('premium', {}); p.per = p.per || {}; if (!p.per[dev]) p.per[dev] = {}; store.set('premium', p); premRefresh(true); } }
+  function renderPremium() {
+    const on = premiumOn(), p = store.get('premium', {});
+    $('#premState').textContent = on ? (p.forever || p.member ? t('On · thank you!') : t('On until %s · thank you!', new Date(p.until).toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB'))) :
+      t('Free: radio, podcasts, Live TV, Free TV, 3 streaming services and the cockpit while driving. Premium adds every streaming service and the parked cockpit.');
+    $('#premForm').hidden = on;
+    // as in the app: at the top of Settings until it's on, then last
+    const row = $('.row.prem'), box = row.parentNode;
+    if (on) box.appendChild(row); else box.insertBefore(row, box.firstChild);
+  }
+  $('#premGo').addEventListener('click', async () => { const [ok, msg] = await premRedeem($('#premCode').value); toast(msg, 6000); if (ok) { $('#premCode').value = ''; renderPremium(); } });
+  // The free streaming services: the first 3 you open (change them with Choose again).
+  function streamAllowed(s) {
+    if (premiumOn()) return true;
+    const picks = store.get('freeStreams', []);
+    if (picks.includes(s.u)) return true;
+    if (picks.length < PREM_FREE_STREAMING) { picks.push(s.u); store.set('freeStreams', picks); toast(t('%s is one of your %s free services (%s left).', s.n, PREM_FREE_STREAMING, PREM_FREE_STREAMING - picks.length), 5000); return true; }
+    return false;
+  }
+  $('#premReset').addEventListener('click', () => { store.set('freeStreams', []); toast(t('Pick your 3 free services again in Streaming.')); if (view === 'stream') renderStream(); });
+  // Parked cockpit: Premium. The drive view while moving stays free.
+  function cockpitGate() {
+    const lock = !premiumOn() && parked();
+    $('#ckLock').hidden = !lock; $('.cockwrap').hidden = lock; $('#ckNext').parentNode.hidden = lock;
+    return lock;
+  }
+  renderPremium(); premRefresh(false);
 
   // ---------- rotary knobs and arrow keys ----------
   document.addEventListener('keydown', e => {

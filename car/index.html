@@ -165,6 +165,7 @@
 
   <!-- COCKPIT -->
   <section id="cockpit" class="view" hidden>
+    <div class="panel" id="ckLock" hidden><h2 data-t="Layby Premium">Layby Premium</h2><p class="hint" data-t="The parked cockpit is part of Layby Premium. The drive view while moving stays free.">The parked cockpit is part of Layby Premium. The drive view while moving stays free.</p><div class="chips"><button class="action primary c-send" data-go="settings" data-t="Go to Premium">Go to Premium</button></div></div>
     <div class="cockwrap panel"><iframe id="ck" title="Cockpit" loading="lazy"></iframe></div>
     <div class="chips"><button class="action control" id="ckNext" data-t="Next look">Next look</button><button class="action control" id="ckFull" data-t="Full screen">Full screen</button></div>
     <p class="note" data-t="Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.">Speed and heading come from the browser's location; the other gauges are for show. Tap the cockpit to pick a look.</p>
@@ -225,10 +226,14 @@
         <select id="country" aria-label="Country"></select></div>
       <div class="row"><span data-t="Keep the screen on while playing">Keep the screen on while playing</span>
         <div class="chips"><button class="control" data-wake="1" data-t="On">On</button><button class="control" data-wake="0" data-t="Off">Off</button></div></div>
+      <div class="row prem"><div><span data-t="Layby Premium">Layby Premium</span><p class="hint" id="premState"></p>
+          <div id="premForm"><div class="search"><input id="premCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LAYBY-XXXX-XXXX-XXXX" aria-label="Premium code"><button class="action primary c-send" id="premGo" data-t="Activate">Activate</button></div>
+          <p class="note"><span data-t="Premium from your phone: pair it with a code (Send to car). Premium on Ko-fi:">Premium from your phone: pair it with a code (Send to car). Premium on Ko-fi:</span> <a href="https://ko-fi.com/macchinina" target="_blank" rel="noopener">ko-fi.com/macchinina</a></p>
+          <button class="action control" id="premReset" data-t="Choose the free services again">Choose the free services again</button></div></div></div>
       <div class="row"><span data-t="Delete everything saved in this browser">Delete everything saved in this browser</span>
         <button class="action control danger" id="wipe" data-t="Delete">Delete</button></div>
     </div>
-    <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
+    <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes; a Premium code is checked with Layby's server together with a random number for this browser. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes; a Premium code is checked with Layby's server together with a random number for this browser. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
     <p class="note"><a href="../" data-t="About Layby">About Layby</a> · <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener" data-t="Privacy">Privacy</a> · <span data-t="Open source, MIT licence.">Open source, MIT licence.</span></p>
   </section>
   </main>

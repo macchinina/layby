@@ -229,3 +229,5 @@ html.reduced *,html.reduced *::before,html.reduced *::after{animation:none!impor
 #pairWelcome #pairBox{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin:12px 0}
 #pairWelcome #pairBox[hidden]{display:none}
 #pairWelcome .qr{width:min(42vh,320px);margin:0}
+.row.prem{display:block}.row.prem .search{margin-top:10px;max-width:640px}
+#ckLock{max-width:720px}
