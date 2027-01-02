@@ -42,12 +42,12 @@ class FuelActivity : AppCompatActivity() {
         val names = Fuel.names()
         col.addView(u.section(tr("Fuel")))
         val kc = u.card()
-        val pills = LinearLayout(this).apply { setPadding(u.dp(12), u.dp(12), u.dp(12), u.dp(12)) }
+        val pills = FlowRow(this, u.dp(8), u.dp(8)).apply { setPadding(u.dp(12), u.dp(12), u.dp(12), u.dp(12)) }
         FuelKinds.ALL.forEach { k ->
             pills.addView(u.pill(names[k] ?: k, PhoneUi.BLUE, filled = k == kind) { Prefs.sp(this).edit().putString(FuelKinds.PREF, k).apply(); again() },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = u.dp(8) })
+                android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        kc.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pills) })
+        kc.addView(pills)
         u.addRow(kc, u.row(null, tr("Service"), null, null,
             u.pill(tr("Self-service"), PhoneUi.BLUE, filled = Fuel.self(this)) { Prefs.sp(this).edit().putBoolean(FuelKinds.SELF, true).apply(); again() },
             u.pill(tr("Served"), PhoneUi.BLUE, filled = !Fuel.self(this)) { Prefs.sp(this).edit().putBoolean(FuelKinds.SELF, false).apply(); again() }))

@@ -1253,10 +1253,17 @@ class TvView(ctx: Context, private val openWeb: (String, Boolean) -> Unit) : Fra
      * under the running app (a system, theme or browser-engine update). Retry with freshly loaded resources.
      */
     private fun newText(): TextView = freshCtx?.let { TextView(it) } ?: try { TextView(context) } catch (e: Resources.NotFoundException) {
+        // Seen on 4.x–6.0 (Pixel, Android 17): a resource file can't be opened, usually after Layby was updated
+        // while the car screen stayed open, so this context still points at the old APK. A configuration copy of
+        // the same context reads the same missing file (the 4.x fix crashed again); a package context is loaded
+        // fresh from the installed APK.
         CarLog.error(context, "TvView.text fresh resources", e)
-        val f = context.createConfigurationContext(Configuration(resources.configuration))
+        val f = try { context.createPackageContext(context.packageName, 0) } catch (_: Exception) { context.createConfigurationContext(Configuration(resources.configuration)) }
         freshCtx = f
-        TextView(f)
+        try { TextView(f) } catch (e2: Resources.NotFoundException) {
+            CarLog.error(context, "TvView.text package context", e2)
+            TextView(context.applicationContext.createConfigurationContext(Configuration()))
+        }
     }
 
     private fun text(t: String, size: Float, bold: Boolean = false, color: Int = TEXT) = newText().apply {

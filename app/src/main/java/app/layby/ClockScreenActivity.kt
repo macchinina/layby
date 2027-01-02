@@ -109,12 +109,12 @@ class ClockScreenActivity : AppCompatActivity() {
             u.pill(if (bg == "color") "✓" else tr("Choose"), if (bg == "color") PhoneUi.GREEN else PhoneUi.BLUE, filled = bg == "color") { pick("color") }))
         if (bg == "color") {
             val chosen = sp.getInt(DriveModes.COLOR, DriveModes.COLORS[0])
-            val row = LinearLayout(this).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(12)) }
+            val row = FlowRow(this, ui.dp(10), ui.dp(10)).apply { setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(12)) }
             for (c in DriveModes.COLORS) row.addView(View(this).apply {
                 background = ui.rounded(c, 18, stroke = if (c == chosen) 0xFFFFFFFF.toInt() else 0xFF444A5A.toInt())
                 setOnClickListener { sp.edit().putInt(DriveModes.COLOR, c).apply(); render() }
                 contentDescription = tr("Colour")
-            }, LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)).apply { marginEnd = ui.dp(10) })
+            }, android.view.ViewGroup.LayoutParams(ui.dp(36), ui.dp(36)))
             bc.addView(row)
         }
         u.addRow(bc, u.row(null, tr("Your photo"), if (photo == null) tr("Choose a picture from the phone") else null,

@@ -78,12 +78,12 @@ class RadioActivity : AppCompatActivity() {
         val cc = Radio.homeCountry()
         u.addRow(fl, u.row(u.icon(res = R.drawable.ms_web), tr("Country: %1\$s", Radio.countryName(cc)),
             if (Radio.chosenCountry(this).isBlank()) tr("Automatic, like Free TV") else tr("Picked here"), { pickCountry() }, u.chevron()))
-        val chips = LinearLayout(this).apply { setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(10)) }
+        val chips = FlowRow(this, u.dp(8), u.dp(8)).apply { setPadding(u.dp(12), u.dp(4), u.dp(12), u.dp(10)) }
         (listOf<String?>(null) + Radio.GENRES).forEach { g ->
             chips.addView(u.pill(g ?: tr("All"), PhoneUi.BLUE, filled = g == genre) { genre = g; query = ""; load() },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { rightMargin = u.dp(8) })
+                android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        fl.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+        fl.addView(chips)
         u.addRow(fl, u.row(null, tr("Only stations with video"), tr("Radio with a picture too: it shows on the car when parked; while driving you hear the sound."), null,
             u.pill(if (onlyVideo) tr("On") else tr("Off"), PhoneUi.GREEN, filled = onlyVideo) { onlyVideo = !onlyVideo; load() }))
         col.addView(fl)

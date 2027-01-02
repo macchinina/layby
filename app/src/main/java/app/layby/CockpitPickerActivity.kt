@@ -11,7 +11,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.GridLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -92,7 +91,7 @@ class CockpitPickerActivity : AppCompatActivity() {
         root.addView(radioRow)
 
         // Kinds of look, as tabs
-        val tabRow = LinearLayout(this).apply { setPadding(dp(12), dp(4), dp(12), dp(8)) }
+        val tabRow = FlowRow(this, dp(8), dp(8)).apply { setPadding(dp(12), dp(4), dp(12), dp(8)) }
         looks.map { it.cat }.distinct().forEach { c ->
             val t = TextView(this).apply {
                 text = CockpitLooks.catName(c); textSize = 14f; setTypeface(typeface, Typeface.BOLD); tag = c
@@ -100,9 +99,9 @@ class CockpitPickerActivity : AppCompatActivity() {
                 setOnClickListener { cat = c; fill(looks) }
             }
             tabs += t
-            tabRow.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(8) })
+            tabRow.addView(t, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabRow) })
+        root.addView(tabRow)
 
         // The looks of that kind, as cards
         grid = GridLayout(this).apply { columnCount = 2; setPadding(dp(12), 0, dp(12), dp(12)) }
