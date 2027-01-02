@@ -169,23 +169,28 @@
   <!-- SEND TO CAR -->
   <section id="send" class="view" hidden>
     <h1 data-t="Send to car">Send to car</h1>
+    <div class="panel welcome" id="pairWelcome" hidden>
+      <h2 data-t="Connect your phone first">Connect your phone first</h2>
+      <p class="hint" data-t="Scan this code in Layby on your phone (Settings › Advanced › Send to Layby Web): your stations, podcasts, playlists and settings arrive here, so the car and the phone stay in step.">Scan this code in Layby on your phone (Settings › Advanced › Send to Layby Web): your stations, podcasts, playlists and settings arrive here, so the car and the phone stay in step.</p>
+      <div class="chips"><button class="action control" id="pairSkip" data-t="Start without the phone">Start without the phone</button></div>
+    </div>
     <div class="sendgrid">
       <div class="panel">
-        <h2 data-t="Send this setup to the car">Send this setup to the car</h2>
-        <p class="hint" data-t="Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.">Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.</p>
-        <div id="qr" class="qr"></div>
-        <div class="chips"><button class="action primary c-send" id="copyLink" data-t="Copy link">Copy link</button><button class="action control" id="shareLink" hidden data-t="Share">Share</button></div>
-        <p class="note" id="sendSize"></p>
-      </div>
-      <div class="panel">
         <h2 data-t="Receive from your phone">Receive from your phone</h2>
-        <p class="hint" data-t="For cars that can't scan a code. Show a code here, then scan it with your phone's camera or type it in Layby on the phone.">For cars that can't scan a code. Show a code here, then scan it with your phone's camera or type it in Layby on the phone.</p>
+        <p class="hint" data-t="Show a code here and scan it in Layby on your phone (Settings › Advanced › Send to Layby Web), or type it there. Your stations, podcasts, playlists and settings come across.">Show a code here and scan it in Layby on your phone (Settings › Advanced › Send to Layby Web), or type it there. Your stations, podcasts, playlists and settings come across.</p>
         <div class="chips"><button class="action primary c-radio" id="pairStart" data-t="Show a code">Show a code</button></div>
         <div id="pairBox" hidden>
           <div id="pairQr" class="qr"></div>
           <p class="paircode" id="pairCode"></p>
           <p class="hint" id="pairState"></p>
         </div>
+      </div>
+      <div class="panel">
+        <h2 data-t="Send this setup to the car">Send this setup to the car</h2>
+        <p class="hint" data-t="Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.">Your favourite stations, followed podcasts, playlist links and settings go into the code. Scan it with the car, or open the link in the car's browser.</p>
+        <div id="qr" class="qr"></div>
+        <div class="chips"><button class="action primary c-send" id="copyLink" data-t="Copy link">Copy link</button><button class="action control" id="shareLink" hidden data-t="Share">Share</button></div>
+        <p class="note" id="sendSize"></p>
       </div>
       <div class="panel">
         <h2 data-t="Send to a car showing a code">Send to a car showing a code</h2>

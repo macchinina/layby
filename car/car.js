@@ -73,8 +73,12 @@
     'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
       'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
     'Receive from your phone': 'Ricevi dal telefono',
-    'For cars that can\'t scan a code. Show a code here, then scan it with your phone\'s camera or type it in Layby on the phone.':
-      'Per le auto che non leggono i codici. Mostra un codice qui, poi inquadralo con la fotocamera del telefono o scrivilo in Layby sul telefono.',
+    'Show a code here and scan it in Layby on your phone (Settings › Advanced › Send to Layby Web), or type it there. Your stations, podcasts, playlists and settings come across.':
+      'Mostra un codice qui e inquadralo in Layby sul telefono (Impostazioni › Avanzate › Invia a Layby Web), oppure scrivilo lì. Arrivano stazioni, podcast, playlist e impostazioni.',
+    'Connect your phone first': 'Prima collega il telefono',
+    'Scan this code in Layby on your phone (Settings › Advanced › Send to Layby Web): your stations, podcasts, playlists and settings arrive here, so the car and the phone stay in step.':
+      'Inquadra questo codice in Layby sul telefono (Impostazioni › Avanzate › Invia a Layby Web): stazioni, podcast, playlist e impostazioni arrivano qui, così auto e telefono restano allineati.',
+    'Start without the phone': 'Inizia senza il telefono',
     'Show a code': 'Mostra un codice', 'Send to a car showing a code': 'Invia a un\'auto che mostra un codice',
     'Type the code the car shows (Send to car › Show a code).': 'Scrivi il codice che mostra l\'auto (Invia all\'auto › Mostra un codice).',
     'Send': 'Invia', 'Waiting for your phone…': 'In attesa del telefono…', 'The code has expired. Show a new one.': 'Il codice è scaduto. Mostrane uno nuovo.',
@@ -655,6 +659,20 @@
     yes.addEventListener('click', () => { dlg.remove(); pairFromPhone(m[1]); });
   }
 
+  // First visit with nothing saved yet: open on the phone code, so the car starts with the phone's setup.
+  function firstRun() {
+    if (store.get('welcomed', false)) return;
+    if (store.get('favs', []).length || store.get('follows', []).length || store.get('m3u', []).length) { store.set('welcomed', true); return; }
+    go('send'); $('#pairWelcome').hidden = false; $('#send').classList.add('first');
+    $('#pairWelcome').insertBefore($('#pairBox'), $('#pairWelcome .chips')); pairStart();
+  }
+  // Back to the normal Send page: the code goes back to its panel.
+  function endFirstRun() {
+    store.set('welcomed', true); $('#pairWelcome').hidden = true; $('#send').classList.remove('first');
+    $('#pairStart').parentNode.after($('#pairBox'));
+  }
+  $('#pairSkip').addEventListener('click', () => { endFirstRun(); clearTimeout(pairTimer); $('#pairBox').hidden = true; go('home'); });
+
   function renderSend() {
     const link = setupLink(), box = $('#qr'); box.textContent = '';
     try { new window.QRCode(box, { text: link, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.L }); } catch (_) { box.textContent = '…'; }
@@ -685,6 +703,7 @@
       if (r.length) { try { const st = (await rb('/json/stations/byuuid?uuids=' + r.map(encodeURIComponent).join(','))).map(station); store.set('favs', r.map(id => st.find(s => s.id === id)).filter(Boolean)); } catch (_) {} }
       const fl = store.get('follows', []); p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); }); store.set('follows', fl);
       const ml = store.get('m3u', []); pl.forEach(u => { if (!ml.some(s => s.u === u)) { let n; try { n = new URL(u).hostname; } catch (_) { n = u; } ml.push({ n, u }); } }); store.set('m3u', ml);
+      endFirstRun();
       toast(t('Imported')); radioLoaded = false; go('home');
     });
   }
@@ -737,5 +756,5 @@
   $('#installBtn').addEventListener('click', () => { if (installEvt) { installEvt.prompt(); installEvt = null; $('#installBtn').hidden = true; } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  applyLook(); translate(); renderSettings(); tick(); driveChanged(); go('home'); importFromHash(); sendFromHash();
+  applyLook(); translate(); renderSettings(); tick(); driveChanged(); go('home'); const openedWithLink = !!location.hash; importFromHash(); sendFromHash(); if (!openedWithLink) firstRun();
 })();
