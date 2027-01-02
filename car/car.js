@@ -365,7 +365,7 @@
   }
   function toggleFav(s) {
     let f = store.get('favs', []);
-    f = f.some(x => x.id === s.id) ? f.filter(x => x.id !== s.id) : [s, ...f].slice(0, 80);
+    f = f.some(x => x.id === s.id) ? f.filter(x => x.id !== s.id) : [s, ...f].slice(0, 500);
     store.set('favs', f); renderStations();
   }
   $('#search').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); q ? searchStations(q) : loadTop(); $('#q').blur(); });
@@ -692,12 +692,13 @@
   async function askImport(d) {
     if (!d || typeof d !== 'object') return;
     const arr = (x, n) => Array.isArray(x) ? x.slice(0, n) : [];
-    const r = arr(d.r, 500).filter(x => typeof x === 'string'), p = arr(d.p, 500).filter(https), pl = arr(d.m, 50).filter(https);
+    const r = arr(d.r, 500).filter(x => typeof x === 'string' && /^[\w-]{8,64}$/.test(x)), p = arr(d.p, 500).filter(https);
+    // each playlist with its own name, before anything is left out
+    const mp = arr(d.m, 50).map((u, k) => [u, (Array.isArray(d.mn) ? d.mn : [])[k]]).filter(x => https(x[0])), pl = mp.map(x => x[0]);
     // 6.2.1: the phone also sends names and pictures, so the lists show at once without asking Radio Browser.
     const rs = arr(d.rs, 500).filter(x => x && typeof x.id === 'string' && https(x.u))
       .map(x => ({ id: str(x.id, 64), name: str(x.n, 200) || x.u, url: x.u, logo: https(x.l) ? x.l : '', country: '', codec: str(x.c, 40), br: 0 }));
     const pt = arr(d.pt, 500).filter(x => x && https(x.f)).map(x => ({ feed: x.f, title: str(x.t, 300) || x.f, img: https(x.i) ? x.i : '', author: str(x.a, 200) }));
-    const mn = arr(d.mn, 50);
     const nr = Math.max(r.length, rs.length), np = Math.max(p.length, pt.length);
     const dlg = el('div', 'dialog'), card = el('div', 'dialog-card');
     card.append(el('h2', null, t('Import the setup from your phone?')), el('p', null, t('%s stations, %s podcasts, %s playlists', nr, np, pl.length)));
@@ -720,7 +721,7 @@
       p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); });
       store.set('follows', fl);
       const ml = store.get('m3u', []);
-      pl.forEach((u, k) => { if (!ml.some(s => s.u === u)) { let n = str(mn[k], 80); if (!n) { try { n = new URL(u).hostname; } catch (_) { n = u; } } ml.push({ n, u }); } });
+      mp.forEach(([u, nm]) => { if (!ml.some(s => s.u === u)) { let n = str(nm, 80); if (!n) { try { n = new URL(u).hostname; } catch (_) { n = u; } } ml.push({ n, u }); } });
       store.set('m3u', ml);
       endFirstRun(); await resolvePendingFavs();
       toast(t('Imported: %s stations, %s podcasts, %s playlists', nr, np, pl.length), 6000); radioLoaded = false; go('home');
