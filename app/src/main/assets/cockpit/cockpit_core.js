@@ -6,6 +6,9 @@
   const cv = document.getElementById('c');
   const ctx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1;
+  // 6.2.1: the canvas fills the whole screen (FULL_H) and the music strip floats over its bottom; the looks lay
+  // out in the part above the strip (H). INSET is the strip's height in CSS pixels, set by Layby (C.setInset).
+  let FULL_H = 0, LAYOUT_H = 0, INSET = 0, artCovered = false;
 
   // Offscreen static caches (rebuilt only on resize or theme switch)
   const bgCanvas = document.createElement('canvas');
@@ -107,6 +110,7 @@
       if (D.theme !== lastTheme) { lastTheme = D.theme; cacheKey = ''; }
     },
     boot() { S.bootAt = performance.now(); },
+    setInset(px) { const v = Math.max(0, Math.round(+px || 0)); if (v !== INSET) { INSET = v; fit(); } },
     setBrand(b) { D.brand = b === 'real' ? 'real' : 'inspired'; cacheKey = ''; },
     nextTheme() {
       const ids = REGISTRY.map(t => t.id), i = ids.indexOf(D.theme);
@@ -138,9 +142,11 @@
   function fit() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = cv.width = Math.max(1, Math.round(innerWidth * DPR));
-    H = cv.height = Math.max(1, Math.round(innerHeight * DPR));
-    bgCanvas.width = W; bgCanvas.height = H;
-    fgCanvas.width = W; fgCanvas.height = H;
+    FULL_H = cv.height = Math.max(1, Math.round(innerHeight * DPR));
+    // never less than half the screen for the looks, whatever the strip
+    H = LAYOUT_H = Math.max(1, Math.min(FULL_H, Math.max(Math.round(FULL_H * 0.5), FULL_H - Math.round(INSET * DPR))));
+    bgCanvas.width = W; bgCanvas.height = FULL_H;
+    fgCanvas.width = W; fgCanvas.height = FULL_H;
     cacheKey = '';
   }
   addEventListener('resize', fit);
@@ -434,6 +440,7 @@
    *  Returns a mapper from picture fractions to pixels. */
   function artFit(img, W, H, keep = 0.62, fx = 0.5, band = [0, 1]) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (FULL_H > H && H === LAYOUT_H) return artFitUnder(img, W, H, FULL_H, keep, fx, band);
     let s = H / ih;
     if (iw * s * keep > W) s = W / (iw * keep);
     // A screen wider than the picture: grow it to the full width, cutting only above and below [band] (the
@@ -445,14 +452,32 @@
     let ox = dw > W ? Math.min(0, Math.max(W - dw, W / 2 - fx * dw)) : (W - dw) / 2;
     return { s, ox, oy, dw, dh, x: f => ox + f * dw, y: f => oy + f * dh, h: f => f * dh };
   }
+  /** 6.2.1, with the music strip: the picture also covers the strip (up to FH), while its [band] (the dials) stays in
+   *  the part above it (H). Without a strip artFit is unchanged. */
+  function artFitUnder(img, W, H, FH, keep, fx, band) {
+    const iw = img.naturalWidth, ih = img.naturalHeight, bf = Math.max(0.05, band[1] - band[0]);
+    let s = FH / ih;
+    if (iw * s * keep > W) s = W / (iw * keep);
+    if (iw * s < W) s = W / iw;
+    s = Math.max(Math.min(s, H / (ih * bf)), Math.min(H / ih, W / (iw * keep))); // the dials fit above the strip
+    const dw = iw * s, dh = ih * s;
+    // dials centred in the part above the strip; the picture covers the whole screen where it can
+    let oy = H / 2 - (band[0] + band[1]) / 2 * dh;
+    oy = Math.min(0, Math.max(FH - dh, oy));
+    oy = Math.min(H - band[1] * dh, Math.max(-band[0] * dh, oy));
+    let ox = dw > W ? Math.min(0, Math.max(W - dw, W / 2 - fx * dw)) : (W - dw) / 2;
+    return { s, ox, oy, dw, dh, x: f => ox + f * dw, y: f => oy + f * dh, h: f => f * dh };
+  }
   /** Draws the picture; any screen area it doesn't cover gets a dark, blurred copy of it (drawn once, cached). */
   function drawArt(c, img, W, H, keep, fx, band) {
     const m = artFit(img, W, H, keep, fx, band), iw = img.naturalWidth, ih = img.naturalHeight;
-    c.fillStyle = '#050506'; c.fillRect(0, 0, W, H);
-    if (m.ox > 0 || m.oy > 0) {
-      const cs = Math.max(W / iw, H / ih);
+    const FH = H === LAYOUT_H ? Math.max(H, FULL_H) : H;
+    if (c === bgCtx) artCovered = true;
+    c.fillStyle = '#050506'; c.fillRect(0, 0, W, FH);
+    if (m.ox > 0 || m.oy > 0 || m.ox + m.dw < W - 1 || m.oy + m.dh < FH - 1) {
+      const cs = Math.max(W / iw, FH / ih);
       c.save(); c.filter = `blur(${Math.round(H * 0.03)}px) brightness(.45)`;
-      c.drawImage(img, (W - iw * cs) / 2, (H - ih * cs) / 2, iw * cs, ih * cs);
+      c.drawImage(img, (W - iw * cs) / 2, (FH - ih * cs) / 2, iw * cs, ih * cs);
       c.restore();
       // soft edge where the sharp picture meets its blurred copy
       c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = H * 0.04; c.fillStyle = '#000';
@@ -460,6 +485,18 @@
     }
     c.drawImage(img, m.ox, m.oy, m.dw, m.dh);
     return m;
+  }
+
+  const stripCanvas = document.createElement('canvas');
+  function underStrip() {
+    const gap = FULL_H - H; if (gap <= 0) return;
+    stripCanvas.width = W; stripCanvas.height = gap;
+    const sc = stripCanvas.getContext('2d');
+    sc.drawImage(bgCanvas, 0, H - gap, W, gap, 0, 0, W, gap);
+    bgCtx.save(); bgCtx.fillStyle = '#050506'; bgCtx.fillRect(0, H, W, gap);
+    bgCtx.filter = `blur(${Math.round(gap * 0.12)}px) brightness(.4)`;
+    bgCtx.translate(0, H + gap); bgCtx.scale(1, -1); bgCtx.drawImage(stripCanvas, 0, 0); // mirrored
+    bgCtx.restore();
   }
 
   // ---------------- Realistic Gauge Hardware ----------------
@@ -1178,14 +1215,17 @@
     const key = `${th.id}|${D.brand}|${W}x${H}`;
     if (cacheKey !== key) {
       cacheKey = key;
-      bgCtx.clearRect(0, 0, W, H);
-      fgCtx.clearRect(0, 0, W, H);
+      bgCtx.clearRect(0, 0, W, FULL_H);
+      fgCtx.clearRect(0, 0, W, FULL_H);
+      artCovered = false;
       if (th.buildBg) th.buildBg(bgCtx, W, H, D, CK);
+      // Looks without a picture: under the music strip, a dark blurred reflection of their lower part.
+      if (FULL_H > H && !artCovered) underStrip();
       if (th.buildFg) th.buildFg(fgCtx, W, H, D, CK);
     }
 
     // 1. Static cached backdrop / cockpit housing
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, FULL_H);
     ctx.drawImage(bgCanvas, 0, 0);
 
     // 2. Dynamic gauges, needles, animations

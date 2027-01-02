@@ -85,7 +85,7 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
             web = newWeb(); addView(web, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             if (listening) { loaded = true; web.loadUrl("file:///android_asset/cockpit/cockpit.html") }
         }) {
-            override fun onPageFinished(view: WebView?, url: String?) { ready = true; push(); view?.evaluateJavascript("C.boot()", null) }
+            override fun onPageFinished(view: WebView?, url: String?) { ready = true; sentInset = -1; push(); view?.evaluateJavascript("C.boot()", null); fitAbovePlayer() }
         }
         addJavascriptInterface(Bridge(), "LaybyCockpit")
     }
@@ -120,12 +120,17 @@ class SpaceshipView(ctx: Context) : FrameLayout(ctx), SensorEventListener {
         }
     }
 
-    /** The cockpit (dials and look picker) is drawn above the music strip, never under it; full height when no music shows. */
+    /** The dials and look picker stay above the music strip, never under it. 6.2.1: the page keeps the whole screen
+     *  and its picture goes on under the strip (no more black band); only its layout is told how tall the strip is. */
+    private var sentInset = -1
     private fun fitAbovePlayer() {
-        val gap = (12 * resources.displayMetrics.density).toInt()
+        val d = resources.displayMetrics.density
+        val gap = (12 * d).toInt()
         val want = if (player.visibility == VISIBLE && player.height > 0) player.height + gap * 2 else 0
         val lp = web.layoutParams as? LayoutParams ?: return
-        if (lp.bottomMargin != want) { lp.bottomMargin = want; web.layoutParams = lp }
+        if (lp.bottomMargin != 0) { lp.bottomMargin = 0; web.layoutParams = lp }
+        val css = Math.round(want / d)
+        if (ready && css != sentInset) { sentInset = css; web.evaluateJavascript("window.C&&C.setInset&&C.setInset($css)", null) }
     }
 
     /** Call when the screen is shown / hidden. */
