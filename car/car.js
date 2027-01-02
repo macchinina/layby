@@ -69,7 +69,11 @@
     'Tap again to delete': 'Tocca di nuovo per cancellare', 'Deleted': 'Cancellato',
     'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
       'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
-    'Receive from your phone': 'Ricevi dal telefono', 'Imported: %s stations, %s podcasts, %s playlists': 'Importati: %s stazioni, %s podcast, %s playlist',
+    'Receive from your phone': 'Ricevi dal telefono', 'Streaming': 'Streaming',
+    'Shortcuts to the services\' own web players: sign in with your account. They open only when the car is stopped. Layby isn\'t affiliated with them; some services don\'t play in every car browser.':
+      'Scorciatoie ai player web dei servizi: accedi con il tuo account. Si aprono solo ad auto ferma. Layby non è legata a questi servizi; alcuni non funzionano in tutti i browser delle auto.',
+    'Available in many countries': 'Disponibili in molti paesi', 'United States': 'Stati Uniti', 'United Kingdom': 'Regno Unito',
+    'Italy': 'Italia', 'France': 'Francia', 'Germany & Austria': 'Germania e Austria', 'Spain': 'Spagna', 'Netherlands & Belgium': 'Paesi Bassi e Belgio', 'Imported: %s stations, %s podcasts, %s playlists': 'Importati: %s stazioni, %s podcast, %s playlist',
     'Show a code here and scan it in Layby on your phone (Settings › Advanced › Send to Layby Web), or type it there. Your stations, podcasts, playlists and settings come across.':
       'Mostra un codice qui e inquadralo in Layby sul telefono (Impostazioni › Avanzate › Invia a Layby Web), oppure scrivilo lì. Arrivano stazioni, podcast, playlist e impostazioni.',
     'Connect your phone first': 'Prima collega il telefono',
@@ -127,12 +131,13 @@
     view = v;
     $$('.view').forEach(e => { e.hidden = e.id !== v; });
     $$('.rail [data-go], .bottom [data-go]').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    const inMore = ['tv', 'cockpit', 'send', 'settings'].includes(v);
+    const inMore = ['tv', 'stream', 'cockpit', 'send', 'settings'].includes(v);
     if (inMore) $('#moreBtn').setAttribute('aria-current', 'page'); else $('#moreBtn').removeAttribute('aria-current');
     closeMore();
     $('#main').scrollTop = 0;
     if (v === 'radio') { renderStations(); resolvePendingFavs(); if (!radioLoaded) loadTop(); }
     if (v === 'tv') renderTv();
+    if (v === 'stream') renderStream();
     if (v === 'podcasts') renderFollows();
     if (v === 'livetv') loadPlaylists();
     if (v === 'cockpit') openCockpit();
@@ -207,6 +212,7 @@
     $('#unit').textContent = unit === 'mph' ? 'mph' : 'km/h';
     if (wasParked !== false && !p) leaveParked();
     if (wasParked !== p && view === 'tv') renderTv();
+    if (wasParked !== p && view === 'stream') renderStream();
     if (wasParked !== p && view === 'livetv') renderChannels();
     wasParked = p;
     feedCockpit();
@@ -560,6 +566,28 @@
     };
     order.forEach(cc => grp(countryName(cc), tv.filter(c => c.countries.includes(cc) && !seen.has(c))));
     grp(t('For everyone'), tv.filter(c => c.countries.includes('*') && !seen.has(c)));
+  }
+
+  // ---------- streaming: the services' own web players, like bookmarks (same list as the app) ----------
+  let streaming = null;
+  fetch('streaming.json').then(r => r.json()).then(d => { streaming = d.groups || []; if (view === 'stream') renderStream(); }).catch(() => {});
+  function renderStream() {
+    const box = $('#streamList'); if (!streaming) return;
+    box.textContent = '';
+    const p = parked();
+    const mine = streaming.filter(g => g.countries.includes(country)), all = streaming.filter(g => g.countries.includes('*'));
+    const rest = streaming.filter(g => !mine.includes(g) && !all.includes(g));
+    [...mine, ...all, ...rest].forEach(g => {
+      const grp = el('div', 'tvgroup'); grp.appendChild(el('h2', null, t(g.title)));
+      const l = el('div', 'list');
+      g.sites.forEach(s => {
+        const a = el('a', 'tv' + (p ? '' : ' locked')); a.href = s.u; a.target = '_blank'; a.rel = 'noopener';
+        a.append(el('span', null, s.n), el('small', null, p ? '↗' : t('Only when the car is stopped')));
+        a.addEventListener('click', e => { if (!parked()) { e.preventDefault(); toast(t('Only when the car is stopped')); } else speedNote(); });
+        l.appendChild(a);
+      });
+      grp.appendChild(l); box.appendChild(grp);
+    });
   }
 
   // ---------- cockpit: the app's own cockpit engine, fed by the browser's location ----------

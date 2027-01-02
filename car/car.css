@@ -136,9 +136,13 @@ html.driving .panel{background:var(--surface);-webkit-backdrop-filter:none;backd
   .player{min-height:0}.player img{width:64px;height:64px;border-radius:14px}
   .round{width:56px;min-height:56px;height:56px}.play{width:64px;height:64px;min-height:64px}
   .tile{min-height:76px;padding:10px 14px;flex-direction:row;align-items:center;gap:12px}
-  .tile .ico{margin:0;width:36px;height:36px;order:-1}
+  .tile{justify-content:flex-start}
+  .tile .ico{position:static;margin:0;width:36px;height:36px;order:-1;flex:none}
   .tile b{font-size:19px}.tile small{display:none}
   .bottom button{min-height:60px}
+  /* the side menu scrolls by itself on low screens, so Settings is always reachable */
+  .rail{gap:4px;max-height:calc(100vh - 76px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .rail button{min-height:50px;flex:none}
 }
 
 /* ---------- lists ---------- */

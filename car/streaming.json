@@ -1,0 +1,311 @@
+{
+ "groups": [
+  {
+   "countries": [
+    "*"
+   ],
+   "title": "Available in many countries",
+   "sites": [
+    {
+     "n": "YouTube",
+     "u": "https://m.youtube.com"
+    },
+    {
+     "n": "Netflix",
+     "u": "https://www.netflix.com"
+    },
+    {
+     "n": "Prime Video",
+     "u": "https://www.primevideo.com"
+    },
+    {
+     "n": "Disney+",
+     "u": "https://www.disneyplus.com"
+    },
+    {
+     "n": "Apple TV+",
+     "u": "https://tv.apple.com"
+    },
+    {
+     "n": "HBO Max",
+     "u": "https://play.hbomax.com"
+    },
+    {
+     "n": "Paramount+",
+     "u": "https://www.paramountplus.com"
+    },
+    {
+     "n": "DAZN",
+     "u": "https://www.dazn.com"
+    },
+    {
+     "n": "Crunchyroll",
+     "u": "https://www.crunchyroll.com"
+    },
+    {
+     "n": "MUBI",
+     "u": "https://mubi.com"
+    },
+    {
+     "n": "Pluto TV",
+     "u": "https://pluto.tv"
+    },
+    {
+     "n": "Twitch",
+     "u": "https://www.twitch.tv"
+    },
+    {
+     "n": "Stremio",
+     "u": "https://web.stremio.com"
+    },
+    {
+     "n": "Rakuten TV",
+     "u": "https://www.rakuten.tv"
+    },
+    {
+     "n": "Plex",
+     "u": "https://app.plex.tv/desktop"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "US"
+   ],
+   "title": "United States",
+   "sites": [
+    {
+     "n": "Hulu",
+     "u": "https://www.hulu.com"
+    },
+    {
+     "n": "Peacock",
+     "u": "https://www.peacocktv.com"
+    },
+    {
+     "n": "Sling TV",
+     "u": "https://watch.sling.com"
+    },
+    {
+     "n": "Tubi",
+     "u": "https://tubitv.com"
+    },
+    {
+     "n": "PBS",
+     "u": "https://www.pbs.org/video"
+    },
+    {
+     "n": "ESPN",
+     "u": "https://www.espn.com/watch"
+    },
+    {
+     "n": "Fubo",
+     "u": "https://www.fubo.tv"
+    },
+    {
+     "n": "Philo",
+     "u": "https://www.philo.com"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "GB"
+   ],
+   "title": "United Kingdom",
+   "sites": [
+    {
+     "n": "BBC iPlayer",
+     "u": "https://www.bbc.co.uk/iplayer"
+    },
+    {
+     "n": "ITVX",
+     "u": "https://www.itv.com"
+    },
+    {
+     "n": "Channel 4",
+     "u": "https://www.channel4.com"
+    },
+    {
+     "n": "My5",
+     "u": "https://www.channel5.com"
+    },
+    {
+     "n": "NOW",
+     "u": "https://www.nowtv.com"
+    },
+    {
+     "n": "Sky Go",
+     "u": "https://www.sky.com/watch/sky-go"
+    },
+    {
+     "n": "TNT Sports",
+     "u": "https://www.tntsports.co.uk"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "IT"
+   ],
+   "title": "Italy",
+   "sites": [
+    {
+     "n": "NOW",
+     "u": "https://www.nowtv.it"
+    },
+    {
+     "n": "Mediaset Infinity",
+     "u": "https://mediasetinfinity.mediaset.it"
+    },
+    {
+     "n": "RaiPlay",
+     "u": "https://www.raiplay.it"
+    },
+    {
+     "n": "TIMVISION",
+     "u": "https://www.timvision.it"
+    },
+    {
+     "n": "discovery+",
+     "u": "https://www.discoveryplus.com/it"
+    },
+    {
+     "n": "La7",
+     "u": "https://www.la7.it"
+    },
+    {
+     "n": "Chili",
+     "u": "https://it.chili.com"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "FR"
+   ],
+   "title": "France",
+   "sites": [
+    {
+     "n": "Canal+",
+     "u": "https://www.canalplus.com"
+    },
+    {
+     "n": "france.tv",
+     "u": "https://www.france.tv"
+    },
+    {
+     "n": "TF1+",
+     "u": "https://www.tf1.fr"
+    },
+    {
+     "n": "M6+",
+     "u": "https://www.m6.fr"
+    },
+    {
+     "n": "ARTE",
+     "u": "https://www.arte.tv"
+    },
+    {
+     "n": "Molotov",
+     "u": "https://www.molotov.tv"
+    },
+    {
+     "n": "beIN SPORTS",
+     "u": "https://connect.beinsports.com"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "DE",
+    "AT",
+    "CH"
+   ],
+   "title": "Germany & Austria",
+   "sites": [
+    {
+     "n": "ARD Mediathek",
+     "u": "https://www.ardmediathek.de"
+    },
+    {
+     "n": "ZDF",
+     "u": "https://www.zdf.de"
+    },
+    {
+     "n": "Joyn",
+     "u": "https://www.joyn.de"
+    },
+    {
+     "n": "RTL+",
+     "u": "https://plus.rtl.de"
+    },
+    {
+     "n": "WOW",
+     "u": "https://www.wowtv.de"
+    },
+    {
+     "n": "MagentaTV",
+     "u": "https://web.magentatv.de"
+    },
+    {
+     "n": "ORF ON",
+     "u": "https://on.orf.at"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "ES"
+   ],
+   "title": "Spain",
+   "sites": [
+    {
+     "n": "RTVE Play",
+     "u": "https://www.rtve.es/play"
+    },
+    {
+     "n": "Atresplayer",
+     "u": "https://www.atresplayer.com"
+    },
+    {
+     "n": "Mitele",
+     "u": "https://www.mitele.es"
+    },
+    {
+     "n": "Movistar Plus+",
+     "u": "https://ver.movistarplus.es"
+    },
+    {
+     "n": "Filmin",
+     "u": "https://www.filmin.es"
+    }
+   ]
+  },
+  {
+   "countries": [
+    "NL",
+    "BE"
+   ],
+   "title": "Netherlands & Belgium",
+   "sites": [
+    {
+     "n": "NPO Start",
+     "u": "https://npo.nl/start"
+    },
+    {
+     "n": "Videoland",
+     "u": "https://www.videoland.com"
+    },
+    {
+     "n": "VRT MAX",
+     "u": "https://www.vrt.be/vrtmax"
+    },
+    {
+     "n": "RTBF Auvio",
+     "u": "https://auvio.rtbf.be"
+    }
+   ]
+  }
+ ]
+}

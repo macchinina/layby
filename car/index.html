@@ -47,6 +47,7 @@
     <button data-go="podcasts"><svg class="ico"><use href="#i-podcasts"/></svg><span data-t="Podcasts">Podcasts</span></button>
     <button data-go="livetv"><svg class="ico"><use href="#i-livetv"/></svg><span data-t="Live TV">Live TV</span></button>
     <button data-go="tv"><svg class="ico"><use href="#i-freetv"/></svg><span data-t="Free TV">Free TV</span></button>
+    <button data-go="stream"><svg class="ico"><use href="#i-livetv"/></svg><span data-t="Streaming">Streaming</span></button>
     <button data-go="cockpit"><svg class="ico"><use href="#i-cockpit"/></svg><span data-t="Cockpit">Cockpit</span></button>
     <button data-go="send"><svg class="ico"><use href="#i-send"/></svg><span data-t="Send to car">Send to car</span></button>
     <button data-go="settings"><svg class="ico"><use href="#i-settings"/></svg><span data-t="Settings">Settings</span></button>
@@ -156,6 +157,11 @@
     <p class="hint" data-t="The official live pages of broadcasters. They open only when the car is stopped.">The official live pages of broadcasters. They open only when the car is stopped.</p>
     <div id="tvList"></div>
   </section>
+  <section id="stream" class="view" hidden>
+    <h1 data-t="Streaming">Streaming</h1>
+    <p class="hint" data-t="Shortcuts to the services' own web players: sign in with your account. They open only when the car is stopped. Layby isn't affiliated with them; some services don't play in every car browser.">Shortcuts to the services' own web players: sign in with your account. They open only when the car is stopped. Layby isn't affiliated with them; some services don't play in every car browser.</p>
+    <div id="streamList"></div>
+  </section>
 
   <!-- COCKPIT -->
   <section id="cockpit" class="view" hidden>
@@ -239,6 +245,7 @@
 <div id="more" class="sheet" hidden role="dialog" aria-modal="true" aria-label="More">
   <div class="sheet-card">
     <button data-go="tv"><svg class="ico"><use href="#i-freetv"/></svg><span data-t="Free TV">Free TV</span></button>
+    <button data-go="stream"><svg class="ico"><use href="#i-livetv"/></svg><span data-t="Streaming">Streaming</span></button>
     <button data-go="cockpit"><svg class="ico"><use href="#i-cockpit"/></svg><span data-t="Cockpit">Cockpit</span></button>
     <button data-go="send"><svg class="ico"><use href="#i-send"/></svg><span data-t="Send to car">Send to car</span></button>
     <button data-go="settings"><svg class="ico"><use href="#i-settings"/></svg><span data-t="Settings">Settings</span></button>
