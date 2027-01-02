@@ -55,7 +55,7 @@ class ClockLayoutActivity : AppCompatActivity() {
     private fun about(k: ClockGrid.Kind): String {
         val size = tr("%1\$s × %2\$s cells", k.w.toString(), k.h.toString())
         val what = when (k.id) {
-            "stops" -> tr("The next fuel station and motorway service area in your direction, with the price, in Italy. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.")
+            "stops" -> tr("The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.")
             "weather", "temp" -> tr("A small picture and the temperature where you are (Open-Meteo, uses your location)")
             "turns", "eta" -> tr("From Google Maps or Waze on the phone (needs notification access)")
             "speed", "energy" -> tr("When the car shares it")

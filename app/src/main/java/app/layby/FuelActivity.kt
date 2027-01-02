@@ -54,7 +54,7 @@ class FuelActivity : AppCompatActivity() {
         col.addView(kc)
 
         col.addView(EditText(this).apply {
-            hint = tr("Town in Italy"); setSingleLine(); setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED); textSize = 16f
+            hint = tr("Town in Italy, France or Spain"); setSingleLine(); setTextColor(PhoneUi.TEXT); setHintTextColor(PhoneUi.MUTED); textSize = 16f
             background = u.rounded(PhoneUi.CARD, 14, PhoneUi.LINE); setPadding(u.dp(16), u.dp(12), u.dp(16), u.dp(12))
             imeOptions = EditorInfo.IME_ACTION_SEARCH; setText(town)
             setOnEditorActionListener { v, _, _ -> town = v.text.toString().trim(); if (town.isNotEmpty()) byTown(); true }
@@ -66,7 +66,7 @@ class FuelActivity : AppCompatActivity() {
         result?.let { r ->
             col.addView(u.section(where?.let { tr("Cheapest near %1\$s", it) } ?: tr("Cheapest near you")))
             val rc = u.card()
-            if (r.stations.isEmpty()) u.addRow(rc, u.row(null, tr("No prices within 10 km for this fuel."), tr("Prices are for Italy only.")))
+            if (r.stations.isEmpty()) u.addRow(rc, u.row(null, tr("No prices within 10 km for this fuel."), tr("Prices are for Italy, France and Spain.")))
             r.stations.forEach { s ->
                 val sub = listOf(listOf(s.address, s.comune).filter { it.isNotBlank() }.joinToString(", "), "%.1f km".format(s.km),
                     Fuel.day(s)?.let { tr("price of %1\$s", it) }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
@@ -74,7 +74,10 @@ class FuelActivity : AppCompatActivity() {
                     u.text(Fuel.price(s.price) + " " + Fuel.unit(kind), 15f, PhoneUi.GREEN, bold = true)))
             }
             col.addView(rc)
-            col.addView(u.note(tr("Source: Ministry of Enterprises and Made in Italy (MIMIT), open data under the IODL 2.0 licence, prices in force at 8 am the day before (%1\$s). Each price is what the station last reported and may have changed.", r.extracted ?: "—")))
+            val countries = r.stations.map { it.country }.toSet().ifEmpty { setOf("IT") }
+            if ("IT" in countries) col.addView(u.note(tr("Source: Ministry of Enterprises and Made in Italy (MIMIT), open data under the IODL 2.0 licence, prices in force at 8 am the day before (%1\$s). Each price is what the station last reported and may have changed.", r.extracted ?: "—")))
+            if ("FR" in countries) col.addView(u.note(tr("Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.")))
+            if ("ES" in countries) col.addView(u.note(tr("Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.")))
         }
         col.addView(u.space(24))
     }
@@ -87,7 +90,7 @@ class FuelActivity : AppCompatActivity() {
             if (!quiet) Permissions.all().firstOrNull { it.id == "location" }?.let { Permissions.ask(this, it) }
             error = tr("Allow location, or type a town."); render(); return
         }
-        if (!FuelKinds.inItaly(loc.latitude, loc.longitude)) { error = tr("Prices are for Italy only.") + " " + tr("Type a town in Italy."); result = null; render(); return }
+        if (!FuelKinds.covered(loc.latitude, loc.longitude)) { error = tr("Prices are for Italy, France and Spain.") + " " + tr("Type a town in one of them."); result = null; render(); return }
         where = null; load(loc.latitude, loc.longitude)
     }
 
@@ -106,7 +109,7 @@ class FuelActivity : AppCompatActivity() {
         busy = true; error = null; render()
         val kind = Fuel.kind(this); val self = Fuel.self(this)
         Net.io.execute {
-            val r = try { Fuel.nearby(lat, lon, kind, self) } catch (_: Exception) { null }
+            val r = try { Fuel.nearby(lat, lon, kind, self, c = applicationContext) } catch (_: Exception) { null }
             Net.main.post {
                 busy = false
                 if (r == null) error = tr("Fuel prices aren't reachable right now.") else result = r

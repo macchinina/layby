@@ -13,14 +13,15 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * Fuel prices in Italy (5.0) from the Ministry's open data (MIMIT, IODL 2.0), loaded daily on Layby's server.
+ * Fuel prices in Italy (5.0) from the Ministry's open data (MIMIT, IODL 2.0) and, since 6.2, in France
+ * (prix-carburants, Licence Ouverte 2.0), loaded on Layby's server; Spain is read on the phone (see [SpainFuel]).
  * The phone sends only the fuel, self/served and a position rounded to about 1 km; nothing is stored about it.
  */
 object Fuel {
     private const val FN = "https://lbxoiugztewxuozsrwda.supabase.co/rest/v1/rpc/fuel_nearby"
 
     data class Station(val name: String, val brand: String, val address: String, val comune: String, val fuel: String,
-                       val price: Double, val km: Double, val lat: Double, val lon: Double, val reportedAt: String?)
+                       val price: Double, val km: Double, val lat: Double, val lon: Double, val reportedAt: String?, val country: String = "IT")
     data class Result(val stations: List<Station>, val extracted: String?)
 
     fun names() = mapOf("benzina" to tr("Petrol"), "gasolio" to tr("Diesel"), "gpl" to tr("LPG"), "metano" to tr("CNG (methane)"), "gnl" to tr("LNG"))
@@ -44,14 +45,18 @@ object Fuel {
     /** A town typed by the user, found with the phone's own geocoder. Off the main thread. */
     @Suppress("DEPRECATION")
     fun place(c: Context, town: String): Pair<Double, Double>? = try {
-        Geocoder(c, Locale.ITALY).getFromLocationName("$town, Italia", 1)?.firstOrNull()?.let { it.latitude to it.longitude }
+        // 6.2: Italy, France or Spain. A bare name is looked up as typed; the first match inside those countries wins.
+        Geocoder(c, Locale.getDefault()).getFromLocationName(town, 5)?.firstOrNull { FuelKinds.covered(it.latitude, it.longitude) }?.let { it.latitude to it.longitude }
+            ?: Geocoder(c, Locale.ITALY).getFromLocationName("$town, Italia", 1)?.firstOrNull()?.let { it.latitude to it.longitude }
     } catch (_: Exception) { null }
 
     private var cacheKey = ""; private var cacheAt = 0L; private var cache: Result? = null
 
     /** Off the main thread. Throws when the server can't be reached. */
-    fun nearby(lat: Double, lon: Double, kind: String, self: Boolean, radiusKm: Int = 10): Result {
+    fun nearby(lat: Double, lon: Double, kind: String, self: Boolean, radiusKm: Int = 10, c: Context? = null): Result {
         val la = FuelKinds.coarse(lat); val lo = FuelKinds.coarse(lon)
+        // Spain: read on the phone from the ministry, by province (its server refuses cloud servers like Layby's).
+        if (c != null && FuelKinds.inSpain(la, lo)) SpainFuel.province(c, la, lo)?.let { return SpainFuel.nearby(it, lat, lon, kind, radiusKm) }
         val key = "$la|$lo|$kind|$self|$radiusKm"
         if (key == cacheKey && System.currentTimeMillis() - cacheAt < 10 * 60_000) cache?.let { return it }
         val conn = URL(FN).openConnection() as HttpURLConnection
@@ -70,7 +75,8 @@ object Fuel {
             val o = a.getJSONObject(i)
             extracted = o.optString("extracted").ifBlank { null }
             Station(o.optString("name").trim(), o.optString("brand").trim(), o.optString("address").trim(), o.optString("comune").trim(),
-                o.optString("fuel"), o.optDouble("price"), o.optDouble("km"), o.optDouble("lat"), o.optDouble("lon"), o.optString("reported_at").ifBlank { null })
+                o.optString("fuel"), o.optDouble("price"), o.optDouble("km"), o.optDouble("lat"), o.optDouble("lon"), o.optString("reported_at").ifBlank { null },
+                FuelKinds.countryOfStation(o.optLong("station_id")))
         }
         return Result(list, extracted).also { cache = it; cacheKey = key; cacheAt = System.currentTimeMillis() }
     }

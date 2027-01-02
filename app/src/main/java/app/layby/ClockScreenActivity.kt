@@ -87,7 +87,7 @@ class ClockScreenActivity : AppCompatActivity() {
             val (name, sub) = when (w) {
                 "date" -> tr("Date") to null
                 "weather" -> tr("Weather") to tr("A small picture and the temperature where you are (Open-Meteo, uses your location)")
-                "stops" -> tr("Stops ahead") to tr("The next fuel station and motorway service area in your direction, with the price, in Italy. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.")
+                "stops" -> tr("Stops ahead") to tr("The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.")
                 "nav" -> tr("Next direction") to tr("From Google Maps or Waze on the phone (needs notification access)")
                 "music" -> tr("What's playing") to tr("Song and artist, in a small bar")
                 else -> tr("Battery") to tr("Electric and plug-in cars")

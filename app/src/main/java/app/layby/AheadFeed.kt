@@ -29,7 +29,7 @@ object AheadFeed {
     /** Call often (every couple of seconds) while the Clock screen shows; asks the server only when it should. */
     fun tick(c: Context) {
         val (lat, lon, heading) = CockpitData.course() ?: return
-        if (!FuelKinds.inItaly(lat, lon)) { stops = emptyList(); return } // the data is Italy only: none left from far away
+        if (!FuelKinds.inItaly(lat, lon) && !FuelKinds.inFrance(lat, lon)) { stops = emptyList(); return } // stops ahead: Italy and France (Spain's data isn't on Layby's server)
         if (busy) return
         val now = System.currentTimeMillis()
         if (!Ahead.refetch(qLat, qLon, qHeading, qAt, lat, lon, heading, now)) return

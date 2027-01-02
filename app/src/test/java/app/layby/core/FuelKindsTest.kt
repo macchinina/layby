@@ -23,4 +23,18 @@ class FuelKindsTest {
         assertThat(FuelKinds.inItaly(43.73, 7.42)).isTrue() // Monaco sits inside the box; the server then finds Ligurian stations
         assertThat(FuelKinds.inItaly(48.85, 2.35)).isFalse()
     }
+
+    @Test fun countriesCovered() {
+        assertThat(FuelKinds.covered(48.85, 2.35)).isTrue()   // Paris
+        assertThat(FuelKinds.covered(40.42, -3.70)).isTrue()  // Madrid
+        assertThat(FuelKinds.covered(28.12, -15.43)).isTrue() // Las Palmas
+        assertThat(FuelKinds.covered(52.52, 13.40)).isFalse() // Berlin
+        assertThat(FuelKinds.inSpain(48.85, 2.35)).isFalse()
+    }
+
+    @Test fun stationCountryFromId() {
+        assertThat(FuelKinds.countryOfStation(54321)).isEqualTo("IT")
+        assertThat(FuelKinds.countryOfStation(100_000_000L + 25115001)).isEqualTo("FR")
+        assertThat(FuelKinds.countryOfStation(200_000_000L + 4375)).isEqualTo("ES")
+    }
 }

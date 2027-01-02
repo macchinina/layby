@@ -216,17 +216,17 @@ class PauseView(ctx: Context) : FrameLayout(ctx) {
         box.removeAllViews()
         val loc = Fuel.here(c)
         if (loc == null) { box.addView(label(tr("Allow location on the phone to see prices near you."), 14f, color = 0xFFCFD6E6.toInt())); return }
-        if (!app.layby.core.FuelKinds.inItaly(loc.latitude, loc.longitude)) { box.addView(label(tr("Prices are for Italy only."), 14f, color = 0xFFCFD6E6.toInt())); return }
+        if (!app.layby.core.FuelKinds.covered(loc.latitude, loc.longitude)) { box.addView(label(tr("Prices are for Italy, France and Spain."), 14f, color = 0xFFCFD6E6.toInt())); return }
         box.addView(label(tr("Loading…"), 14f, color = 0xFFCFD6E6.toInt()))
         val kind = Fuel.kind(c); val self = Fuel.self(c)
         Net.io.execute {
-            val r = try { Fuel.nearby(loc.latitude, loc.longitude, kind, self) } catch (_: Exception) { null }
+            val r = try { Fuel.nearby(loc.latitude, loc.longitude, kind, self, c = context.applicationContext) } catch (_: Exception) { null }
             post {
                 val b = rightCol.findViewWithTag<LinearLayout>("fuel") ?: return@post
                 b.removeAllViews()
                 when {
                     r == null -> b.addView(label(tr("Fuel prices aren't reachable right now."), 14f, color = 0xFFCFD6E6.toInt()))
-                    r.stations.isEmpty() -> b.addView(label(tr("No prices within 10 km for this fuel.") + " " + tr("Prices are for Italy only."), 14f, color = 0xFFCFD6E6.toInt()))
+                    r.stations.isEmpty() -> b.addView(label(tr("No prices within 10 km for this fuel.") + " " + tr("Prices are for Italy, France and Spain."), 14f, color = 0xFFCFD6E6.toInt()))
                     else -> {
                         r.stations.take(4).forEach { st ->
                             b.addView(LinearLayout(context).apply {

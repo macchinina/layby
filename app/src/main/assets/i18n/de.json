@@ -1937,5 +1937,12 @@
  "Show again": "Wieder anzeigen",
  "Undo my changes": "Meine Änderungen rückgängig machen",
  "Name": "Name",
- "was %1$s": "vorher %1$s"
+ "was %1$s": "vorher %1$s",
+ "Town in Italy, France or Spain": "Ort in Italien, Frankreich oder Spanien",
+ "Prices are for Italy, France and Spain.": "Die Preise gelten für Italien, Frankreich und Spanien.",
+ "Type a town in one of them.": "Gib einen Ort in einem dieser Länder ein.",
+ "Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.": "Quelle: französische Regierung, offene Daten prix-carburants (Licence Ouverte 2.0), wie jede Tankstelle sie zuletzt gemeldet hat. Die Preise können sich geändert haben.",
+ "Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.": "Quelle: spanisches Ministerium für den ökologischen Wandel, offene Kraftstoffpreisdaten, wie jede Tankstelle sie zuletzt gemeldet hat. Die Preise können sich geändert haben.",
+ "The cheapest stations near you, in Italy, France and Spain": "Die günstigsten Tankstellen in deiner Nähe, in Italien, Frankreich und Spanien",
+ "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "Die nächste Tankstelle und Autobahn-Raststätte in deiner Richtung, mit Preis, in Italien und Frankreich. Sendet Laybys Server deine auf etwa 1 km gerundete Position und deine Richtung; nichts wird gespeichert."
 }

@@ -1937,5 +1937,12 @@
  "Show again": "إظهار مجددًا",
  "Undo my changes": "التراجع عن تغييراتي",
  "Name": "الاسم",
- "was %1$s": "سابقًا %1$s"
+ "was %1$s": "سابقًا %1$s",
+ "Town in Italy, France or Spain": "مدينة في إيطاليا أو فرنسا أو إسبانيا",
+ "Prices are for Italy, France and Spain.": "الأسعار لإيطاليا وفرنسا وإسبانيا.",
+ "Type a town in one of them.": "اكتب مدينة في إحداها.",
+ "Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.": "المصدر: الحكومة الفرنسية، بيانات prix-carburants المفتوحة (Licence Ouverte 2.0)، كما أبلغت عنها كل محطة آخر مرة. قد تكون الأسعار تغيّرت.",
+ "Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.": "المصدر: وزارة التحول البيئي الإسبانية، بيانات أسعار الوقود المفتوحة، كما أبلغت عنها كل محطة آخر مرة. قد تكون الأسعار تغيّرت.",
+ "The cheapest stations near you, in Italy, France and Spain": "أرخص المحطات بالقرب منك، في إيطاليا وفرنسا وإسبانيا",
+ "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "محطة الوقود واستراحة الطريق السريع التالية في اتجاهك مع السعر، في إيطاليا وفرنسا. يرسل إلى خادم Layby موقعك مقرّبًا إلى نحو 1 كم واتجاهك؛ ولا يُحفظ شيء."
 }

@@ -1937,5 +1937,12 @@
  "Show again": "Yeniden göster",
  "Undo my changes": "Değişikliklerimi geri al",
  "Name": "Ad",
- "was %1$s": "önceden %1$s"
+ "was %1$s": "önceden %1$s",
+ "Town in Italy, France or Spain": "İtalya, Fransa veya İspanya'da bir şehir",
+ "Prices are for Italy, France and Spain.": "Fiyatlar İtalya, Fransa ve İspanya içindir.",
+ "Type a town in one of them.": "Bunlardan birinde bir şehir yazın.",
+ "Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.": "Kaynak: Fransa hükümeti, prix-carburants açık verisi (Licence Ouverte 2.0), her istasyonun en son bildirdiği şekliyle. Fiyatlar değişmiş olabilir.",
+ "Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.": "Kaynak: İspanya Ekolojik Dönüşüm Bakanlığı, akaryakıt fiyatları açık verisi, her istasyonun en son bildirdiği şekliyle. Fiyatlar değişmiş olabilir.",
+ "The cheapest stations near you, in Italy, France and Spain": "Yakınınızdaki en ucuz istasyonlar, İtalya, Fransa ve İspanya'da",
+ "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "İtalya ve Fransa'da yönünüzdeki bir sonraki akaryakıt istasyonu ve otoyol dinlenme tesisi, fiyatıyla. Layby sunucusuna yaklaşık 1 km'ye yuvarlanmış konumunuzu ve yönünüzü gönderir; hiçbir şey saklanmaz."
 }
