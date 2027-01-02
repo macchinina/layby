@@ -1927,5 +1927,15 @@
  "Use Layby Web in the car's browser instead: getlayby.com/car": "Use o Layby Web no navegador do carro: getlayby.com/car",
  "Open Layby Web": "Abrir o Layby Web",
  "Not playing · %1$s · trying again in 30 s…": "Sem reprodução · %1$s · tentando de novo em 30 s…",
- "no source answered": "nenhuma fonte respondeu"
+ "no source answered": "nenhuma fonte respondeu",
+ "Edit channels": "Editar canais",
+ "Rename, change the logo, hide or move channels": "Renomeie, troque o logo, oculte ou mova canais",
+ "Tap a channel to rename it, change its logo, hide it or move it. Your changes stay when the playlists update.": "Toque num canal para renomear, trocar o logo, ocultar ou mover. Suas mudanças ficam quando as playlists atualizam.",
+ "Rename": "Renomear",
+ "Change logo": "Trocar logo",
+ "Address of a picture (https://…)": "Endereço de uma imagem (https://…)",
+ "Show again": "Mostrar de novo",
+ "Undo my changes": "Desfazer minhas mudanças",
+ "Name": "Nome",
+ "was %1$s": "antes %1$s"
 }

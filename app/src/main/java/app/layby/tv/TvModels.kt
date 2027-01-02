@@ -42,8 +42,15 @@ data class RawChannel(
 )
 
 /** A channel merged across all sources: same name + country = same channel, with one stream per source. */
-class Channel(val key: String, val name: String, val country: String, val group: String) {
+class Channel(val key: String, name: String, val country: String, val group: String) {
+    /** As the playlist names it; [name] can be the user's own (6.2 channel editor). */
+    val originalName: String = name
+    var name: String = name
+    /** The playlist's logo; [logo] can be the user's own. Set [logo] while loading: it becomes the original too. */
+    var originalLogo: String = ""
     var logo: String = ""
+        set(v) { field = v; if (originalLogo.isEmpty() && !editing) originalLogo = v }
+    internal var editing = false
     var tvgId: String = ""
     val streams = LinkedHashMap<String, String>() // sourceId -> stream url
     /** Every version of this channel: same channel, same country, different quality or playlist. */

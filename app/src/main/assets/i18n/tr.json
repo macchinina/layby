@@ -1927,5 +1927,15 @@
  "Use Layby Web in the car's browser instead: getlayby.com/car": "Bunun yerine aracın tarayıcısında Layby Web'i kullanın: getlayby.com/car",
  "Open Layby Web": "Layby Web'i aç",
  "Not playing · %1$s · trying again in 30 s…": "Oynatılmıyor · %1$s · 30 sn sonra yeniden denenecek…",
- "no source answered": "hiçbir kaynak yanıt vermedi"
+ "no source answered": "hiçbir kaynak yanıt vermedi",
+ "Edit channels": "Kanalları düzenle",
+ "Rename, change the logo, hide or move channels": "Yeniden adlandır, logoyu değiştir, kanalları gizle veya taşı",
+ "Tap a channel to rename it, change its logo, hide it or move it. Your changes stay when the playlists update.": "Bir kanalı yeniden adlandırmak, logosunu değiştirmek, gizlemek veya taşımak için dokunun. Değişiklikleriniz çalma listeleri güncellendiğinde de kalır.",
+ "Rename": "Yeniden adlandır",
+ "Change logo": "Logoyu değiştir",
+ "Address of a picture (https://…)": "Bir resmin adresi (https://…)",
+ "Show again": "Yeniden göster",
+ "Undo my changes": "Değişikliklerimi geri al",
+ "Name": "Ad",
+ "was %1$s": "önceden %1$s"
 }

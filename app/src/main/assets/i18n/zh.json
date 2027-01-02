@@ -1927,5 +1927,15 @@
  "Use Layby Web in the car's browser instead: getlayby.com/car": "请改用车载浏览器中的 Layby Web：getlayby.com/car",
  "Open Layby Web": "打开 Layby Web",
  "Not playing · %1$s · trying again in 30 s…": "未在播放 · %1$s · 30 秒后重试…",
- "no source answered": "没有来源响应"
+ "no source answered": "没有来源响应",
+ "Edit channels": "编辑频道",
+ "Rename, change the logo, hide or move channels": "重命名、更换台标、隐藏或移动频道",
+ "Tap a channel to rename it, change its logo, hide it or move it. Your changes stay when the playlists update.": "点按频道即可重命名、更换台标、隐藏或移动。播放列表更新后，你的更改仍会保留。",
+ "Rename": "重命名",
+ "Change logo": "更换台标",
+ "Address of a picture (https://…)": "图片地址 (https://…)",
+ "Show again": "重新显示",
+ "Undo my changes": "撤销我的更改",
+ "Name": "名称",
+ "was %1$s": "原名 %1$s"
 }

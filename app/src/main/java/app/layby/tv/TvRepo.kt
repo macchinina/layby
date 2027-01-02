@@ -12,7 +12,21 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Everything the TV screens need: merged channels, guide, favourites, folders, recents. */
 object TvRepo {
+    /** What the lists show: the user's hidden channels left out, moved ones in their place (6.2 channel editor). */
     @Volatile var channels: List<Channel> = emptyList(); private set
+    /** Every channel from the playlists, hidden ones included (saved to the cache and shown in the editor). */
+    @Volatile var everything: List<Channel> = emptyList(); private set
+    private var appCtx: Context? = null
+
+    private fun publish(c: Context, list: List<Channel>) {
+        appCtx = c.applicationContext
+        ChannelEdits.applyLooks(c, list)
+        everything = list
+        channels = ChannelEdits.visible(c, list)
+    }
+
+    /** The editor changed something: show it everywhere at once. */
+    fun editsChanged(c: Context) { publish(c, everything); notifyChanged() }
     @Volatile var loading = false; private set
     @Volatile var lastError: String = ""; private set
     private val listeners = mutableListOf<() -> Unit>()
@@ -96,7 +110,7 @@ object TvRepo {
 
     private fun doRefresh(c: Context) {
         val sources = TvSources.all(c)
-        if (sources.isEmpty()) { channels = emptyList(); return }
+        if (sources.isEmpty()) { publish(c, emptyList()); return }
         val merged = LinkedHashMap<String, Channel>()
         val epgUrls = ArrayList<String>()
         val loaded = ArrayList<Pair<SourceCfg, TvLoader.Result>>()
@@ -155,7 +169,7 @@ object TvRepo {
             }
         }
         if (merged.isNotEmpty()) {
-            channels = merged.values.toList()
+            publish(c, merged.values.toList())
             moveKeys(c, renamed.filterKeys { it !in merged })
             saveCache(c)
             notifyChanged()
@@ -188,10 +202,10 @@ object TvRepo {
         try {
             android.util.JsonWriter(tmp.bufferedWriter()).use { w ->
                 w.beginArray()
-                for (ch in channels) {
+                for (ch in everything) {
                     w.beginObject()
-                    w.name("k").value(ch.key); w.name("n").value(ch.name); w.name("c").value(ch.country); w.name("g").value(ch.group)
-                    w.name("l").value(ch.logo); w.name("t").value(ch.tvgId)
+                    w.name("k").value(ch.key); w.name("n").value(ch.originalName); w.name("c").value(ch.country); w.name("g").value(ch.group)
+                    w.name("l").value(ch.originalLogo); w.name("t").value(ch.tvgId)
                     w.name("s").beginObject(); ch.streams.forEach { (k, v) -> w.name(k).value(v) }; w.endObject()
                     w.name("gs").beginArray(); ch.groups.forEach { w.value(it) }; w.endArray()
                     w.name("v").beginArray(); ch.variants.forEach { w.beginArray(); w.value(it.sourceId); w.value(it.quality); w.value(it.url); w.endArray() }; w.endArray()
@@ -228,7 +242,7 @@ object TvRepo {
                 }
                 r.endArray()
             }
-            if (channels.isEmpty()) channels = out
+            if (channels.isEmpty()) publish(c, out)
         } catch (e: Throwable) {}
         if (Epg.byId.isEmpty()) try { Epg.read(File(c.filesDir, "tv_epg.json")) } catch (e: Throwable) {}
         Logos.load(c)

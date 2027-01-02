@@ -471,7 +471,7 @@ object Backup {
     // ---- Games: retro game files and saves (in Layby's files), and the other games' progress and records,
     // which they keep in their pages' browser storage (one store per address: the games' files, the retro console).
     private val STORES = mapOf("games" to "file:///android_asset/games/", "retro" to "${RetroClient.ORIGIN}/assets/games/retro/")
-    private val FILE_DIRS = listOf("roms", "rom-states")
+    private val FILE_DIRS = listOf("roms", "rom-states", "tv-edits")
 
     /** Reads one store's browser storage with an invisible page at its address; null if it couldn't. */
     private fun readStore(a: android.app.Activity, base: String, done: (String?) -> Unit) = withPage(a, base,
@@ -647,6 +647,7 @@ object Backup {
             to.parentFile?.mkdirs()
             if (!from.renameTo(to)) { from.copyTo(to, overwrite = true); from.delete() }
         }
+        if (staged.any { it.second.parentFile?.name == "tv-edits" }) { app.layby.tv.ChannelEdits.forget(); app.layby.tv.TvRepo.editsChanged(c) }
         return run {
             dir(c).mkdirs()
             // Each phone keeps its own online player ID (friend code): two phones with the same one could never see each other.

@@ -117,6 +117,13 @@ class PhoneTvActivity : AppCompatActivity() {
             TvRepo.refresh(this); toast(tr("Updating channels, logos and guide…"))
         })
         if (TvRepo.channels.isNotEmpty()) list.addView(u.note(tr("%1\$s channels after merging all playlists.", TvRepo.channels.size)))
+        if (TvRepo.everything.isNotEmpty()) {
+            list.addView(u.space(10))
+            val ed = u.card()
+            u.addRow(ed, u.row(u.icon(res = app.layby.R.drawable.ms_edit), tr("Edit channels"),
+                tr("Rename, change the logo, hide or move channels"), { startActivity(android.content.Intent(this, ChannelEditActivity::class.java)) }, u.chevron()))
+            list.addView(ed)
+        }
 
         list.addView(u.section(tr("Folders")))
         val folders = u.card()
