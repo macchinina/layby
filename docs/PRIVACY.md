@@ -53,6 +53,16 @@ If you allow location, Spaceship mode (and its other looks) uses it **only while
 - for the speed from the phone's GPS, when your car doesn't share its speed with Android Auto;
 - for the weather, humidity, air pressure and air quality where you are. Layby sends your position, **rounded to about 1 km**, to [Open-Meteo](https://open-meteo.com) (free, no account) at most every 15 minutes. Nothing is stored.
 
+## Fuel prices (6.0; France and Spain 6.2)
+
+- **Italy and France**: Layby sends your position, **rounded to about 1 km**, and the fuel you picked to Layby's Supabase project, which answers with the stations nearby. Layby doesn't store your position. The prices come from the Italian ministry (MIMIT) and the French government's open data, loaded by Layby's server.
+- **Spain**: the phone's own geocoder (on most phones Google's) turns the rounded position into a province, and Layby asks the Spanish ministry's public service for that province's stations, directly from your phone. Only the province number reaches the ministry.
+- A town you type goes to the phone's geocoder only.
+
+## Send to Layby Web (6.2)
+
+When you send your setup to Layby Web with the code the car shows, your favourite stations, followed podcasts, Live TV playlist links (**with their logins**), units and language are locked on your phone with that code (AES-256) and wait on Layby's Supabase project for **at most 10 minutes**. The car takes them once and they're deleted. The server never gets the code, so it can't read them. Use it only with your own car.
+
 ## Layby Premium (3.0)
 
 Entering a Premium code sends the code and an anonymous fingerprint of your phone (a one-way hash, not the phone's ID) to Layby's Supabase project, once, to check it. Nothing else is sent.

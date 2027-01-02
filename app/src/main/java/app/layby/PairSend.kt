@@ -100,7 +100,8 @@ class PairSendActivity : AppCompatActivity() {
         col.addView(input, u.lp(14))
         col.addView(u.bigButton(tr("Send"), PhoneUi.BLUE, filled = false) { send(input.text.toString()) }, u.lp(10))
         col.addView(u.note(tr("Sent: your favourite stations, followed podcasts, Live TV playlists (with their logins) and your units and language. They are locked on this phone with the car's code and wait on Layby's server for at most 10 minutes; the server can't read them. Use it only with your own car.")))
-        intent?.dataString?.let { d -> PairSend.code(d)?.let { input.setText(it.chunked(4).joinToString("-")) } }
+        // Opened from the car's QR code: only getlayby.com links, and only to fill in the code; sending is a tap.
+        intent?.data?.takeIf { it.scheme == "https" && it.host == "getlayby.com" }?.toString()?.let { d -> PairSend.code(d)?.let { input.setText(it.chunked(4).joinToString("-")) } }
     }
 
     override fun onSupportNavigateUp(): Boolean { finish(); return true }

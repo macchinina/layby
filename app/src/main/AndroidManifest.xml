@@ -162,7 +162,16 @@
             android:name=".tv.PhoneTvActivity"
             android:exported="false" />
 
-        <activity android:name=".PairSendActivity" android:exported="false" />
+        <!-- 6.2: the car's pairing QR (getlayby.com/car/#send=CODE) opens this screen with the code filled in. It never
+             sends by itself: the person taps Send. Verified with getlayby.com/.well-known/assetlinks.json. -->
+        <activity android:name=".PairSendActivity" android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="getlayby.com" android:pathPrefix="/car" />
+            </intent-filter>
+        </activity>
         <activity android:name=".TouchpadActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".FindActivity" android:exported="false" android:windowSoftInputMode="stateVisible" />
         <activity
