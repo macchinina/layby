@@ -178,8 +178,24 @@
         <p class="note" id="sendSize"></p>
       </div>
       <div class="panel">
+        <h2 data-t="Receive from your phone">Receive from your phone</h2>
+        <p class="hint" data-t="For cars that can't scan a code. Show a code here, then scan it with your phone's camera or type it in Layby on the phone.">For cars that can't scan a code. Show a code here, then scan it with your phone's camera or type it in Layby on the phone.</p>
+        <div class="chips"><button class="action primary c-radio" id="pairStart" data-t="Show a code">Show a code</button></div>
+        <div id="pairBox" hidden>
+          <div id="pairQr" class="qr"></div>
+          <p class="paircode" id="pairCode"></p>
+          <p class="hint" id="pairState"></p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 data-t="Send to a car showing a code">Send to a car showing a code</h2>
+        <p class="hint" data-t="Type the code the car shows (Send to car › Show a code).">Type the code the car shows (Send to car › Show a code).</p>
+        <div class="search"><input id="pairInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" aria-label="Code"><button class="action primary c-send" id="pairSend" data-t="Send">Send</button></div>
+      </div>
+      <div class="panel">
         <h2 data-t="How it stays private">How it stays private</h2>
         <p class="hint" data-t="Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.">Everything is in the part of the link after #, which browsers never send to a server. Layby never sees it. Playlist links can contain your provider login: share the code only with your own car.</p>
+        <p class="hint" data-t="With a code shown by the car, your setup is locked on the phone with that code and passes through Layby's server for at most 10 minutes, then it's gone. The server never gets the code, so it can't read it.">With a code shown by the car, your setup is locked on the phone with that code and passes through Layby's server for at most 10 minutes, then it's gone. The server never gets the code, so it can't read it.</p>
       </div>
     </div>
   </section>
@@ -203,7 +219,7 @@
       <div class="row"><span data-t="Delete everything saved in this browser">Delete everything saved in this browser</span>
         <button class="action control danger" id="wipe" data-t="Delete">Delete</button></div>
     </div>
-    <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
+    <p class="note" data-t="Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes. Your location stays in the car's browser and is used only for the speed and the driving lock.">Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby's server locked, for at most 10 minutes. Your location stays in the car's browser and is used only for the speed and the driving lock.</p>
     <p class="note"><a href="../" data-t="About Layby">About Layby</a> · <a href="https://github.com/macchinina/layby/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener" data-t="Privacy">Privacy</a> · <span data-t="Open source, MIT licence.">Open source, MIT licence.</span></p>
   </section>
   </main>

@@ -70,8 +70,19 @@
     'Country for radio and Free TV': 'Paese per radio e TV gratis', 'Keep the screen on while playing': 'Schermo acceso durante la riproduzione',
     'On': 'Sì', 'Off': 'No', 'Delete everything saved in this browser': 'Cancella tutto ciò che è salvato in questo browser', 'Delete': 'Cancella',
     'Tap again to delete': 'Tocca di nuovo per cancellare', 'Deleted': 'Cancellato',
-    'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
-      'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
+    'Layby Web keeps your favourites and settings only in this browser. It sends nothing to Layby: no account, no statistics. Only when you pair with a code, your setup passes through Layby\'s server locked, for at most 10 minutes. Your location stays in the car\'s browser and is used only for the speed and the driving lock.':
+      'Layby Web tiene preferiti e impostazioni solo in questo browser. Non manda nulla a Layby: niente account, niente statistiche. Solo quando abbini con un codice, la configurazione passa dal server di Layby cifrata, per al massimo 10 minuti. La posizione resta nel browser dell\'auto e serve solo per la velocità e il blocco di guida.',
+    'Receive from your phone': 'Ricevi dal telefono',
+    'For cars that can\'t scan a code. Show a code here, then scan it with your phone\'s camera or type it in Layby on the phone.':
+      'Per le auto che non leggono i codici. Mostra un codice qui, poi inquadralo con la fotocamera del telefono o scrivilo in Layby sul telefono.',
+    'Show a code': 'Mostra un codice', 'Send to a car showing a code': 'Invia a un\'auto che mostra un codice',
+    'Type the code the car shows (Send to car › Show a code).': 'Scrivi il codice che mostra l\'auto (Invia all\'auto › Mostra un codice).',
+    'Send': 'Invia', 'Waiting for your phone…': 'In attesa del telefono…', 'The code has expired. Show a new one.': 'Il codice è scaduto. Mostrane uno nuovo.',
+    'Sent to the car': 'Inviato all\'auto', 'That code isn\'t valid.': 'Questo codice non è valido.',
+    'Couldn\'t reach Layby\'s server. Try again.': 'Server di Layby non raggiungibile. Riprova.',
+    'Send this phone\'s setup to the car?': 'Mandare all\'auto la configurazione di questo telefono?',
+    'With a code shown by the car, your setup is locked on the phone with that code and passes through Layby\'s server for at most 10 minutes, then it\'s gone. The server never gets the code, so it can\'t read it.':
+      'Con un codice mostrato dall\'auto, la configurazione viene cifrata sul telefono con quel codice e passa dal server di Layby per al massimo 10 minuti, poi sparisce. Il server non riceve mai il codice, quindi non può leggerla.',
     'About Layby': 'Cos\'è Layby', 'Privacy': 'Privacy', 'Open source, MIT licence.': 'Open source, licenza MIT.', 'Close': 'Chiudi',
     'Stopped': 'Fermo', 'Driving': 'In marcia', 'Speed not available': 'Velocità non disponibile', 'Speed not available — watch only when parked': 'Velocità non disponibile: guarda solo da fermo',
     'Top in %s': 'Le più ascoltate in %s', 'Results for “%s”': 'Risultati per “%s”', 'Loading…': 'Carico…',
@@ -575,11 +586,75 @@
   // ---------- send to car: everything after #, never sent to a server ----------
   const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
-  function setupLink() {
-    const d = { v: 1, r: store.get('favs', []).map(s => s.id), p: store.get('follows', []).map(f => f.feed),
+  function setupData() {
+    return { v: 1, r: store.get('favs', []).map(s => s.id), p: store.get('follows', []).map(f => f.feed),
       m: store.get('m3u', []).map(s => s.u), s: { unit, lang, country, look } };
-    return location.origin + location.pathname + '#import=' + b64(JSON.stringify(d));
   }
+  function setupLink() { return location.origin + location.pathname + '#import=' + b64(JSON.stringify(setupData())); }
+  // ---------- pairing with a code (6.2): the car shows a code, the phone sends; only locked data reaches the server ----------
+  const SB = 'https://lbxoiugztewxuozsrwda.supabase.co/rest/v1/rpc/', SB_KEY = 'sb_publishable_zKf-Ah1pA7b2AJJQQk-iZw_IglNZfkS';
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const enc = new TextEncoder();
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const showCode = c => c.slice(0, 4) + '-' + c.slice(4);
+  function newCode() { const a = crypto.getRandomValues(new Uint8Array(8)); return [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
+  async function boxId(code) { return hex(await crypto.subtle.digest('SHA-256', enc.encode('layby-pair-id|' + code))); }
+  async function boxKey(code) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('layby-pair-key'), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function rpc(fn, body) {
+    const r = await fetch(SB + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('rpc ' + r.status);
+    return r.json();
+  }
+  async function pairSend(code) {
+    const key = await boxKey(code), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = enc.encode(JSON.stringify(setupData()));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+    let s = ''; all.forEach(x => { s += String.fromCharCode(x); });
+    return rpc('pair_put', { p_id: await boxId(code), p_data: btoa(s) });
+  }
+  async function pairOpen(code, b64s) {
+    const all = Uint8Array.from(atob(b64s), ch => ch.charCodeAt(0));
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, await boxKey(code), all.slice(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  let pairTimer = 0;
+  async function pairStart() {
+    clearTimeout(pairTimer);
+    const code = newCode(), id = await boxId(code), until = Date.now() + 10 * 60000;
+    $('#pairBox').hidden = false; $('#pairCode').textContent = showCode(code); $('#pairState').textContent = t('Waiting for your phone…');
+    const box = $('#pairQr'); box.textContent = '';
+    try { new window.QRCode(box, { text: location.origin + location.pathname + '#send=' + code, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.M }); } catch (_) {}
+    const poll = async () => {
+      if (view !== 'send' || $('#pairCode').textContent !== showCode(code)) return;
+      if (Date.now() > until) { $('#pairState').textContent = t('The code has expired. Show a new one.'); $('#pairQr').textContent = ''; return; }
+      try { const d = await rpc('pair_take', { p_id: id }); if (d) { $('#pairBox').hidden = true; askImport(await pairOpen(code, d)); return; } } catch (_) {}
+      pairTimer = setTimeout(poll, 3000);
+    };
+    pairTimer = setTimeout(poll, 3000);
+  }
+  async function pairFromPhone(raw) {
+    const code = normCode(raw);
+    if (code.length !== 8) { toast(t('That code isn\'t valid.')); return; }
+    try { await pairSend(code); toast(t('Sent to the car')); } catch (_) { toast(t('Couldn\'t reach Layby\'s server. Try again.')); }
+  }
+  $('#pairStart').addEventListener('click', () => { pairStart(); });
+  $('#pairSend').addEventListener('click', () => { pairFromPhone($('#pairInput').value); });
+  function sendFromHash() {
+    const m = location.hash.match(/^#send=([A-Za-z0-9-]{8,9})$/); if (!m) return;
+    history.replaceState(null, '', location.pathname);
+    const dlg = el('div', 'dialog'), card = el('div', 'dialog-card');
+    card.append(el('h2', null, t('Send this phone\'s setup to the car?')), el('p', null, showCode(normCode(m[1]))));
+    const row = el('div', 'chips'), yes = el('button', 'action primary c-send', t('Send')), no = el('button', 'action control', t('Cancel'));
+    row.append(yes, no); card.appendChild(row); dlg.appendChild(card); document.body.appendChild(dlg); yes.focus();
+    no.addEventListener('click', () => dlg.remove());
+    yes.addEventListener('click', () => { dlg.remove(); pairFromPhone(m[1]); });
+  }
+
   function renderSend() {
     const link = setupLink(), box = $('#qr'); box.textContent = '';
     try { new window.QRCode(box, { text: link, width: 600, height: 600, correctLevel: window.QRCode.CorrectLevel.L }); } catch (_) { box.textContent = '…'; }
@@ -592,7 +667,12 @@
     const m = location.hash.match(/^#import=([\w-]+)/); if (!m) return;
     let d; try { d = JSON.parse(unb64(m[1])); } catch (_) { return; }
     history.replaceState(null, '', location.pathname);
-    const r = d.r || [], p = d.p || [], pl = d.m || [];
+    askImport(d);
+  }
+  async function askImport(d) {
+    if (!d || typeof d !== 'object') return;
+    const r = (d.r || []).filter(x => typeof x === 'string').slice(0, 500), p = (d.p || []).filter(x => typeof x === 'string' && /^https?:/.test(x)).slice(0, 500),
+      pl = (d.m || []).filter(x => typeof x === 'string' && /^https?:/.test(x)).slice(0, 50);
     const dlg = el('div', 'dialog'), card = el('div', 'dialog-card');
     card.append(el('h2', null, t('Import the setup from your phone?')), el('p', null, t('%s stations, %s podcasts, %s playlists', r.length, p.length, pl.length)));
     const row = el('div', 'chips'), yes = el('button', 'action primary c-radio', t('Import')), no = el('button', 'action control', t('Cancel'));
@@ -600,7 +680,8 @@
     no.addEventListener('click', () => dlg.remove());
     yes.addEventListener('click', async () => {
       dlg.remove();
-      if (d.s) { ({ unit = unit, lang = lang, country = country, look = look } = d.s); ['unit', 'lang', 'country', 'look'].forEach(k => store.set(k, { unit, lang, country, look }[k])); applyLook(); translate(); renderSettings(); }
+      if (d.s && typeof d.s === 'object') { const x = d.s; if (x.unit === 'kmh' || x.unit === 'mph') unit = x.unit; if (x.lang === 'en' || x.lang === 'it') lang = x.lang;
+        if (x.look === 'night' || x.look === 'day') look = x.look; if (typeof x.country === 'string' && /^[A-Z]{2}$/.test(x.country)) country = x.country; ['unit', 'lang', 'country', 'look'].forEach(k => store.set(k, { unit, lang, country, look }[k])); applyLook(); translate(); renderSettings(); }
       if (r.length) { try { const st = (await rb('/json/stations/byuuid?uuids=' + r.map(encodeURIComponent).join(','))).map(station); store.set('favs', r.map(id => st.find(s => s.id === id)).filter(Boolean)); } catch (_) {} }
       const fl = store.get('follows', []); p.forEach(feed => { if (!fl.some(f => f.feed === feed)) fl.push({ feed, title: feed, img: '', author: '' }); }); store.set('follows', fl);
       const ml = store.get('m3u', []); pl.forEach(u => { if (!ml.some(s => s.u === u)) { let n; try { n = new URL(u).hostname; } catch (_) { n = u; } ml.push({ n, u }); } }); store.set('m3u', ml);
@@ -656,5 +737,5 @@
   $('#installBtn').addEventListener('click', () => { if (installEvt) { installEvt.prompt(); installEvt = null; $('#installBtn').hidden = true; } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  applyLook(); translate(); renderSettings(); tick(); driveChanged(); go('home'); importFromHash();
+  applyLook(); translate(); renderSettings(); tick(); driveChanged(); go('home'); importFromHash(); sendFromHash();
 })();
