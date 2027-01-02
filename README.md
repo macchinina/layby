@@ -234,7 +234,7 @@ Same driving rule as the app: video stops when the car moves, and a radio with a
 <a href="../../releases"><img src="https://img.shields.io/github/v/release/macchinina/layby?include_prereleases&label=latest%20beta&color=8E44AD&style=flat-square" alt="Latest beta version"></a>
 
 Test versions of the next release come out often, sometimes several a day. To get them, turn on
-*Help & settings › Beta versions* in Layby's phone app: Layby then offers each new beta as an update. Or
+*Settings › Updates and privacy › Beta versions* in Layby's phone app: Layby then offers each new beta as an update. Or
 download one yourself from the [**Releases**](../../releases) page: betas are the ones marked *Pre-release*
 (GitHub sorts them by name, so check the number: beta13 is newer than beta9). Install a beta over your current Layby like any update; to go back, turn the switch
 off and install the latest finished version over it. Betas can have rough edges: please
@@ -243,6 +243,10 @@ off and install the latest finished version over it. Betas can have rough edges:
 **Layby Premium has changed:** Premium is now [1 month (€3)](https://ko-fi.com/s/4eccaa0ef8), [12 months (€25)](https://ko-fi.com/s/5aef7e7432) or a [monthly Ko-fi membership (€3)](https://ko-fi.com/macchinina/tiers). **If you already have Premium, it stays yours for life.**
 
 **Layby Web** (31 December 2026, at [getlayby.com/car](https://getlayby.com/car)): Layby in the car's browser for cars without Android Auto (Tesla, Volvo, Polestar…): radio, podcasts, Live TV, Free TV, cockpits, and Send to car by QR code. See [Layby Web](#layby-web-for-cars-without-android-auto).
+
+**Layby 6.2.0** (2 January 2027): **Send to Layby Web** (the car's browser shows a QR code, Layby on the phone sends your stations, podcasts, playlists and settings, locked with that code, for at most 10 minutes; see [privacy](docs/PRIVACY.md)); a **Live TV channel editor** (rename, own logo, hide, move); **fuel prices in France and Spain** as well as Italy; Settings tidied up (the car in **Explore › Your car**, new **Advanced** and **Maintenance** pages).
+
+**Layby 6.1.0** (2 January 2027) is the finished version of the 6.1 betas: the touchpad on the phone (#42), the set-up question about the car's screen, Brazilian Portuguese (#66), more sports (#63), video podcasts, radio by country and genre, and Live TV that starts again by itself after a tunnel (#61).
 
 **Layby 6.1.0-beta6** (1 January 2027, test version, in Releases): the **set-up guide** asks how you use the car's screen. With a knob or touchpad, Simple controls turn on straight away; without Android Auto, it points you to Layby Web.
 
