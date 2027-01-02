@@ -162,6 +162,7 @@
             android:name=".tv.PhoneTvActivity"
             android:exported="false" />
 
+        <activity android:name=".PairSendActivity" android:exported="false" />
         <activity android:name=".TouchpadActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".FindActivity" android:exported="false" android:windowSoftInputMode="stateVisible" />
         <activity

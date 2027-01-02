@@ -1944,5 +1944,17 @@
  "Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.": "Źródło: rząd Francji, otwarte dane prix-carburants (Licence Ouverte 2.0), według ostatniego zgłoszenia każdej stacji. Ceny mogły się zmienić.",
  "Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.": "Źródło: hiszpańskie Ministerstwo Transformacji Ekologicznej, otwarte dane o cenach paliw, według ostatniego zgłoszenia każdej stacji. Ceny mogły się zmienić.",
  "The cheapest stations near you, in Italy, France and Spain": "Najtańsze stacje w pobliżu, we Włoszech, Francji i Hiszpanii",
- "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "Najbliższa stacja paliw i MOP na autostradzie w twoim kierunku, z ceną, we Włoszech i we Francji. Wysyła serwerowi Layby pozycję zaokrągloną do ok. 1 km i kierunek; nic nie jest przechowywane."
+ "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "Najbliższa stacja paliw i MOP na autostradzie w twoim kierunku, z ceną, we Włoszech i we Francji. Wysyła serwerowi Layby pozycję zaokrągloną do ok. 1 km i kierunek; nic nie jest przechowywane.",
+ "Send to Layby Web": "Wyślij do Layby Web",
+ "Your stations, podcasts and playlists to a car without Android Auto, with the code it shows": "Twoje stacje, podcasty i playlisty do auta bez Android Auto, z kodem, który pokazuje",
+ "For cars without Android Auto. In the car's browser, open getlayby.com/car › Send to car › Show a code. Then scan it here, or type it.": "Dla aut bez Android Auto. W przeglądarce auta otwórz getlayby.com/car › Wyślij do auta › Pokaż kod. Potem zeskanuj go tutaj lub wpisz.",
+ "Scan the car's code": "Zeskanuj kod auta",
+ "Send": "Wyślij",
+ "Sent: your favourite stations, followed podcasts, Live TV playlists (with their logins) and your units and language. They are locked on this phone with the car's code and wait on Layby's server for at most 10 minutes; the server can't read them. Use it only with your own car.": "Wysyłane są: ulubione stacje, obserwowane podcasty, playlisty TV na żywo (z danymi logowania), jednostki i język. Są szyfrowane na tym telefonie kodem auta i czekają na serwerze Layby najwyżej 10 minut; serwer nie może ich odczytać. Używaj tylko z własnym autem.",
+ "That isn't a Layby Web code.": "To nie jest kod Layby Web.",
+ "The scanner isn't available on this phone. Type the code instead.": "Skaner nie jest dostępny na tym telefonie. Wpisz kod.",
+ "That code isn't valid.": "Ten kod jest nieprawidłowy.",
+ "Sending…": "Wysyłanie…",
+ "Sent to the car": "Wysłano do auta",
+ "Couldn't reach Layby's server. Try again.": "Nie udało się połączyć z serwerem Layby. Spróbuj ponownie."
 }

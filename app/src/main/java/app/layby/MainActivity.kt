@@ -581,6 +581,8 @@ class MainActivity : AppCompatActivity() {
             u.pill(tr("Export"), PhoneUi.GREEN, filled = true) { saveBackup.launch("Layby-backup.zip") }))
         u.addRow(bk, u.row(u.icon(res = R.drawable.ms_folder), tr("Restore a backup"), tr("From a backup file. Layby restarts afterwards."),
             { openBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, u.chevron()))
+        u.addRow(bk, u.row(u.icon(res = R.drawable.ms_link), tr("Send to Layby Web"), tr("Your stations, podcasts and playlists to a car without Android Auto, with the code it shows"),
+            { startActivity(android.content.Intent(this, PairSendActivity::class.java)) }, u.chevron()))
         list.addView(bk)
         // 6.0: the file holds the TV sources as they are, Xtream username and password included.
         list.addView(u.note(tr("The backup file includes your Live TV sources with their usernames and passwords: keep it somewhere safe and don't share it.")))

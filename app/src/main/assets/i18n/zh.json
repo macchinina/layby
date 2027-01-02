@@ -1944,5 +1944,17 @@
  "Source: French government, prix-carburants open data (Licence Ouverte 2.0), as each station last reported. Prices may have changed.": "来源：法国政府 prix-carburants 开放数据（Licence Ouverte 2.0），为各加油站最后报告的价格。价格可能已变动。",
  "Source: Spanish Ministry for the Ecological Transition, fuel prices open data, as each station last reported. Prices may have changed.": "来源：西班牙生态转型部燃油价格开放数据，为各加油站最后报告的价格。价格可能已变动。",
  "The cheapest stations near you, in Italy, France and Spain": "你附近最便宜的加油站，覆盖意大利、法国和西班牙",
- "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "在意大利和法国，显示你行驶方向上的下一个加油站和高速服务区及价格。会向 Layby 服务器发送约 1 公里精度的位置和方向；不保存任何数据。"
+ "The next fuel station and motorway service area in your direction, with the price, in Italy and France. Sends Layby's server your position rounded to about 1 km and your direction; nothing is kept.": "在意大利和法国，显示你行驶方向上的下一个加油站和高速服务区及价格。会向 Layby 服务器发送约 1 公里精度的位置和方向；不保存任何数据。",
+ "Send to Layby Web": "发送到 Layby Web",
+ "Your stations, podcasts and playlists to a car without Android Auto, with the code it shows": "用车上显示的代码，把你的电台、播客和播放列表发送到没有 Android Auto 的汽车",
+ "For cars without Android Auto. In the car's browser, open getlayby.com/car › Send to car › Show a code. Then scan it here, or type it.": "适用于没有 Android Auto 的汽车。在车载浏览器打开 getlayby.com/car › 发送到汽车 › 显示代码，然后在这里扫描或输入。",
+ "Scan the car's code": "扫描车上的代码",
+ "Send": "发送",
+ "Sent: your favourite stations, followed podcasts, Live TV playlists (with their logins) and your units and language. They are locked on this phone with the car's code and wait on Layby's server for at most 10 minutes; the server can't read them. Use it only with your own car.": "将发送：收藏的电台、关注的播客、直播电视播放列表（含登录信息）以及单位和语言。它们在本手机上用汽车的代码加密，在 Layby 服务器上最多保存 10 分钟；服务器无法读取。只用于你自己的汽车。",
+ "That isn't a Layby Web code.": "这不是 Layby Web 代码。",
+ "The scanner isn't available on this phone. Type the code instead.": "此手机无法使用扫描器，请输入代码。",
+ "That code isn't valid.": "该代码无效。",
+ "Sending…": "正在发送…",
+ "Sent to the car": "已发送到汽车",
+ "Couldn't reach Layby's server. Try again.": "无法连接 Layby 服务器，请重试。"
 }

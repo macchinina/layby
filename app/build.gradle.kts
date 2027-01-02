@@ -69,6 +69,8 @@ dependencies {
     // Subtitles on screen, and Chromecast
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+    // 6.2: reads the car's pairing QR code through Google Play services; no camera permission for Layby.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     // LSPosed / Vector module API: provided by the framework on rooted phones, so compile-only.
     compileOnly("de.robv.android.xposed:api:82")
