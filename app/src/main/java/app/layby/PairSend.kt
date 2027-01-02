@@ -67,7 +67,11 @@ object PairSend {
         val lang = if (L10n.chosen(c) == "it" || (L10n.chosen(c) == "system" && java.util.Locale.getDefault().language == "it")) "it" else "en"
         val s = JSONObject().put("unit", if (Prefs.miles(c)) "mph" else "kmh").put("lang", lang)
             .put("country", Radio.homeCountry() ?: "IT")
-        return JSONObject().put("v", 1).put("r", radio).put("rs", rs).put("p", pods).put("pt", pt).put("m", lists).put("mn", names).put("s", s)
+        val out = JSONObject().put("v", 1).put("r", radio).put("rs", rs).put("p", pods).put("pt", pt).put("m", lists).put("mn", names).put("s", s)
+        // 6.2.2: with Premium, the phone's anonymous Premium fingerprint, so Layby Web in the car can ask the server
+        // for the same Premium (the one-way hash Layby already uses for codes, never the phone's ID).
+        if (Premium.unlocked(c)) out.put("pd", Premium.device(c))
+        return out
     }
 
     /** The server keeps boxes up to 200,000 characters: without pictures first, then with the ids alone. */

@@ -61,7 +61,7 @@ If you allow location, Spaceship mode (and its other looks) uses it **only while
 
 ## Send to Layby Web (6.2)
 
-When you send your setup to Layby Web with the code the car shows, your favourite stations, followed podcasts, Live TV playlist links (**with their logins**), units and language are locked on your phone with that code (AES-256) and wait on Layby's Supabase project for **at most 10 minutes**. The car takes them once and they're deleted. The server never gets the code, so it can't read them. Use it only with your own car. Scanning the car's code uses the code scanner of Google Play services; Layby itself doesn't get the camera.
+When you send your setup to Layby Web with the code the car shows, your favourite stations, followed podcasts, Live TV playlist links (**with their logins**), units and language are locked on your phone with that code (AES-256) and wait on Layby's Supabase project for **at most 10 minutes**. The car takes them once and they're deleted. The server never gets the code, so it can't read them. Use it only with your own car. Scanning the car's code uses the code scanner of Google Play services; Layby itself doesn't get the camera. If you have Premium, the anonymous Premium fingerprint of your phone (the one-way hash used for Premium codes) goes along too, so Layby Web can ask Layby's server for the same Premium. On Layby Web, a Premium code you type is checked with Layby's server together with a random number made for that browser.
 
 ## Layby Premium (3.0)
 
