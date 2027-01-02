@@ -133,7 +133,9 @@
       const b = q('beta-apk'); b.href = apk(beta).browser_download_url; b.hidden = false;
       q('beta-notes').href = beta.html_url; q('beta-notes').textContent = "What's new ↗";
     } else if (stable) {
-      q('beta-text').textContent = stable.tag_name.replace(/^v/, '') + ' is the newest version. The next beta will appear here and in the app (Help & settings › Beta versions).';
+      q('beta-title').textContent = 'No beta right now';
+      q('beta-text').textContent = stable.tag_name.replace(/^v/, '') + ' is the newest version. The next beta will appear here and in the app (Settings › Updates and privacy › Beta versions).';
+      q('beta-apk').hidden = true; q('beta-notes').href = stable.html_url;
     }
   } catch (_) { /* keep the values written in the page */ }
 })();
